@@ -7,7 +7,6 @@ import type { AuditRedemptionDetail, AuditRedemptionRow } from "@guidesk/contrac
 import { apiFetch } from "@/lib/api";
 import { auditHref, formatMoment } from "@/lib/admin/audit";
 import { useAdminAccessCheck, useAdminWrite } from "../admin-actions";
-import { DemoBadge } from "../demo";
 import { AllFilters, allFilters, allPath, useAllMonths, type AllTabProps } from "./all-filters";
 import { TextDialog } from "./audit-dialogs";
 import { useAuditPage } from "./use-audit-page";
@@ -18,13 +17,12 @@ import { BackLink } from "../../shell/back-link";
  * business or code, each with the shop, the masked code, the points, the date and «Revertido»,
  * with a redemption's panel beside them.
  */
-export function RedemptionsAll({ locale, query, includeDemo, onCounts }: AllTabProps) {
+export function RedemptionsAll({ locale, query, onCounts }: AllTabProps) {
   const t = useTranslations("admin.audit");
   const { month } = useAllMonths(query);
   const filters = allFilters(query);
   const { data, items, failed, reload, more } = useAuditPage<AuditRedemptionRow>(
     allPath("/api/v1/admin/redemptions", query, month),
-    includeDemo,
     onCounts,
   );
 
@@ -32,7 +30,7 @@ export function RedemptionsAll({ locale, query, includeDemo, onCounts }: AllTabP
     <>
       {/* Spec 035 R4: the filters above the split; a phone shows them with the list only. */}
       <div className={query.id ? "list-detail-wide-only" : undefined}>
-        <AllFilters locale={locale} query={query} includeDemo={includeDemo} />
+        <AllFilters locale={locale} query={query} />
       </div>
       <div className="list-detail" data-view={query.id ? "detail" : "list"}>
         <section className="list-detail-list" aria-labelledby="audit-redemptions">
@@ -56,9 +54,7 @@ export function RedemptionsAll({ locale, query, includeDemo, onCounts }: AllTabP
                   aria-current={row.id === query.id ? "page" : undefined}
                   className="business-row"
                 >
-                  <span className="business-row-name">
-                    {row.business.name} {row.business.demo ? <DemoBadge /> : null}
-                  </span>
+                  <span className="business-row-name">{row.business.name}</span>
                   <span className="muted">
                     {formatMoment(locale, row.createdAt)} ·{" "}
                     {t("redemptions.points", { count: row.points })} · {row.code.masked}
@@ -187,8 +183,7 @@ function RedemptionPanel({
       {back}
       <h2 id="redemption-panel-title">{t("redemptions.panelTitle")}</h2>
       <p>
-        <strong>{name}</strong>
-        {detail.business.demo ? <DemoBadge /> : null} · {t("code", { code: detail.code.masked })}
+        <strong>{name}</strong> · {t("code", { code: detail.code.masked })}
       </p>
       <p className="muted">{formatMoment(locale, detail.createdAt)}</p>
       <h3>{t("redemptions.items")}</h3>

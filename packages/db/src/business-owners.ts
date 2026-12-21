@@ -10,9 +10,8 @@ export interface BusinessOwnerAddress {
 
 /**
  * Each business's active owner accesses (spec 031 FR-007), in one query: a pending invite is not an
- * owner yet, and its address may be mistyped. A demo business has none: it never gets mail (spec
- * 031b FR-019). The worker's money emails and staff's clarification requests (spec 033 FR-023)
- * write to these addresses only.
+ * owner yet, and its address may be mistyped. The worker's money emails and staff's clarification
+ * requests (spec 033 FR-023) write to these addresses only.
  */
 export async function businessOwnerAddresses(
   db: Database | Transaction,
@@ -27,7 +26,6 @@ export async function businessOwnerAddresses(
   }>(sql`
     SELECT a.business_id, a.email, u.preferred_language
     FROM business_access a
-    JOIN business b ON b.id = a.business_id AND NOT b.demo
     LEFT JOIN "user" u ON lower(u.email) = lower(a.email)
     WHERE a.business_id = ANY(${`{${[...new Set(businessIds)].join(",")}}`}::uuid[])
       AND a.role = 'owner' AND a.status = 'active'

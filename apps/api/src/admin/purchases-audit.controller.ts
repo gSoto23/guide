@@ -44,7 +44,6 @@ export class PurchasesAuditController {
       businessId?: string;
       codeId?: string;
       page?: number;
-      includeDemo?: "true" | "false";
     },
   ): Promise<AuditPage<AuditPurchaseRow>> {
     return this.purchases.list({
@@ -53,7 +52,6 @@ export class PurchasesAuditController {
       businessId: query.businessId,
       codeId: query.codeId,
       page: query.page ?? 1,
-      includeDemo: query.includeDemo === "true",
     });
   }
 

@@ -10,17 +10,15 @@ import { createTestApp } from "./test-app.js";
 
 /**
  * Spec 033 US1 (T011; FR-001 to FR-007, SC-001): «Resumen» for staff only. The month's tiles and
- * «Ventas por comercio» count live purchases by the phone's time in Costa Rica, demo ones only on
- * request; «Pendientes» is as of now. Fictional businesses in Lima, in a month no other test uses;
+ * «Ventas por comercio» count live purchases by the phone's time in Costa Rica; «Pendientes» is as
+ * of now. Fictional businesses in Lima, in a month no other test uses;
  * the pending counts are compared before and after, since other files add their own.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
 let staff: { email: string; cookie: string; userId: string };
 let place: AuditPlace;
-let demoPlace: AuditPlace;
 const tills: Till[] = [];
-let demoTill: Till;
 
 const LIMA = { latitude: -12.0464, longitude: -77.0428 };
 const MONTH = "2022-02";
@@ -32,9 +30,7 @@ const summary = async (query = "", cookie = staff.cookie) => {
 };
 
 async function buy(till: Till, deviceTime: string, totalCrc: number): Promise<string> {
-  // A demo business only takes codes from demo houses (spec 031b FR-004).
-  const from = till === demoTill ? demoPlace : place;
-  return aPurchase(db, till, await aCode(db, from), {
+  return aPurchase(db, till, await aCode(db, place), {
     deviceTime: new Date(deviceTime),
     totalCrc,
     ...LIMA,
@@ -59,9 +55,6 @@ beforeAll(async () => {
   const team = await seedTeam(ctx, db, "resumen");
   await insertZone(db, "lima-033s", "Lima", "LMS", LIMA, 15);
   place = await aHouse(team.workspaceId, team.owner.userId, "Casa Lima Resumen");
-  const demoTeam = await seedTeam(ctx, db, "resumen-demo");
-  await db.query(`UPDATE workspace SET demo = true WHERE id = $1`, [demoTeam.workspaceId]);
-  demoPlace = await aHouse(demoTeam.workspaceId, demoTeam.owner.userId, "Casa Lima Demo");
   for (const name of [
     "Cevichería Uno",
     "Anticuchos Dos",
@@ -71,10 +64,6 @@ beforeAll(async () => {
   ]) {
     tills.push(await aTill(db, await insertBusiness(db, { name, country: "PE", ...LIMA })));
   }
-  demoTill = await aTill(
-    db,
-    await insertBusiness(db, { name: "Demo Lima", country: "PE", demo: true, ...LIMA }),
-  );
 
   // February 2022 in Costa Rica runs from 06:00 UTC on the 1st to 06:00 UTC on 1 March.
   for (let i = 0; i < 3; i++) await buy(tills[0]!, "2022-02-10T15:00:00Z", 10_000);
@@ -86,7 +75,6 @@ beforeAll(async () => {
   await db.query(`UPDATE purchase SET cancelled_at = now() WHERE id = $1`, [cancelled]);
   await buy(tills[3]!, "2022-02-13T15:00:00Z", 4_000);
   await buy(tills[4]!, "2022-02-14T15:00:00Z", 2_000);
-  await buy(demoTill, "2022-02-15T15:00:00Z", 50_000);
 });
 
 afterAll(async () => {
@@ -128,14 +116,9 @@ describe("GET /v1/admin/summary (A1)", () => {
     expect(result.tiles.commissionCrc).toBeGreaterThan(0);
   });
 
-  it("adds demo businesses only when asked", async () => {
-    const result = await summary(`?month=${MONTH}&includeDemo=true`);
-    expect(result.tiles.purchases).toBe(10);
-    expect(result.tiles.salesCrc).toBe(109_000);
-    expect(result.sales.top[0]).toMatchObject({
-      business: { name: "Demo Lima", demo: true },
-      salesCrc: 50_000,
-    });
+  it("refuses «Incluir demo», which spec 039 removed", async () => {
+    const response = await adminCall(ctx, staff.cookie, "GET", `/summary?includeDemo=true`);
+    expect(response.statusCode).toBe(422);
   });
 
   it("offers this month and the twelve before it, and says how far into this month it is", async () => {

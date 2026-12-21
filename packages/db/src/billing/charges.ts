@@ -26,8 +26,7 @@ import { accountMonthBill } from "./days.js";
 export async function accountsToCharge(db: Database, month: string): Promise<string[]> {
   const { rows } = await db.execute<{ id: string }>(sql`
     SELECT w.id FROM workspace w
-     WHERE NOT w.demo
-       AND EXISTS (SELECT 1 FROM property_plan_change d
+     WHERE EXISTS (SELECT 1 FROM property_plan_change d
                     WHERE d.workspace_id = w.id AND d.plan <> 'free'
                       AND d.day < (${`${month}-01`}::date + interval '1 month'))
        AND NOT EXISTS (SELECT 1 FROM plan_charge c
@@ -88,7 +87,7 @@ export async function chargesToRun(
   const { rows } = await db.execute<{ id: string }>(sql`
     SELECT c.id FROM plan_charge c LEFT JOIN workspace w ON w.id = c.workspace_id
      WHERE c.status = 'sent'
-        OR (NOT w.demo AND c.month >= ${input.firstMonth}::text AND (
+        OR (w.id IS NOT NULL AND c.month >= ${input.firstMonth}::text AND (
              (${input.calendar}::boolean AND c.status IN ('scheduled', 'declined')
                AND c.next_attempt_on <= ${input.today}::date)
              OR (c.status IN ('declined', 'failed') AND EXISTS (
@@ -123,7 +122,6 @@ export interface ChargeWithAttempts {
   status: ChargeState;
   firstAttemptOn: string | null;
   nextAttemptOn: string | null;
-  demo: boolean;
   accountName: string;
   /** Oldest first. */
   attempts: ChargeAttempt[];
@@ -146,8 +144,8 @@ export async function chargeWithAttempts(
     .orderBy(planChargeAttempt.number);
   const account = charge.workspaceId
     ? (
-        await db.execute<{ name: string; demo: boolean }>(
-          sql`SELECT name, demo FROM workspace WHERE id = ${charge.workspaceId}`,
+        await db.execute<{ name: string }>(
+          sql`SELECT name FROM workspace WHERE id = ${charge.workspaceId}`,
         )
       ).rows[0]
     : undefined;
@@ -160,7 +158,6 @@ export async function chargeWithAttempts(
     status: charge.status,
     firstAttemptOn: charge.firstAttemptOn,
     nextAttemptOn: charge.nextAttemptOn,
-    demo: account?.demo ?? false,
     accountName: account?.name ?? "",
     attempts,
     card: charge.workspaceId ? await cardOnFile(db, charge.workspaceId) : null,

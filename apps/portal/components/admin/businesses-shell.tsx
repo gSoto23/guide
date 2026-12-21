@@ -17,8 +17,7 @@ import { apiFetch } from "@/lib/api";
 import { STATUS_FILTERS, statusBadgeClass, type StatusFilter } from "@/lib/admin/businesses";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck } from "./admin-actions";
-import { withDemo } from "@/lib/admin/demo";
-import { AdminFilters, DemoBadge } from "./demo";
+import { AdminFilters } from "./admin-filters";
 
 const BusinessesContext = createContext<{ reload: () => void } | null>(null);
 
@@ -39,7 +38,6 @@ export function BusinessesShell({ locale, children }: { locale: string; children
   const checkAccess = useAdminAccessCheck();
   const selected = /\/admin\/businesses\/([^/]+)\/?$/.exec(pathname)?.[1] ?? null;
   const [filter, setFilter] = useState<StatusFilter>("all");
-  const [includeDemo, setIncludeDemo] = useState(false);
   const [list, setList] = useState<BusinessList | null>(null);
   const [failed, setFailed] = useState(false);
   const pending = useRef<AbortController | null>(null);
@@ -49,7 +47,7 @@ export function BusinessesShell({ locale, children }: { locale: string; children
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
-    apiFetch<BusinessList>(withDemo(`/api/v1/admin/businesses?status=${filter}`, includeDemo), {
+    apiFetch<BusinessList>(`/api/v1/admin/businesses?status=${filter}`, {
       signal: controller.signal,
     }).then(
       (next) => {
@@ -63,7 +61,7 @@ export function BusinessesShell({ locale, children }: { locale: string; children
         void checkAccess(error);
       },
     );
-  }, [filter, includeDemo, checkAccess]);
+  }, [filter, checkAccess]);
 
   useEffect(() => {
     reload();
@@ -87,7 +85,7 @@ export function BusinessesShell({ locale, children }: { locale: string; children
       />
       {/* A phone shows the filters with the list only, not above one business. */}
       <div className={selected ? "list-detail-wide-only" : undefined}>
-        <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo}>
+        <AdminFilters>
           <div className="segmented" role="group" aria-label={t("filterLabel")}>
             {STATUS_FILTERS.map((value) => (
               <button
@@ -125,9 +123,7 @@ export function BusinessesShell({ locale, children }: { locale: string; children
                   aria-current={item.id === selected ? "page" : undefined}
                   className="business-row"
                 >
-                  <span className="business-row-name">
-                    {item.name} {item.demo ? <DemoBadge /> : null}
-                  </span>
+                  <span className="business-row-name">{item.name}</span>
                   <span className="muted">
                     {t(`form.categories.${item.category}`)} · {item.zone?.name ?? t("form.noZone")}
                   </span>

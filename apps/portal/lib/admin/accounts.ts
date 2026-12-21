@@ -12,11 +12,10 @@ export const EXTRA_CHOICES: readonly ExtraChoice[] = ["pro", "business", "none"]
 /** Spec 034a FR-002: an account holds at most 2 active Free houses. */
 const FREE_LIMIT = 2;
 
-/** Status pills by meaning (C3, UI plan §5.3): success, waiting, neutral for demo accounts. */
+/** Status pills by meaning (C3, UI plan §5.3): danger, waiting, success. */
 export function accountStatusClass(status: AccountStatus): string {
   if (status === "card_failed" || status === "no_card") return "badge badge-danger";
   if (status === "at_cap") return "badge badge-waiting";
-  if (status === "demo") return "badge badge-neutral";
   return "badge badge-success";
 }
 

@@ -5,9 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
 import type { AccountDetail } from "@guidesk/contracts";
 import { AccountBilling } from "../components/admin/account-billing";
-import { AccountTools } from "../components/admin/account-tools";
 import { AccountsPage } from "../components/admin/accounts-page";
-import { AdminMeContext } from "../components/admin/admin-gate";
 import {
   accountStatusClass,
   chargeOpen,
@@ -141,10 +139,9 @@ describe("account forms", () => {
   it("gives each status its pill", () => {
     expect(accountStatusClass("at_cap")).toContain("badge-waiting");
     expect(accountStatusClass("ok")).toContain("badge-success");
-    expect(accountStatusClass("demo")).toBe("badge badge-neutral");
   });
 
-  it("paints the search and the tools, without the demo form outside the staff gate", () => {
+  it("paints the search and the tools, with no demo form (spec 039 FR-001)", () => {
     const html = renderToStaticMarkup(
       createElement(NextIntlClientProvider, {
         locale: "es",
@@ -158,23 +155,6 @@ describe("account forms", () => {
     expect(html).toContain("Límites y herramientas");
     expect(html).toContain("Ayuda con IA por propiedad");
     expect(html).not.toContain("Cuenta de demostración");
-  });
-
-  it("shows the demo form only where the API allows demo accounts (FR-035)", () => {
-    const tools = (demoAllowed: boolean) =>
-      renderToStaticMarkup(
-        createElement(NextIntlClientProvider, {
-          locale: "es",
-          messages: es,
-          timeZone: "America/Costa_Rica",
-          children: createElement(AdminMeContext.Provider, {
-            value: { name: "Equipo", email: "staff@example.com", demoAllowed },
-            children: createElement(AccountTools),
-          }),
-        }),
-      );
-    expect(tools(true)).toContain("Cuenta de demostración");
-    expect(tools(false)).not.toContain("Cuenta de demostración");
   });
 });
 

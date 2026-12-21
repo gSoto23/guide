@@ -6,21 +6,17 @@ import { z } from "zod";
  * staff member looked one up (FR-032), and locations are verdicts, never coordinates (FR-018).
  */
 const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
-const includeDemoSchema = z.enum(["true", "false"]).optional();
 const pageSchema = z.coerce.number().int().min(1).max(10_000).optional();
 const noteSchema = z.string().trim().min(1).max(500);
 
 // --- Queries and bodies ---
 
-export const adminSummaryQuerySchema = z
-  .object({ month: monthSchema.optional(), includeDemo: includeDemoSchema })
-  .strict();
+export const adminSummaryQuerySchema = z.object({ month: monthSchema.optional() }).strict();
 
 export const auditWarningsQuerySchema = z
   .object({
     status: z.enum(["open", "reviewed"]).optional(),
     page: pageSchema,
-    includeDemo: includeDemoSchema,
   })
   .strict();
 
@@ -31,7 +27,6 @@ export const auditPurchasesQuerySchema = z
     businessId: z.uuid().optional(),
     codeId: z.uuid().optional(),
     page: pageSchema,
-    includeDemo: includeDemoSchema,
   })
   .strict();
 
@@ -39,7 +34,6 @@ export const missingReportsQuerySchema = z
   .object({
     status: z.enum(["pending", "reviewed"]).optional(),
     page: pageSchema,
-    includeDemo: includeDemoSchema,
   })
   .strict();
 
@@ -83,7 +77,6 @@ export const auditRedemptionsQuerySchema = z
     businessId: z.uuid().optional(),
     codeId: z.uuid().optional(),
     page: pageSchema,
-    includeDemo: includeDemoSchema,
   })
   .strict();
 
@@ -104,7 +97,6 @@ export interface AuditBusinessRef {
   id: string;
   name: string;
   status: "active" | "warned" | "out";
-  demo: boolean;
 }
 
 export interface AuditCounts {

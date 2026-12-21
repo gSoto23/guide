@@ -57,7 +57,7 @@ describe("«Corregir monto»", () => {
 
   it("shows the current amount and a labelled field for the new one and the reason", () => {
     const detail = {
-      business: { id: "b1", name: "Soda La Choza", status: "active", demo: false },
+      business: { id: "b1", name: "Soda La Choza", status: "active" },
       totalCrc: 75_000,
       commissionRates: { guideskBp: 500, hostBp: 300 },
     } as unknown as AuditPurchaseDetail;

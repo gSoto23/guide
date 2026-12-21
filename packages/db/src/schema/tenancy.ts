@@ -57,11 +57,6 @@ export const workspace = pgTable(
     /** Feature 005 pilot budgets (FR-028): assistant replies and drafts per day. */
     chatDailyLimit: integer("chat_daily_limit").notNull().default(1000),
     chatPropertyDailyLimit: integer("chat_property_daily_limit").notNull().default(200),
-    /**
-     * Feature 014: synthetic data, made by staff from the admin portal since spec 027. Only the
-     * admin API reads it (the «Demostración» status); the pilot report leaves these workspaces out.
-     */
-    demo: boolean("demo").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

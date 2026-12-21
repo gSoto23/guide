@@ -53,7 +53,6 @@ type OpenShareRow = {
 type HostRow = {
   id: string;
   name: string;
-  demo: boolean;
   hint: string | null;
   /** `changed_at` as Postgres prints it, so it casts back without losing microseconds. */
   details_changed_at: string | null;
@@ -68,7 +67,6 @@ type BatchRow = {
   export_count: number;
   last_exported_at: Date | null;
   closed_at: Date | null;
-  demo: boolean;
 };
 
 type PayoutRow = {
@@ -88,7 +86,6 @@ type PayoutRow = {
 interface PlannedHost extends HostPayoutLine {
   workspaceId: string;
   name: string;
-  demo: boolean;
   hint: string | null;
   detailsChangedAt: string | null;
   requestedAt: Date | null;
@@ -102,7 +99,7 @@ const PAYOUT_COLUMNS = sql`p.id, p.batch_id, p.workspace_id, p.details_hint,
   p.amount_crc, p.status, p.paid_on::text AS paid_on`;
 
 const BATCH_COLUMNS = sql`id, payout_on::text AS payout_on, status, created_at, export_count,
-  last_exported_at, closed_at, demo`;
+  last_exported_at, closed_at`;
 
 /**
  * «Pagos a hosts» (spec 031 US5, A6; FR-031 to FR-038, research D9). The month's payout is
@@ -128,13 +125,9 @@ export class PayoutsService {
     return this.requestDb.current();
   }
 
-  /**
-   * `GET v1/admin/payouts`. With `includeDemo` the lists and the tiles count the demo hosts and
-   * batches too, so the numbers match the rows shown (spec 035 FR-012); the bank list and «Pagado»
-   * never include demo (spec 031b FR-021).
-   */
-  async list(includeDemo = false, now = new Date()): Promise<AdminPayouts> {
-    const { payoutOn, hosts } = await this.plan(now, { includeDemo });
+  /** `GET v1/admin/payouts`: the tiles count the rows shown (spec 035 FR-012). */
+  async list(now = new Date()): Promise<AdminPayouts> {
+    const { payoutOn, hosts } = await this.plan(now);
     const listed: AdminPayoutHost[] = hosts.map((host) => ({
       workspaceId: host.workspaceId,
       name: host.name,
@@ -146,16 +139,14 @@ export class PayoutsService {
       waitingFor: host.waitingFor,
       rollsTo: host.status === "rolls_over" ? nextMonthOf(payoutOn.slice(0, 7)) : null,
       detailsRequestedAt: host.requestedAt ? new Date(host.requestedAt).toISOString() : null,
-      demo: host.demo,
     }));
     const tile = (list: AdminPayoutHost[], amount: (host: AdminPayoutHost) => number) => ({
       amountCrc: list.reduce((sum, host) => sum + amount(host), 0),
       count: list.length,
     });
-    const batches = await this.batches(includeDemo ? sql`TRUE` : sql`NOT demo`, CLOSED_BATCHES + 1);
+    const batches = await this.batches(sql`TRUE`, CLOSED_BATCHES + 1);
     return {
       payoutOn,
-      // `plan` already left demo hosts out unless they were asked for.
       tiles: {
         ready: tile(
           listed.filter((host) => host.status === "ready"),
@@ -398,26 +389,20 @@ export class PayoutsService {
   /**
    * The month's payout as of `now`: per host workspace with shares due by the payout date, its
    * line (FR-031). Two queries for any number of hosts. A freeze takes only the shares whose
-   * payable day has come by today (FR-020). Demo shares are left out unless a list asks for them,
-   * so a freeze, the bank list and payout emails never see one (spec 031b FR-018, FR-019).
+   * payable day has come by today (FR-020).
    */
   private async plan(
     now: Date,
-    {
-      onlyWorkspace,
-      freezing = false,
-      includeDemo = false,
-    }: { onlyWorkspace?: string; freezing?: boolean; includeDemo?: boolean } = {},
+    { onlyWorkspace, freezing = false }: { onlyWorkspace?: string; freezing?: boolean } = {},
   ): Promise<{ payoutOn: string; hosts: PlannedHost[] }> {
     const today = costaRicaDate(now);
     const payoutOn = payoutDateOn(today);
     const scope = onlyWorkspace ? sql`AND he.workspace_id = ${onlyWorkspace}` : sql``;
-    const demo = includeDemo ? sql`` : sql`AND NOT he.demo`;
     const { rows: shares } = await this.handle.db.execute<OpenShareRow>(sql`
       WITH open AS (
         SELECT he.id, he.workspace_id, he.purchase_id, he.amount_crc, he.earned_at
         FROM host_earning he
-        WHERE he.workspace_id IS NOT NULL ${scope} ${demo}
+        WHERE he.workspace_id IS NOT NULL ${scope}
           AND NOT EXISTS (SELECT 1 FROM payout_line pl WHERE pl.host_earning_id = he.id)
       ), settlement AS (
         SELECT l.purchase_id, bool_and(s.status = 'paid') AS settled
@@ -441,7 +426,7 @@ export class PayoutsService {
     }
     if (byWorkspace.size === 0) return { payoutOn, hosts: [] };
     const { rows: found } = await this.handle.db.execute<HostRow>(sql`
-      SELECT w.id, w.name, w.demo, d.hint, d.changed_at::text AS details_changed_at,
+      SELECT w.id, w.name, d.hint, d.changed_at::text AS details_changed_at,
         (SELECT max(a.created_at) FROM admin_action a
           WHERE a.action = 'payout.details_requested' AND a.target_kind = 'workspace'
             AND a.target_id = w.id::text) AS requested_at
@@ -469,7 +454,6 @@ export class PayoutsService {
           ...line,
           workspaceId: host.id,
           name: host.name,
-          demo: host.demo,
           hint: host.hint,
           detailsChangedAt: host.details_changed_at,
           requestedAt: host.requested_at,
@@ -527,7 +511,6 @@ export class PayoutsService {
       exportCount: row.export_count,
       lastExportedAt: row.last_exported_at ? new Date(row.last_exported_at).toISOString() : null,
       closedAt: row.closed_at ? new Date(row.closed_at).toISOString() : null,
-      demo: row.demo,
       payouts: payouts
         .filter((payout) => payout.batch_id === row.id)
         .map((payout) => ({
@@ -543,7 +526,7 @@ export class PayoutsService {
     }));
   }
 
-  /** A batch's pending payouts, the ones the bank list and «Pagado» act on; never a demo one. */
+  /** A batch's pending payouts, the ones the bank list and «Pagado» act on. */
   private async batchPayouts(
     db: Pick<DbHandle["db"], "execute">,
     batchId: string,
@@ -552,7 +535,7 @@ export class PayoutsService {
       SELECT ${PAYOUT_COLUMNS}, NULL AS name
       FROM payout p
       LEFT JOIN payout_details d ON d.workspace_id = p.workspace_id
-      WHERE p.batch_id = ${batchId} AND p.status = 'pending' AND NOT p.demo
+      WHERE p.batch_id = ${batchId} AND p.status = 'pending'
       ORDER BY p.amount_crc DESC, p.id
     `);
     return rows;

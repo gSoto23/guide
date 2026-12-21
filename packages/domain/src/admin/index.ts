@@ -19,6 +19,7 @@ export const ADMIN_ACTIONS = [
   "account.plan_changed",
   "account.top_up_added",
   "account.top_up_corrected",
+  // Spec 027: a demo account was made. History only since spec 039 removed the demo (research R3).
   "account.demo_created",
   "setting.ai_help_cap_changed",
   // Spec 031: collections (A5) and payouts (A6).

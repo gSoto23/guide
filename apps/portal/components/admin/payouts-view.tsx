@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AdminPayoutHost, AdminPayouts } from "@guidesk/contracts";
 import { apiDownload, apiFetch } from "@/lib/api";
-import { withDemo } from "@/lib/admin/demo";
 import { focusSoon } from "@/lib/admin/focus";
 import { payoutStatusClass, saveFile } from "@/lib/admin/payouts";
 import { costaRicaToday } from "@/lib/money";
@@ -18,7 +17,6 @@ import {
 import { PageHeader } from "../shell/page-header";
 import { StatTile, StatTiles } from "../stat-tile";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
-import { AdminFilters, DemoBadge } from "./demo";
 import { MarkPayoutsPaidDialog, PAYOUT_PROBLEMS } from "./payout-dialogs";
 
 type Notice = { kind: "success" | "error"; text: string } | null;
@@ -37,7 +35,6 @@ export function PayoutsPage({ locale }: { locale: string }) {
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
-  const [includeDemo, setIncludeDemo] = useState(false);
   const write = useAdminWrite();
   const checkAccess = useAdminAccessCheck();
   const pending = useRef<AbortController | null>(null);
@@ -48,7 +45,7 @@ export function PayoutsPage({ locale }: { locale: string }) {
     const controller = new AbortController();
     pending.current = controller;
     try {
-      const next = await apiFetch<AdminPayouts>(withDemo("/api/v1/admin/payouts", includeDemo), {
+      const next = await apiFetch<AdminPayouts>("/api/v1/admin/payouts", {
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
@@ -59,7 +56,7 @@ export function PayoutsPage({ locale }: { locale: string }) {
       setFailed(true);
       await checkAccess(caught);
     }
-  }, [includeDemo, checkAccess]);
+  }, [checkAccess]);
 
   useEffect(() => {
     void load();
@@ -117,7 +114,7 @@ export function PayoutsPage({ locale }: { locale: string }) {
   );
   const details = (host: AdminPayoutHost) => host.hint ?? t("noDetails");
   const askButton = (host: AdminPayoutHost) =>
-    host.status === "missing_details" && !host.demo ? (
+    host.status === "missing_details" ? (
       <div className="row-actions">
         {host.detailsRequestedAt ? (
           <span className="muted">
@@ -145,7 +142,6 @@ export function PayoutsPage({ locale }: { locale: string }) {
   return (
     <section aria-labelledby="payouts-title">
       <PageHeader title={t("title")} titleId="payouts-title" help={t("help")} />
-      <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo} />
       {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
       {notice ? (
         <p
@@ -205,9 +201,7 @@ export function PayoutsPage({ locale }: { locale: string }) {
                   <tbody>
                     {data.hosts.map((host) => (
                       <tr key={host.workspaceId}>
-                        <th scope="row">
-                          {host.name} {host.demo ? <DemoBadge /> : null}
-                        </th>
+                        <th scope="row">{host.name}</th>
                         <td>{details(host)}</td>
                         <td className="num">{host.purchases}</td>
                         <td className="num">{money(host.amountCrc)}</td>
@@ -222,9 +216,7 @@ export function PayoutsPage({ locale }: { locale: string }) {
                 {data.hosts.map((host) => (
                   <li key={host.workspaceId} className="ledger-row account-row">
                     <div>
-                      <p className="ledger-row-name">
-                        {host.name} {host.demo ? <DemoBadge /> : null}
-                      </p>
+                      <p className="ledger-row-name">{host.name}</p>
                       <p className="muted">
                         {t("rowSummary", {
                           details: details(host),
@@ -310,7 +302,6 @@ export function PayoutsPage({ locale }: { locale: string }) {
                         count: paid.length,
                         amount: money(paid.reduce((sum, payout) => sum + payout.amountCrc, 0)),
                       })}{" "}
-                      {closed.demo ? <DemoBadge /> : null}
                     </li>
                   );
                 })}

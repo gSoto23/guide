@@ -6299,7 +6299,7 @@ html:has(.save-bar) {
   gap: var(--space-3);
 }
 
-/* The shop's name, then its «Fuera» and «Demo» chips with a gap (staging V2a note 1). */
+/* The shop's name, then its «Fuera» chip with a gap (staging V2a note 1). */
 .souvenir-shop {
   display: inline-flex;
   flex-wrap: wrap;
@@ -9547,25 +9547,6 @@ div.segmented.audit-kinds {
 
 .filter-bar .list-search {
   flex: 1 1 16rem;
-}
-
-.filter-bar .filter-demo {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap-min);
-  margin: 0;
-}
-
-/* «Incluir demo» and its one help line (spec 035 FR-012). */
-.filter-bar .filter-demo-field {
-  gap: 0;
-  max-width: 24rem;
-}
-
-.filter-demo-field .field-hint {
-  margin: 0;
-  font-size: 0.8125rem;
 }
 
 @media (min-width: 600px) {

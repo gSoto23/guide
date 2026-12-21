@@ -33,7 +33,6 @@ import {
   iso,
   madeAtLabel,
   monthBounds,
-  realOnly,
   staffNames,
   type PurchaseRowRecord,
 } from "./audit-reads.js";
@@ -67,7 +66,6 @@ export interface PurchasesQuery {
   businessId?: string;
   codeId?: string;
   page: number;
-  includeDemo: boolean;
 }
 
 /**
@@ -95,19 +93,18 @@ export class PurchasesAuditService {
 
   /** `GET v1/admin/purchases` (FR-017, FR-027). */
   async list(query: PurchasesQuery): Promise<AuditPage<AuditPurchaseRow>> {
-    const demo = realOnly(sql`p.demo`, query.includeDemo);
     const business = query.businessId ? sql`AND p.business_id = ${query.businessId}` : sql``;
     let where;
     let order;
     if (query.tab === "invoices") {
-      where = sql`${TO_REVIEW} ${business} ${demo}`;
+      where = sql`${TO_REVIEW} ${business}`;
       order = sql`${PURCHASE_FLAGGED} DESC, p.device_time DESC, p.id`;
     } else if (query.codeId) {
-      where = sql`p.benefit_code_id = ${query.codeId} ${business} ${demo}`;
+      where = sql`p.benefit_code_id = ${query.codeId} ${business}`;
       order = sql`p.device_time DESC, p.id`;
     } else {
       const { from, to } = monthBounds(query.month ?? costaRicaDate(new Date()).slice(0, 7));
-      where = sql`p.device_time >= ${from} AND p.device_time < ${to} ${business} ${demo}`;
+      where = sql`p.device_time >= ${from} AND p.device_time < ${to} ${business}`;
       order = sql`p.device_time DESC, p.id`;
     }
     const { rows } = await this.tx.execute<PurchaseRowRecord>(sql`
@@ -121,7 +118,7 @@ export class PurchasesAuditService {
       items: rows.slice(0, ADMIN_AUDIT_PAGE_SIZE).map((row) => this.toRow(row, fullCode)),
       page: query.page,
       hasMore: rows.length > ADMIN_AUDIT_PAGE_SIZE,
-      counts: await auditCounts(this.tx, query.includeDemo),
+      counts: await auditCounts(this.tx),
     };
   }
 
@@ -287,7 +284,6 @@ export class PurchasesAuditService {
         id: row.business_id,
         name: row.business_name,
         status: row.business_status,
-        demo: row.business_demo,
       },
       code: {
         codeId: row.benefit_code_id,

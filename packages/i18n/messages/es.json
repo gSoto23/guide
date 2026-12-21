@@ -2612,12 +2612,7 @@
     "openRequests": "Abrir en Extras"
   },
   "admin": {
-    "demo": {
-      "label": "Demo",
-      "include": "Incluir demo",
-      "help": "Marcada, la lista y sus cifras incluyen la demo. Las exportaciones y los pagos nunca la incluyen.",
-      "filters": "Filtros"
-    },
+    "filters": "Filtros",
     "frame": {
       "home": "Guidesk Admin, inicio",
       "pill": "Admin",
@@ -3298,7 +3293,6 @@
       "statuses": {
         "ok": "Al día",
         "at_cap": "Llegó al tope",
-        "demo": "Demostración",
         "card_failed": "Tarjeta falló",
         "no_card": "Sin tarjeta"
       },
@@ -3361,20 +3355,7 @@
         "capRule": "Escribe un número entero de 1 a 1 000.",
         "capSave": "Guardar",
         "capSaved": "Ayuda con IA: {cap} al mes por propiedad.",
-        "saving": "Guardando…",
-        "demo": "Cuenta de demostración: correo de la cuenta",
-        "demoHelp": "Crea un espacio de demostración con tres casas de ejemplo para una cuenta existente con el correo verificado. Cada cuenta tiene una a la vez.",
-        "demoEmailRule": "Escribe un correo válido.",
-        "demoCreate": "Crear",
-        "demoCreating": "Creando…",
-        "demoCreated": "{name} creado. Sus guías:",
-        "demoGuide": "Guía de {name}",
-        "demoErrors": {
-          "demo_not_allowed": "Las cuentas de demostración no se crean en producción.",
-          "unknown_account": "No hay una cuenta con ese correo.",
-          "unverified_account": "Esa cuenta todavía no verificó su correo.",
-          "demo_exists": "Esa cuenta ya tiene una demostración. Para crear otra, primero elimina ese espacio en Ajustes."
-        }
+        "saving": "Guardando…"
       },
       "noActiveHouses": "sin casas activas",
       "allStatuses": "Todas",

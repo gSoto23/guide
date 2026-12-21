@@ -6,7 +6,7 @@ import {
   type GuestBenefitsBusiness,
   type GuestGuide,
 } from "@guidesk/contracts";
-import { chevron, chevronLeft, Icon, pin, WhatsAppGlyph } from "@guidesk/ui";
+import { chevron, chevronLeft, Icon, pin } from "@guidesk/ui";
 import {
   BENEFIT_CATEGORIES,
   BenefitsCode,
@@ -524,8 +524,6 @@ function BookingSection({
   const { guide, t, locale } = input;
   const booking = business.booking;
   if (!booking) return null;
-  // Spec 031b FR-005: a demo business never opens WhatsApp; the button says why it can't.
-  if (booking.demo) return <DemoBookingNote t={t} />;
   return (
     <section className="booking-callout" aria-label={t("benefits.booking.button")}>
       <WhatsAppLink
@@ -553,27 +551,6 @@ function BookingSection({
           listedInExtras={guide.extras.visible}
         />
       </Sheet>
-    </section>
-  );
-}
-
-/** The disabled «Reservar por WhatsApp» of a demo business, with its note (spec 031b FR-005). */
-export function DemoBookingNote({ t }: { t: GuidePageInput["t"] }) {
-  return (
-    <section className="booking-callout" aria-label={t("benefits.booking.button")}>
-      <button
-        type="button"
-        className="button-whatsapp button-block"
-        disabled
-        aria-describedby="booking-demo-note"
-      >
-        <WhatsAppGlyph />
-        {t("benefits.booking.button")}
-      </button>
-      <p className="muted">{t("benefits.booking.whileValid")}</p>
-      <p className="muted" id="booking-demo-note">
-        {t("benefits.booking.demo")}
-      </p>
     </section>
   );
 }

@@ -96,13 +96,9 @@ export const businessStatusChangeSchema = z
   })
   .strict();
 
-/** Spec 035 FR-012: demo rows are listed and counted only with «Incluir demo». */
-const includeDemoFlag = z.enum(["true", "false"]).optional();
-
 export const businessListQuerySchema = z
   .object({
     status: z.enum(["all", ...BUSINESS_STATUS_VALUES]).default("all"),
-    includeDemo: includeDemoFlag,
   })
   .strict();
 
@@ -143,10 +139,6 @@ export const imageCreateSchema = z
 
 export const photoOrderSchema = z.object({ order: z.array(z.uuid()).max(6), revision }).strict();
 
-/** «Catálogo de souvenirs» (spec 035 FR-012): demo shops' souvenirs only when ticked. */
-export const souvenirListQuerySchema = z.object({ includeDemo: includeDemoFlag }).strict();
-export type SouvenirListQuery = z.infer<typeof souvenirListQuerySchema>;
-
 export const souvenirInputSchema = z
   .object({
     shopId: z.uuid(),
@@ -163,7 +155,6 @@ export const accountsQuerySchema = z
   .object({
     q: z.string().trim().max(100).default(""),
     page: z.coerce.number().int().min(1).max(10_000).default(1),
-    includeDemo: includeDemoFlag,
     /** Only the accounts whose card was declined (spec 034b US5) or that used all their replies. */
     status: z.enum(["card_failed", "at_cap"]).optional(),
   })
@@ -210,10 +201,6 @@ export const topUpCorrectionSchema = z
   .object({ remaining: z.number().int().min(0).max(100_000), note })
   .strict();
 
-export const demoAccountSchema = z
-  .object({ email: z.string().trim().toLowerCase().pipe(z.email().max(254)) })
-  .strict();
-
 export const adminSettingsSchema = z
   .object({ aiHelpMonthlyCap: z.number().int().min(1).max(1000) })
   .strict();
@@ -225,8 +212,6 @@ export type MissingBusinessItem = "pin" | "offer" | "photo";
 export interface AdminMe {
   name: string;
   email: string;
-  /** False on production, where demo accounts are not made (FR-035). */
-  demoAllowed: boolean;
 }
 
 /** Spec 028 FR-007: a zone is a circle around its center, with its code prefix. */
@@ -237,8 +222,6 @@ export interface AdminZone {
   codePrefix: string;
   center: { latitude: number; longitude: number };
   radiusKm: number;
-  /** Spec 031b: the demo network's zone; only demo businesses fall in it. */
-  demo: boolean;
 }
 
 export interface BusinessListItem {
@@ -249,15 +232,12 @@ export interface BusinessListItem {
   zone: { id: string; name: string } | null;
   status: z.infer<typeof businessStatusSchema>;
   missing: MissingBusinessItem[];
-  /** Spec 031b FR-022: a demo network business, labelled «Demo». */
-  demo: boolean;
 }
 
 /** The most rows an admin list returns (spec 027 review D-04); `truncated` says there are more. */
 export const ADMIN_LIST_MAX = 500;
 
 export interface BusinessList {
-  /** Real businesses only (spec 031b FR-022); the list itself shows demo ones, labelled. */
   counts: { all: number; active: number; warned: number; out: number };
   items: BusinessListItem[];
   truncated: boolean;
@@ -321,8 +301,6 @@ export interface BusinessDetail extends Omit<BusinessInput, "booking"> {
   statusChangedAt: string;
   revision: number;
   missing: MissingBusinessItem[];
-  /** Spec 031b FR-022: a demo network business, labelled «Demo»; its pin falls in demo zones. */
-  demo: boolean;
   photos: BusinessPhoto[];
   offers: OfferVersion[];
   accesses: BusinessAccess[];
@@ -348,8 +326,6 @@ export interface SouvenirView {
     id: string;
     name: string;
     status: z.infer<typeof businessStatusSchema>;
-    /** Spec 031b FR-022: a demo network shop, labelled «Demo». */
-    demo: boolean;
   };
   points: number;
   costCrc: number;
@@ -370,7 +346,7 @@ export interface SouvenirShop {
 }
 
 /** Spec 034b: `card_failed` («Tarjeta falló») and `no_card` («Sin tarjeta») while a month is unpaid. */
-export type AccountStatus = "demo" | "card_failed" | "no_card" | "at_cap" | "ok";
+export type AccountStatus = "card_failed" | "no_card" | "at_cap" | "ok";
 
 export interface AccountListItem {
   workspaceId: string;
@@ -440,12 +416,6 @@ export interface AccountDetail extends AccountListItem {
   billing: { card: { brand: string; last4: string } | null; charges: AccountCharge[] };
   /** When staff last changed plans or their settings; the save sends it back. */
   changedAt: string | null;
-}
-
-export interface DemoAccountResult {
-  workspaceId: string;
-  workspaceName: string;
-  guides: { name: string; url: string }[];
 }
 
 export interface AdminSettings {

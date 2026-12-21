@@ -126,9 +126,8 @@ export async function needsCard(
   workspaceId: string,
   now: Date,
 ): Promise<boolean> {
-  const { rows } = await db.execute<{ paid: boolean; open: boolean; demo: boolean }>(sql`
-    SELECT w.demo,
-           EXISTS (SELECT 1 FROM property p WHERE p.workspace_id = w.id
+  const { rows } = await db.execute<{ paid: boolean; open: boolean }>(sql`
+    SELECT EXISTS (SELECT 1 FROM property p WHERE p.workspace_id = w.id
                     AND p.status = 'active' AND p.plan <> 'free') AS paid,
            EXISTS (SELECT 1 FROM plan_charge c WHERE c.workspace_id = w.id
                     AND c.status NOT IN ('paid', 'waived')) AS open
@@ -137,7 +136,7 @@ export async function needsCard(
   if (!account) return false;
   if (account.paid || account.open) return true;
   const first = await firstBillingMonth(db);
-  if (account.demo || first === null) return false;
+  if (first === null) return false;
   const current = costaRicaDate(now).slice(0, 7);
   for (const month of [previousMonthOf(current), current]) {
     if (month < first) continue;

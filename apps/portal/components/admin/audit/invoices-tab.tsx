@@ -6,7 +6,6 @@ import type { AuditCounts, AuditPurchaseRow } from "@guidesk/contracts";
 import { formatDistance } from "@guidesk/domain";
 import { auditHref, formatMoment, isFlagged } from "@/lib/admin/audit";
 import { formatColones } from "@/lib/provider/format";
-import { DemoBadge } from "../demo";
 import { InvoiceReviewPanel } from "./invoice-review-panel";
 import { useAuditPage } from "./use-audit-page";
 
@@ -49,18 +48,15 @@ export function PurchaseFlags({
 export function InvoicesTab({
   locale,
   selected,
-  includeDemo,
   onCounts,
 }: {
   locale: string;
   selected: string | undefined;
-  includeDemo: boolean;
   onCounts: (counts: AuditCounts) => void;
 }) {
   const t = useTranslations("admin.audit");
   const { data, items, failed, reload, more } = useAuditPage<AuditPurchaseRow>(
     "/api/v1/admin/purchases?tab=invoices",
-    includeDemo,
     onCounts,
   );
   const money = (amount: number) => formatColones(locale, amount);
@@ -85,9 +81,7 @@ export function InvoicesTab({
                 aria-current={row.id === selected ? "page" : undefined}
                 className={isFlagged(row) ? "business-row audit-row-flagged" : "business-row"}
               >
-                <span className="business-row-name">
-                  {row.business.name} {row.business.demo ? <DemoBadge /> : null}
-                </span>
+                <span className="business-row-name">{row.business.name}</span>
                 <span className="muted">
                   {formatMoment(locale, row.deviceTime)} · {money(row.totalCrc)} · {row.code.masked}
                 </span>

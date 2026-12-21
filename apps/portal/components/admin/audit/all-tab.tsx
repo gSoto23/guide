@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import type { AuditPurchaseRow } from "@guidesk/contracts";
 import { auditHref, formatMoment } from "@/lib/admin/audit";
 import { formatColones } from "@/lib/provider/format";
-import { DemoBadge } from "../demo";
 import { AllFilters, allFilters, allPath, useAllMonths, type AllTabProps } from "./all-filters";
 import { PurchaseFlags } from "./invoices-tab";
 import { InvoiceReviewPanel } from "./invoice-review-panel";
@@ -27,13 +26,12 @@ export function AllTab(props: AllTabProps) {
 }
 
 /** The purchases of «Todas las compras», with a purchase's panel beside them. */
-function PurchasesAll({ locale, query, includeDemo, onCounts }: AllTabProps) {
+function PurchasesAll({ locale, query, onCounts }: AllTabProps) {
   const t = useTranslations("admin.audit");
   const { month } = useAllMonths(query);
   const filters = allFilters(query);
   const { data, items, failed, reload, more } = useAuditPage<AuditPurchaseRow>(
     allPath("/api/v1/admin/purchases?tab=all", query, month),
-    includeDemo,
     onCounts,
   );
   const money = (amount: number) => formatColones(locale, amount);
@@ -42,7 +40,7 @@ function PurchasesAll({ locale, query, includeDemo, onCounts }: AllTabProps) {
     <>
       {/* Spec 035 R4: the filters above the split; a phone shows them with the list only. */}
       <div className={query.id ? "list-detail-wide-only" : undefined}>
-        <AllFilters locale={locale} query={query} includeDemo={includeDemo} />
+        <AllFilters locale={locale} query={query} />
       </div>
       <div className="list-detail" data-view={query.id ? "detail" : "list"}>
         <section className="list-detail-list" aria-labelledby="audit-all">
@@ -66,9 +64,7 @@ function PurchasesAll({ locale, query, includeDemo, onCounts }: AllTabProps) {
                   aria-current={row.id === query.id ? "page" : undefined}
                   className="business-row"
                 >
-                  <span className="business-row-name">
-                    {row.business.name} {row.business.demo ? <DemoBadge /> : null}
-                  </span>
+                  <span className="business-row-name">{row.business.name}</span>
                   <span className="muted">
                     {formatMoment(locale, row.deviceTime)} · {money(row.totalCrc)} ·{" "}
                     {t("all.commission")} {money(row.commissionCrc)} · {row.code.masked}

@@ -3,7 +3,7 @@ import { BookingForm } from "../components/booking.js";
 import { BenefitsCode } from "@guidesk/guest-ui";
 import { Layout } from "../components/layout.js";
 import { bookingErrorText } from "../client/bookings.js";
-import { benefitsBase, chrome, DemoBookingNote } from "./benefits-pages.js";
+import { benefitsBase, chrome } from "./benefits-pages.js";
 import type { GuidePageInput } from "./guide-pages.js";
 
 /**
@@ -43,30 +43,24 @@ export function BookingPage(
         <p className="business-offer">{business.offer.text}</p>
         <BenefitsCode code={business.code} t={t} locale={locale} variant="compact" />
       </section>
-      {business.booking.demo ? (
-        <DemoBookingNote t={t} />
-      ) : (
-        <>
-          <p className="muted" data-booking-stay-only hidden>
-            {t("benefits.booking.stayLinkOnly")}
-          </p>
-          <p className="muted" data-booking-inactive hidden>
-            {t("benefits.booking.errors.code_not_valid")}
-          </p>
-          <div data-booking-open>
-            <BookingForm
-              business={business}
-              booking={business.booking}
-              publicId={guide.publicId}
-              locale={locale}
-              t={t}
-              idPrefix="booking"
-              listedInExtras={guide.extras.visible}
-              error={error}
-            />
-          </div>
-        </>
-      )}
+      <p className="muted" data-booking-stay-only hidden>
+        {t("benefits.booking.stayLinkOnly")}
+      </p>
+      <p className="muted" data-booking-inactive hidden>
+        {t("benefits.booking.errors.code_not_valid")}
+      </p>
+      <div data-booking-open>
+        <BookingForm
+          business={business}
+          booking={business.booking}
+          publicId={guide.publicId}
+          locale={locale}
+          t={t}
+          idPrefix="booking"
+          listedInExtras={guide.extras.visible}
+          error={error}
+        />
+      </div>
     </Layout>
   );
 }

@@ -2612,12 +2612,7 @@
     "openRequests": "Open in Extras"
   },
   "admin": {
-    "demo": {
-      "label": "Demo",
-      "include": "Include demo",
-      "help": "When ticked, the list and its figures include the demo. Exports and payouts never do.",
-      "filters": "Filters"
-    },
+    "filters": "Filters",
     "frame": {
       "home": "Guidesk Admin, home",
       "pill": "Admin",
@@ -3298,7 +3293,6 @@
       "statuses": {
         "ok": "Up to date",
         "at_cap": "Reached the cap",
-        "demo": "Demo",
         "card_failed": "Card failed",
         "no_card": "No card"
       },
@@ -3361,20 +3355,7 @@
         "capRule": "Write a whole number from 1 to 1,000.",
         "capSave": "Save",
         "capSaved": "AI help: {cap} a month per property.",
-        "saving": "Saving…",
-        "demo": "Demo account: the account's email",
-        "demoHelp": "Creates a demo workspace with three sample homes for an existing account with a verified email. Each account has one at a time.",
-        "demoEmailRule": "Write a valid email.",
-        "demoCreate": "Create",
-        "demoCreating": "Creating…",
-        "demoCreated": "{name} created. Its guides:",
-        "demoGuide": "{name} guide",
-        "demoErrors": {
-          "demo_not_allowed": "Demo accounts are not created on production.",
-          "unknown_account": "There is no account with that email.",
-          "unverified_account": "That account has not verified its email yet.",
-          "demo_exists": "That account already has a demo. To make another, delete that workspace in Settings first."
-        }
+        "saving": "Saving…"
       },
       "noActiveHouses": "no active homes",
       "allStatuses": "All",

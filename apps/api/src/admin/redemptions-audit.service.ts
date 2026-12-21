@@ -6,14 +6,13 @@ import { ADMIN_AUDIT_PAGE_SIZE, costaRicaDate, maskBenefitCode } from "@guidesk/
 import { ApiProblem } from "../common/problem.js";
 import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
-import { auditCounts, iso, monthBounds, realOnly, staffNames } from "./audit-reads.js";
+import { auditCounts, iso, monthBounds, staffNames } from "./audit-reads.js";
 
 export type RedemptionRecord = {
   id: string;
   business_id: string;
   business_name: string;
   business_status: AuditRedemptionRow["business"]["status"];
-  business_demo: boolean;
   benefit_code_id: string | null;
   code: string;
   points: number;
@@ -25,7 +24,7 @@ export type RedemptionRecord = {
 
 const REDEMPTION_COLUMNS = sql`
   r.id, r.business_id, b.name AS business_name, b.status AS business_status,
-  b.demo AS business_demo, r.benefit_code_id, r.code, r.points, r.created_at,
+  r.benefit_code_id, r.code, r.points, r.created_at,
   v.reason AS reversal_reason, v.reversed_by, v.reversed_at`;
 
 const FROM_REDEMPTIONS = sql`
@@ -38,7 +37,6 @@ export interface RedemptionsQuery {
   businessId?: string;
   codeId?: string;
   page: number;
-  includeDemo: boolean;
 }
 
 /**
@@ -59,14 +57,13 @@ export class RedemptionsAuditService {
 
   /** `GET v1/admin/redemptions`. */
   async list(query: RedemptionsQuery): Promise<AuditPage<AuditRedemptionRow>> {
-    const demo = realOnly(sql`b.demo`, query.includeDemo);
     const business = query.businessId ? sql`AND r.business_id = ${query.businessId}` : sql``;
     let where;
     if (query.codeId) {
-      where = sql`r.benefit_code_id = ${query.codeId} ${business} ${demo}`;
+      where = sql`r.benefit_code_id = ${query.codeId} ${business}`;
     } else {
       const { from, to } = monthBounds(query.month ?? costaRicaDate(new Date()).slice(0, 7));
-      where = sql`r.created_at >= ${from} AND r.created_at < ${to} ${business} ${demo}`;
+      where = sql`r.created_at >= ${from} AND r.created_at < ${to} ${business}`;
     }
     const { rows } = await this.tx.execute<RedemptionRecord>(sql`
       SELECT ${REDEMPTION_COLUMNS} ${FROM_REDEMPTIONS}
@@ -80,7 +77,7 @@ export class RedemptionsAuditService {
         .map((row) => this.toRow(row, query.codeId !== undefined)),
       page: query.page,
       hasMore: rows.length > ADMIN_AUDIT_PAGE_SIZE,
-      counts: await auditCounts(this.tx, query.includeDemo),
+      counts: await auditCounts(this.tx),
     };
   }
 
@@ -127,7 +124,6 @@ export class RedemptionsAuditService {
         id: row.business_id,
         name: row.business_name,
         status: row.business_status,
-        demo: row.business_demo,
       },
       code: {
         codeId: row.benefit_code_id,

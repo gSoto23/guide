@@ -349,8 +349,6 @@ export const zone = pgTable(
     /** Straight-line radius in km. */
     radiusKm: doublePrecision("radius_km").notNull(),
     createdAt: createdAt(),
-    // Spec 031b (D1, research R1): made by the demo command; copied at insert, fixed after.
-    demo: boolean("demo").notNull().default(false),
   },
   (t) => [
     unique("zone_slug_uq").on(t.slug),
@@ -407,8 +405,6 @@ export const business = pgTable(
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
-    // Spec 031b (D1, research R1): made by the demo command; copied at insert, fixed after.
-    demo: boolean("demo").notNull().default(false),
   },
   (t) => [
     index("business_zone_status_idx").on(t.zoneId, t.status),
@@ -449,12 +445,10 @@ export const business = pgTable(
       "business_booking_whatsapp_valid",
       sql`${t.bookingWhatsapp} IS NULL OR ${t.bookingWhatsapp} ~ '^[0-9]{8,15}$'`,
     ),
-    // A demo business shows bookings with no number: the API refuses them (spec 031b FR-005).
     check(
       "business_booking_enabled",
-      sql`NOT ${t.bookingEnabled} OR ${t.demo} OR ${t.bookingWhatsapp} IS NOT NULL`,
+      sql`NOT ${t.bookingEnabled} OR ${t.bookingWhatsapp} IS NOT NULL`,
     ),
-    check("business_demo_no_whatsapp", sql`NOT ${t.demo} OR ${t.bookingWhatsapp} IS NULL`),
     check("business_revision_valid", sql`${t.revision} >= 0`),
   ],
 );

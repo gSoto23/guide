@@ -119,10 +119,9 @@ async function lockWorkspace(tx: Transaction, workspaceId: string) {
     pro_price_cents: number | null;
     business_price_cents: number | null;
     extra_property_plan: string | null;
-    demo: boolean;
   }>(sql`
     SELECT plan_changed_at, ai_reply_monthly_limit, pro_price_cents, business_price_cents,
-           extra_property_plan, demo
+           extra_property_plan
       FROM workspace WHERE id = ${workspaceId} FOR UPDATE`);
   const row = locked.rows[0];
   if (!row) throw new PlanAdminError("not_found", "No workspace with that ID.");
@@ -250,7 +249,7 @@ export interface AddTopUpInput {
   note: string;
 }
 
-/** Adds an AI reply top-up (feature 019 FR-005); allowed on a demo account, which the record says. */
+/** Adds an AI reply top-up (feature 019 FR-005). */
 export async function addTopUp(
   db: Database,
   actor: StaffActor,
@@ -264,7 +263,7 @@ export async function addTopUp(
   }
   const note = cleanNote(input.note);
   await db.transaction(async (tx) => {
-    const workspace = await lockWorkspace(tx, input.workspaceId);
+    await lockWorkspace(tx, input.workspaceId);
     const [row] = await tx
       .insert(aiTopUp)
       .values({ workspaceId: input.workspaceId, repliesGranted: input.replies, note })
@@ -279,7 +278,6 @@ export async function addTopUp(
         replies: input.replies,
         expiresOn,
         note,
-        demo: workspace.demo,
       },
     });
     const metadata = { replies: input.replies, expiresOn };

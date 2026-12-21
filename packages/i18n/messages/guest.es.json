@@ -451,7 +451,6 @@
     "booking": {
       "button": "Reservar por WhatsApp",
       "whileValid": "Se reserva mientras tu código vale",
-      "demo": "Demo: las reservas por WhatsApp están desactivadas para este comercio.",
       "stayLinkOnly": "Las reservas se hacen desde el enlace de tu estadía que te envió tu anfitrión.",
       "title": "Reservar en {business}",
       "subtitle": "Por WhatsApp, con tu código",
@@ -510,7 +509,6 @@
         "closed_then": "El comercio está cerrado en ese momento. Elige otra fecha u hora.",
         "too_soon": "Elige una hora al menos 30 minutos después de ahora.",
         "rate_limited": "Hiciste muchas reservas seguidas. Espera un rato e inténtalo de nuevo.",
-        "demo_business": "Demo: las reservas por WhatsApp están desactivadas para este comercio.",
         "offline": "Necesitas conexión para reservar.",
         "generic": "No pudimos guardar la reserva. Inténtalo de nuevo."
       }

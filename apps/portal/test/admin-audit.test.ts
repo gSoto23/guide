@@ -33,7 +33,6 @@ const business = (name: string, id = "b1") => ({
   id,
   name,
   status: "active" as const,
-  demo: false,
 });
 
 const heavyDay: AuditWarningRow = {

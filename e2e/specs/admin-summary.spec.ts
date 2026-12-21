@@ -76,9 +76,8 @@ test("staff read the month's network in «Resumen» and reach every destination 
   await expect(page.getByRole("region", { name: /^Ventas por comercio · / })).not.toContainText(
     soda,
   );
-  // «Incluir demo» says the figures count the demo too.
-  await page.getByRole("checkbox", { name: "Incluir demo" }).check();
-  await expect(page.getByText(/^Marcada, la lista y sus cifras incluyen la demo\./)).toBeVisible();
+  // One network: no «Incluir demo» (spec 039 FR-001).
+  await expect(page.getByRole("checkbox", { name: "Incluir demo" })).toHaveCount(0);
 
   // Pendientes leads into A4.
   await month.selectOption({ index: 0 });

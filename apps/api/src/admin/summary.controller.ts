@@ -16,9 +16,8 @@ export class SummaryController {
     @Query(new ZodValidationPipe(adminSummaryQuerySchema))
     query: {
       month?: string;
-      includeDemo?: "true" | "false";
     },
   ): Promise<AdminSummary> {
-    return this.summary.read(query.month, query.includeDemo === "true");
+    return this.summary.read(query.month);
   }
 }

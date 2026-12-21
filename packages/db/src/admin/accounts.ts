@@ -29,7 +29,7 @@ import {
  */
 export const ACCOUNTS_PAGE_SIZE = 25;
 
-export type AccountStatus = "demo" | "card_failed" | "no_card" | "at_cap" | "ok";
+export type AccountStatus = "card_failed" | "no_card" | "at_cap" | "ok";
 
 export interface AccountSummary {
   workspaceId: string;
@@ -110,16 +110,15 @@ const UNPAID_RESULT = sql`(SELECT a.result FROM plan_charge c
     ORDER BY a.confirmed_at DESC, a.number DESC LIMIT 1)`;
 
 /**
- * «Llegó al tope» when the month's replies reached the limit and no top-up has replies left;
- * «Demostración» first (FR-031), then an unpaid month (spec 034b): «Tarjeta falló» or «Sin tarjeta».
+ * «Llegó al tope» when the month's replies reached the limit and no top-up has replies left; an
+ * unpaid month comes first (spec 034b): «Tarjeta falló» or «Sin tarjeta».
  */
 function statusOf(
-  row: { demo: boolean; unpaid_result: string | null },
+  row: { unpaid_result: string | null },
   used: number,
   limit: number,
   balance: number,
 ): AccountStatus {
-  if (row.demo) return "demo";
   if (row.unpaid_result === "declined") return "card_failed";
   if (row.unpaid_result === "no_card") return "no_card";
   return used >= limit && balance === 0 ? "at_cap" : "ok";
@@ -137,8 +136,7 @@ function atCap(now: Date): SQL {
             + count(*) FILTER (WHERE p.plan = 'pro') * ${PLAN_REPLIES.pro}::int
             + count(*) FILTER (WHERE p.plan = 'business') * ${PLAN_REPLIES.business}::int
        FROM property p WHERE p.workspace_id = w.id AND p.status = 'active')`;
-  return sql`(NOT w.demo
-    AND coalesce(${UNPAID_RESULT}, '') NOT IN ('declined', 'no_card')
+  return sql`(coalesce(${UNPAID_RESULT}, '') NOT IN ('declined', 'no_card')
     AND ${used} >= CASE
       WHEN EXISTS (SELECT 1 FROM plan_charge ch WHERE ch.workspace_id = w.id
                     AND ch.failed_on IS NOT NULL AND ch.resolved_on IS NULL)
@@ -152,7 +150,6 @@ interface AccountRow {
   [column: string]: unknown;
   id: string;
   name: string;
-  demo: boolean;
   owner_email: string | null;
   unpaid_result: string | null;
 }
@@ -190,15 +187,12 @@ export async function listAccounts(
     q?: string;
     page?: number;
     now?: Date;
-    includeDemo?: boolean;
     /** «Tarjeta falló» (spec 034b US5) or «Llegó al tope» (V1 FD 39). */
     status?: "card_failed" | "at_cap";
   } = {},
 ): Promise<AccountsPage> {
   const now = options.now ?? new Date();
-  // Spec 035 FR-012: demo accounts are listed and counted only with «Incluir demo».
   const where = sql`${matching(options.q ?? "")}
-    ${options.includeDemo ? sql`` : sql`AND NOT w.demo`}
     ${options.status === "card_failed" ? sql`AND ${UNPAID_RESULT} = 'declined'` : sql``}
     ${options.status === "at_cap" ? sql`AND ${atCap(now)}` : sql``}`;
   const page = Math.max(1, options.page ?? 1);
@@ -209,7 +203,7 @@ export async function listAccounts(
       FROM workspace w
      WHERE w.status = 'active' AND ${where}`);
   const rows = await db.execute<AccountRow>(sql`
-    SELECT w.id, w.name, w.demo, ${OWNER_EMAIL} AS owner_email, ${UNPAID_RESULT} AS unpaid_result
+    SELECT w.id, w.name, ${OWNER_EMAIL} AS owner_email, ${UNPAID_RESULT} AS unpaid_result
       FROM workspace w
      WHERE w.status = 'active' AND ${where}
      ORDER BY w.created_at DESC, w.id
@@ -239,7 +233,7 @@ export async function accountDetail(
   const found = await db.execute<
     AccountRow & { plan_note: string | null; plan_changed_at: Date | string | null }
   >(sql`
-    SELECT w.id, w.name, w.demo, w.plan_note, w.plan_changed_at, ${OWNER_EMAIL} AS owner_email,
+    SELECT w.id, w.name, w.plan_note, w.plan_changed_at, ${OWNER_EMAIL} AS owner_email,
            ${UNPAID_RESULT} AS unpaid_result
       FROM workspace w WHERE w.id = ${workspaceId}`);
   const row = found.rows[0];

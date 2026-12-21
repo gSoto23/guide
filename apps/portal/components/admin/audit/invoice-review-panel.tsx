@@ -9,7 +9,6 @@ import { formatMoment } from "@/lib/admin/audit";
 import { formatColones } from "@/lib/provider/format";
 import { Modal } from "../../modal";
 import { useAdminAccessCheck, useAdminWrite } from "../admin-actions";
-import { DemoBadge } from "../demo";
 import { TextDialog, useAuditProblemText } from "./audit-dialogs";
 import { CorrectDialog } from "./staff-change-dialogs";
 import { BackLink } from "../../shell/back-link";
@@ -149,8 +148,7 @@ export function InvoiceReviewPanel({
       {back}
       <h2 id="invoice-panel-title">{t("panel.title")}</h2>
       <p>
-        <strong>{name}</strong>
-        {detail.business.demo ? <DemoBadge /> : null} · {t("code", { code: detail.code.masked })}
+        <strong>{name}</strong> · {t("code", { code: detail.code.masked })}
       </p>
       <p className="muted">
         {formatMoment(locale, detail.deviceTime)} · {money(detail.totalCrc)}

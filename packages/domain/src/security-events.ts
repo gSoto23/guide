@@ -98,7 +98,8 @@ export const SECURITY_EVENT_TYPES = [
   // Feature 019 (data model): AI reply top-ups, also from the admin portal since spec 027.
   "workspace.ai_top_up_added",
   "workspace.ai_top_up_corrected",
-  // Feature 014: a demo workspace was made (actor: its owner; from the admin portal since 027).
+  // Feature 014: a demo workspace was made. Nothing writes it since spec 039 removed the demo; it
+  // stays so stored events still read (research R3).
   "workspace.demo_seeded",
   // Spec 027: the founder's command granted or removed the staff role (no actor).
   "staff.granted",
@@ -207,7 +208,7 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   // Counts and a date only; the staff note stays on the top-up row (feature 019).
   "workspace.ai_top_up_added": ["replies", "expiresOn"],
   "workspace.ai_top_up_corrected": ["from", "to"],
-  // Counts only; never guest names, codes, or links (feature 014).
+  // Counts only; never guest names, codes, or links (feature 014; history since spec 039).
   "workspace.demo_seeded": ["properties", "stays"],
   "billing.card_added": ["brand", "replaced"],
   "billing.card_removed": ["reason"],

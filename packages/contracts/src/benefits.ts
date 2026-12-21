@@ -130,10 +130,9 @@ export interface GuestBenefitsBusiness extends Omit<BenefitsBusinessCard, "photo
   /**
    * Spec 030: what the booking form asks and the business's time zone for its days and times, or
    * null when the business takes no bookings. Never the WhatsApp number, which only the booking
-   * route uses. `demo` (spec 031b FR-005): the button shows disabled with a «Demo» note, and the
-   * API refuses its bookings.
+   * route uses.
    */
-  booking: { asksTime: boolean; asksParty: boolean; timeZone: string; demo: boolean } | null;
+  booking: { asksTime: boolean; asksParty: boolean; timeZone: string } | null;
 }
 
 export interface PointsEntryView {

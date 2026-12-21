@@ -33,7 +33,6 @@ export class RedemptionsAuditController {
       businessId?: string;
       codeId?: string;
       page?: number;
-      includeDemo?: "true" | "false";
     },
   ): Promise<AuditPage<AuditRedemptionRow>> {
     return this.redemptions.list({
@@ -41,7 +40,6 @@ export class RedemptionsAuditController {
       businessId: query.businessId,
       codeId: query.codeId,
       page: query.page ?? 1,
-      includeDemo: query.includeDemo === "true",
     });
   }
 

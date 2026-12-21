@@ -2,8 +2,8 @@ import { useRef } from "react";
 
 /**
  * An Idempotency-Key per submission (spec 027 review): sending the same body again, after a lost
- * answer or a double click, reuses the key, so the API makes the top-up, business, souvenir or
- * demo account once. A changed body, or `reset()` after a success, starts a new key.
+ * answer or a double click, reuses the key, so the API makes the top-up, business or souvenir
+ * once. A changed body, or `reset()` after a success, starts a new key.
  */
 export function useSubmissionKey(): {
   headersFor: (body: unknown) => { "idempotency-key": string };

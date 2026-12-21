@@ -23,7 +23,7 @@ function render(): string {
       timeZone: "America/Costa_Rica",
       children: createElement(AdminFrame, {
         locale: "es",
-        me: { name: "Ana Staff", email: "ana@example.com", demoAllowed: true },
+        me: { name: "Ana Staff", email: "ana@example.com" },
         children: createElement("main", null, "contenido"),
       }),
     }),

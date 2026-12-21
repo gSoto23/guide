@@ -7,7 +7,6 @@ import { useTranslations } from "next-intl";
 import type { AuditCounts, BusinessList, CodeLookup } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { auditHref } from "@/lib/admin/audit";
-import { withDemo } from "@/lib/admin/demo";
 import { closedMonths, costaRicaToday } from "@/lib/money";
 import { problemOf } from "@/lib/properties-api";
 import { formatMonth } from "@/lib/provider/format";
@@ -24,7 +23,6 @@ export interface AllPurchasesQuery {
 export interface AllTabProps {
   locale: string;
   query: AllPurchasesQuery;
-  includeDemo: boolean;
   onCounts: (counts: AuditCounts) => void;
 }
 
@@ -58,15 +56,7 @@ export function allPath(base: string, query: AllPurchasesQuery, month: string): 
  * The switch and the filters both lists share (FR-027, FR-028; spec 033b FR-015): month, business
  * and a typed code, which is looked up by POST and kept as its id.
  */
-export function AllFilters({
-  locale,
-  query,
-  includeDemo,
-}: {
-  locale: string;
-  query: AllPurchasesQuery;
-  includeDemo: boolean;
-}) {
+export function AllFilters({ locale, query }: { locale: string; query: AllPurchasesQuery }) {
   const t = useTranslations("admin.audit");
   const router = useRouter();
   const monthId = useId();
@@ -81,14 +71,13 @@ export function AllFilters({
 
   useEffect(() => {
     const controller = new AbortController();
-    // Spec 035 FR-012: the «Comercio» choices follow «Incluir demo» like the list.
-    apiFetch<BusinessList>(withDemo("/api/v1/admin/businesses?status=all", includeDemo), {
+    apiFetch<BusinessList>("/api/v1/admin/businesses?status=all", {
       signal: controller.signal,
     })
       .then((list) => setBusinesses(list.items))
       .catch(() => setBusinesses([]));
     return () => controller.abort();
-  }, [includeDemo]);
+  }, []);
 
   const go = (next: AllPurchasesQuery) =>
     router.push(auditHref(locale, "all", { ...next, kind: filters.kind }));

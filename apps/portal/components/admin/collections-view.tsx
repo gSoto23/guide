@@ -5,14 +5,13 @@ import { useTranslations } from "next-intl";
 import type { AdminCollections, AdminStatementRow } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { isUnpaid, statementDisplayClass } from "@/lib/admin/collections";
-import { withDemo } from "@/lib/admin/demo";
 import { closedMonths, costaRicaToday } from "@/lib/money";
 import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { PageHeader } from "../shell/page-header";
 import { StatTile, StatTiles } from "../stat-tile";
 import { useAdminAccessCheck } from "./admin-actions";
 import { BillingStartForm } from "./billing-start";
-import { AdminFilters, DemoBadge } from "./demo";
+import { AdminFilters } from "./admin-filters";
 import { CallDialog, MarkPaidDialog, UndoPaymentDialog } from "./statement-dialogs";
 
 type Dialog = { kind: "pay" | "undo" | "call"; row: AdminStatementRow } | null;
@@ -28,7 +27,6 @@ export function CollectionsPage({ locale }: { locale: string }) {
   const monthId = useId();
   const months = closedMonths(costaRicaToday());
   const [month, setMonth] = useState(months[0]!);
-  const [includeDemo, setIncludeDemo] = useState(false);
   const [data, setData] = useState<AdminCollections | null>(null);
   const [failed, setFailed] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -41,10 +39,9 @@ export function CollectionsPage({ locale }: { locale: string }) {
     const controller = new AbortController();
     pending.current = controller;
     try {
-      const next = await apiFetch<AdminCollections>(
-        withDemo(`/api/v1/admin/collections?month=${month}`, includeDemo),
-        { signal: controller.signal },
-      );
+      const next = await apiFetch<AdminCollections>(`/api/v1/admin/collections?month=${month}`, {
+        signal: controller.signal,
+      });
       if (controller.signal.aborted) return;
       setData(next);
       setFailed(false);
@@ -53,7 +50,7 @@ export function CollectionsPage({ locale }: { locale: string }) {
       setFailed(true);
       await checkAccess(caught);
     }
-  }, [month, includeDemo, checkAccess]);
+  }, [month, checkAccess]);
 
   useEffect(() => {
     void load();
@@ -127,7 +124,7 @@ export function CollectionsPage({ locale }: { locale: string }) {
   return (
     <section aria-labelledby="collections-title">
       <PageHeader title={t("title")} titleId="collections-title" help={t("help")} />
-      <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo}>
+      <AdminFilters>
         <div className="field">
           <label htmlFor={monthId}>{t("month")}</label>
           <select id={monthId} value={month} onChange={(event) => setMonth(event.target.value)}>
@@ -194,7 +191,6 @@ export function CollectionsPage({ locale }: { locale: string }) {
                       <tr key={row.id}>
                         <th scope="row" className="account-cell">
                           {row.business.name}
-                          {row.demo ? <DemoBadge /> : null}
                           <span className="muted">{row.invoiceReference}</span>
                         </th>
                         <td className="num">{money(row.commissionCrc)}</td>
@@ -216,9 +212,7 @@ export function CollectionsPage({ locale }: { locale: string }) {
                 {data.statements.map((row) => (
                   <li key={row.id} className="ledger-row account-row">
                     <div>
-                      <p className="ledger-row-name">
-                        {row.business.name} {row.demo ? <DemoBadge /> : null}
-                      </p>
+                      <p className="ledger-row-name">{row.business.name}</p>
                       <p className="muted">
                         {t("rowSummary", {
                           commission: money(row.commissionCrc),
@@ -236,8 +230,8 @@ export function CollectionsPage({ locale }: { locale: string }) {
             </>
           ) : null}
           <div className="actions">
-            {/* The export holds real statements only (spec 031b FR-021): none, nothing to export. */}
-            {data.statements.some((row) => !row.demo) ? (
+            {/* No statements, nothing to export. */}
+            {data.statements.length > 0 ? (
               <a
                 className="button button-secondary"
                 href={`/api/v1/admin/collections/export?month=${data.month}`}

@@ -5,13 +5,12 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AdminSummary } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
-import { withDemo } from "@/lib/admin/demo";
 import { formatColones, formatMonth } from "@/lib/provider/format";
 import { StatTile, StatTiles } from "../stat-tile";
 import { BarList } from "../analytics/bar-list";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck } from "./admin-actions";
-import { AdminFilters } from "./demo";
+import { AdminFilters } from "./admin-filters";
 
 /**
  * «Resumen» (spec 033 US1, screen A1; FR-001 to FR-007): the month of the network by the
@@ -22,7 +21,6 @@ export function SummaryView({ locale }: { locale: string }) {
   const t = useTranslations("admin.summary");
   const monthId = useId();
   const [month, setMonth] = useState<string | null>(null);
-  const [includeDemo, setIncludeDemo] = useState(false);
   const [data, setData] = useState<AdminSummary | null>(null);
   const [failed, setFailed] = useState(false);
   const checkAccess = useAdminAccessCheck();
@@ -34,10 +32,9 @@ export function SummaryView({ locale }: { locale: string }) {
     pending.current = controller;
     try {
       const query = month ? `?month=${month}` : "";
-      const next = await apiFetch<AdminSummary>(
-        withDemo(`/api/v1/admin/summary${query}`, includeDemo),
-        { signal: controller.signal },
-      );
+      const next = await apiFetch<AdminSummary>(`/api/v1/admin/summary${query}`, {
+        signal: controller.signal,
+      });
       if (controller.signal.aborted) return;
       setData(next);
       setFailed(false);
@@ -46,7 +43,7 @@ export function SummaryView({ locale }: { locale: string }) {
       setFailed(true);
       await checkAccess(caught);
     }
-  }, [month, includeDemo, checkAccess]);
+  }, [month, checkAccess]);
 
   useEffect(() => {
     void load();
@@ -68,7 +65,7 @@ export function SummaryView({ locale }: { locale: string }) {
             : undefined
         }
       />
-      <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo}>
+      <AdminFilters>
         {data ? (
           <div className="field">
             <label htmlFor={monthId}>{t("month")}</label>

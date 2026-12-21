@@ -238,7 +238,6 @@ export const BOOKING_ERRORS = [
   "closed_then",
   "too_soon",
   "rate_limited",
-  "demo_business",
 ] as const;
 
 /**

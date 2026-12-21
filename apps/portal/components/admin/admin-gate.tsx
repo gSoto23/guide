@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { AdminMe } from "@guidesk/contracts";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -23,14 +23,6 @@ type GateState =
   | { kind: "step_up" }
   | { kind: "passkey" }
   | { kind: "error" };
-
-/** The signed-in staff member; the gate provides it (exported for the component tests). */
-export const AdminMeContext = createContext<AdminMe | null>(null);
-
-/** The signed-in staff member, inside the admin frame. */
-export function useAdminMe(): AdminMe | null {
-  return useContext(AdminMeContext);
-}
 
 /**
  * The admin portal's door (spec 027 FR-003, FR-004, research R2): nothing of the admin frame
@@ -68,13 +60,11 @@ export function AdminGate({ locale, children }: { locale: string; children: Reac
   if (state.kind === "not_found") notFound();
   if (state.kind === "ready") {
     return (
-      <AdminMeContext.Provider value={state.me}>
-        <AdminActionsProvider locale={locale}>
-          <AdminFrame locale={locale} me={state.me}>
-            {children}
-          </AdminFrame>
-        </AdminActionsProvider>
-      </AdminMeContext.Provider>
+      <AdminActionsProvider locale={locale}>
+        <AdminFrame locale={locale} me={state.me}>
+          {children}
+        </AdminFrame>
+      </AdminActionsProvider>
     );
   }
   return (

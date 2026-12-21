@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import type { AdminSummary, AuditBusinessRef } from "@guidesk/contracts";
 import { costaRicaDate, previousMonthOf } from "@guidesk/domain";
 import { RequestDb } from "../database/request-db.js";
-import { auditCounts, monthBounds, notRegistering, realOnly } from "./audit-reads.js";
+import { auditCounts, monthBounds, notRegistering } from "./audit-reads.js";
 
 /** «Ventas por comercio» shows this many bars, then «Otros N comercios» (FR-005). */
 const TOP_BUSINESSES = 4;
@@ -22,15 +22,14 @@ export class SummaryService {
     return this.requestDb.current();
   }
 
-  async read(month: string | undefined, includeDemo: boolean): Promise<AdminSummary> {
+  async read(month: string | undefined): Promise<AdminSummary> {
     const today = costaRicaDate(new Date());
     const current = today.slice(0, 7);
     const months = [current];
     while (months.length < SELECTOR_MONTHS) months.push(previousMonthOf(months.at(-1)!));
     const theMonth = month ?? current;
     const { from, to } = monthBounds(theMonth);
-    const inMonth = sql`p.cancelled_at IS NULL AND p.device_time >= ${from} AND p.device_time < ${to}
-      ${realOnly(sql`p.demo`, includeDemo)}`;
+    const inMonth = sql`p.cancelled_at IS NULL AND p.device_time >= ${from} AND p.device_time < ${to}`;
 
     const { rows: totals } = await this.tx.execute<{
       purchases: number;
@@ -48,10 +47,9 @@ export class SummaryService {
       id: string;
       name: string;
       status: AuditBusinessRef["status"];
-      demo: boolean;
       sales: number;
     }>(sql`
-      SELECT b.id, b.name, b.status, b.demo, sum(p.total_crc)::bigint AS sales
+      SELECT b.id, b.name, b.status, sum(p.total_crc)::bigint AS sales
         FROM purchase p JOIN business b ON b.id = p.business_id
        WHERE ${inMonth}
        GROUP BY b.id
@@ -60,15 +58,15 @@ export class SummaryService {
     const { rows: network } = await this.tx.execute<{ active: number; in_network: number }>(sql`
       SELECT count(*) FILTER (WHERE b.status = 'active')::integer AS active,
              count(*) FILTER (WHERE b.status <> 'out')::integer AS in_network
-        FROM business b WHERE true ${realOnly(sql`b.demo`, includeDemo)}
+        FROM business b
     `);
     const { rows: overdue } = await this.tx.execute<{ count: number; total: number }>(sql`
       SELECT count(*)::integer AS count, coalesce(sum(s.total_crc), 0)::bigint AS total
         FROM business_statement s
-       WHERE s.status = 'overdue' ${realOnly(sql`s.demo`, includeDemo)}
+       WHERE s.status = 'overdue'
     `);
-    const counts = await auditCounts(this.tx, includeDemo);
-    const notRegisteringNow = await notRegistering(this.tx, includeDemo);
+    const counts = await auditCounts(this.tx);
+    const notRegisteringNow = await notRegistering(this.tx);
 
     const sum = totals[0]!;
     const top = byBusiness.slice(0, TOP_BUSINESSES);
@@ -93,7 +91,7 @@ export class SummaryService {
       },
       sales: {
         top: top.map((row) => ({
-          business: { id: row.id, name: row.name, status: row.status, demo: row.demo },
+          business: { id: row.id, name: row.name, status: row.status },
           salesCrc: Number(row.sales),
         })),
         others:

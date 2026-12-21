@@ -68,8 +68,8 @@ export async function requireFreshPasskey(
 
 /**
  * Writes on money and access (founder decision of 2026-12-09 on standards A-03): offers and
- * commissions, plans and limits, top-ups and corrections, business accesses, the AI-help cap and
- * demo accounts need a passkey confirmation in the last 10 minutes. It runs after `AdminGuard`,
+ * commissions, plans and limits, top-ups and corrections, business accesses and the AI-help cap
+ * need a passkey confirmation in the last 10 minutes. It runs after `AdminGuard`,
  * which already checked that the session's last confirmation was a passkey, and before the
  * idempotency interceptor, so a refused request keeps its key.
  */

@@ -18,7 +18,6 @@ import { focusSoon } from "@/lib/admin/focus";
 import { problemOf } from "@/lib/properties-api";
 import { useAdminAccessCheck } from "./admin-actions";
 import { useBusinesses } from "./businesses-shell";
-import { DemoBadge } from "./demo";
 import { AccessList } from "./access-list";
 import { OfferCard } from "./offer-editor";
 import { PhotoManager } from "./photo-manager";
@@ -187,7 +186,6 @@ export function BusinessDetailView({
           {detail.name}
         </h2>
         <span className={statusBadgeClass(detail.status)}>{t(`statuses.${detail.status}`)}</span>
-        {detail.demo ? <DemoBadge /> : null}
       </header>
       <p className="muted">{meta.join(" · ")}</p>
       {detail.statusReason ? (

@@ -498,6 +498,13 @@
       "when": 1797905933968,
       "tag": "0070_receipt_photo_optional",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797905972357,
+      "tag": "0071_no_demo",
+      "breakpoints": true
     }
   ]
 }

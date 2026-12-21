@@ -64,8 +64,6 @@ export interface BenefitsPlace {
   /** ISO 3166-1 alpha-2, or null when the address has no country. */
   country: string | null;
   zone: { id: string; name: string } | null;
-  /** A demo workspace's house: its guests see only demo businesses (spec 031b Q1, FR-003). */
-  demo: boolean;
 }
 
 /** A place guests can see Benefits from: a pin and a country. */
@@ -101,7 +99,6 @@ type NetworkBusinessRow = {
   condition_es: string;
   condition_en: string | null;
   booking_enabled: boolean;
-  demo: boolean;
   booking_asks_time: boolean;
   booking_asks_party: boolean;
 };
@@ -186,7 +183,6 @@ export class BenefitsReadService {
         country: property.country,
         zoneId: zone.id,
         zoneName: zone.name,
-        demo: sql<boolean>`coalesce((SELECT w.demo FROM workspace w WHERE w.id = ${property.workspaceId}), false)`,
       })
       .from(property)
       .leftJoin(zone, eq(zone.id, property.zoneId))
@@ -205,7 +201,6 @@ export class BenefitsReadService {
           : null,
       country: /^[A-Z]{2}$/.test(country) ? country : null,
       zone: row.zoneId && row.zoneName ? { id: row.zoneId, name: row.zoneName } : null,
-      demo: Boolean(row.demo),
     };
   }
 
@@ -330,7 +325,6 @@ export class BenefitsReadService {
             asksTime: row.booking_asks_time,
             asksParty: row.booking_asks_party,
             timeZone: businessTimeZone(place.country),
-            demo: row.demo,
           }
         : null,
     };
@@ -461,7 +455,7 @@ export class BenefitsReadService {
       WITH candidates AS (
         SELECT b.id, b.name, b.category, b.latitude, b.longitude, b.district_code, b.address_line1,
                b.postal_code, b.hours, b.instagram_url, b.tiktok_url,
-               b.booking_enabled, b.booking_asks_time, b.booking_asks_party, b.demo,
+               b.booking_enabled, b.booking_asks_time, b.booking_asks_party,
                o.guest_discount_bp, o.condition_es, o.condition_en,
                CASE WHEN b.latitude IS NOT NULL AND b.longitude IS NOT NULL
                  THEN round(geo_distance_m(${latitude}, ${longitude}, b.latitude, b.longitude))
@@ -476,7 +470,6 @@ export class BenefitsReadService {
         ) o ON true
         WHERE b.status IN ('active', 'warned')
           AND b.country = ${place.country}
-          AND b.demo = ${place.demo}
           ${options.category ? sql`AND b.category = ${options.category}` : sql``}
           ${options.businessId ? sql`AND b.id = ${options.businessId}` : sql``}
           ${
@@ -517,14 +510,13 @@ export class BenefitsReadService {
     return (await this.networkBusinesses(place, { businessId })).length > 0;
   }
 
-  /** Whether the house's country has businesses of its kind (demo or real) with an offer. */
+  /** Whether the house's country has businesses with an offer. */
   private async countryHasOffers(place: ListedPlace): Promise<boolean> {
     const result = await this.db.execute<{ found: boolean }>(sql`
       SELECT EXISTS (
         SELECT 1 FROM business b
         WHERE b.status IN ('active', 'warned')
           AND b.country = ${place.country}
-          AND b.demo = ${place.demo}
           AND EXISTS (
             SELECT 1 FROM business_offer bo WHERE bo.business_id = b.id AND bo.valid_from <= now()
           )

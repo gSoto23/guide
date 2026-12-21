@@ -90,7 +90,7 @@ describe("the 1st of the month", () => {
     }
   });
 
-  it("charges nothing to Free houses, prices of 0, a demo account or a month before the start", async () => {
+  it("charges nothing to Free houses, prices of 0 or a month before the start", async () => {
     const free = await world.account();
     await world.house(free, "Casa Libre", [{ day: "2031-01-05", plan: "free" }]);
     const zero = await world.account();
@@ -99,8 +99,6 @@ describe("the 1st of the month", () => {
       .execute(sql`INSERT INTO workspace_price_change (workspace_id, effective_on, pro_cents)
       VALUES (${zero.id}, '2031-01-05', 0)
       ON CONFLICT (workspace_id, effective_on) DO UPDATE SET pro_cents = 0`);
-    const demo = await world.account({ demo: true });
-    await world.house(demo, "Casa Demo", [{ day: "2031-01-05", plan: "pro" }]);
     const early = await world.account();
     await world.house(early, "Casa Antes", [
       { day: "2030-12-01", plan: "pro" },
@@ -110,7 +108,7 @@ describe("the 1st of the month", () => {
     // January is the first month: the 1st of January charges nothing for December.
     expect(FIRST_MONTH).toBe("2031-01");
     await world.tick("2031-01-01T14:25:00Z");
-    for (const account of [free, zero, demo, early]) {
+    for (const account of [free, zero, early]) {
       expect(await world.charges(account)).toEqual([]);
     }
   });
@@ -310,8 +308,6 @@ describe("when charging starts (FR-018)", () => {
     const later = await world.account({ language: "en" });
     const free = await world.account();
     await world.house(free, "Casa Libre", [{ day: "2031-01-01", plan: "free" }]);
-    const demo = await world.account({ demo: true });
-    await world.house(demo, "Casa Demo", [{ day: "2031-01-01", plan: "pro" }]);
     const pilot = await world.account();
     await world.house(pilot, "Casa Piloto", [{ day: "2031-01-01", plan: "pro" }]);
     await handle.db.execute(sql`UPDATE workspace SET pro_price_cents = 0 WHERE id = ${pilot.id}`);
@@ -327,7 +323,7 @@ describe("when charging starts (FR-018)", () => {
     ]) {
       expect(world.mail(pays)[0]!.text).toContain(text);
     }
-    for (const account of [later, free, demo, pilot]) expect(world.mail(account)).toEqual([]);
+    for (const account of [later, free, pilot]) expect(world.mail(account)).toEqual([]);
 
     await world.house(later, "Casa Nueva", [{ day: "2030-11-25", plan: "business" }]);
     await world.card(later, "approved");

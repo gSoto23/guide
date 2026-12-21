@@ -267,9 +267,7 @@ export function BusinessForm({
       />
       {/* Spec 028 FR-007: the zone comes from the pin when the business is saved. */}
       <p className="muted" id="business-zone" aria-live="polite">
-        {t("zone", {
-          name: zoneOfPin(zones, form.pin, detail?.demo ?? false)?.name ?? t("noZone"),
-        })}
+        {t("zone", { name: zoneOfPin(zones, form.pin)?.name ?? t("noZone") })}
       </p>
 
       <HoursEditor

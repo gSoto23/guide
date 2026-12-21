@@ -26,15 +26,15 @@
 
 ## Phase 4: User Story 1 - One network, no demo (P1)
 
-- [ ] T012 [US1] Drop the demo columns, triggers and functions and redefine the zone and lookup functions in packages/db/migrations/0069_no_demo.sql and packages/db/src/schema/ (research R2)
-- [ ] T013 [US1] Remove the demo from packages/db/src (billing, reports, admin accounts, business owners, plans) and its database tests
-- [ ] T014 [US1] Remove the demo from packages/contracts and packages/domain (keep the two history labels, R3)
-- [ ] T015 [US1] Remove `createDemo`, `demoAllowed`, `includeDemo` and every demo filter from apps/api/src/admin, and the kind match from apps/api/src/benefits and apps/api/src/bookings
-- [ ] T016 [US1] Remove the demo skips from apps/worker/src/jobs
-- [ ] T017 [US1] Remove «Incluir demo», «Cuenta de demostración», «Crear demo», the «Demo» labels and the «Demostración» status from apps/portal, and their messages from packages/i18n
-- [ ] T018 [US1] Remove the guide's «Demo» booking note from apps/guide and packages/guest-ui
-- [ ] T019 [US1] Update the API, worker, portal and guide tests; replace e2e/specs/demo-network.spec.ts with a one-network check
-- [ ] T020 [US1] API test: a guide lists every business of its place that admin lists (SC-002)
+- [X] T012 [US1] Drop the demo columns, triggers and functions and redefine the zone and lookup functions in packages/db/migrations/0069_no_demo.sql and packages/db/src/schema/ (research R2)
+- [X] T013 [US1] Remove the demo from packages/db/src (billing, reports, admin accounts, business owners, plans) and its database tests
+- [X] T014 [US1] Remove the demo from packages/contracts and packages/domain (keep the two history labels, R3)
+- [X] T015 [US1] Remove `createDemo`, `demoAllowed`, `includeDemo` and every demo filter from apps/api/src/admin, and the kind match from apps/api/src/benefits and apps/api/src/bookings
+- [X] T016 [US1] Remove the demo skips from apps/worker/src/jobs
+- [X] T017 [US1] Remove «Incluir demo», «Cuenta de demostración», «Crear demo», the «Demo» labels and the «Demostración» status from apps/portal, and their messages from packages/i18n
+- [X] T018 [US1] Remove the guide's «Demo» booking note from apps/guide and packages/guest-ui
+- [X] T019 [US1] Update the API, worker, portal and guide tests; replace e2e/specs/demo-network.spec.ts with a one-network check
+- [X] T020 [US1] API test: a guide lists every business of its place that admin lists (SC-002)
 
 ## Phase 5: User Story 2 - Fill a test stage with one command (P1)
 

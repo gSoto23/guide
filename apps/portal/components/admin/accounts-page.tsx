@@ -11,7 +11,7 @@ import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck } from "./admin-actions";
 import { AccountPanel } from "./account-panel";
 import { AccountTools } from "./account-tools";
-import { AdminFilters } from "./demo";
+import { AdminFilters } from "./admin-filters";
 
 /** What needs the team's attention: an unpaid card (spec 034b US5), no replies left (V1 FD 39). */
 const STATUS_FILTERS = [undefined, "card_failed", "at_cap"] as const;
@@ -28,7 +28,6 @@ export function AccountsPage({ locale }: { locale: string }) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [includeDemo, setIncludeDemo] = useState(false);
   const [only, setOnly] = useState<AccountsQuery["status"]>();
   const [list, setList] = useState<AccountList | null>(null);
   const [failed, setFailed] = useState(false);
@@ -54,7 +53,6 @@ export function AccountsPage({ locale }: { locale: string }) {
     try {
       const params = new URLSearchParams({ page: String(page) });
       if (search) params.set("q", search);
-      if (includeDemo) params.set("includeDemo", "true");
       if (only) params.set("status", only);
       const next = await apiFetch<AccountList>(`/api/v1/admin/accounts?${params.toString()}`, {
         signal: controller.signal,
@@ -67,7 +65,7 @@ export function AccountsPage({ locale }: { locale: string }) {
       setFailed(true);
       await checkAccess(caught);
     }
-  }, [page, search, includeDemo, only, checkAccess]);
+  }, [page, search, only, checkAccess]);
 
   useEffect(() => {
     void load();
@@ -114,13 +112,7 @@ export function AccountsPage({ locale }: { locale: string }) {
           })}
         </p>
       ) : null}
-      <AdminFilters
-        includeDemo={includeDemo}
-        onIncludeDemo={(checked) => {
-          setIncludeDemo(checked);
-          setPage(1);
-        }}
-      >
+      <AdminFilters>
         <div className="field" role="search">
           <label htmlFor={searchId}>{t("search")}</label>
           <input

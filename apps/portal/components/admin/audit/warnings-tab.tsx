@@ -8,7 +8,6 @@ import { apiFetch } from "@/lib/api";
 import { auditHref } from "@/lib/admin/audit";
 import { Modal } from "../../modal";
 import { useAdminWrite } from "../admin-actions";
-import { DemoBadge } from "../demo";
 import { AuditWarningCard } from "./audit-warning-card";
 import { TextDialog, useAuditProblemText } from "./audit-dialogs";
 import { useAuditPage } from "./use-audit-page";
@@ -21,11 +20,9 @@ type Dialog = { kind: "review" | "lift"; warning: AuditWarningRow } | null;
  */
 export function WarningsTab({
   locale,
-  includeDemo,
   onCounts,
 }: {
   locale: string;
-  includeDemo: boolean;
   onCounts: (counts: AuditCounts) => void;
 }) {
   const t = useTranslations("admin.audit");
@@ -36,7 +33,6 @@ export function WarningsTab({
   const [notice, setNotice] = useState<string | null>(null);
   const { data, items, failed, reload, more } = useAuditPage<AuditWarningRow, AuditWarningsPage>(
     `/api/v1/admin/warnings?status=${status}`,
-    includeDemo,
     onCounts,
   );
 
@@ -137,7 +133,6 @@ export function WarningsTab({
                       bookings: row.bookings,
                     })}
                   </Link>
-                  {row.business.demo ? <DemoBadge /> : null}
                 </li>
               ))}
             </ul>

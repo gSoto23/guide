@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import type { AuditCounts } from "@guidesk/contracts";
 import { AUDIT_TABS, auditHref, type AuditTab } from "@/lib/admin/audit";
 import { PageHeader } from "../../shell/page-header";
-import { AdminFilters } from "../demo";
 import { type AllPurchasesQuery } from "./all-filters";
 import { AllTab } from "./all-tab";
 import { InvoicesTab } from "./invoices-tab";
@@ -27,7 +26,6 @@ export function PurchasesAudit({
   query: AllPurchasesQuery;
 }) {
   const t = useTranslations("admin.audit");
-  const [includeDemo, setIncludeDemo] = useState(false);
   const [counts, setCounts] = useState<AuditCounts | null>(null);
   const count = (key: "warnings" | "invoices" | "missing") => (counts ? counts[key] : "…");
 
@@ -48,24 +46,12 @@ export function PurchasesAudit({
           ))}
         </div>
       </nav>
-      <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo} />
-      {tab === "warnings" ? (
-        <WarningsTab locale={locale} includeDemo={includeDemo} onCounts={setCounts} />
-      ) : null}
+      {tab === "warnings" ? <WarningsTab locale={locale} onCounts={setCounts} /> : null}
       {tab === "invoices" ? (
-        <InvoicesTab
-          locale={locale}
-          selected={query.id}
-          includeDemo={includeDemo}
-          onCounts={setCounts}
-        />
+        <InvoicesTab locale={locale} selected={query.id} onCounts={setCounts} />
       ) : null}
-      {tab === "missing" ? (
-        <MissingTab locale={locale} includeDemo={includeDemo} onCounts={setCounts} />
-      ) : null}
-      {tab === "all" ? (
-        <AllTab locale={locale} query={query} includeDemo={includeDemo} onCounts={setCounts} />
-      ) : null}
+      {tab === "missing" ? <MissingTab locale={locale} onCounts={setCounts} /> : null}
+      {tab === "all" ? <AllTab locale={locale} query={query} onCounts={setCounts} /> : null}
     </section>
   );
 }

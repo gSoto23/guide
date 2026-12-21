@@ -42,7 +42,6 @@ function detail(overrides: Partial<BusinessDetail> = {}): BusinessDetail {
     offers: [],
     accesses: [],
     history: [],
-    demo: false,
     ...overrides,
   };
 }
@@ -57,7 +56,6 @@ describe("business form", () => {
       codePrefix: "LF",
       center: { latitude: 10.47089, longitude: -84.64535 },
       radiusKm: 10,
-      demo: false,
     };
     const near = {
       ...fortuna,
@@ -82,21 +80,19 @@ describe("business form", () => {
     expect(zoneOfPin([fortuna], null)).toBeNull();
   });
 
-  it("matches zones of the business's kind only, as the database does (spec 031b R2)", () => {
-    const real = {
+  it("matches every zone alike, as the database does since spec 039", () => {
+    const fortuna = {
       id: ZONE,
       slug: "la-fortuna",
       name: "La Fortuna",
       codePrefix: "LF",
       center: { latitude: 10.47089, longitude: -84.64535 },
       radiusKm: 10,
-      demo: false,
     };
-    const demo = { ...real, id: "z-demo", slug: "demo", name: "Zona Demo", codePrefix: "DEM" };
+    const same = { ...fortuna, id: "z-other", slug: "otra", name: "Otra zona", codePrefix: "AA" };
     const pin = { latitude: 10.4755, longitude: -84.6185 };
-    expect(zoneOfPin([{ ...demo, demo: true }, real], pin)?.name).toBe("La Fortuna");
-    expect(zoneOfPin([{ ...demo, demo: true }, real], pin, true)?.name).toBe("Zona Demo");
-    expect(zoneOfPin([real], pin, true)).toBeNull();
+    // Same center and radius: the lower code prefix wins, whichever zone was made first.
+    expect(zoneOfPin([fortuna, same], pin)?.name).toBe("Otra zona");
   });
 
   it("sends no address without a distrito, and blanks as null", () => {

@@ -26,7 +26,6 @@ const business = (id: string, name: string) => ({
   id,
   name,
   status: "active" as const,
-  demo: false,
 });
 
 const december: AdminSummary = {

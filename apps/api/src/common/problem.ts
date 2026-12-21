@@ -87,10 +87,6 @@ export type ProblemCode =
   | "access_exists"
   | "too_many_images"
   | "shop_out"
-  | "demo_not_allowed"
-  | "unknown_account"
-  | "unverified_account"
-  | "demo_exists"
   | "plan_changed"
   | "free_limit_reached"
   | "already_queued"
@@ -121,8 +117,6 @@ export type ProblemCode =
   | "too_late"
   | "not_over"
   | "code_ended"
-  // Spec 031b FR-005: a demo business takes no bookings.
-  | "demo_business"
   // Spec 031 (contracts/money-api.md).
   | "already_paid"
   | "not_paid"
