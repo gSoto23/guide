@@ -1,11 +1,11 @@
 import { and, eq, gt, isNull, lte, sql } from "drizzle-orm";
 import { APP_ROLE, benefitCode, booking, stay, type Database } from "@guidesk/db";
 import { bookingDeadlines, COSTA_RICA_TIME_ZONE, todayIn } from "@guidesk/domain";
-import type { DemoNetwork, DemoNetworkBusiness } from "./network.js";
+import type { SeedNetwork, SeedNetworkBusiness } from "./network.js";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-/** The times a demo guest asks for, in order, where the business asks for one. */
+/** The times a seed guest asks for, in order, where the business asks for one. */
 const ASKED_TIMES = ["19:00", "13:00", "12:30", "18:00", "12:00", "11:30", "08:00"];
 
 export interface BookingSlot {
@@ -16,7 +16,7 @@ export interface BookingSlot {
 }
 
 /** A slot the business takes on `date`, as the guest's form offers it; null when it is closed. */
-export function slotOn(business: DemoNetworkBusiness, date: string): BookingSlot | null {
+export function slotOn(business: SeedNetworkBusiness, date: string): BookingSlot | null {
   if (!business.bookings) return null;
   const times = business.bookings.asksTime ? ASKED_TIMES : [null];
   for (const time of times) {
@@ -30,7 +30,7 @@ export function slotOn(business: DemoNetworkBusiness, date: string): BookingSlot
 export async function insertBooking(
   tx: Tx,
   input: {
-    business: DemoNetworkBusiness;
+    business: SeedNetworkBusiness;
     codeId: string;
     slot: BookingSlot;
     partySize: number;
@@ -58,13 +58,14 @@ export async function insertBooking(
 }
 
 /**
- * The business's own move (research R8): the update runs as the app role with the settings the
- * provider routes set for the demo account's owner access, so the guard stamps the answer and the
- * log records the access, as when the business taps the button.
+ * The business's own move (031b research R8): the update runs as the app role with the settings
+ * the provider routes set for the business email's owner access, so the guard stamps the answer
+ * and the log records the access, as when the business taps the button. Only the business that
+ * email owns can answer (spec 039 research R6).
  */
 export async function moveAsBusiness(
   tx: Tx,
-  who: { userId: string; business: DemoNetworkBusiness },
+  who: { userId: string; business: SeedNetworkBusiness },
   bookingId: string,
   set: Partial<
     Pick<
@@ -89,7 +90,7 @@ export async function moveAsBusiness(
     set_config('app.business_id', '', true),
     set_config('app.business_access_id', '', true),
     set_config('app.business_role', '', true)`);
-  if (moved.length !== 1) throw new Error("The demo business could not move its booking.");
+  if (moved.length !== 1) throw new Error("The seeded business could not move its booking.");
 }
 
 /** A move by the guest (`guest`) or by Guidesk itself (`system`), as the guard reads them. */
@@ -114,9 +115,11 @@ function shiftDay(day: string, days: number): string {
 
 type Wanted =
   "pending" | "confirmed" | "proposed" | "declined" | "cancelled" | "unconfirmed" | "no_show";
+/** The states the business itself answers into: only at the business the business email owns. */
+const ANSWERED: ReadonlySet<Wanted> = new Set(["confirmed", "proposed", "declined", "no_show"]);
 
 /**
- * Spec 031b T018 (FR-008, research R8): the current stays' bookings at the demo network, one in
+ * Spec 031b T018 (FR-008, research R8): the current stays' bookings at the seed network, one in
  * each state a booking can rest in; `came` comes from a purchase (`seedPurchases`). Upcoming ones
  * fall in the next two days, past ones yesterday, so each reads as it should on any day.
  */
@@ -124,10 +127,11 @@ export async function seedBookings(
   tx: Tx,
   input: {
     workspaceId: string;
-    ownerId: string;
+    /** The business email's account, which answers at the business it owns. */
+    businessUserId: string;
     now: Date;
-    network: DemoNetwork;
-    properties: { id: string; key: DemoNetworkBusiness["near"] }[];
+    network: SeedNetwork;
+    properties: { id: string; key: SeedNetworkBusiness["near"] }[];
   },
 ): Promise<Record<Wanted, number>> {
   const today = todayIn(COSTA_RICA_TIME_ZONE, input.now);
@@ -148,7 +152,7 @@ export async function seedBookings(
         isNull(benefitCode.revokedAt),
       ),
     );
-  const codeNear = (near: DemoNetworkBusiness["near"]) => {
+  const codeNear = (near: SeedNetworkBusiness["near"]) => {
     const propertyId = input.properties.find((item) => item.key === near)?.id;
     return codes.find((row) => row.propertyId === propertyId)?.id;
   };
@@ -167,13 +171,14 @@ export async function seedBookings(
   let turn = 0;
   for (const item of plan) {
     // The wanted category first, then any business that takes bookings that day.
+    const able = ANSWERED.has(item.status) ? bookable.filter((shop) => shop.owned) : bookable;
     const order = [
-      ...bookable.filter((shop) => shop.category === item.category),
-      ...bookable.filter((shop) => shop.category !== item.category),
+      ...able.filter((shop) => shop.category === item.category),
+      ...able.filter((shop) => shop.category !== item.category),
     ];
     const rotated = order.map((_, index) => order[(index + turn) % order.length]!);
     turn += 1;
-    let chosen: { shop: DemoNetworkBusiness; slot: BookingSlot } | undefined;
+    let chosen: { shop: SeedNetworkBusiness; slot: BookingSlot } | undefined;
     for (const day of item.days) {
       for (const shop of rotated) {
         const slot = slotOn(shop, day);
@@ -194,7 +199,7 @@ export async function seedBookings(
       language: turn % 2 === 0 ? "es" : "en",
       createdAt: new Date(Math.min(slot.answerBy.getTime(), input.now.getTime()) - 26 * 3_600_000),
     });
-    const who = { userId: input.ownerId, business: shop };
+    const who = { userId: input.businessUserId, business: shop };
     switch (item.status) {
       case "pending":
         break;

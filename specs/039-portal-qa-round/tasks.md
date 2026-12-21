@@ -38,14 +38,15 @@
 
 ## Phase 5: User Story 2 - Fill a test stage with one command (P1)
 
-- [ ] T021 [US2] Move apps/api/src/demo to apps/api/src/seed without marks, with neutral names
-- [ ] T022 [US2] Take the host, business and staff emails; check the accounts, the staff role and that the host and business are free (FR-010, FR-012)
-- [ ] T023 [US2] Give the business email one business and the other businesses a removed «Caja anterior» access (research R6)
-- [ ] T024 [US2] Draw the video in apps/api/src/seed/video.ts and the PDF in apps/api/src/seed/pdf.ts, with unit tests that the file processor accepts them
-- [ ] T025 [US2] Add video and PDF items, purchases without a photo, and real scores to the seeded guides
-- [ ] T026 [US2] The command in apps/api/src/cli/seed.ts with its module, and the `seed` script
-- [ ] T027 [US2] Integration test of the seed: coverage, owners, refusals (AC-SEC-001, AC-SEC-003)
-- [ ] T028 [US2] `seed` action in scripts/aws-task.sh
+- [X] T021 [US2] Move apps/api/src/demo to apps/api/src/seed without marks, with neutral names
+- [X] T022 [US2] Take the host, business and staff emails; check the accounts, the staff role and that the host and business are free (FR-010, FR-012)
+- [X] T023 [US2] Give the business email one business and the other businesses a removed «Caja anterior» access (research R6)
+- [X] T024 [US2] Draw the video in apps/api/src/seed/video.ts and the PDF in apps/api/src/seed/pdf.ts, with unit tests that the file processor accepts them
+- [X] T025 [US2] Add video and PDF items, purchases without a photo, and real scores to the seeded guides
+- [X] T026 [US2] The command in apps/api/src/cli/seed.ts with its module, and the `seed` script
+- [X] T027 [US2] Integration test of the seed: coverage, owners, refusals (AC-SEC-001, AC-SEC-003)
+- [X] T028 [US2] `seed` action in scripts/aws-task.sh
+- [ ] T034 [US2] The seed's host and business accounts after a reset, which keeps only the staff account (waits on the coordinator's question R4)
 
 ## Phase 6: User Story 3 - Empty a test stage with one command (P1)
 

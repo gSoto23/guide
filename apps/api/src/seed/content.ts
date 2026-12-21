@@ -1,17 +1,17 @@
 /**
- * Synthetic content for the demo workspace (feature 014 US3, research R13). Written by hand: no AI
- * runs when the demo is created. Every name, code, and place below is fictional or generic; guests
+ * Synthetic content for the seeded workspace (feature 014 US3, research R13). Written by hand: no AI
+ * runs when the seed is created. Every name, code, and place below is fictional or generic; guests
  * have first names only and no contact details. The content follows the platform rules: extras are
  * optional, nothing asks for a deposit, and nothing moves a booking or its payment off the platform.
  */
-export type DemoLanguage = "es" | "en";
+export type SeedLanguage = "es" | "en";
 
 /** A text block: a paragraph, or a bulleted list. `{door}` and `{wifi}` mark the locked fields. */
-export type DemoBlock = string | { list: string[] };
+export type SeedBlock = string | { list: string[] };
 
-export interface DemoItem {
+export interface SeedItem {
   topics?: string[];
-  texts: Record<DemoLanguage, DemoBlock[]>;
+  texts: Record<SeedLanguage, SeedBlock[]>;
   /** Spec 037: a numbered step (its first line is its title), with an optional photo. */
   step?: { photo?: string };
   /** Spec 037: a local tip. Fictional places only, so it has no link. */
@@ -23,9 +23,16 @@ export interface DemoItem {
   };
   /** Spec 037: added after the guide's first version, so «Versiones» has a history. */
   addedLater?: boolean;
+  /**
+   * Spec 039 FR-013: the drawn video (`video.ts`) or PDF (`pdf.ts`); its one paragraph is the
+   * video's caption or the document's title.
+   */
+  file?: "video" | "document";
+  /** Spec 039 FR-013: in the draft only, so the guide has unpublished changes. */
+  unpublished?: boolean;
 }
 
-type DemoSectionKind =
+type SeedSectionKind =
   | "arrival"
   | "wifi"
   | "house_rules"
@@ -36,9 +43,9 @@ type DemoSectionKind =
   | "emergency"
   | "checkout";
 
-interface DemoExtra {
-  name: Record<DemoLanguage, string>;
-  description: Record<DemoLanguage, string>;
+interface SeedExtra {
+  name: Record<SeedLanguage, string>;
+  description: Record<SeedLanguage, string>;
   price: number;
   /** Per day for rentals; per stay otherwise. */
   needsDate: boolean;
@@ -57,14 +64,14 @@ interface DemoExtra {
  * An upcoming stay besides the one every house has (spec 037). A stay without a guest reads as one
  * a calendar brought in: the host still has to type who is coming.
  */
-interface DemoUpcomingStay {
+interface SeedUpcomingStay {
   inDays: number;
   nights: number;
   channel: "Airbnb" | "Booking.com" | "Vrbo" | "Directo";
   guest: { name: string; count: number } | null;
 }
 
-export interface DemoProperty {
+export interface SeedProperty {
   key: "brisa" | "loft" | "completa";
   name: string;
   addressLine1: string;
@@ -99,12 +106,12 @@ export interface DemoProperty {
    * not a password-like literal, so secret scanners stay quiet (lesson from spec 004).
    */
   wifiShown: string;
-  sections: Partial<Record<DemoSectionKind, DemoItem[]>>;
+  sections: Partial<Record<SeedSectionKind, SeedItem[]>>;
   /** Spec 031b US5: the cover, and image items after a block's texts, from `assets/`. */
   cover: string;
-  images?: Partial<Record<DemoSectionKind, readonly string[]>>;
-  extras: DemoExtra[];
-  upcomingStays?: readonly DemoUpcomingStay[];
+  images?: Partial<Record<SeedSectionKind, readonly string[]>>;
+  extras: SeedExtra[];
+  upcomingStays?: readonly SeedUpcomingStay[];
   /** Days from today to the current stay's checkout, 3 unless set. */
   currentStayDays?: number;
   /** Busier properties get more guest questions a day. */
@@ -112,12 +119,12 @@ export interface DemoProperty {
 }
 
 /**
- * Where «WhatsApp» opens for the demo's host and health centers: no Costa Rica number starts with
+ * Where «WhatsApp» opens for the seed's host and health centers: no Costa Rica number starts with
  * a zero, so it can never reach a person (spec 037 FR-006).
  */
-export const DEMO_PHONE = "50600000000";
+export const SEED_PHONE = "50600000000";
 
-export const DEMO_GUEST_NAMES = [
+export const SEED_GUEST_NAMES = [
   "Emily",
   "Lucas",
   "Sofía",
@@ -132,13 +139,13 @@ export const DEMO_GUEST_NAMES = [
   "Mateo",
 ] as const;
 
-const PICKUP: Record<DemoLanguage, string> = {
+const PICKUP: Record<SeedLanguage, string> = {
   es: "Traslado al aeropuerto",
   en: "Airport pickup",
 };
-const CLEANING: Record<DemoLanguage, string> = { es: "Limpieza extra", en: "Extra cleaning" };
+const CLEANING: Record<SeedLanguage, string> = { es: "Limpieza extra", en: "Extra cleaning" };
 
-export const DEMO_PROPERTIES: readonly DemoProperty[] = [
+export const SEED_PROPERTIES: readonly SeedProperty[] = [
   {
     key: "brisa",
     name: "Casa Brisa",
@@ -159,12 +166,12 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
       note: "El teclado está a la derecha del portón. Empújalo hasta oír el clic.",
     },
     healthCenter: {
-      name: "Clínica Demo del Pueblo",
+      name: "Clínica de Prueba del Pueblo",
       hours: "Lunes a viernes, 7:00 a 16:00",
       pin: { latitude: 9.6571, longitude: -85.1622 },
     },
     wifiNetwork: "CasaBrisa-5G",
-    wifiShown: "DEMO-1111",
+    wifiShown: "PRUEBA-1111",
     questionsPerDay: 4,
     cover: "cover-casa-brisa.webp",
     sections: {
@@ -394,12 +401,12 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
       note: "Da tu nombre en la caseta; el guarda tiene la lista de llegadas.",
     },
     healthCenter: {
-      name: "Clínica Demo Las Colinas",
+      name: "Clínica de Prueba Las Colinas",
       hours: "Todos los días, 7:00 a 22:00",
       pin: { latitude: 9.9241, longitude: -84.1402 },
     },
     wifiNetwork: "LoftEscazu",
-    wifiShown: "DEMO-2222",
+    wifiShown: "PRUEBA-2222",
     questionsPerDay: 2,
     cover: "cover-loft-escazu.webp",
     sections: {
@@ -469,6 +476,13 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
               { list: ["Gimnasio del condominio de 6:00 a 21:00.", "Piscina en el primer piso."] },
             ],
             en: [{ list: ["Condominium gym from 6 a.m. to 9 p.m.", "Pool on the ground floor."] }],
+          },
+        },
+        {
+          unpublished: true,
+          texts: {
+            es: ["Nuevo: cafetera de cápsulas en la cocina, con cápsulas de cortesía."],
+            en: ["New: a capsule coffee maker in the kitchen, with complimentary capsules."],
           },
         },
       ],
@@ -542,7 +556,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
     // Spec 031b US4: the test house staging checks start from. Every part a guest or the builder
     // shows is filled in: pin, keybox, Wi-Fi, a guide in both languages and a shared block.
     key: "completa",
-    name: "Casa Demo Completa",
+    name: "Casa Prueba Completa",
     addressLine1: "Santa Teresa, 300 m oeste de la escuela, casa celeste",
     city: "Puntarenas",
     region: "Puntarenas",
@@ -560,12 +574,12 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
       note: "La caja de llaves está a la izquierda de la puerta, detrás de la maceta grande.",
     },
     healthCenter: {
-      name: "Clínica Demo del Pueblo",
+      name: "Clínica de Prueba del Pueblo",
       hours: "Lunes a viernes, 7:00 a 16:00",
       pin: { latitude: 9.6571, longitude: -85.1622 },
     },
-    wifiNetwork: "CasaDemoCompleta",
-    wifiShown: "DEMO-3333",
+    wifiNetwork: "CasaPruebaCompleta",
+    wifiShown: "PRUEBA-3333",
     questionsPerDay: 2,
     cover: "cover-test-house.webp",
     images: {
@@ -611,6 +625,13 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
           },
         },
         {
+          file: "video",
+          texts: {
+            es: ["Así se abre la caja de llaves, en seis segundos."],
+            en: ["How to open the keybox, in six seconds."],
+          },
+        },
+        {
           texts: {
             es: [
               "¿Llegas antes de las 15:00? Puedes dejar las maletas en la bodega desde las 11:00.",
@@ -625,12 +646,12 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
         {
           texts: {
             es: [
-              "Red: CasaDemoCompleta",
+              "Red: CasaPruebaCompleta",
               "Contraseña: {wifi}",
               "El router está en el pasillo. Si la señal se cae, desconéctalo 30 segundos y vuelve a conectarlo.",
             ],
             en: [
-              "Network: CasaDemoCompleta",
+              "Network: CasaPruebaCompleta",
               "Password: {wifi}",
               "The router is in the hallway. If the signal drops, unplug it for 30 seconds and plug it back in.",
             ],
@@ -663,6 +684,10 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
               },
             ],
           },
+        },
+        {
+          file: "document",
+          texts: { es: ["Reglas de la casa para imprimir"], en: ["House rules to print"] },
         },
       ],
       appliances: [
@@ -898,12 +923,12 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
 
 /**
  * Spec 031b FR-010: «Parqueo y transporte», a shared block published in both languages and used by
- * Casa Brisa and Casa Demo Completa; Loft Escazú leaves it out.
+ * Casa Brisa and Casa Prueba Completa; Loft Escazú leaves it out.
  */
-export const DEMO_SHARED_BLOCK = {
+export const SEED_SHARED_BLOCK = {
   name: "Parqueo y transporte",
   sectionKind: "parking",
-  houses: ["brisa", "completa"] as readonly DemoProperty["key"][],
+  houses: ["brisa", "completa"] as readonly SeedProperty["key"][],
   items: [
     {
       topics: ["parking", "transport"],
@@ -918,11 +943,11 @@ export const DEMO_SHARED_BLOCK = {
         ],
       },
     },
-  ] as readonly DemoItem[],
+  ] as readonly SeedItem[],
 } as const;
 
 /** Spec 031b US5: each block's photo, the same in every house. */
-export const DEMO_BLOCK_PHOTOS: Record<DemoSectionKind, string> = {
+export const SEED_BLOCK_PHOTOS: Record<SeedSectionKind, string> = {
   arrival: "block-arrival.webp",
   wifi: "block-wifi.webp",
   house_rules: "block-house-rules.webp",
@@ -938,22 +963,22 @@ export const DEMO_BLOCK_PHOTOS: Record<DemoSectionKind, string> = {
  * Guest questions by scenario, in both languages, with what the assistant did (the analytics
  * outcome). Topics and reasons use the product's values (spec 007, spec 010).
  */
-export interface DemoQuestion {
+export interface SeedQuestion {
   topic: string;
   decision: "answered" | "held";
   reason: string | null;
   weight: number;
-  question: Record<DemoLanguage, string>;
+  question: Record<SeedLanguage, string>;
   /** The assistant's reply, or its holding message when the guide can't answer (spec 025). */
-  reply: Record<DemoLanguage, string>;
+  reply: Record<SeedLanguage, string>;
 }
 
-export const DEMO_HOLDING: Record<DemoLanguage, string> = {
+export const SEED_HOLDING: Record<SeedLanguage, string> = {
   es: "Escríbele a tu anfitrión por los mensajes de la plataforma de tu reserva.",
   en: "Please message your host through your booking platform.",
 };
 
-export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
+export const SEED_QUESTIONS: readonly SeedQuestion[] = [
   {
     topic: "wifi",
     decision: "answered",
@@ -1051,7 +1076,7 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
     reason: "reservation_change",
     weight: 2,
     question: { es: "¿Podemos salir a las 2 de la tarde?", en: "Can we check out at 2 p.m.?" },
-    reply: DEMO_HOLDING,
+    reply: SEED_HOLDING,
   },
   {
     topic: "appliances",
@@ -1062,7 +1087,7 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
       es: "La ducha del baño principal no tiene agua caliente.",
       en: "The main bathroom shower has no hot water.",
     },
-    reply: DEMO_HOLDING,
+    reply: SEED_HOLDING,
   },
   {
     topic: "other",
@@ -1073,7 +1098,7 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
       es: "Hay mucho ruido de una construcción cerca.",
       en: "There's a lot of noise from construction nearby.",
     },
-    reply: DEMO_HOLDING,
+    reply: SEED_HOLDING,
   },
   {
     topic: "other",
@@ -1084,7 +1109,7 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
       es: "¿Me pueden hacer una factura de la estadía?",
       en: "Can you send me an invoice for the stay?",
     },
-    reply: DEMO_HOLDING,
+    reply: SEED_HOLDING,
   },
   {
     topic: "emergency",
@@ -1109,18 +1134,18 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
       es: "¿Tienen un adaptador de enchufe para Europa?",
       en: "Do you have a plug adapter for Europe?",
     },
-    reply: DEMO_HOLDING,
+    reply: SEED_HOLDING,
   },
 ];
 
 /**
- * Spec 037: questions «Casa Demo Completa» always has, by the reason the assistant couldn't answer,
+ * Spec 037: questions «Casa Prueba Completa» always has, by the reason the assistant couldn't answer,
  * so «Preguntas» shows one the host answered in the guide, one discarded and one still waiting.
  */
-export const DEMO_PINNED_QUESTIONS: readonly {
+export const SEED_PINNED_QUESTIONS: readonly {
   daysAgo: number;
   reason: "not_confident" | "money" | "malfunction";
-  language: DemoLanguage;
+  language: SeedLanguage;
   hour: number;
   resolution: "saved" | "discarded" | null;
 }[] = [
@@ -1130,5 +1155,5 @@ export const DEMO_PINNED_QUESTIONS: readonly {
 ];
 
 /** The host's own instructions for the assistant (spec 037); they hold nothing a guest can't see. */
-export const DEMO_ASSISTANT_INSTRUCTIONS =
+export const SEED_ASSISTANT_INSTRUCTIONS =
   "Responde corto y amable. Si preguntan por la playa, recuerda que la piscina y la playa no tienen salvavidas.";

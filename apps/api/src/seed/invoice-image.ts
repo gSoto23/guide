@@ -1,6 +1,6 @@
 /**
- * The demo's invoice photos (spec 031b T016, research R6): a white receipt drawn with a 5 × 7
- * bitmap font under a large «DEMO» mark, written as a baseline grayscale JPEG, a type a cashier's
+ * The seed's invoice photos (spec 031b T016, research R6): a white receipt drawn with a 5 × 7
+ * bitmap font under a large «PRUEBA» mark, written as a baseline grayscale JPEG, a type a cashier's
  * phone sends. No dependency: the encoder below follows ITU T.81 with its example tables.
  */
 export const INVOICE_WIDTH = 600;
@@ -90,8 +90,27 @@ function amount(crc: number): string {
   return groups.join(" ");
 }
 
-function textWidth(text: string, scale: number): number {
-  return text.length * 6 * scale - scale;
+/** The width of a line in the 5 × 7 font at `scale`, one column of gap between letters. */
+export function textWidth(text: string, scale: number): number {
+  return printable(text).length * 6 * scale - scale;
+}
+
+/** Calls `dot` for each lit square of `raw` in the 5 × 7 font, its top left at (x, y). */
+export function textDots(
+  raw: string,
+  x: number,
+  y: number,
+  scale: number,
+  dot: (x: number, y: number, size: number) => void,
+): void {
+  [...printable(raw)].forEach((char, index) => {
+    const glyph = GLYPHS[char] ?? GLYPHS[" "]!;
+    glyph.forEach((bits, row) => {
+      for (let col = 0; col < 5; col += 1) {
+        if (bits & (0x10 >> col)) dot(x + (index * 6 + col) * scale, y + row * scale, scale);
+      }
+    });
+  });
 }
 
 /** The receipt's pixels: the mark, the business, the date, three lines and the total. */
@@ -104,30 +123,19 @@ export function invoiceRaster(input: InvoiceText): GrayRaster {
       pixels.fill(value, row * width + Math.max(0, x), row * width + Math.min(width, x + w));
     }
   };
-  const write = (raw: string, x: number, y: number, scale: number, value = INK) => {
-    const text = printable(raw);
-    [...text].forEach((char, index) => {
-      const glyph = GLYPHS[char] ?? GLYPHS[" "]!;
-      glyph.forEach((bits, row) => {
-        for (let col = 0; col < 5; col += 1) {
-          if (bits & (0x10 >> col)) {
-            fill(x + (index * 6 + col) * scale, y + row * scale, scale, scale, value);
-          }
-        }
-      });
-    });
-  };
+  const write = (raw: string, x: number, y: number, scale: number, value = INK) =>
+    textDots(raw, x, y, scale, (left, top, size) => fill(left, top, size, size, value));
   const centred = (raw: string, y: number, scale: number, value = INK) =>
-    write(raw, Math.round((width - textWidth(printable(raw), scale)) / 2), y, scale, value);
+    write(raw, Math.round((width - textWidth(raw, scale)) / 2), y, scale, value);
   const right = (raw: string, y: number, scale: number) =>
-    write(raw, width - 48 - textWidth(printable(raw), scale), y, scale);
+    write(raw, width - 48 - textWidth(raw, scale), y, scale);
 
   // The frame and the mark.
   fill(24, 24, width - 48, 4, INK);
   fill(24, height - 28, width - 48, 4, INK);
   fill(24, 24, 4, height - 48, INK);
   fill(width - 28, 24, 4, height - 48, INK);
-  centred("DEMO", 56, 14, MARK);
+  centred("PRUEBA", 56, 14, MARK);
 
   centred(input.business, 196, 3);
   centred("FACTURA DE PRUEBA", 236, 3);
@@ -147,7 +155,7 @@ export function invoiceRaster(input: InvoiceText): GrayRaster {
 
   centred("DOCUMENTO DE PRUEBA", height - 160, 3);
   centred("SIN VALOR FISCAL", height - 124, 3);
-  centred("DEMO", height - 84, 5, MARK);
+  centred("PRUEBA", height - 84, 5, MARK);
   return { width, height, pixels };
 }
 

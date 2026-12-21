@@ -4,7 +4,7 @@ import { payableDay, payoutDateOn } from "./payouts.js";
 import { previousMonthOf } from "./statement-lines.js";
 
 /**
- * The purchase days the demo command uses (spec 031b, research R9), so that on the day a demo is
+ * The purchase days the seed command uses (spec 031b, research R9), so that on the day a seed is
  * made «Ganancias» shows shares that are paid, roll over, are scheduled and wait, as
  * `planHostShares` computes them. Every day is a Costa Rica date at or before `today`.
  *
@@ -13,7 +13,7 @@ import { previousMonthOf } from "./statement-lines.js";
  * sent; `overdue` at the one whose statement of two months back is overdue. It keeps the
  * `rollsOver` shares under ₡5,000 in all.
  */
-export interface DemoPurchaseDays {
+export interface SeedPurchaseDays {
   /** Shares in the paid payout of `paidPayoutOn`: three and four months back. */
   paid: string[];
   /** Shares due on the next payout. */
@@ -56,7 +56,7 @@ function where(days: readonly string[], test: (day: string) => boolean): string[
   });
 }
 
-export function demoPurchaseDays(today: string): DemoPurchaseDays {
+export function seedPurchaseDays(today: string): SeedPurchaseDays {
   const month = today.slice(0, 7);
   const m1 = previousMonthOf(month);
   const m2 = previousMonthOf(m1);

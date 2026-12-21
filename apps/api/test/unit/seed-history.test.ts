@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_GUEST_NAMES, DEMO_PROPERTIES, DEMO_QUESTIONS } from "../../src/demo/content.js";
-import { aiReplies, HISTORY_DAYS, planHistory } from "../../src/demo/history.js";
+import { SEED_GUEST_NAMES, SEED_PROPERTIES, SEED_QUESTIONS } from "../../src/seed/content.js";
+import { aiReplies, HISTORY_DAYS, planHistory } from "../../src/seed/history.js";
 
-/** Feature 014 T023: the demo's 60 days of history. */
+/** Feature 014 T023: the seed's 60 days of history. */
 const today = new Date("2026-11-19T12:00:00Z");
 
 function plan(seed = "workspace-1", questionsPerDay = 4) {
@@ -10,13 +10,13 @@ function plan(seed = "workspace-1", questionsPerDay = 4) {
     seed,
     today,
     questionsPerDay,
-    guestNames: DEMO_GUEST_NAMES,
+    guestNames: SEED_GUEST_NAMES,
     extras: 3,
     maxGuests: 6,
   });
 }
 
-describe("demo history", () => {
+describe("seed history", () => {
   it("is the same for the same seed and day, and different for another seed", () => {
     expect(plan()).toEqual(plan());
     expect(plan("workspace-2")).not.toEqual(plan());
@@ -46,8 +46,8 @@ describe("demo history", () => {
         .days.filter((day) => day.daysAgo < 30)
         .reduce((sum, day) => sum + aiReplies(day.questions), 0);
     const workspace =
-      month("w:brisa", DEMO_PROPERTIES[0]!.questionsPerDay) +
-      month("w:loft", DEMO_PROPERTIES[1]!.questionsPerDay);
+      month("w:brisa", SEED_PROPERTIES[0]!.questionsPerDay) +
+      month("w:loft", SEED_PROPERTIES[1]!.questionsPerDay);
     expect(workspace).toBeGreaterThan(60);
     expect(workspace).toBeLessThan(600);
   });
@@ -56,7 +56,7 @@ describe("demo history", () => {
     const reasons = new Set(
       plan()
         .days.flatMap((day) => day.questions)
-        .map((question) => DEMO_QUESTIONS[question.scenario]!)
+        .map((question) => SEED_QUESTIONS[question.scenario]!)
         .filter((question) => question.decision === "held")
         .map((question) => question.reason),
     );
@@ -67,7 +67,7 @@ describe("demo history", () => {
   it("plans past stays with fictional first names and answered requests", () => {
     const stays = [...plan().pastStays, ...plan("other").pastStays];
     expect(stays.length).toBeGreaterThan(8);
-    for (const stay of stays) expect(DEMO_GUEST_NAMES).toContain(stay.guestName);
+    for (const stay of stays) expect(SEED_GUEST_NAMES).toContain(stay.guestName);
     const statuses = new Set(stays.flatMap((stay) => stay.requests.map((r) => r.status)));
     expect(statuses).toEqual(new Set(["confirmed", "declined"]));
   });

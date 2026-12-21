@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { demoPurchaseDays, planHostShares, type HostShareInput } from "../../src/index.js";
+import { seedPurchaseDays, planHostShares, type HostShareInput } from "../../src/index.js";
 
 /**
- * Spec 031b T008 (research R9): on any day a demo is made, the seeded purchase days give shares
+ * Spec 031b T008 (research R9): on any day the seed runs, the seeded purchase days give shares
  * that are paid, roll over, are scheduled and wait. The days cover month starts and ends, a
  * holiday and a year end within the holiday list (2026 and 2027).
  */
@@ -19,8 +19,8 @@ const DAYS = [
   "2027-07-01",
 ];
 
-describe.each(DAYS)("the demo's purchase days on %s", (today) => {
-  const days = demoPurchaseDays(today);
+describe.each(DAYS)("the seed's purchase days on %s", (today) => {
+  const days = seedPurchaseDays(today);
 
   it("has two days for each state, all on or before today", () => {
     for (const list of [

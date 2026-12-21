@@ -1,0 +1,96 @@
+import "reflect-metadata";
+import { Module } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import type { DbHandle } from "@guidesk/db";
+import type { ObjectStoragePort } from "@guidesk/integrations";
+import type { Vault } from "@guidesk/vault";
+import { API_CONFIG, type ApiConfig } from "../config/config.js";
+import { ConfigModule } from "../config/config.module.js";
+import { DatabaseModule, DB_HANDLE } from "../database/database.module.js";
+import { RequestDb } from "../database/request-db.js";
+import { GuideViewService } from "../guides/guide-view.service.js";
+import { IntegrationsModule, VAULT } from "../integrations/integrations.module.js";
+import { JobQueueService } from "../jobs/job-queue.service.js";
+import { SecurityLogService } from "../security-log/security-log.service.js";
+import { assertSeedAllowed, SeedError, seedStage } from "../seed/seed.js";
+import { CrossTenantService } from "../tenancy/cross-tenant.js";
+import { OBJECT_STORAGE } from "../uploads/storage.provider.js";
+import { UploadsModule } from "../uploads/uploads.module.js";
+
+/**
+ * The seed command (spec 039 US2, research R4):
+ * `pnpm --filter @guidesk/api seed -- --host <address> --business <address> --staff <address>`
+ * Fills a test stage with synthetic data for three existing accounts, in one transaction, then
+ * queues the files' processing. On AWS: `scripts/aws-task.sh <stage> seed …`. It prints the stage,
+ * the houses with their plans and scores, and counts: never a code, a link or a secret.
+ * Exit 1: wrong arguments; exit 3: refused (production, an account, or a stage already seeded).
+ */
+@Module({
+  imports: [ConfigModule, DatabaseModule, IntegrationsModule, UploadsModule],
+  providers: [JobQueueService, SecurityLogService, CrossTenantService, GuideViewService],
+})
+class SeedModule {}
+
+const USAGE = "Usage:\n  seed -- --host <address> --business <address> --staff <address>";
+const args = process.argv.slice(2);
+const option = (name: string): string | undefined => {
+  const index = args.indexOf(`--${name}`);
+  return index >= 0 ? args[index + 1] : undefined;
+};
+
+async function main(): Promise<void> {
+  const [hostEmail, businessEmail, staffEmail] = ["host", "business", "staff"].map(option);
+  if (!hostEmail || !businessEmail || !staffEmail) {
+    console.error(USAGE);
+    process.exitCode = 1;
+    return;
+  }
+  // FR-011: refused before anything connects.
+  try {
+    assertSeedAllowed(process.env);
+  } catch (error) {
+    if (!(error instanceof SeedError)) throw error;
+    console.error(error.message);
+    process.exitCode = 3;
+    return;
+  }
+
+  const app = await NestFactory.createApplicationContext(SeedModule, {
+    logger: ["error", "warn"],
+  });
+  try {
+    const config = app.get<ApiConfig>(API_CONFIG);
+    const requestDb = app.get(RequestDb);
+    const views = app.get(GuideViewService);
+    const result = await seedStage(
+      {
+        db: app.get<DbHandle>(DB_HANDLE).db,
+        vault: app.get<Vault>(VAULT),
+        storage: app.get<ObjectStoragePort>(OBJECT_STORAGE),
+        jobs: app.get(JobQueueService),
+        score: (tx, workspaceId, propertyId) =>
+          requestDb.run(tx, () => views.liveCompleteness(workspaceId, propertyId)),
+      },
+      { hostEmail, businessEmail, staffEmail, guideUrl: config.GUIDE_URL },
+    );
+    const { counts } = result;
+    console.warn(
+      [
+        `Seeded ${config.STAGE ?? "local"}: «${result.workspaceName}».`,
+        ...result.properties.map(
+          (house) => `  ${house.name}: ${house.plan}, guide score ${house.score}`,
+        ),
+        `  ${counts.stays} stays, ${counts.businesses} businesses, ${counts.bookings} bookings,`,
+        `  ${counts.purchases} purchases (${counts.purchasesWithoutPhoto} without a photo).`,
+      ].join("\n"),
+    );
+  } catch (error) {
+    if (!(error instanceof SeedError)) throw error;
+    console.error(`${error.message}\n${USAGE}`);
+    process.exitCode = 3;
+  } finally {
+    await app.close();
+  }
+}
+
+await main();

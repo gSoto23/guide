@@ -24,6 +24,11 @@
       "entry": ["src/server.ts", "src/client/{guide,chat,sw}.ts", "scripts/*.ts"],
       "ignore": ["test/fixtures-public/**"],
     },
+    "apps/api": {
+      // The server, and the founder's and coordinator's command-line tools (package.json scripts,
+      // scripts/aws-task.sh).
+      "entry": ["src/main.ts", "src/cli/*.ts"],
+    },
     "apps/portal": {
       // The push service worker, registered by lib/push.ts.
       "entry": ["public/sw.js", "scripts/*.ts"],

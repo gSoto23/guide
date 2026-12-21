@@ -1,11 +1,11 @@
-# Demo photo credits
+# Seed photo credits
 
-The demo workspace's photos (spec 031b US5), all from Unsplash under the
+The seeded workspace's photos (spec 031b US5), all from Unsplash under the
 [Unsplash License](https://unsplash.com/license): free to use, commercial use included, no
 attribution required; credited here anyway. The founder approved the list on 2026-12-14.
 
 Each was downloaded once at 1600 px wide and re-encoded locally to WebP with the sandbox's `sharp`,
-which drops all metadata, at the largest size that stays at or under 135 KB. The demo seed stores
+which drops all metadata, at the largest size that stays at or under 135 KB. The seed stores
 each file as an upload, and the worker scans and processes it like a host's photo (research R5).
 Edits are listed in the notes. The photos show places and things only: no people, faces, brands,
 readable text or number plates.

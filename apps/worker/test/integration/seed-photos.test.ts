@@ -11,11 +11,14 @@ import { InProcessSandbox, LocalMediaStorage, LocalObjectStorage } from "@guides
 import { createFileProcessor, TesseractRecognizer } from "@guidesk/sandbox/in-process";
 import { runMediaProcess } from "../../src/jobs/media-process.js";
 import { runNetworkImageProcess } from "../../src/jobs/network-image-process.js";
+import { seedPdf, SEED_PDF_CONTENT_TYPE } from "../../../api/src/seed/pdf.js";
+import { seedVideo, SEED_VIDEO_CONTENT_TYPE } from "../../../api/src/seed/video.js";
 import { seed, useChatDb } from "./chat-helpers.js";
 
 /**
- * The seed command's photos (spec 031b US5, spec 039 US2): the assets it stores go through the
- * same jobs as a host's or staff's upload and come out ready, with no metadata. Fictional data.
+ * The seed command's files (spec 031b US5, spec 039 US2, T024): its photos, its drawn video and
+ * its PDF go through the same jobs as a host's or staff's upload and come out ready, the photos
+ * with no metadata. Fictional data.
  */
 let handle: DbHandle;
 let shopId = "";
@@ -34,7 +37,7 @@ afterAll(async () => {
   await handle.pool.end();
 });
 
-describe("seed photos through the real jobs (spec 031b US5, spec 039 US2)", () => {
+describe("seed files through the real jobs (spec 031b US5, spec 039 US2)", () => {
   let dir: string;
   let storage: LocalObjectStorage;
   let media: LocalMediaStorage;
@@ -43,7 +46,7 @@ describe("seed photos through the real jobs (spec 031b US5, spec 039 US2)", () =
 
   /** An asset as the seed stores it. */
   const ASSET = readFileSync(
-    new URL("../../../api/src/demo/assets/cover-test-house.webp", import.meta.url),
+    new URL("../../../api/src/seed/assets/cover-test-house.webp", import.meta.url),
   );
 
   beforeAll(async () => {
@@ -74,15 +77,20 @@ describe("seed photos through the real jobs (spec 031b US5, spec 039 US2)", () =
     }
   }
 
-  it("makes a seeded guide photo ready, as a host's", async () => {
+  /** A guide file as the seed stores it, run through the media job. */
+  async function processGuideFile(
+    kind: "image" | "video" | "document",
+    bytes: Buffer,
+    contentType: string,
+  ) {
     const mediaId = randomUUID();
     const uploadId = randomUUID();
     const objectKey = `uploads/${workspaceId}/${uploadId}`;
-    await storage.put(objectKey, ASSET, "image/webp");
+    await storage.put(objectKey, bytes, contentType);
     await handle.db.insert(mediaObject).values({
       id: mediaId,
       workspaceId,
-      kind: "image",
+      kind,
       status: "processing",
       objectPrefix: `media/${workspaceId}/${mediaId}/`,
     });
@@ -91,23 +99,46 @@ describe("seed photos through the real jobs (spec 031b US5, spec 039 US2)", () =
       workspaceId,
       purpose: "media",
       objectKey,
-      declaredType: "image/webp",
-      declaredSize: ASSET.length,
+      declaredType: contentType,
+      declaredSize: bytes.length,
       status: "received",
       mediaObjectId: mediaId,
     });
     await handle.db.update(mediaObject).set({ uploadId }).where(eq(mediaObject.id, mediaId));
-
-    expect(
-      await runMediaProcess(
-        { db: handle.db, sandbox, storage, media, requireScan: false },
-        { workspaceId, mediaId },
-      ),
-    ).toBe("ready");
+    const outcome = await runMediaProcess(
+      { db: handle.db, sandbox, storage, media, requireScan: false },
+      { workspaceId, mediaId },
+    );
     const [row] = await handle.db.select().from(mediaObject).where(eq(mediaObject.id, mediaId));
-    expect(row!.status).toBe("ready");
-    expect(Object.keys(row!.variants).sort()).toEqual(["large", "small"]);
+    return { outcome, row: row!, mediaId };
+  }
+
+  it("makes a seeded guide photo ready, as a host's", async () => {
+    const { outcome, row, mediaId } = await processGuideFile("image", ASSET, "image/webp");
+    expect(outcome).toBe("ready");
+    expect(row.status).toBe("ready");
+    expect(Object.keys(row.variants).sort()).toEqual(["large", "small"]);
     expectBareWebp(await media.get(`media/${workspaceId}/${mediaId}/large.webp`));
+  });
+
+  it("makes the seed's drawn video ready: H.264, six seconds, 320 × 176 (T024)", async () => {
+    const { outcome, row } = await processGuideFile("video", seedVideo(), SEED_VIDEO_CONTENT_TYPE);
+    expect(outcome).toBe("ready");
+    expect(row).toMatchObject({
+      status: "ready",
+      durationMs: 6_000,
+      videoCodec: "h264",
+      width: 320,
+      height: 176,
+    });
+    expect(Object.keys(row.variants)).toEqual(["original"]);
+  });
+
+  it("makes the seed's PDF ready, with no active content (T024)", async () => {
+    const { outcome, row } = await processGuideFile("document", seedPdf(), SEED_PDF_CONTENT_TYPE);
+    expect(outcome).toBe("ready");
+    expect(row.status).toBe("ready");
+    expect(Object.keys(row.variants)).toEqual(["original"]);
   });
 
   it("makes a seeded business photo ready, as staff's", async () => {

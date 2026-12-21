@@ -1,10 +1,12 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import {
+  adminAction,
   agentTrace,
   assistantInstructionVersion,
   assistantSettings,
   blockSnapshotItems,
+  businessAccess,
   chatMessage,
   chatUsageDaily,
   conversation,
@@ -20,10 +22,9 @@ import {
   guideVersion,
   membership,
   property,
+  propertyPlanChange,
   questionResolution,
   restrictedValue,
-  adminAction,
-  securityEvent,
   serviceRequest,
   serviceRequestDaily,
   sharedBlock,
@@ -32,34 +33,37 @@ import {
   stayLink,
   user,
   workspace,
+  zone,
   type Database,
 } from "@guidesk/db";
 import {
   buildSnapshot,
+  COSTA_RICA_TIME_ZONE,
   encodePropertyLinkId,
   encodeStayToken,
   SNAPSHOT_SCHEMA,
   STAY_TOKEN_BYTES,
   textHash,
   type DraftSection,
+  type Plan,
   type SegDocument,
   type SharedBlockSnapshot,
 } from "@guidesk/domain";
 import type { ObjectStoragePort } from "@guidesk/integrations";
 import { createDataKeyStore, type Vault } from "@guidesk/vault";
 import {
-  DEMO_ASSISTANT_INSTRUCTIONS,
-  DEMO_GUEST_NAMES,
-  DEMO_PHONE,
-  DEMO_PINNED_QUESTIONS,
-  DEMO_PROPERTIES,
-  DEMO_QUESTIONS,
-  DEMO_BLOCK_PHOTOS,
-  DEMO_SHARED_BLOCK,
-  type DemoBlock,
-  type DemoItem,
-  type DemoLanguage,
-  type DemoProperty,
+  SEED_ASSISTANT_INSTRUCTIONS,
+  SEED_GUEST_NAMES,
+  SEED_PHONE,
+  SEED_PINNED_QUESTIONS,
+  SEED_PROPERTIES,
+  SEED_QUESTIONS,
+  SEED_BLOCK_PHOTOS,
+  SEED_SHARED_BLOCK,
+  type SeedBlock,
+  type SeedItem,
+  type SeedLanguage,
+  type SeedProperty,
 } from "./content.js";
 import { publishBlockDraft } from "../guides/block-drafts.js";
 import {
@@ -71,22 +75,40 @@ import {
 } from "./benefits-history.js";
 import { aiReplies, planHistory, type PlannedQuestion, type PropertyHistory } from "./history.js";
 import { seedBookings } from "./bookings-history.js";
+import { seedAudit } from "./audit-history.js";
 import { seedPaidPayout, seedStatements } from "./money.js";
-import { ensureDemoNetwork } from "./network.js";
-import { addNetworkPhotos, guidePhotos, queueDemoPhotos, type DemoPhotos } from "./photos.js";
+import { SEED_ZONE } from "./network-content.js";
+import { seedNetwork } from "./network.js";
+import {
+  addNetworkPhotos,
+  guideFiles,
+  guidePhotos,
+  queueSeedPhotos,
+  type SeedPhotos,
+} from "./photos.js";
 
 /**
- * The demo workspace (feature 014 US3, research R9 to R17): one transaction that builds a lived-in
- * workspace from synthetic content, encrypting the door codes and stay links with the vault like the
- * product does. It never calls the AI model or a notification channel, and it never returns or
- * logs a code or a stay link.
+ * The seed command (spec 039 US2, from feature 014 US3 and spec 031b): one transaction that fills
+ * a test stage from synthetic content for three existing accounts, encrypting the door codes and
+ * stay links with the vault like the product does. It never calls the AI model or a notification
+ * channel, and it never returns or logs a code or a stay link.
  */
-export type DemoSeedErrorCode =
-  "production_refused" | "unknown_account" | "unverified_account" | "demo_exists";
+export type SeedErrorCode =
+  | "production_refused"
+  | "unknown_account"
+  | "unverified_account"
+  | "not_staff"
+  | "same_account"
+  | "host_busy"
+  | "business_busy"
+  | "already_seeded";
 
-export class DemoSeedError extends Error {
+/** The three accounts the seed takes; messages name the role, never the address. */
+type SeedRole = "host" | "business" | "staff";
+
+export class SeedError extends Error {
   constructor(
-    readonly code: DemoSeedErrorCode,
+    readonly code: SeedErrorCode,
     message: string,
   ) {
     super(message);
@@ -94,39 +116,50 @@ export class DemoSeedError extends Error {
 }
 
 /** AC-SEC-001: never on the production stage, or on a deployed stage that doesn't say which. */
-export function assertDemoAllowed(env: { NODE_ENV?: string; STAGE?: string }): void {
+export function assertSeedAllowed(env: { NODE_ENV?: string; STAGE?: string }): void {
   if (env.STAGE === "production") {
-    throw new DemoSeedError("production_refused", "Demo accounts are never made on production.");
+    throw new SeedError("production_refused", "The seed never runs on production.");
   }
   if (env.NODE_ENV === "production" && !env.STAGE) {
-    throw new DemoSeedError(
+    throw new SeedError(
       "production_refused",
       "STAGE is not set on a deployed stage, so it can't be told apart from production.",
     );
   }
 }
 
-export interface DemoSeedResult {
+export interface SeedResult {
   workspaceId: string;
   workspaceName: string;
-  properties: { name: string; guideUrl: string }[];
-  stays: number;
+  properties: { name: string; guideUrl: string; plan: Plan; score: number }[];
+  counts: {
+    stays: number;
+    businesses: number;
+    purchases: number;
+    purchasesWithoutPhoto: number;
+    bookings: number;
+  };
 }
 
-export interface DemoSeedDeps {
+type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+export interface SeedDeps {
   db: Database;
   vault: Vault;
-  /** The uploads bucket: the demo's photos go there like a host's or a cashier's (spec 031b R5). */
+  /** The uploads bucket: the seed's files go there like a host's or a cashier's (spec 031b R5). */
   storage: Pick<ObjectStoragePort, "put">;
-  /** Queues each photo's processing once the demo is committed. */
+  /** Queues each file's processing once the seed is committed. */
   jobs: PhotoQueue;
+  /** The product's own guide score (spec 039 FR-017), read inside the seed's transaction. */
+  score: (tx: Tx, workspaceId: string, propertyId: string) => Promise<number>;
 }
 
-export interface DemoSeedInput {
-  email: string;
+export interface SeedInput {
+  hostEmail: string;
+  businessEmail: string;
+  /** Already staff (FR-010): the seed grants no role. */
+  staffEmail: string;
   guideUrl: string;
-  /** The staff member who asked for it in the admin portal (spec 027 FR-035). */
-  staffUserId: string;
   now?: Date;
   /** Tests only: fails after the first inserts, to prove the run is all or nothing. */
   failAfterWorkspace?: boolean;
@@ -134,10 +167,28 @@ export interface DemoSeedInput {
 
 const DAY_MS = 86_400_000;
 const CHANNELS = ["Airbnb", "Booking.com", "Vrbo", "Directo"] as const;
-const LANGUAGES: readonly DemoLanguage[] = ["es", "en"];
-const DEMO_NAME = "Demo · Guidesk";
+const LANGUAGES: readonly SeedLanguage[] = ["es", "en"];
+const SEED_NAME = "Casas de prueba";
+/** The workspace and its houses were made this many days before the run. */
+const CREATED_DAYS_AGO = 75;
+/**
+ * Spec 039 FR-014: each house's plan from the day it was made, then staff's changes, oldest first.
+ * The account ends with one house on each plan.
+ */
+const PLAN_HISTORY: Record<SeedProperty["key"], readonly { daysAgo: number; plan: Plan }[]> = {
+  brisa: [
+    { daysAgo: CREATED_DAYS_AGO, plan: "free" },
+    { daysAgo: 40, plan: "pro" },
+  ],
+  loft: [
+    { daysAgo: CREATED_DAYS_AGO, plan: "pro" },
+    { daysAgo: 20, plan: "business" },
+  ],
+  completa: [{ daysAgo: CREATED_DAYS_AGO, plan: "free" }],
+};
+const planOf = (key: SeedProperty["key"]): Plan => PLAN_HISTORY[key].at(-1)!.plan;
 /** Each house's current and upcoming guests. */
-const STAY_GUESTS: Record<DemoProperty["key"], readonly [string, string]> = {
+const STAY_GUESTS: Record<SeedProperty["key"], readonly [string, string]> = {
   brisa: ["Emily", "Sofía"],
   loft: ["Lucas", "Daniel"],
   completa: ["Valeria", "Mateo"],
@@ -154,7 +205,7 @@ interface StayRequest {
   status: "confirmed" | "declined" | "cancelled" | "host_cancelled" | "expired";
 }
 const ANSWERED_BY_HOST = new Set<string>(["confirmed", "declined", "host_cancelled"]);
-/** Spec 037: Casa Demo Completa's oldest stays end its requests in the ways no draw gives. */
+/** Spec 037: Casa Prueba Completa's oldest stays end its requests in the ways no draw gives. */
 const OTHER_REQUESTS: readonly StayRequest[] = [
   { extra: 1, status: "cancelled" },
   { extra: 0, status: "host_cancelled" },
@@ -198,7 +249,7 @@ function sha256(value: string): string {
 }
 
 /** A block of content as a segment document; `{door}` and `{wifi}` become locked fields. */
-function toDocument(blocks: readonly DemoBlock[], fields: Record<string, string>): SegDocument {
+function toDocument(blocks: readonly SeedBlock[], fields: Record<string, string>): SegDocument {
   const inline = (text: string) =>
     text
       .split(/(\{door\}|\{wifi\})/)
@@ -225,129 +276,160 @@ function toDocument(blocks: readonly DemoBlock[], fields: Record<string, string>
   };
 }
 
-function plainLength(blocks: readonly DemoBlock[]): number {
+function plainLength(blocks: readonly SeedBlock[]): number {
   return blocks
     .flatMap((block) => (typeof block === "string" ? [block] : block.list))
     .reduce((sum, text) => sum + text.length, 0);
 }
 
-export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promise<DemoSeedResult> {
-  const email = input.email.trim().toLowerCase();
-  const [owner] = await deps.db
-    .select({ id: user.id, emailVerified: user.emailVerified })
+/** An account the seed was given, by role: it must exist with a verified email. */
+async function account(
+  db: Database,
+  role: SeedRole,
+  email: string,
+): Promise<{ id: string; isStaff: boolean }> {
+  const [row] = await db
+    .select({ id: user.id, emailVerified: user.emailVerified, isStaff: user.isStaff })
     .from(user)
-    .where(sql`lower(${user.email}) = ${email}`);
-  if (!owner) throw new DemoSeedError("unknown_account", "No account uses that email.");
-  if (!owner.emailVerified) {
-    throw new DemoSeedError("unverified_account", "That account's email is not verified.");
+    .where(sql`lower(${user.email}) = ${email.trim().toLowerCase()}`);
+  if (!row) throw new SeedError("unknown_account", `No account uses the ${role} email.`);
+  if (!row.emailVerified) {
+    throw new SeedError("unverified_account", `The ${role} account's email is not verified.`);
+  }
+  return { id: row.id, isStaff: row.isStaff === true };
+}
+
+export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedResult> {
+  const host = await account(deps.db, "host", input.hostEmail);
+  const businessEmail = input.businessEmail.trim().toLowerCase();
+  const seller = await account(deps.db, "business", businessEmail);
+  const staff = await account(deps.db, "staff", input.staffEmail);
+  if (!staff.isStaff) throw new SeedError("not_staff", "The staff account is not staff.");
+  if (new Set([host.id, seller.id, staff.id]).size !== 3) {
+    throw new SeedError("same_account", "The host, business and staff must be three accounts.");
   }
 
   const now = input.now ?? new Date();
-  const createdAt = new Date(now.getTime() - 75 * DAY_MS);
+  const createdAt = new Date(now.getTime() - CREATED_DAYS_AGO * DAY_MS);
   const guideUrl = input.guideUrl.replace(/\/$/, "");
-  const photoIds: string[] = [];
-  const photos: DemoPhotos = { media: [], network: [] };
+  const invoicePhotoIds: string[] = [];
+  const photos: SeedPhotos = { media: [], network: [] };
 
   const result = await deps.db.transaction(async (tx) => {
+    // FR-012: test data never mixes with other data, and one seed per stage.
+    const [member] = await tx
+      .select({ id: membership.workspaceId })
+      .from(membership)
+      .where(eq(membership.userId, host.id))
+      .limit(1);
+    if (member) {
+      throw new SeedError(
+        "host_busy",
+        "The host account already belongs to a workspace: run the reset first, or use another account.",
+      );
+    }
+    const [access] = await tx
+      .select({ id: businessAccess.id })
+      .from(businessAccess)
+      .where(and(eq(businessAccess.email, businessEmail), ne(businessAccess.status, "removed")))
+      .limit(1);
+    if (access) {
+      throw new SeedError(
+        "business_busy",
+        "The business email already has access to a business: run the reset first, or use another.",
+      );
+    }
+    const [seeded] = await tx
+      .select({ id: zone.id })
+      .from(zone)
+      .where(or(eq(zone.slug, SEED_ZONE.slug), eq(zone.codePrefix, SEED_ZONE.codePrefix)))
+      .limit(1);
+    if (seeded) {
+      throw new SeedError(
+        "already_seeded",
+        "This stage already has the seed's data: run the reset first.",
+      );
+    }
+
     const store = createDataKeyStore(tx);
     const workspaceId = randomUUID();
-
-    // Spec 037 FR-002: one demo at a time per account. The lock makes two clicks at once wait, so
-    // the second one sees the first one's workspace. One waiting for its deletion doesn't count.
-    // «No key» because rows that point at this user (a new session) must not wait for the photos.
-    await tx.select({ id: user.id }).from(user).where(eq(user.id, owner.id)).for("no key update");
-    const owned = await tx
-      .select({ status: workspace.status })
-      .from(workspace)
-      .innerJoin(membership, eq(membership.workspaceId, workspace.id))
-      .where(
-        and(
-          eq(workspace.demo, true),
-          eq(membership.userId, owner.id),
-          eq(membership.role, "owner"),
-        ),
-      );
-    if (owned.some((row) => row.status === "active")) {
-      throw new DemoSeedError("demo_exists", "That account already has a demo workspace.");
-    }
-    const workspaceName = owned.length === 0 ? DEMO_NAME : `${DEMO_NAME} ${owned.length + 1}`;
-
+    const lastPlanChange = planChanges(now).at(-1)!;
     await tx.insert(workspace).values({
       id: workspaceId,
-      name: workspaceName,
-      createdBy: owner.id,
-      // Spec 034a: the demo houses are Pro, and more can be added on Pro.
+      name: SEED_NAME,
+      createdBy: host.id,
+      // Spec 034a: houses added after the two Free ones are Pro.
       extraPropertyPlan: "pro",
-      planChangedAt: createdAt,
-      planNote: "demo",
-      demo: true,
+      planChangedAt: lastPlanChange.at,
+      planNote: lastPlanChange.note,
       createdAt,
     });
-    await tx.insert(membership).values({ workspaceId, userId: owner.id, role: "owner" });
+    await tx.insert(membership).values({ workspaceId, userId: host.id, role: "owner" });
     if (input.failAfterWorkspace) throw new Error("forced failure (test)");
 
     // The workspace's assistant settings: the defaults (casual tone, every member notified) and the
     // host's own instructions.
     const [instructions] = await tx
       .insert(assistantInstructionVersion)
-      .values({ workspaceId, text: DEMO_ASSISTANT_INSTRUCTIONS, createdBy: owner.id, createdAt })
+      .values({ workspaceId, text: SEED_ASSISTANT_INSTRUCTIONS, createdBy: host.id, createdAt })
       .returning({ id: assistantInstructionVersion.id });
     await tx.insert(assistantSettings).values({
       workspaceId,
       instructionVersionId: instructions!.id,
-      updatedBy: owner.id,
+      updatedBy: host.id,
     });
     // Spec 026 FR-024: requests reach the host by WhatsApp; a number nobody has, and a fictional
     // address.
     await tx.insert(workspaceContact).values({
       workspaceId,
-      whatsappNumber: DEMO_PHONE,
+      whatsappNumber: SEED_PHONE,
       whatsappEnabled: true,
       email: "pedidos@example.com",
       emailEnabled: false,
-      updatedBy: owner.id,
+      updatedBy: host.id,
     });
 
-    // Spec 031b: the shared network first, so the houses fall in the demo zone and their codes
-    // get its prefix.
-    const network = await ensureDemoNetwork(tx, {
-      email,
-      staffUserId: input.staffUserId,
-      now,
-    });
-    await addNetworkPhotos(tx, deps.storage, photos, { network, staffUserId: input.staffUserId });
-    const photo = guidePhotos(tx, deps.storage, photos, { workspaceId, ownerId: owner.id });
+    // Spec 031b: the network first, so the houses fall in the seed zone and their codes get its
+    // prefix.
+    const network = await seedNetwork(tx, { businessEmail, staffUserId: staff.id, now });
+    await addNetworkPhotos(tx, deps.storage, photos, { network, staffUserId: staff.id });
+    const owner = { workspaceId, ownerId: host.id };
+    const photo = guidePhotos(tx, deps.storage, photos, owner);
+    const file = guideFiles(tx, deps.storage, photos, owner);
 
-    const results: DemoSeedResult["properties"] = [];
-    // The houses near the network's businesses. Casa Demo Completa keeps no purchase history, only
+    const built: { propertyId: string; key: SeedProperty["key"]; publicId: string }[] = [];
+    // The houses near the network's businesses. Casa Prueba Completa keeps no purchase history, only
     // today's purchase and redemption on its current stay (spec 037 FR-004).
     const houses: { id: string; key: "brisa" | "loft" }[] = [];
     let currentStayId = "";
     let stayCount = 0;
 
     // Spec 031b FR-010: «Parqueo y transporte», published before the houses that inherit it.
-    const shared = await seedSharedBlock(tx, { workspaceId, ownerId: owner.id, createdAt });
-    for (const content of DEMO_PROPERTIES) {
-      const built = await buildProperty(tx, store, deps.vault, {
+    const shared = await seedSharedBlock(tx, { workspaceId, ownerId: host.id, createdAt });
+    for (const content of SEED_PROPERTIES) {
+      const house = await buildProperty(tx, store, deps.vault, {
         content,
         workspaceId,
-        ownerId: owner.id,
+        ownerId: host.id,
         now,
         createdAt,
-        shared: { block: shared, inherits: DEMO_SHARED_BLOCK.houses.includes(content.key) },
+        shared: { block: shared, inherits: SEED_SHARED_BLOCK.houses.includes(content.key) },
         photo,
+        file,
       });
-      stayCount += built.stays;
-      if (content.key === "completa") currentStayId = built.currentStayId;
-      else houses.push({ id: built.propertyId, key: content.key });
-      results.push({ name: content.name, guideUrl: `${guideUrl}/g/${built.publicId}` });
+      stayCount += house.stays;
+      if (content.key === "completa") currentStayId = house.currentStayId;
+      else houses.push({ id: house.propertyId, key: content.key });
+      built.push({ propertyId: house.propertyId, key: content.key, publicId: house.publicId });
     }
+    await seedPlans(tx, { workspaceId, houses: built, now, staffUserId: staff.id });
     await seedStayCodes(tx, workspaceId);
 
     // Spec 031b US2: purchases over four months, their statements and the paid payout.
     const history = await seedPurchases(tx, {
       workspaceId,
-      ownerId: owner.id,
+      ownerId: host.id,
+      businessUserId: seller.id,
       now,
       network,
       properties: houses,
@@ -356,48 +438,140 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
     });
     await seedRedemption(tx, { workspaceId, network, stayId: currentStayId });
     stayCount += history.addedStays;
-    await seedBookings(tx, { workspaceId, ownerId: owner.id, now, network, properties: houses });
-    await seedStatements(tx, { history, now, staffUserId: input.staffUserId });
+    const bookings = await seedBookings(tx, {
+      workspaceId,
+      businessUserId: seller.id,
+      now,
+      network,
+      properties: houses,
+    });
+    await seedStatements(tx, { history, now, staffUserId: staff.id });
     await seedPaidPayout(tx, deps.vault, {
       workspaceId,
       history,
-      ownerId: owner.id,
-      staffUserId: input.staffUserId,
+      ownerId: host.id,
+      staffUserId: staff.id,
     });
-    photoIds.push(...history.purchases.map((item) => item.invoicePhotoId));
+    await seedAudit(tx, {
+      workspaceId,
+      network,
+      history,
+      properties: houses,
+      now,
+      staffUserId: staff.id,
+    });
+    invoicePhotoIds.push(...history.purchases.flatMap((item) => item.invoicePhotoId ?? []));
 
-    await tx.insert(adminAction).values({
-      staffUserId: input.staffUserId,
-      action: "account.demo_created",
-      targetKind: "workspace",
-      targetId: workspaceId,
-      after: {
-        workspaceName,
-        properties: results.length,
+    // FR-017: the score the product computes, as the guide screen stores it. The locked fields are
+    // read through the view that shows them to a member only, so the host's context is set for the
+    // scores and cleared after.
+    await tx.execute(
+      sql`SELECT set_config('app.user_id', ${host.id}, true),
+        set_config('app.workspace_id', ${workspaceId}, true),
+        set_config('app.workspace_role', COALESCE(app_membership_role(${workspaceId}::uuid, ${host.id}), ''), true)`,
+    );
+    const properties: SeedResult["properties"] = [];
+    for (const house of built) {
+      const score = await deps.score(tx, workspaceId, house.propertyId);
+      await tx
+        .update(guide)
+        .set({ completeness: score })
+        .where(eq(guide.propertyId, house.propertyId));
+      properties.push({
+        name: SEED_PROPERTIES.find((item) => item.key === house.key)!.name,
+        guideUrl: `${guideUrl}/g/${house.publicId}`,
+        plan: planOf(house.key),
+        score,
+      });
+    }
+    await tx.execute(
+      sql`SELECT set_config('app.user_id', '', true), set_config('app.workspace_id', '', true),
+        set_config('app.workspace_role', '', true)`,
+    );
+
+    return {
+      workspaceId,
+      workspaceName: SEED_NAME,
+      properties,
+      counts: {
         stays: stayCount,
         businesses: network.businesses.length,
         purchases: history.purchases.length,
+        purchasesWithoutPhoto: history.purchases.filter((item) => !item.invoicePhotoId).length,
+        bookings: Object.values(bookings).reduce((sum, n) => sum + n, 0) + history.bookings,
       },
-    });
-    await tx.insert(securityEvent).values({
-      type: "workspace.demo_seeded",
-      outcome: "success",
-      actorUserId: input.staffUserId,
-      workspaceId,
-      targetType: "workspace",
-      targetId: workspaceId,
-      metadata: { properties: results.length, stays: stayCount },
-    });
-
-    return { workspaceId, workspaceName, properties: results, stays: stayCount };
+    };
   });
-  // After the commit, as for a host's or a cashier's photo: the worker scans and processes each one.
-  await queueInvoicePhotos(deps.db, deps.jobs, photoIds);
-  await queueDemoPhotos(deps.db, deps.jobs, photos);
+  // After the commit, as for a host's or a cashier's file: the worker scans and processes each one.
+  await queueInvoicePhotos(deps.db, deps.jobs, invoicePhotoIds);
+  await queueSeedPhotos(deps.db, deps.jobs, photos);
   return result;
 }
 
-type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+/** Staff's plan changes in PLAN_HISTORY, oldest first, at 10:00 Costa Rica time on their day. */
+function planChanges(now: Date) {
+  const offset = zoneOffset(now, COSTA_RICA_TIME_ZONE);
+  return SEED_PROPERTIES.flatMap((content) =>
+    PLAN_HISTORY[content.key].slice(1).map((entry, index) => ({
+      key: content.key,
+      before: PLAN_HISTORY[content.key][index]!.plan,
+      plan: entry.plan,
+      at: localInstant(localDate(now, COSTA_RICA_TIME_ZONE, -entry.daysAgo), 10, 0, offset),
+      note: `${content.name} pasa a ${PLAN_LABELS[entry.plan]}.`,
+    })),
+  ).sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+const PLAN_LABELS: Record<Plan, string> = { free: "Free", pro: "Pro", business: "Business" };
+
+/**
+ * Spec 039 FR-014: the days each house spent on each plan, which the monthly bill reads (spec 034b
+ * research R5), in place of the one row the house's insert recorded for today, and staff's changes
+ * in the admin log as A7 records them.
+ */
+async function seedPlans(
+  tx: Tx,
+  input: {
+    workspaceId: string;
+    houses: { propertyId: string; key: SeedProperty["key"] }[];
+    now: Date;
+    staffUserId: string;
+  },
+): Promise<void> {
+  const { workspaceId, now } = input;
+  const idOf = (key: SeedProperty["key"]) =>
+    input.houses.find((house) => house.key === key)!.propertyId;
+  await tx.delete(propertyPlanChange).where(eq(propertyPlanChange.workspaceId, workspaceId));
+  await tx.insert(propertyPlanChange).values(
+    input.houses.flatMap((house) =>
+      PLAN_HISTORY[house.key].map((entry) => ({
+        propertyId: house.propertyId,
+        workspaceId,
+        day: localDate(now, COSTA_RICA_TIME_ZONE, -entry.daysAgo),
+        plan: entry.plan,
+        activeAfter: true,
+      })),
+    ),
+  );
+  const settings = {
+    aiReplies: null,
+    proPriceCents: null,
+    businessPriceCents: null,
+    extraPropertyPlan: "pro",
+  };
+  for (const change of planChanges(now)) {
+    await tx.insert(adminAction).values({
+      staffUserId: input.staffUserId,
+      action: "account.plan_changed",
+      targetKind: "workspace",
+      targetId: workspaceId,
+      before: { plans: { [idOf(change.key)]: change.before }, ...settings },
+      after: { plans: { [idOf(change.key)]: change.plan }, ...settings, note: change.note },
+      createdAt: change.at,
+    });
+  }
+}
+
 type Store = ReturnType<typeof createDataKeyStore>;
 
 /** An item's Spanish source and reviewed English texts; returns the documents written. */
@@ -405,12 +579,12 @@ async function writeItemTexts(
   tx: Tx,
   workspaceId: string,
   itemId: string,
-  entry: DemoItem,
+  entry: SeedItem,
   fields: Record<string, string>,
-): Promise<Record<DemoLanguage, SegDocument>> {
+): Promise<Record<SeedLanguage, SegDocument>> {
   const docs = Object.fromEntries(
     LANGUAGES.map((language) => [language, toDocument(entry.texts[language], fields)]),
-  ) as Record<DemoLanguage, SegDocument>;
+  ) as Record<SeedLanguage, SegDocument>;
   await tx.insert(guideItemText).values(
     LANGUAGES.map((language) => ({
       itemId,
@@ -440,14 +614,14 @@ async function seedSharedBlock(
     .insert(sharedBlock)
     .values({
       workspaceId,
-      sectionKind: DEMO_SHARED_BLOCK.sectionKind,
-      name: DEMO_SHARED_BLOCK.name,
+      sectionKind: SEED_SHARED_BLOCK.sectionKind,
+      name: SEED_SHARED_BLOCK.name,
       allProperties: false,
       createdBy: ownerId,
       createdAt,
     })
     .returning({ id: sharedBlock.id, revision: sharedBlock.revision });
-  for (const [position, entry] of DEMO_SHARED_BLOCK.items.entries()) {
+  for (const [position, entry] of SEED_SHARED_BLOCK.items.entries()) {
     const itemId = randomUUID();
     await tx.insert(guideItem).values({
       id: itemId,
@@ -482,7 +656,7 @@ async function seedSharedBlock(
   await publishBlockDraft(tx, block!, published, ownerId, reviewedAt);
   return {
     blockId: block!.id,
-    sectionKind: DEMO_SHARED_BLOCK.sectionKind,
+    sectionKind: SEED_SHARED_BLOCK.sectionKind,
     position: 0,
     revision: block!.revision,
     items: published,
@@ -494,7 +668,7 @@ async function buildProperty(
   store: Store,
   vault: Vault,
   input: {
-    content: DemoProperty;
+    content: SeedProperty;
     workspaceId: string;
     ownerId: string;
     now: Date;
@@ -503,9 +677,11 @@ async function buildProperty(
     shared: { block: SharedBlockSnapshot; inherits: boolean };
     /** Stores a guide photo once for the workspace and returns its media (spec 031b US5). */
     photo: (file: string) => Promise<string>;
+    /** Stores the drawn video or PDF once for the workspace (spec 039 FR-013). */
+    file: (kind: "video" | "document") => Promise<string>;
   },
 ): Promise<{ publicId: string; propertyId: string; currentStayId: string; stays: number }> {
-  const { content, workspaceId, ownerId, now, createdAt, shared, photo } = input;
+  const { content, workspaceId, ownerId, now, createdAt, shared, photo, file } = input;
   const offset = zoneOffset(now, content.timeZone);
   const day = (offsetDays: number) => localDate(now, content.timeZone, offsetDays);
 
@@ -513,7 +689,7 @@ async function buildProperty(
     .insert(property)
     .values({
       workspaceId,
-      plan: "pro",
+      plan: planOf(content.key),
       name: content.name,
       addressLine1: content.addressLine1,
       city: content.city,
@@ -524,7 +700,7 @@ async function buildProperty(
       country: "CR",
       districtCode: content.districtCode,
       healthCenterName: content.healthCenter.name,
-      healthCenterPhone: DEMO_PHONE,
+      healthCenterPhone: SEED_PHONE,
       healthCenterHours: content.healthCenter.hours,
       healthCenterLatitude: content.healthCenter.pin.latitude,
       healthCenterLongitude: content.healthCenter.pin.longitude,
@@ -635,10 +811,13 @@ async function buildProperty(
   const secondVersionAt = new Date(now.getTime() - SECOND_VERSION_DAYS_AGO * DAY_MS);
   /** The items the second version added, by ID, with their block. */
   const later = new Map<string, string>();
+  /** The items in the draft only (spec 039 FR-013), which no version has. */
+  const draftOnly = new Set<string>();
+  const editedAt = new Date(now.getTime() - 2 * DAY_MS);
   const draft: DraftSection[] = [];
   for (const section of sections) {
-    const kind = section.kind as keyof DemoProperty["sections"];
-    const blockPhoto = DEMO_BLOCK_PHOTOS[kind];
+    const kind = section.kind as keyof SeedProperty["sections"];
+    const blockPhoto = SEED_BLOCK_PHOTOS[kind];
     const coverMediaId = blockPhoto ? await photo(blockPhoto) : null;
     if (coverMediaId) {
       await tx.update(guideSection).set({ coverMediaId }).where(eq(guideSection.id, section.id));
@@ -659,7 +838,8 @@ async function buildProperty(
     const entries = content.sections[kind] ?? [];
     for (const [index, entry] of entries.entries()) {
       const itemId = randomUUID();
-      const itemKind = entry.recommendation ? "recommendation" : entry.step ? "step" : "text";
+      const itemKind =
+        entry.file ?? (entry.recommendation ? "recommendation" : entry.step ? "step" : "text");
       const common = {
         id: itemId,
         kind: itemKind,
@@ -667,14 +847,18 @@ async function buildProperty(
         source: "host",
         sourceLanguage: "es",
         topics: entry.topics ?? [],
-        mediaId: entry.step?.photo ? await photo(entry.step.photo) : null,
+        mediaId: entry.file
+          ? await file(entry.file)
+          : entry.step?.photo
+            ? await photo(entry.step.photo)
+            : null,
         recommendation: entry.recommendation ?? null,
       } as const;
       await tx.insert(guideItem).values({
         ...common,
         workspaceId,
         sectionId: section.id,
-        reviewedAt: entry.addedLater ? secondVersionAt : reviewedAt,
+        reviewedAt: entry.unpublished ? editedAt : entry.addedLater ? secondVersionAt : reviewedAt,
         reviewedBy: ownerId,
       });
       // A local tip is its name, address and category, with no text of its own.
@@ -682,6 +866,7 @@ async function buildProperty(
         ? null
         : await writeItemTexts(tx, workspaceId, itemId, entry, { door: doorId, wifi: wifiId });
       if (entry.addedLater) later.set(itemId, section.id);
+      if (entry.unpublished) draftOnly.add(itemId);
       items.push({
         ...common,
         reviewed: true,
@@ -741,7 +926,9 @@ async function buildProperty(
       languages: ["es", "en"],
       sections: draft.map((section) => ({
         ...section,
-        items: section.items.filter((item) => !entry.without.has(item.id)),
+        items: section.items.filter(
+          (item) => !entry.without.has(item.id) && !draftOnly.has(item.id),
+        ),
       })),
       sharedBlocks: [shared.block],
       links: shared.inherits ? {} : { [shared.block.blockId]: "exclude" },
@@ -769,9 +956,8 @@ async function buildProperty(
       publishedVersionId,
       publishedAt: versions.at(-1)!.publishedAt,
       publishedBy: ownerId,
-      hasUnpublishedChanges: false,
+      hasUnpublishedChanges: draftOnly.size > 0,
       draftState: "ready",
-      completeness: 100,
     })
     .where(eq(guide.id, guideId));
 
@@ -811,7 +997,7 @@ async function buildProperty(
     seed: `${workspaceId}:${content.key}`,
     today: now,
     questionsPerDay: content.questionsPerDay,
-    guestNames: DEMO_GUEST_NAMES,
+    guestNames: SEED_GUEST_NAMES,
     // The extras a past stay asked for: the first ones, which every guest sees and which take a day.
     extras: content.extras.filter((entry) => entry.needsDate && entry.visible !== false).length,
     maxGuests: content.maxGuests,
@@ -883,7 +1069,7 @@ async function buildProperty(
         // Feature 018: typed by the host, and a fictional Airbnb code on Airbnb stays.
         guestDetailsSource: entry.guestName ? ("host" as const) : null,
         bookingReference:
-          channelOf(index) === "Airbnb" ? `HMDEMO${String(index + 1).padStart(4, "0")}` : null,
+          channelOf(index) === "Airbnb" ? `HMSEED${String(index + 1).padStart(4, "0")}` : null,
         createdBy: ownerId,
         guideOpenedAt: entry.openedAt,
       })),
@@ -895,7 +1081,7 @@ async function buildProperty(
 
   // Stay links for the current and next stays: the token is generated, hashed, and encrypted
   // here, then dropped; staff copy the link from the portal (FR-028, AC-SEC-003).
-  // Casa Demo Completa also gets one for its last ended stay, so staging can open an ended stay's page.
+  // Casa Prueba Completa also gets one for its last ended stay, so staging can open an ended stay's page.
   const ended = stays
     .map((entry, index) => ({ checkout: entry.checkout, index }))
     .filter((entry, index) => stays[index]!.role === "past" && entry.checkout <= day(0))
@@ -1051,12 +1237,12 @@ async function buildProperty(
 }
 
 /**
- * Puts `DEMO_PINNED_QUESTIONS` in the house's history. The host answered the plug adapter one in the
+ * Puts `SEED_PINNED_QUESTIONS` in the house's history. The host answered the plug adapter one in the
  * guide's second version: earlier ones are saved with it, and nobody asks it unanswered again.
  */
 function pinQuestions(days: PropertyHistory["days"]): void {
   const scenarioOf = (reason: string) =>
-    DEMO_QUESTIONS.findIndex((question) => question.reason === reason);
+    SEED_QUESTIONS.findIndex((question) => question.reason === reason);
   const adapter = scenarioOf("not_confident");
   for (const day of days) {
     day.questions = day.questions
@@ -1064,7 +1250,7 @@ function pinQuestions(days: PropertyHistory["days"]): void {
       .map((question) =>
         question.scenario === adapter ? { ...question, resolution: "saved" as const } : question,
       );
-    for (const pinned of DEMO_PINNED_QUESTIONS) {
+    for (const pinned of SEED_PINNED_QUESTIONS) {
       if (pinned.daysAgo !== day.daysAgo) continue;
       const { reason, language, hour, resolution } = pinned;
       day.questions.push({ scenario: scenarioOf(reason), language, hour, resolution });
@@ -1089,7 +1275,7 @@ async function addQuestions(
 ): Promise<void> {
   const { workspaceId, propertyId } = input;
   for (const [index, planned] of input.questions.entries()) {
-    const scenario = DEMO_QUESTIONS[planned.scenario]!;
+    const scenario = SEED_QUESTIONS[planned.scenario]!;
     let askedAt = localInstant(input.date, planned.hour, (index * 13) % 60, input.offset);
     if (askedAt.getTime() > input.now.getTime() - 60_000) {
       askedAt = new Date(input.now.getTime() - (index + 2) * 9 * 60_000);
@@ -1150,7 +1336,7 @@ async function addQuestions(
         decision: scenario.decision,
         reason: scenario.reason as (typeof agentTrace.$inferInsert)["reason"],
         answerKind: answered ? "grounded" : null,
-        model: "demo",
+        model: "seed",
         costUsdMicros: held ? 0 : 41_000,
         createdAt: repliedAt,
       })

@@ -6,16 +6,20 @@
 #   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging migrate
 #   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging staff grant --email you@example.com
 #   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging reset --stage staging --keep-sha256 <hex> --dry-run
+#   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging seed \
+#     --host host@example.com --business shop@example.com --staff staff@example.com
 #
 # `reset` empties a test stage but one staff account (spec 040 Part C). Scale the worker service to
 # 0 and wait for no running task first; scale it back after. Production is refused.
 #
-# `staff` grants or removes the Guidesk staff role by email (spec 027): grant, revoke. Plans,
-# top-ups and demo accounts are managed in the admin portal (spec 027 US6).
+# `staff` grants or removes the Guidesk staff role by email (spec 027): grant, revoke. Plans and
+# top-ups are managed in the admin portal (spec 027 US6). `seed` fills a test stage with synthetic
+# data for three existing accounts (spec 039 US2); it refuses production and a seeded stage.
 set -euo pipefail
 
 usage() {
   echo "usage: scripts/aws-task.sh <stage> migrate | staff <grant|revoke> --email <address> | reset <options>" >&2
+  echo "       scripts/aws-task.sh <stage> seed --host <address> --business <address> --staff <address>" >&2
   exit 2
 }
 
@@ -41,6 +45,10 @@ case "$action" in
     [ "$stage" != "production" ] || usage
     service_kind=worker
     command=$(python3 -c 'import json, sys; print(json.dumps(["node", "dist/cli/reset.js"] + sys.argv[1:]))' "${@:3}")
+    ;;
+  seed)
+    [ "$#" -eq 8 ] || usage
+    command=$(python3 -c 'import json, sys; print(json.dumps(["node", "dist/cli/seed.js"] + sys.argv[1:]))' "${@:3}")
     ;;
   *) usage ;;
 esac

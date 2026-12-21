@@ -21,15 +21,15 @@ import {
   zonedTimeToInstant,
 } from "@guidesk/domain";
 import { createDataKeyStore, type Vault } from "@guidesk/vault";
-import type { DemoPurchaseHistory } from "./benefits-history.js";
+import type { SeedPurchaseHistory } from "./benefits-history.js";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-/** Synthetic SINPE Móvil details. A demo payout never reaches a bank list (FR-018). */
-const DEMO_PAYOUT_DETAILS = {
+/** Synthetic SINPE Móvil details. A seed payout never reaches a bank list (FR-018). */
+const SEED_PAYOUT_DETAILS = {
   method: "sinpe_movil" as const,
   number: "88880000",
-  holderName: "Anfitrión Demo",
+  holderName: "Anfitrión de Prueba",
   holderId: "100000000",
 };
 
@@ -39,28 +39,27 @@ function shiftDay(day: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** A demo statement's reference: visibly not a real or simulated invoice number. */
-function demoReference(businessId: string, month: string): string {
+/** A seed statement's reference: visibly not a real or simulated invoice number. */
+function seedReference(businessId: string, month: string): string {
   const digits = parseInt(
     createHash("sha256").update(`${businessId}|${month}`).digest("hex").slice(0, 8),
     16,
   );
-  return `DEMO-${month.replace("-", "")}-${String(digits % 1_000_000).padStart(6, "0")}`;
+  return `PRUEBA-${month.replace("-", "")}-${String(digits % 1_000_000).padStart(6, "0")}`;
 }
 
 /**
- * Spec 031b T019 (FR-009, research R9): each demo business's month as the monthly close would
- * issue it, with the status the purchases' states need: paid, sent or overdue. A statement an
- * earlier demo made gets this run's purchases as lines, and its totals are recomputed.
+ * Spec 031b T019 (FR-009, research R9): each seed business's month as the monthly close would
+ * issue it, with the status the purchases' states need: paid, sent or overdue.
  */
 export async function seedStatements(
   tx: Tx,
-  input: { history: DemoPurchaseHistory; now: Date; staffUserId: string },
+  input: { history: SeedPurchaseHistory; now: Date; staffUserId: string },
 ): Promise<void> {
   const { history, now } = input;
   const today = todayIn(COSTA_RICA_TIME_ZONE, now);
   const thisMonth = today.slice(0, 7);
-  const groups = new Map<string, DemoPurchaseHistory["purchases"]>();
+  const groups = new Map<string, SeedPurchaseHistory["purchases"]>();
   for (const item of history.purchases) {
     if (item.month >= thisMonth) continue;
     const key = `${item.businessId}|${item.month}`;
@@ -94,60 +93,41 @@ export async function seedStatements(
       })),
       [],
     );
-    const [found] = await tx
-      .select({ id: businessStatement.id })
-      .from(businessStatement)
-      .where(and(eq(businessStatement.businessId, businessId), eq(businessStatement.month, month)))
-      .for("update");
-    let statementId = found?.id;
-    if (statementId) {
-      await tx
-        .update(businessStatement)
-        .set({
-          purchasesCount: sql`${businessStatement.purchasesCount} + ${draft.purchasesCount}`,
-          salesCrc: sql`${businessStatement.salesCrc} + ${draft.salesCrc}`,
-          commissionCrc: sql`${businessStatement.commissionCrc} + ${draft.commissionCrc}`,
-          totalCrc: sql`${businessStatement.totalCrc} + ${draft.commissionCrc}`,
-        })
-        .where(eq(businessStatement.id, statementId));
-    } else {
-      const status = history.statements.get(key) ?? "paid";
-      const dueOn = statementDueOn(month);
-      const issuedAt = new Date(
-        Math.min(
-          zonedTimeToInstant(`${nextMonthOf(month)}-01`, "06:00", COSTA_RICA_TIME_ZONE).getTime(),
-          now.getTime(),
-        ),
-      );
-      const issuedOn = todayIn(COSTA_RICA_TIME_ZONE, issuedAt);
-      // Paid a few days before it is due, never after today nor before it was issued.
-      const due = shiftDay(dueOn, -3);
-      const earliest = due < today ? due : today;
-      const paidOn = earliest < issuedOn ? issuedOn : earliest;
-      const [row] = await tx
-        .insert(businessStatement)
-        .values({
-          businessId,
-          month,
-          purchasesCount: draft.purchasesCount,
-          salesCrc: draft.salesCrc,
-          commissionCrc: draft.commissionCrc,
-          creditsCrc: draft.creditsCrc,
-          totalCrc: draft.totalCrc,
-          invoiceReference: demoReference(businessId, month),
-          status,
-          dueOn,
-          issuedAt,
-          paidOn: status === "paid" ? paidOn : null,
-          paidMethod: status === "paid" ? "transfer" : null,
-          paidBy: status === "paid" ? input.staffUserId : null,
-        })
-        .returning({ id: businessStatement.id });
-      statementId = row!.id;
-    }
+    const status = history.statements.get(key) ?? "paid";
+    const dueOn = statementDueOn(month);
+    const issuedAt = new Date(
+      Math.min(
+        zonedTimeToInstant(`${nextMonthOf(month)}-01`, "06:00", COSTA_RICA_TIME_ZONE).getTime(),
+        now.getTime(),
+      ),
+    );
+    const issuedOn = todayIn(COSTA_RICA_TIME_ZONE, issuedAt);
+    // Paid a few days before it is due, never after today nor before it was issued.
+    const due = shiftDay(dueOn, -3);
+    const earliest = due < today ? due : today;
+    const paidOn = earliest < issuedOn ? issuedOn : earliest;
+    const [row] = await tx
+      .insert(businessStatement)
+      .values({
+        businessId,
+        month,
+        purchasesCount: draft.purchasesCount,
+        salesCrc: draft.salesCrc,
+        commissionCrc: draft.commissionCrc,
+        creditsCrc: draft.creditsCrc,
+        totalCrc: draft.totalCrc,
+        invoiceReference: seedReference(businessId, month),
+        status,
+        dueOn,
+        issuedAt,
+        paidOn: status === "paid" ? paidOn : null,
+        paidMethod: status === "paid" ? "transfer" : null,
+        paidBy: status === "paid" ? input.staffUserId : null,
+      })
+      .returning({ id: businessStatement.id });
     await tx.insert(businessStatementLine).values(
       draft.lines.map((line) => ({
-        statementId: statementId!,
+        statementId: row!.id,
         kind: line.kind,
         amountCrc: line.amountCrc,
         purchaseId: line.kind === "purchase" || line.kind === "adjustment" ? line.purchaseId : null,
@@ -159,7 +139,7 @@ export async function seedStatements(
 /**
  * Spec 031b T019 (FR-009): the workspace's synthetic SINPE Móvil details, sealed by the vault like
  * a host's (their trigger records the change), and one paid payout of the `paid` shares in a
- * closed demo batch dated the last payout day. No pending batch: only one may exist, and it is
+ * closed seed batch dated the last payout day. No pending batch: only one may exist, and it is
  * the real payout run's.
  */
 export async function seedPaidPayout(
@@ -167,7 +147,7 @@ export async function seedPaidPayout(
   vault: Vault,
   input: {
     workspaceId: string;
-    history: DemoPurchaseHistory;
+    history: SeedPurchaseHistory;
     ownerId: string;
     staffUserId: string;
   },
@@ -177,15 +157,15 @@ export async function seedPaidPayout(
     createDataKeyStore(tx),
     { workspaceId, table: "payout_details", column: "details_ciphertext", rowId: workspaceId },
     JSON.stringify({
-      number: DEMO_PAYOUT_DETAILS.number,
-      holderName: DEMO_PAYOUT_DETAILS.holderName,
-      holderId: DEMO_PAYOUT_DETAILS.holderId,
+      number: SEED_PAYOUT_DETAILS.number,
+      holderName: SEED_PAYOUT_DETAILS.holderName,
+      holderId: SEED_PAYOUT_DETAILS.holderId,
     }),
   );
-  const hint = payoutHint(DEMO_PAYOUT_DETAILS.method, DEMO_PAYOUT_DETAILS.number);
+  const hint = payoutHint(SEED_PAYOUT_DETAILS.method, SEED_PAYOUT_DETAILS.number);
   await tx.insert(payoutDetails).values({
     workspaceId,
-    method: DEMO_PAYOUT_DETAILS.method,
+    method: SEED_PAYOUT_DETAILS.method,
     detailsCiphertext: sealed.ciphertext,
     dataKeyId: sealed.dataKeyId,
     hint,
@@ -212,7 +192,6 @@ export async function seedPaidPayout(
       exportCount: 1,
       lastExportedAt: zonedTimeToInstant(paidOn, "10:00", COSTA_RICA_TIME_ZONE),
       closedAt,
-      demo: true,
     })
     .returning({ id: payoutBatch.id });
   const [row] = await tx
@@ -225,7 +204,6 @@ export async function seedPaidPayout(
       detailsHint: hint,
       paidOn,
       paidBy: input.staffUserId,
-      demo: true,
     })
     .returning({ id: payout.id });
   await tx.insert(payoutLine).values(

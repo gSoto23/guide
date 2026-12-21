@@ -1,17 +1,17 @@
 import { createHash } from "node:crypto";
-import { DEMO_QUESTIONS, type DemoLanguage } from "./content.js";
+import { SEED_QUESTIONS, type SeedLanguage } from "./content.js";
 
 /**
- * The demo's 60 days of history (feature 014 FR-025, research R14): a deterministic plan for each
+ * The seed's 60 days of history (feature 014 FR-025, research R14): a deterministic plan for each
  * property, so the same workspace ID and day give the same history. Busier on weekends, quieter
  * mid-week, with day-to-day variation so Analytics shows trends.
  */
 export const HISTORY_DAYS = 60;
 
 export interface PlannedQuestion {
-  /** Index in DEMO_QUESTIONS. */
+  /** Index in SEED_QUESTIONS. */
   scenario: number;
-  language: DemoLanguage;
+  language: SeedLanguage;
   /** Local hour of the day (8 to 21). */
   hour: number;
   /** Spec 037: how the host resolved a question the assistant couldn't answer. */
@@ -54,10 +54,10 @@ export function generator(seed: string): () => number {
 }
 
 function weighted(random: () => number): number {
-  const total = DEMO_QUESTIONS.reduce((sum, question) => sum + question.weight, 0);
+  const total = SEED_QUESTIONS.reduce((sum, question) => sum + question.weight, 0);
   let pick = random() * total;
-  for (let index = 0; index < DEMO_QUESTIONS.length; index += 1) {
-    pick -= DEMO_QUESTIONS[index]!.weight;
+  for (let index = 0; index < SEED_QUESTIONS.length; index += 1) {
+    pick -= SEED_QUESTIONS[index]!.weight;
     if (pick <= 0) return index;
   }
   return 0;
@@ -145,6 +145,6 @@ function hasConfirmed(stay: PlannedStay): boolean {
 
 /** Assistant replies counted toward the plan for a day's questions (all but the fixed hand-off). */
 export function aiReplies(questions: readonly PlannedQuestion[]): number {
-  return questions.filter((question) => DEMO_QUESTIONS[question.scenario]!.decision !== "held")
+  return questions.filter((question) => SEED_QUESTIONS[question.scenario]!.decision !== "held")
     .length;
 }
