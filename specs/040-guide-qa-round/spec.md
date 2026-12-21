@@ -20,6 +20,7 @@ says go, so the round has two reviews in all.
 | C | 4 (reset) | A command empties a test stage but one staff account, moved here from 039 US3 | 039 US3, FR-020 to FR-023 |
 | D | 17 | The stay's days move into the Check-in row and its sheet; «Tu estadía» goes | 032c preview; 036b GH-1 |
 | E | 16 | The host's calendar shows each stay's platform as an icon, and one house's month as one bar per week | 018 FR-004; 036a FR-005, FR-012 |
+| F | 2-bloques | A block's page groups its steps, videos and documents, ends with the assistant and «Más de la guía», and the Wi-Fi block shows its rows with copy buttons | 026 R14, US4; 032b R2; 036b GH-1 |
 
 ## Part A: sheets on a phone
 
@@ -171,6 +172,29 @@ files. ADR-0011 records them (amendment 2026-12-21).
 - **FR-E06**: Stays added by hand, whose channel is stored as "Direct", MUST read «Directa» in the
   calendar and its channel filter, as they already did in «Próximas estadías».
 
+## Part F: a block's page (drawing 2-bloques)
+
+Approved 2026-12-21 with drawings `2-bloques-celular` and `2-bloques-computadora`.
+
+- **FR-F01**: A block's page MUST show the host's text, photos, facts and places in the host's
+  order, then «Paso a paso» with every step of the block in one numbered list: the number, the
+  step's title and line, and its photo small at the right.
+- **FR-F02**: Videos MUST sit under «Video» («Videos» for more than one) and PDFs under
+  «Documentos», each PDF as a badge, its title, its size when known and «Abrir».
+- **FR-F03**: Every block's page MUST end with the «¿Te queda una duda? / Pregúntale al
+  asistente» card, which opens the chat once the page script runs, then «Más de la guía»: the next
+  three blocks of the home, starting over at the first, never the block itself.
+- **FR-F04**: The Wi-Fi block MUST open with the network and the password rows, each with its copy
+  button, as in the home's Wi-Fi sheet; the big «Copiar contraseña» button goes, with its texts.
+- **FR-F05**: From 64rem a block with videos or documents MUST show two columns: the text, photos
+  and steps at the left; the videos, documents, the assistant and «Más de la guía» at the right.
+  A block without them puts its photos at the right. The opening text and the photo after it MUST
+  share one card, side by side.
+- **FR-F06**: A block's photo MUST be a band (2:1 on a phone, 3:1 from 48rem, 4:1 from 64rem), so
+  the content starts higher.
+- The drawings show a video's length («1 min 20 s»). It is not stored, so it is left out.
+- The emergency page keeps its own order (audit S9): it does not use these groups.
+
 ## Edge Cases
 
 - A sheet without a title: none exists today. The helper focuses nothing extra then, and the
@@ -192,6 +216,8 @@ files. ADR-0011 records them (amendment 2026-12-21).
   in the host's preview, in both languages.
 - **SC-007**: The browser tests check the icon and the platform's name on a bar, a phone entry and
   the legend, and that a stay across two weeks shows as two bars in one house's month.
+- **SC-008**: The page tests check the order of a block's parts, the assistant card and «Más de la
+  guía»; the browser tests open a block page on a phone and a computer with no axe violations.
 
 ## Assumptions
 

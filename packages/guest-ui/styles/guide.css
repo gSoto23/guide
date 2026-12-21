@@ -612,6 +612,11 @@ a.menu-item:hover {
   aspect-ratio: 4 / 3;
 }
 
+/* Spec 040 item 2: a block's photo is a band, so its content starts higher. */
+.hero.hero-block .cover {
+  aspect-ratio: 2 / 1;
+}
+
 /* The name and the zone (spec 026 FR-001) sit on the cover's dark gradient. */
 .hero-text {
   position: absolute;
@@ -760,6 +765,15 @@ a.menu-item:hover {
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
+}
+
+.copy-icon .copy-done,
+.copy-icon.is-copied .copy-idle {
+  display: none;
+}
+
+.copy-icon.is-copied .copy-done {
+  display: block;
 }
 
 .address-card {
@@ -1207,36 +1221,41 @@ html:has(dialog.sheet[open]) {
   font-size: 0.9375rem;
 }
 
+/* Spec 040 item 2: the steps in one card, each its number, its title and line, and its photo
+   small at the right. */
 .steps {
   margin: 0;
-  padding: 0;
+  padding: 0 1rem;
   list-style: none;
+  border-radius: var(--radius);
+  background: var(--cell);
 }
 
 .steps > .step + .step {
-  margin-top: 0.75rem;
+  border-top: 0.5px solid var(--separator);
 }
 
 .step {
-  padding: 0.875rem 1rem;
-  border-radius: var(--radius);
-  background: var(--cell);
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  column-gap: 0.75rem;
+  align-items: start;
+  padding: 0.875rem 0;
   overflow-wrap: break-word;
 }
 
 .step-photo {
   display: block;
-  width: 100%;
-  height: auto;
-  margin-bottom: 0.75rem;
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: cover;
   border-radius: 8px;
   background: var(--fill);
 }
 
 .step-text {
-  display: grid;
-  grid-template-columns: 1.75rem 1fr;
-  column-gap: 0.625rem;
+  min-width: 0;
+  padding-top: 0.1875rem;
 }
 
 .step-number {
@@ -1276,6 +1295,19 @@ html:has(dialog.sheet[open]) {
   text-decoration: none;
 }
 
+.document-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 8px;
+  background: var(--danger-tint);
+  color: var(--danger);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .document-text {
   display: grid;
   flex: 1;
@@ -1296,9 +1328,92 @@ html:has(dialog.sheet[open]) {
   font-weight: 600;
 }
 
+/* Spec 040 item 2: «¿Te queda una duda?» as a tinted card that opens the chat. */
 .section-ask {
-  margin: 1.5rem 0 0;
-  text-align: center;
+  margin: 0 0 1.25rem;
+}
+
+.ask-card {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--tint-soft);
+  color: var(--label);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ask-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ask-card-icon {
+  flex: none;
+  color: var(--tint);
+}
+
+.ask-card-text {
+  display: grid;
+  flex: 1;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.ask-card-title {
+  font-weight: 600;
+}
+
+.ask-card-sub {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+/* A block page (spec 040 item 2): the main part, then the videos, documents or photos, then the
+   assistant and «Más de la guía»; side by side from 64rem. */
+.block-main > .group:last-child,
+.block-side > :last-child {
+  margin-bottom: 0;
+}
+
+.block-side,
+.block-tail {
+  margin-top: 1.25rem;
+}
+
+.block-main > * + .block-group,
+.block-side > .block-group + .block-group,
+.block-tail > .block-group {
+  margin-top: 1.5rem;
+}
+
+.block-group > .group-title {
+  margin-top: 0;
+}
+
+/* The opening text and its photo as one card. */
+.items-intro > * + * {
+  margin-top: 0;
+}
+
+.items-intro > .item {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.items-intro > .media {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.items-intro + .items {
+  margin-top: 0.75rem;
 }
 
 .fact {
@@ -2559,6 +2674,10 @@ dialog.sheet::backdrop {
     aspect-ratio: 16 / 9;
   }
 
+  .hero.hero-block .cover {
+    aspect-ratio: 3 / 1;
+  }
+
   .hero-text {
     right: 1.5rem;
     bottom: 1.25rem;
@@ -2731,6 +2850,73 @@ dialog.sheet::backdrop {
 
   .hero .cover {
     aspect-ratio: 5 / 2;
+  }
+
+  .hero.hero-block .cover {
+    aspect-ratio: 4 / 1;
+  }
+
+  /* Spec 040 item 2 (drawing 2-bloques): two columns. With videos or documents they, the
+     assistant and «Más de la guía» sit at the right; without, the photos do. */
+  .block-page-media,
+  .block-page-photos {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    column-gap: 1.5rem;
+  }
+
+  .block-page-media {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    grid-template-areas:
+      "main side"
+      "main tail";
+  }
+
+  .block-page-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "main side"
+      "tail side";
+  }
+
+  .block-main {
+    grid-area: main;
+  }
+
+  .block-side {
+    grid-area: side;
+    margin-top: 0;
+  }
+
+  .block-tail {
+    grid-area: tail;
+  }
+
+  .block-page-media .items,
+  .block-page-photos .items {
+    max-width: none;
+  }
+
+  .block-page:not(.block-page-media, .block-page-photos) {
+    max-width: 46rem;
+  }
+
+  .items-intro {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .items-intro > .item {
+    display: flex;
+    align-items: center;
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+
+  .items-intro > .media {
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0 var(--radius) var(--radius) 0;
   }
 
   /* Text keeps a reading measure on a wide column. */

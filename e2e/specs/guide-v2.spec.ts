@@ -206,8 +206,13 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   await expect(guest.locator("iframe")).toHaveCount(0);
   await directions.getByRole("button", { name: "Copiar dirección" }).click();
   await expect(guest.locator("#copy-status")).toHaveText("Copiado");
-  // While it shows «Copiado», that is also its name (WCAG 2.5.3).
-  await expect(directions.getByRole("button", { name: "Copiado" })).toBeVisible();
+  // While it shows «Copiado», that is also its name (WCAG 2.5.3), and the check replaces the icon.
+  const copied = directions.getByRole("button", { name: "Copiado" });
+  await expect(copied).toBeVisible();
+  await expect(copied.locator(".copy-done")).toBeVisible();
+  await expect(copied.locator(".copy-idle")).toBeHidden();
+  await expect(directions.getByRole("button", { name: "Copiar dirección" })).toBeVisible();
+  await expect(directions.locator(".copy-idle")).toBeVisible();
   expect(await guest.evaluate(() => navigator.clipboard.readText())).toBe(
     "Calle Ficticia 123; Sámara, Nicoya, Guanacaste, 50205",
   );
@@ -240,8 +245,11 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   // and the note after the paragraph says the host sees when.
   await guest.goto(stayLink);
   await guest.locator("a.tile", { hasText: "Bienvenida y check-in" }).click();
-  // FR-027 (G-11): the bar names the block, with a back link of at least 44 × 44 px.
+  // FR-027 (G-11): once its title scrolls away, the bar names the block, with a back link of at
+  // least 44 × 44 px.
+  await guest.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(guest.locator(".bar-name:visible")).toHaveText("Bienvenida y check-in");
+  await guest.evaluate(() => window.scrollTo(0, 0));
   const backLink = (await guest.locator(".bar-back").boundingBox())!;
   expect(Math.min(backLink.width, backLink.height)).toBeGreaterThanOrEqual(44);
   const sentence = guest.locator("p", { hasText: "Abre la caja de llaves con" });

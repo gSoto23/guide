@@ -44,10 +44,16 @@
     "personalTip": "Your host's personal tip",
     "disclosure": "Your host may receive a commission or other benefit from this business.",
     "stepPhoto": "Photo for step {number}",
-    "documentMeta": "PDF · {size}",
     "document": "PDF",
     "open": "Open",
-    "ask": "Still have a question? Ask the assistant\u00a0›"
+    "askTitle": "Still have a question?",
+    "askSub": "Ask the assistant"
+  },
+  "block": {
+    "steps": "Step by step",
+    "videos": "{count, plural, one {Video} other {Videos}}",
+    "documents": "Documents",
+    "more": "More in the guide"
   },
   "copy": {
     "copy": "Copy",
@@ -309,8 +315,6 @@
     "network": "Network {name}"
   },
   "wifi": {
-    "copyPassword": "Copy password",
-    "copied": "Password copied",
     "title": "Wi-Fi",
     "network": "Network",
     "password": "Password"

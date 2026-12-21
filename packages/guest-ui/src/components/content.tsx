@@ -8,6 +8,8 @@ import type {
 import type { GuideDocument } from "@guidesk/contracts";
 import { documentPlainText } from "@guidesk/contracts/document-text";
 import {
+  chat,
+  chevron,
   external,
   GuideDocumentView,
   Icon,
@@ -15,6 +17,7 @@ import {
   type RenderableDocument,
   WhatsAppGlyph,
 } from "@guidesk/ui";
+import type { ReactNode } from "react";
 import type { Translate } from "../i18n.js";
 import { useGuestView } from "../view-state.js";
 import { MapLinks } from "./map-links.js";
@@ -288,8 +291,9 @@ function plainText(doc: GuestItem["doc"]): string {
 }
 
 /**
- * Spec 026 (R14): a block's steps, numbered, each with its optional photo, its title and its line.
- * `start` continues the numbering when other items sit between two runs of steps.
+ * Spec 026 (R14): a block's steps, numbered, each with its title, its line and its optional photo,
+ * small at the right (spec 040 item 2). `start` continues the numbering when other items sit
+ * between two runs of steps.
  */
 function Steps({
   steps,
@@ -307,10 +311,19 @@ function Steps({
     <ol className="steps" start={start} role="list">
       {steps.map((step, index) => (
         <li key={step.id} className="step" lang={step.translated ? undefined : step.language}>
+          {/* The list has no markers, so this drawn number is the one announced. */}
+          <span className="step-number">{start + index}</span>
+          <div className="step-text">
+            <GuideDocumentView
+              doc={step.doc as RenderableDocument | null}
+              renderLockedField={renderField(guide, t)}
+              renderLockedNote={renderNote(guide, t)}
+            />
+          </div>
           {step.media?.kind === "image" ? (
             <img
               className="step-photo"
-              {...imageSources(step.media, SIZES.column)}
+              {...imageSources(step.media, SIZES.thumb)}
               alt={t("item.stepPhoto", { number: start + index })}
               loading="lazy"
               decoding="async"
@@ -319,15 +332,6 @@ function Steps({
                 : {})}
             />
           ) : null}
-          <div className="step-text">
-            {/* The list has no markers, so this drawn number is the one announced. */}
-            <span className="step-number">{start + index}</span>
-            <GuideDocumentView
-              doc={step.doc as RenderableDocument | null}
-              renderLockedField={renderField(guide, t)}
-              renderLockedNote={renderNote(guide, t)}
-            />
-          </div>
         </li>
       ))}
     </ol>
@@ -364,13 +368,16 @@ function Item({
         rel="noopener"
         lang={item.translated ? undefined : item.language}
       >
+        <span className="document-badge" lang={guide.language}>
+          {t("item.document")}
+        </span>
         <span className="document-text">
           <span className="document-title">{title}</span>
-          <span className="muted document-meta" lang={guide.language}>
-            {item.media.bytes
-              ? t("item.documentMeta", { size: fileSize(item.media.bytes, guide.language) })
-              : t("item.document")}
-          </span>
+          {item.media.bytes ? (
+            <span className="muted document-meta" lang={guide.language}>
+              {fileSize(item.media.bytes, guide.language)}
+            </span>
+          ) : null}
         </span>
         <span className="document-open" lang={guide.language}>
           {t("item.open")}
@@ -429,6 +436,12 @@ function Item({
   );
 }
 
+/** The block's first image, at its small size: the poster a video shows before it plays. */
+function posterOf(items: GuestItem[]): string | null {
+  const image = items.find((item) => item.kind === "image")?.media;
+  return image ? (image.smallUrl ?? image.url) : null;
+}
+
 /**
  * A block's items in order (spec 026, R14): runs of steps share one numbered list, the numbering
  * going on across runs; the first photo or video loads eagerly when `eager`, and the block's first
@@ -440,15 +453,17 @@ export function ItemList({
   sectionTitle,
   t,
   eager,
+  className,
+  poster = posterOf(items),
 }: {
   items: GuestItem[];
   guide: GuestGuide;
   sectionTitle: string;
   t: Translate;
   eager: boolean;
+  className?: string;
+  poster?: string | null;
 }) {
-  const image = items.find((item) => item.kind === "image")?.media;
-  const poster = image ? (image.smallUrl ?? image.url) : null;
   const runs: (GuestItem | { steps: GuestItem[]; start: number })[] = [];
   let stepCount = 0;
   for (const item of items) {
@@ -460,7 +475,7 @@ export function ItemList({
   }
   let firstMedia = eager;
   return (
-    <div className="items">
+    <div className={className ? `items ${className}` : "items"}>
       {runs.map((run) => {
         if ("steps" in run) {
           return (
@@ -482,6 +497,124 @@ export function ItemList({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Spec 040 item 2 (drawing 2-bloques): a block page's items in parts. Steps, videos and documents
+ * get their own groups; text, photos, facts and places stay in the host's order.
+ */
+export function blockParts(items: GuestItem[]) {
+  const grouped = (item: GuestItem) =>
+    item.kind === "step" || ((item.kind === "video" || item.kind === "document") && item.media);
+  return {
+    steps: items.filter((item) => item.kind === "step"),
+    videos: items.filter((item) => item.kind === "video" && item.media),
+    documents: items.filter((item) => item.kind === "document" && item.media),
+    rest: items.filter((item) => !grouped(item)),
+    poster: posterOf(items),
+  };
+}
+
+/** A titled group of a block page: «Paso a paso», «Video», «Documentos», «Más de la guía». */
+export function BlockGroup({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="block-group" aria-labelledby={id}>
+      <h2 className="group-title" id={id}>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** The block's steps in one numbered list under «Paso a paso». */
+export function BlockSteps({
+  steps,
+  guide,
+  t,
+}: {
+  steps: GuestItem[];
+  guide: GuestGuide;
+  t: Translate;
+}) {
+  return (
+    <BlockGroup id="block-steps" title={t("block.steps")}>
+      <Steps steps={steps} start={1} guide={guide} t={t} />
+    </BlockGroup>
+  );
+}
+
+/** The block's videos and documents, each under its own title, in the host's order. */
+export function BlockMedia({
+  videos,
+  documents,
+  poster,
+  guide,
+  sectionTitle,
+  t,
+}: {
+  videos: GuestItem[];
+  documents: GuestItem[];
+  poster: string | null;
+  guide: GuestGuide;
+  sectionTitle: string;
+  t: Translate;
+}) {
+  return (
+    <>
+      {videos.length > 0 ? (
+        <BlockGroup id="block-videos" title={t("block.videos", { count: videos.length })}>
+          <ItemList
+            items={videos}
+            guide={guide}
+            sectionTitle={sectionTitle}
+            t={t}
+            eager={false}
+            poster={poster}
+          />
+        </BlockGroup>
+      ) : null}
+      {documents.length > 0 ? (
+        <BlockGroup id="block-documents" title={t("block.documents")}>
+          <ItemList
+            items={documents}
+            guide={guide}
+            sectionTitle={sectionTitle}
+            t={t}
+            eager={false}
+          />
+        </BlockGroup>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * «¿Te queda una duda? Pregúntale al asistente»: opens the chat once the page script runs (spec
+ * 026; no chat without it). The host's preview shows it as guests see it.
+ */
+export function AskCard({ t }: { t: Translate }) {
+  const view = useGuestView();
+  return (
+    <p className="section-ask" hidden={!view} data-ask-link>
+      <button type="button" className="ask-card">
+        <Icon data={chat} size={20} className="ask-card-icon" />
+        <span className="ask-card-text">
+          <span className="ask-card-title">{t("item.askTitle")}</span>
+          <span className="ask-card-sub">{t("item.askSub")}</span>
+        </span>
+        <Icon data={chevron} size={16} className="row-chevron" />
+      </button>
+    </p>
   );
 }
 

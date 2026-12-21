@@ -43,13 +43,13 @@ export function imageSources(
 export const SIZES = {
   /** The cover and an extra's page photo: the column's width, the phone's whole width. */
   wide: "(min-width: 72rem) 69rem, (min-width: 64rem) calc(100vw - 3rem), (min-width: 44rem) 44rem, 100vw",
-  /** A block's photo and a step's photo: the reading column. */
+  /** A block's photo: the reading column. */
   column: "(min-width: 46rem) 46rem, 100vw",
   /** A block tile: two columns on a phone, three from 64rem. */
   tile: "(min-width: 64rem) 23rem, (min-width: 46rem) 21rem, (max-width: 23.375rem) 100vw, 50vw",
   /** An extra's card: one column, two from 64rem. */
   card: "(min-width: 64rem) 34rem, (min-width: 46rem) 42rem, 100vw",
-  /** A business card's thumbnail. */
+  /** A business card's thumbnail, and a step's photo (spec 040 item 2). */
   thumb: "5rem",
   /** A business gallery photo. */
   gallery: "(min-width: 24rem) 20rem, 85vw",

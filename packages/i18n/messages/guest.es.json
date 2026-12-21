@@ -44,10 +44,16 @@
     "personalTip": "Recomendación personal de tu anfitrión",
     "disclosure": "Tu anfitrión podría recibir una comisión u otro beneficio de este lugar.",
     "stepPhoto": "Foto del paso {number}",
-    "documentMeta": "PDF · {size}",
     "document": "PDF",
     "open": "Abrir",
-    "ask": "¿Te queda una duda? Pregúntale al asistente\u00a0›"
+    "askTitle": "¿Te queda una duda?",
+    "askSub": "Pregúntale al asistente"
+  },
+  "block": {
+    "steps": "Paso a paso",
+    "videos": "{count, plural, one {Video} other {Videos}}",
+    "documents": "Documentos",
+    "more": "Más de la guía"
   },
   "copy": {
     "copy": "Copiar",
@@ -309,8 +315,6 @@
     "network": "Red {name}"
   },
   "wifi": {
-    "copyPassword": "Copiar contraseña",
-    "copied": "Contraseña copiada",
     "title": "Wi-Fi",
     "network": "Red",
     "password": "Contraseña"

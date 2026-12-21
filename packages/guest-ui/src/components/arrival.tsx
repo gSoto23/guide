@@ -261,8 +261,11 @@ function CheckInDetails({
   );
 }
 
-/** The Wi-Fi part: the network and the password, each with a copy button, or the placeholder. */
-function WifiDetails({ guide, t }: { guide: GuestGuide; t: Translate }) {
+/**
+ * The Wi-Fi part: the network and the password, each with a copy button, or the placeholder. In
+ * the home's sheet and at the top of the Wi-Fi block's page (spec 040 item 2).
+ */
+export function WifiDetails({ guide, t }: { guide: GuestGuide; t: Translate }) {
   const { network, password, fieldId } = guide.wifi;
   return (
     <ul className="group">

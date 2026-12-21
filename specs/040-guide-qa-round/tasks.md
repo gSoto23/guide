@@ -58,6 +58,19 @@
   the source keys removed from both catalogs
 - [x] T020 Browser specs calendar, house-calendars and properties-us3-calendar in Linux Chromium (all pass)
 
+## Phase 4e: Part F, a block's page (drawing 2-bloques)
+
+- [x] T021 `blockParts`, `BlockGroup`, `BlockSteps`, `BlockMedia` and `AskCard` in
+  `packages/guest-ui/src/components/content.tsx`; compact steps and the PDF badge
+- [x] T022 `GuestSection` and `MoreOfGuide` in `packages/guest-ui/src/pages.tsx`; `WifiDetails`
+  exported from `arrival.tsx`; `CopyPassword` and its texts removed; `block.*`, `item.askTitle`
+  and `item.askSub` in both guest catalogs
+- [x] T023 `guide.css`: the block band, the steps card, the assistant card and the two-column grid
+- [x] T024 Page tests in `apps/guide/test/pages.test.tsx`; browser specs guide-v2, guest-us1,
+  guest-handoff, layout-sweep, guide-desktop, guide-preview, benefits-guide and a11y in Linux
+  Chromium (all pass); an icon copy button keeps its icon and shows a check while it says
+  «Copiado»
+
 ## Phase 5: Polish
 
 - [x] T008 Re-check in the iOS Simulator: no box around the ✕; the keyboard path in Chromium

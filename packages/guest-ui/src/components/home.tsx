@@ -1,6 +1,6 @@
 import { imageSources, SIZES } from "./image.js";
 import type { GuestGuide } from "@guidesk/contracts";
-import { copy, Icon, sectionIcon } from "@guidesk/ui";
+import { check, copy, Icon, sectionIcon } from "@guidesk/ui";
 import type { Translate } from "../i18n.js";
 import { useGuestView } from "../view-state.js";
 import { sectionTitle } from "./content.js";
@@ -38,7 +38,9 @@ export function CopyButton({ value, name }: { value: string; name: string }) {
       aria-label={name}
       hidden={!view}
     >
-      <Icon data={copy} size={20} />
+      {/* Spec 040: the script swaps the icon for the check while it says «Copiado». */}
+      <Icon data={copy} size={20} className="copy-idle" />
+      <Icon data={check} size={20} className="copy-done" />
     </button>
   );
 }
