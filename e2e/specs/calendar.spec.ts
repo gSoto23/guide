@@ -6,7 +6,8 @@ import { expectNoViolations } from "../helpers/staff";
 /**
  * Spec 036a US1 and US2: the month fits on a desktop, the month bar's arrows hold still whatever
  * the month's name, and on a phone the list shows arrivals and departures only, opening at today
- * with its filters in a sheet. All data is fictional.
+ * with its filters in a sheet. Spec 040 item 16: the platform's mark on every stay, with its name
+ * as text, and one house's month as one bar per week. All data is fictional.
  */
 
 /** A date in the property's calendar (≈ UTC−6), `months` from this month, on day `day`. */
@@ -163,6 +164,9 @@ test("the month fits on a desktop, with details, a legend and a still month bar"
     /Puede ser un bloqueo/,
     /Cancelada/,
   ]);
+  await expect(
+    page.getByRole("list", { name: "Plataformas" }).getByRole("listitem"),
+  ).toHaveText(["Airbnb", "Booking.com", "Vrbo, directas y otros canales"]);
 
   // The toolbar's controls share one bottom line at 1440 px.
   const bottoms = await page
@@ -199,13 +203,21 @@ test("the month fits on a desktop, with details, a legend and a still month bar"
   const after = await house.boundingBox();
   expect(after!.x).toBe(before!.x);
 
-  // One house shows the month grid; the arrival chip's name starts with «Llega: …» as shown.
+  // One house shows the month: each stay is one bar per week it covers, its platform's mark
+  // first and its name as shown, the platform's name in the bar's name (spec 040 item 16).
   await page.getByLabel("Propiedad").selectOption({ label: "Casa Calendario" });
-  const arrival = page.getByRole("link", { name: /^Llega: Isabella Montenegro Valverde/ });
-  await expect(arrival).toHaveText(/^Llega: Isabella Montenegro Valverde · 4 huéspedes/);
-  await expect(arrival).toHaveAccessibleName(
-    /^Llega: Isabella Montenegro Valverde · 4 huéspedes, Casa Calendario/,
+  const grid = page.locator(".calendar-grid");
+  const isabella = grid.getByRole("link", { name: /^Isabella Montenegro Valverde/ });
+  await expect(isabella).toHaveText(/^Isabella Montenegro Valverde · 4 huéspedes/);
+  await expect(isabella).toHaveAccessibleName(
+    /^Isabella Montenegro Valverde · 4 huéspedes, Casa Calendario .*, Directo$/,
   );
+  await expect(isabella.locator(".platform-mark")).toHaveCount(1);
+  const lead = (new Date(`${dateIn(0, 1)}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const weeks = new Set([10, 11, 12].map((night) => Math.floor((lead + night - 1) / 7)));
+  await expect(grid.getByRole("link", { name: /^Mateo Quesada Solís/ })).toHaveCount(weeks.size);
+  await expectMarksShown(page, "one house's month");
+  await expectNoViolations(page, "one house's month at 1024 px");
 });
 
 test("a phone lists arrivals and departures, opens at today, and keeps filters in a sheet", async ({
@@ -255,6 +267,9 @@ test("a phone lists arrivals and departures, opens at today, and keeps filters i
   await expect(on(1)).toContainText("Ana Quesada");
   await expect(on(10).locator(".calendar-agenda-kind")).toHaveText(["Llega"]);
   await expect(on(10)).toContainText("Lucía Mora");
+  // The platform's mark, then the platform and the house as text (spec 040 item 16).
+  await expect(on(10).locator(".calendar-entry .platform-mark")).toHaveCount(1);
+  await expect(on(10).locator(".calendar-entry-sub")).toHaveText(["Directo · Casa Agenda"]);
   await expect(on(12)).toHaveCount(0);
   await expect(on(15).locator(".calendar-agenda-kind")).toHaveText(["Sale", "Llega"]);
   await expect(on(17).locator(".calendar-agenda-kind")).toHaveText(["Sale"]);

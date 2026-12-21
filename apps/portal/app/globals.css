@@ -4513,12 +4513,14 @@ html:has(.save-bar) {
    (founder, staging 2026-12-15). Nothing spills out of a bar or a chip. */
 .calendar-timeline .calendar-bar,
 .calendar-grid .calendar-bar {
+  position: relative;
   flex-wrap: nowrap;
   gap: 0.25rem;
   padding-inline: 0.375rem;
   overflow: hidden;
   white-space: nowrap;
   line-height: 1.75rem;
+  container: stay-bar / inline-size;
 }
 .calendar-name {
   flex: 1 1 auto;
@@ -4528,6 +4530,15 @@ html:has(.save-bar) {
 }
 .calendar-dot {
   display: none;
+}
+/* Spec 040 item 16: the platform's mark first on a bar, as tall as a line of its text. */
+.platform-mark {
+  display: block;
+  flex: none;
+}
+.calendar-bar .platform-mark {
+  width: 1rem;
+  height: 1rem;
 }
 .calendar-bar:hover,
 .calendar-bar:focus-visible {
@@ -4576,18 +4587,16 @@ html:has(.save-bar) {
   text-align: center;
   text-decoration: none;
 }
-/* After the mark rules, so these win. A short bar with marks shows the name's first letters (no
-   «…», which would take their place) and the first mark; the shortest, a dot. Its details on hover
-   and focus, and its name, list everything. The letters shown are the name's own, so the visible
-   label stays in the accessible name (WCAG 2.5.3). */
-.calendar-bar-marked {
-  container: stay-bar / inline-size;
-}
+/* After the mark rules, so these win. A short bar with marks shows its platform's mark, the
+   name's first letters (no «…», which would take their place) and the first mark; a shorter one,
+   the platform's mark and a dot in the corner; the shortest, the dot. Its details on hover and
+   focus, and its name, list everything. The letters shown are the name's own, so the visible label
+   stays in the accessible name (WCAG 2.5.3). */
 @container stay-bar (max-width: 4.5rem) {
   .calendar-mark + .calendar-mark {
     display: none;
   }
-  .calendar-name {
+  .calendar-bar-marked .calendar-name {
     text-overflow: clip;
   }
   .calendar-marks .calendar-mark {
@@ -4595,25 +4604,41 @@ html:has(.save-bar) {
     padding-inline: 0.15rem;
   }
 }
-@container stay-bar (max-width: 1.75rem) {
-  .calendar-name,
+@container stay-bar (max-width: 3rem) {
+  .calendar-bar-marked .calendar-name,
   .calendar-marks {
     display: none;
   }
   .calendar-dot {
     display: block;
     flex: none;
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
     width: 0.375rem;
     height: 0.375rem;
     border-radius: var(--radius-full);
     background: currentColor;
   }
 }
+@container stay-bar (max-width: 1.75rem) {
+  .platform-mark {
+    display: none;
+  }
+  .calendar-dot {
+    position: static;
+  }
+}
+.calendar-legends {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
 .calendar-legend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-  margin: var(--space-3) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   font-size: 0.875rem;
@@ -4663,32 +4688,43 @@ html:has(.save-bar) {
   text-align: center;
   text-transform: capitalize;
 }
-.calendar-blank,
-.calendar-date {
+/* Spec 040 item 16: a week is one row; its days fill it and its stays lie over them as bars,
+   one lane each, under the day numbers. */
+.calendar-week {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 1.75rem auto minmax(0.75rem, 1fr);
+  column-gap: 1px;
   min-height: 6.5rem;
+  background: var(--color-border);
+}
+.calendar-week > .calendar-blank,
+.calendar-week > .calendar-date {
+  grid-row: 1 / -1;
+  min-width: 0;
+}
+.calendar-blank {
+  background: var(--color-bg);
+}
+.calendar-date {
+  padding: 0.35rem;
   background: var(--color-surface);
 }
 .calendar-date.calendar-weekend {
   background: var(--color-bg);
 }
-.calendar-date {
-  padding: 0.35rem;
-  min-width: 0;
-}
-.calendar-date ul {
+.calendar-week-bars {
+  grid-column: 1 / -1;
+  grid-row: 2;
   display: grid;
-  /* A long name is cut inside its day, never over the next one. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.25rem;
-  margin: 0.25rem 0 0;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: 1px;
+  row-gap: 0.25rem;
+  margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8rem;
-}
-.calendar-leaving {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: 0.8125rem;
 }
 .calendar-date-number {
   font-size: 0.85rem;
@@ -4727,16 +4763,22 @@ html:has(.save-bar) {
   padding: 0;
   list-style: none;
 }
+/* Spec 040 item 16: the platform's mark, «Llega Ana», then the platform and the house. */
 .calendar-entry {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-content: center;
-  align-items: baseline;
-  column-gap: 0.5rem;
+  align-items: center;
+  column-gap: 0.75rem;
   min-height: var(--tap-min);
+  padding: 0.5rem 0.75rem;
 }
-.calendar-entry > .calendar-tags {
-  grid-column: 2;
+.calendar-entry-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.calendar-entry-sub {
+  font-size: 0.875rem;
 }
 .calendar-agenda-kind {
   font-weight: 600;
@@ -4889,26 +4931,25 @@ html:has(.save-bar) {
   border-radius: 0;
 }
 
+/* Spec 040 item 16: the platform's mark, the stay's lines, then its «…» menu. */
 .house-stays .stay-list > li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
   gap: 2px var(--space-3);
 }
 
-@media (max-width: 767px) {
-  .house-stays .stay-list > li:not(:has(> .row-menu)) > .content-item-head {
-    grid-column: 1 / -1;
-  }
+.house-stays .stay-list > li > .platform-mark {
+  margin-top: 2px;
 }
 
 .house-stays .stay-list > li > .row-menu {
-  grid-row: 1;
-  grid-column: 2;
   margin-block: -10px;
 }
 
-.stay-details {
-  grid-column: 1 / -1;
+.stay-details > h3 {
+  margin: 0;
+  font-size: 1rem;
 }
 
 .stay-details > p,
@@ -4919,25 +4960,6 @@ html:has(.save-bar) {
 /* White on a white card, like the buttons of a request in Extras. */
 .house-calendars-columns .button-secondary {
   background: var(--color-surface);
-}
-
-@media (min-width: 768px) {
-  .house-stays .stay-list > li {
-    grid-template-columns: 13rem minmax(0, 1fr) auto;
-    align-items: start;
-  }
-
-  .house-stays .content-item-head {
-    justify-content: flex-start;
-  }
-
-  .stay-details {
-    grid-column: auto;
-  }
-
-  .house-stays .stay-list > li > .row-menu {
-    grid-column: 3;
-  }
 }
 
 @media (min-width: 1200px) {

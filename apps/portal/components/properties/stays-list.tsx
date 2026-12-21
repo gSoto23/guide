@@ -7,6 +7,7 @@ import { problemOf } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { useWorkspace } from "@/lib/use-workspace";
 import { RowMenu, type RowMenuItem } from "@/components/row-menu";
+import { PlatformMark } from "@guidesk/ui";
 import { StayForm } from "./stay-form";
 import { LoadingSkeleton } from "../loading-skeleton";
 
@@ -39,9 +40,11 @@ export interface StaysListProps {
 }
 
 /**
- * The property's upcoming stays (FR-021 to FR-024, FR-052 to FR-054, T079), in its time zone:
- * source and channel, "may be a block" with Hide, overlap and "possibly out of date" notices, stays
- * added by hand, and removing a guest's name on request. Agents only read.
+ * The property's upcoming stays (FR-021 to FR-024, FR-052 to FR-054, T079), in its time zone. Each
+ * row as drawn for spec 040 item 16: the platform's mark, «24–28 dic · Daniel», then the platform,
+ * the guests and the stay's own times when they differ from the house's; "may be a block" with
+ * Hide, overlap and "possibly out of date" notices, stays added by hand, and removing a guest's
+ * name on request. Agents only read.
  */
 export function StaysList(props: StaysListProps) {
   const t = useTranslations("properties.stays");
@@ -81,13 +84,16 @@ export function StaysList(props: StaysListProps) {
   const defaultCheckIn = props.checkInTime ?? "15:00";
   const defaultCheckout = props.checkoutTime ?? "11:00";
   // Stay dates are calendar dates in the property's zone: formatted as UTC so they never shift.
-  const day = new Intl.DateTimeFormat(locale, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
-  const formatDay = (date: string) => day.format(new Date(`${date}T00:00:00Z`));
+  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  const at = (date: string) => new Date(`${date}T12:00:00Z`);
+  // «24–28 dic», «29 nov – 2 dic»; across a new year without the years: «29 dic – 2 ene».
+  const formatDates = (stay: Stay) =>
+    stay.checkInDate.slice(0, 4) === stay.checkoutDate.slice(0, 4)
+      ? day.formatRange(at(stay.checkInDate), at(stay.checkoutDate))
+      : t("dates", {
+          checkIn: day.format(at(stay.checkInDate)),
+          checkout: day.format(at(stay.checkoutDate)),
+        });
 
   function replace(saved: Stay) {
     setStays((current) => {
@@ -157,10 +163,13 @@ export function StaysList(props: StaysListProps) {
   }
 
   const channelLabel = (stay: Stay) => (stay.channel === "Direct" ? t("direct") : stay.channel);
-  const sourceLabel = (stay: Stay) =>
-    stay.source === "ical"
-      ? t("source.ical", { channel: channelLabel(stay) })
-      : t(`source.${stay.source}`);
+  const ownTimes = (stay: Stay) => {
+    const checkIn = stay.checkInTime ?? defaultCheckIn;
+    const checkout = stay.checkoutTime ?? defaultCheckout;
+    return checkIn === defaultCheckIn && checkout === defaultCheckout
+      ? null
+      : t("times", { checkIn, checkout });
+  };
 
   return (
     <section className="card house-stays" aria-labelledby="stays-title">
@@ -180,26 +189,21 @@ export function StaysList(props: StaysListProps) {
         <ul className="stay-list">
           {stays.map((stay) => (
             <li key={stay.id} className="content-item">
-              <div className="content-item-head">
-                <h3>
-                  {t("dates", {
-                    checkIn: formatDay(stay.checkInDate),
-                    checkout: formatDay(stay.checkoutDate),
-                  })}
-                </h3>
-                <span className="badge">{channelLabel(stay)}</span>
-              </div>
+              <PlatformMark channel={stay.channel} size={20} />
               <div className="stay-details">
+                <h3>
+                  {formatDates(stay)}
+                  {stay.guestName ? ` · ${stay.guestName}` : ""}
+                </h3>
                 <p className="muted">
-                  {t("times", {
-                    checkIn: stay.checkInTime ?? defaultCheckIn,
-                    checkout: stay.checkoutTime ?? defaultCheckout,
-                  })}
-                  {" · "}
-                  {sourceLabel(stay)}
-                  {stay.guestCount ? ` · ${t("guests", { count: stay.guestCount })}` : ""}
+                  {[
+                    channelLabel(stay),
+                    stay.guestCount ? t("guests", { count: stay.guestCount }) : null,
+                    ownTimes(stay),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
-                {stay.guestName ? <p>{stay.guestName}</p> : null}
                 {stay.guestNameRemoved ? <p className="muted">{t("nameRemoved")}</p> : null}
                 {stay.mayBeBlock || stay.possiblyOutdated ? (
                   <p className="property-meta">
@@ -234,12 +238,7 @@ export function StaysList(props: StaysListProps) {
                 // Spec 035 R2: the stay's actions in one «…» menu, destructive ones confirmed with
                 // the app's dialog instead of an inline box.
                 <RowMenu
-                  label={t("more", {
-                    dates: t("dates", {
-                      checkIn: formatDay(stay.checkInDate),
-                      checkout: formatDay(stay.checkoutDate),
-                    }),
-                  })}
+                  label={t("more", { dates: formatDates(stay) })}
                   items={stayActions(stay)}
                 />
               ) : null}

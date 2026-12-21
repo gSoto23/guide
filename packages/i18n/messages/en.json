@@ -421,10 +421,6 @@
       "dates": "{checkIn} – {checkout}",
       "times": "Check-in {checkIn} · Checkout {checkout}",
       "guests": "{count, plural, one {# guest} other {# guests}}",
-      "source": {
-        "ical": "Synced from {channel}",
-        "manual": "Added by hand"
-      },
       "direct": "Direct",
       "mayBeBlock": "May be a block",
       "possiblyOutdated": "Possibly out of date",
@@ -2533,6 +2529,7 @@
     "empty": "No stays this month.",
     "noProperties": "You have no properties yet.",
     "guestOf": "{channel} guest",
+    "direct": "Direct",
     "guests": "{count, plural, one {# guest} other {# guests}}",
     "mayBeBlock": "May be a block",
     "cancelled": "Cancelled",
@@ -2541,6 +2538,8 @@
     "markExtras": "{count, plural, one {# approved extra} other {# approved extras}}",
     "legend": {
       "title": "Marks",
+      "platforms": "Platforms",
+      "others": "Vrbo, direct and other channels",
       "waiting": "Extras to approve",
       "extras": "Approved extras"
     },

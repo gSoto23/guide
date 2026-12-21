@@ -18,6 +18,8 @@ says go, so the round has two reviews in all.
 | A | 9 | On an iPhone, a sheet opens without a box around its ✕, and a saved copy shows its map once the phone is online | 023 FR-006; 026 FR-006; 036b FR-036 |
 | B | follow-up of 038 | The guest API drops `links.directions`, which nothing reads since 038 | 038 research R2 |
 | C | 4 (reset) | A command empties a test stage but one staff account, moved here from 039 US3 | 039 US3, FR-020 to FR-023 |
+| D | 17 | The stay's days move into the Check-in row and its sheet; «Tu estadía» goes | 032c preview; 036b GH-1 |
+| E | 16 | The host's calendar shows each stay's platform as an icon, and one house's month as one bar per week | 018 FR-004; 036a FR-005, FR-012 |
 
 ## Part A: sheets on a phone
 
@@ -135,6 +137,40 @@ uploaded files included. A dry run counts first and changes nothing.
 - **FR-C05** (design with the auditor first): the real run needs a separate, explicit confirmation
   flag, and refuses when the counts changed a lot since the dry run.
 
+## Part D: the stay's days in Check-in (item 17)
+
+Approved 2026-12-21 with drawing `1-inicio-guia`.
+
+- **FR-D01**: On a stay's guide, before and during the stay, the Check-in row's second line MUST
+  read the stay's days and times, «14 dic, 15:00 → 17 dic, 11:00», in the guide's language. Without
+  a stay it keeps the house's times.
+- **FR-D02**: The Check-in sheet MUST show «Entrada, desde las 15:00» over «Lunes 14 de diciembre»
+  and «Salida, hasta las 11:00» over «Jueves 17 de diciembre» for a stay, without the house's time
+  cells; without a time the label is «Entrada» or «Salida» alone.
+- **FR-D03**: The «Tu estadía» card MUST go, with its text key. The host's preview shows the same
+  row and sheet with a sample stay.
+
+## Part E: platform icons in the calendar (item 16)
+
+Approved 2026-12-21 with drawing `5-calendario`; the founder supplied the Airbnb and Booking.com
+files. ADR-0011 records them (amendment 2026-12-21).
+
+- **FR-E01**: Every stay in the host's calendar (the timeline, one house's month, the phone list
+  and «Próximas estadías») MUST show its platform's icon first: Airbnb's or Booking.com's file, or
+  a neutral house for Vrbo, direct stays and any other channel. The platform's name MUST also be
+  there as text or in the link's name, never the icon alone.
+- **FR-E02**: One house's month MUST draw each stay's nights as one continuous bar per week, the
+  icon first, «Name · N huéspedes», the marks at the end, in lanes so stays never cover each
+  other. A stay that leaves the day another arrives shares its lane.
+- **FR-E03**: The legend MUST name the platforms («Airbnb», «Booking.com», «Vrbo, directas y otros
+  canales») above the marks.
+- **FR-E04**: On a phone each entry MUST read «Llega Ana» over «Airbnb · Loft Escazú».
+- **FR-E05**: «Próximas estadías» MUST read «24–28 dic · Daniel» over «Airbnb · 2 huéspedes», with
+  the stay's own times only when they differ from the house's. Its source line («Sincronizado
+  desde Airbnb», «Agregada a mano») goes, with its text keys.
+- **FR-E06**: Stays added by hand, whose channel is stored as "Direct", MUST read «Directa» in the
+  calendar and its channel filter, as they already did in «Próximas estadías».
+
 ## Edge Cases
 
 - A sheet without a title: none exists today. The helper focuses nothing extra then, and the
@@ -152,6 +188,10 @@ uploaded files included. A dry run counts first and changes nothing.
 - **SC-004**: No code, type or fixture names `links.directions` after this PR.
 - **SC-005**: After a reset, zero rows remain outside the kept account's own rows, the admin log,
   the network's settings and the migrations' record.
+- **SC-006**: The browser tests check the stay's days in the Check-in row on a guest's guide and
+  in the host's preview, in both languages.
+- **SC-007**: The browser tests check the icon and the platform's name on a bar, a phone entry and
+  the legend, and that a stay across two weeks shows as two bars in one house's month.
 
 ## Assumptions
 

@@ -39,6 +39,25 @@
 - [ ] T012 [US3] Design of FR-C04 and FR-C05 to the auditor; build after its review
 - [ ] T013 [US3] `scripts/aws-task.sh` runs the reset as a worker task; README command row
 
+## Phase 4c: Part D, the stay's days in Check-in (item 17)
+
+- [x] T014 `stayDay()` and `stayEnds()` in `packages/domain/src/time-text.ts`; the inside view
+  state carries the stay's dates (`packages/guest-ui/src/view-state.ts`)
+- [x] T015 The Check-in row and sheet in `packages/guest-ui/src/components/arrival.tsx`, filled by
+  `stayDays()` in `apps/guide/src/client/guide.ts`; «Tu estadía» removed from `pages.tsx` and both
+  catalogs; the preview's sample stay in `guest-frame.tsx`
+- [x] T016 Unit tests (`states.test.tsx`, `pages.test.tsx`, `guide-preview.test.ts`) and browser
+  specs (guest-us2, guide-preview, a11y, guide-v2: all pass in Linux Chromium)
+
+## Phase 4d: Part E, platform icons in the calendar (item 16)
+
+- [x] T017 The two cleaned files in `packages/ui/assets/platforms/`, `PLATFORM_MARKS`,
+  `PlatformMark` and `packages/ui/test/platform-marks.test.tsx`; ADR-0011 amendment 2026-12-21
+- [x] T018 `monthWeeks()` in `apps/portal/lib/calendar.ts` replaces `staysOn()`, with tests
+- [x] T019 `calendar-view.tsx`, `calendar-legend.tsx`, `calendar-filters.tsx` and `stays-list.tsx`;
+  the source keys removed from both catalogs
+- [x] T020 Browser specs calendar, house-calendars and properties-us3-calendar in Linux Chromium (all pass)
+
 ## Phase 5: Polish
 
 - [x] T008 Re-check in the iOS Simulator: no box around the ✕; the keyboard path in Chromium

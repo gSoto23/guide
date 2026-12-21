@@ -321,6 +321,43 @@ house has them. GH-3 and V2b-3 had limited the three marks to the house's map.
 - **«Canjear puntos» (G6)** now leads to the address on the business's page, not to Google Maps.
   G8 keeps its links.
 
+## Amendment 2026-12-21: platform icons in the host's calendar (spec 040 item 16)
+
+The founder asked for each stay's platform as an icon in the host's calendar and chose the
+platforms' own icons, as with Uber (founder's call, 2026-12-21). This is the same kind of recorded
+risk as the map logos, in the host's portal only: no guest page shows them.
+
+- **No approval.** Neither Airbnb nor Booking.com has approved this use, and nothing in the product
+  says or suggests that they did, or that Guidesk is their partner. If either objects, its slot is
+  emptied and its stays get the neutral mark; the platform's name never leaves the calendar.
+- **Sources (founder, 2026-12-21).** The founder supplied both files, downloaded from SVG Repo
+  (svgrepo.com), not from the platforms. The implementer drew and fetched neither. Both are black
+  outline glyphs on a 192 × 192 box, with no tile:
+
+  | Repo file | Supplied as | SHA-256 supplied | SHA-256 in the repo |
+  |---|---|---|---|
+  | `airbnb.svg` | `airbnb.svg` | `d0a13da6634b…864669` | `e889d368a1eb…234ebc` |
+  | `booking.svg` | `booking.svg` | `357605ce4449…419059` | `5bcce2a69642…00ac37` |
+
+- **Cleaned, not redrawn.** Unlike the map logos, the files in the repo are not byte for byte the
+  supplied ones. The implementer removed what an image doesn't need and kept every drawn shape and
+  its numbers: the XML prolog, the fixed 800 px size, Airbnb's clip path (a rectangle as big as
+  the box, so it clipped nothing) and Booking.com's one-stop gradient, which draws plain black, now
+  written as `#000000`. The SVG Repo comment stays, so the source stays visible. With no ids or
+  references left, the files reference nothing at all.
+- **Vrbo, direct stays and every other channel** get the neutral house icon from our own set. No
+  Vrbo file was supplied, and none is needed for the name to show.
+- **One slot per mark.** Each file sits in `packages/ui/assets/platforms/`. `PLATFORM_MARKS` in
+  `packages/ui/src/brands/platform-marks.ts` holds its bytes as a `data:image/svg+xml;base64,`
+  address, and a unit test checks they equal the file and that the file is self-contained (no
+  script, handler, style, id, `href`, `url()` or outside address). A stay's channel picks its slot
+  by the exact name feeds give it («Airbnb», «Booking.com»).
+- **Drawing.** `PlatformMark` draws a filled slot as an image (the portal's `img-src` already allows
+  `data:`), at 16 px on a bar and 20 px in a list, with an empty text alternative. The platform's
+  name is always beside it as text or in the link's name, never the icon alone, and the legend
+  names each one. No mark is recoloured or put on a tile.
+- **Merge gate.** Met on 2026-12-21: both files are in.
+
 ## Pros and cons of the options
 
 | Option | Pros | Cons |

@@ -421,10 +421,6 @@
       "dates": "{checkIn} – {checkout}",
       "times": "Entrada {checkIn} · Salida {checkout}",
       "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
-      "source": {
-        "ical": "Sincronizado desde {channel}",
-        "manual": "Agregada a mano"
-      },
       "direct": "Directa",
       "mayBeBlock": "Puede ser un bloqueo",
       "possiblyOutdated": "Puede estar desactualizada",
@@ -2533,6 +2529,7 @@
     "empty": "No hay estadías en este mes.",
     "noProperties": "Todavía no tienes propiedades.",
     "guestOf": "Huésped de {channel}",
+    "direct": "Directa",
     "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
     "mayBeBlock": "Puede ser un bloqueo",
     "cancelled": "Cancelada",
@@ -2541,6 +2538,8 @@
     "markExtras": "{count, plural, one {# extra aprobado} other {# extras aprobados}}",
     "legend": {
       "title": "Marcas",
+      "platforms": "Plataformas",
+      "others": "Vrbo, directas y otros canales",
       "waiting": "Extras por aprobar",
       "extras": "Extras aprobados"
     },

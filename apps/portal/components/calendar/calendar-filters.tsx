@@ -4,6 +4,7 @@ import { useId, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { CalendarFilters } from "@/lib/calendar";
 import { Modal } from "../modal";
+import { channelName } from "./calendar-legend";
 
 /** «Propiedad», «Canal» and «Mostrar canceladas»: inline on a desktop, in a sheet on a phone. */
 export function FilterControls({
@@ -43,7 +44,7 @@ export function FilterControls({
           <option value="">{t("allChannels")}</option>
           {channels.map((channel) => (
             <option key={channel} value={channel}>
-              {channel}
+              {channelName(t, channel)}
             </option>
           ))}
         </select>

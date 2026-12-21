@@ -161,9 +161,71 @@ export function agenda(stays: readonly CalendarStay[], month: Month): AgendaDay[
     .filter((day) => day.entries.length > 0);
 }
 
-/** The month's stays on one day (nights only), for the property month grid. */
-export function staysOn(stays: readonly CalendarStay[], date: string): CalendarStay[] {
-  return stays.filter((stay) => stay.checkInDate <= date && stay.checkoutDate > date);
+interface WeekBar {
+  stay: CalendarStay;
+  /** 1-based first column, Monday = 1. */
+  start: number;
+  /** 1-based last column, inclusive. */
+  end: number;
+  /** 0-based lane: two bars of one week never share a lane on the same day. */
+  lane: number;
+  /** The stay's nights go on before or after this week's part. */
+  cutStart: boolean;
+  cutEnd: boolean;
+}
+
+export interface MonthWeek {
+  /** Seven days, Monday first; null outside the month. */
+  days: (string | null)[];
+  bars: WeekBar[];
+  lanes: number;
+}
+
+/**
+ * The property month grid (spec 040 item 16): the month in weeks, Monday first, and each stay's
+ * nights as one continuous bar per week, in lanes. A stay that leaves on the day another arrives
+ * ends the night before, so the two share a lane.
+ */
+export function monthWeeks(stays: readonly CalendarStay[], month: Month): MonthWeek[] {
+  const days = daysInMonth(month);
+  const cells: (string | null)[] = [
+    ...Array.from({ length: weekdayIndex(days[0]!) }, () => null),
+    ...days,
+  ];
+  while (cells.length % 7 !== 0) cells.push(null);
+  const weeks: MonthWeek[] = [];
+  for (let at = 0; at < cells.length; at += 7) {
+    const week = cells.slice(at, at + 7);
+    const dated = week.filter((day): day is string => day !== null);
+    const first = dated[0]!;
+    const last = dated[dated.length - 1]!;
+    const parts = stays
+      .flatMap((stay) => {
+        const lastNight = addDays(stay.checkoutDate, -1);
+        if (lastNight < first || stay.checkInDate > last) return [];
+        const from = stay.checkInDate < first ? first : stay.checkInDate;
+        const to = lastNight > last ? last : lastNight;
+        return [
+          {
+            stay,
+            start: week.indexOf(from) + 1,
+            end: week.indexOf(to) + 1,
+            cutStart: stay.checkInDate < first,
+            cutEnd: lastNight > last,
+          },
+        ];
+      })
+      .sort((a, b) => a.start - b.start || b.end - a.end);
+    const laneEnds: number[] = [];
+    const bars = parts.map((part) => {
+      let lane = laneEnds.findIndex((end) => end < part.start);
+      if (lane === -1) lane = laneEnds.length;
+      laneEnds[lane] = part.end;
+      return { ...part, lane };
+    });
+    weeks.push({ days: week, bars, lanes: laneEnds.length });
+  }
+  return weeks;
 }
 
 const FILTERS_KEY = "guidesk.calendar.filters";
