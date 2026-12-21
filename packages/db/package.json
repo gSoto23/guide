@@ -8,6 +8,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./stage-reset": {
+      "types": "./dist/stage-reset.d.ts",
+      "default": "./dist/stage-reset.js"
     }
   },
   "files": [
@@ -25,8 +29,7 @@
     "test:integration": "vitest run -c vitest.integration.config.ts",
     "report:pilot": "node --env-file-if-exists=../../.env dist/cli/pilot-report.js",
     "staff:grant": "node --env-file-if-exists=../../.env dist/cli/staff.js grant",
-    "staff:revoke": "node --env-file-if-exists=../../.env dist/cli/staff.js revoke",
-    "reset": "node --env-file-if-exists=../../.env dist/cli/reset.js"
+    "staff:revoke": "node --env-file-if-exists=../../.env dist/cli/staff.js revoke"
   },
   "devDependencies": {
     "@guidesk/config": "workspace:*",

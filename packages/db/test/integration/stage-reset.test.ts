@@ -1,11 +1,22 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type DbHandle } from "../../src/client.js";
 import { runMigrations } from "../../src/migrate.js";
 import { createOwnerRole } from "../../src/provision.js";
-import { resetStage, StageResetError, stageToReset } from "../../src/stage-reset.js";
+import {
+  closeEnough,
+  confirmationText,
+  parseConfirmation,
+  resetStage,
+  StageResetError,
+  stageToReset,
+} from "../../src/stage-reset.js";
+
+/** The kept account as the command names it: the SHA-256 of its email in lower case. */
+const hashOf = (email: string) =>
+  createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
 
 /**
  * The reset of a test stage (spec 039 US3, T030): it deletes everything but one verified staff
@@ -144,15 +155,44 @@ describe("the stage to reset (FR-021)", () => {
   });
 });
 
+describe("the confirmation (FR-C05)", () => {
+  it("names the stage and both counts, and refuses another stage's", () => {
+    const text = confirmationText({ stage: "staging", rows: 3495, objects: 128 });
+    expect(text).toBe("staging-3495-128");
+    expect(parseConfirmation(text, "staging")).toEqual({
+      stage: "staging",
+      rows: 3495,
+      objects: 128,
+    });
+    expect(() => parseConfirmation(text, "local")).toThrow(
+      expect.objectContaining({ exitCode: 3 }),
+    );
+    for (const typed of [undefined, "", "3495-128", "staging-3495", "staging-x-1"]) {
+      expect(() => parseConfirmation(typed, "staging"), String(typed)).toThrow(
+        expect.objectContaining({ exitCode: 1 }),
+      );
+    }
+  });
+
+  it("allows a change of 10 % or 50, whichever is larger", () => {
+    expect(closeEnough(3495, 3495 + 349)).toBe(true);
+    expect(closeEnough(3495, 3495 + 351)).toBe(false);
+    expect(closeEnough(3495, 3495 - 351)).toBe(false);
+    expect(closeEnough(128, 178)).toBe(true);
+    expect(closeEnough(128, 179)).toBe(false);
+    expect(closeEnough(0, 50)).toBe(true);
+  });
+});
+
 describe("the reset (FR-020, FR-022)", () => {
   it("refuses an account to keep that is unknown, unverified or not staff, and changes nothing", async () => {
     await fill({ staff: true });
     const host = await fill({ staff: false });
     const unverified = await fill({ staff: true, verified: false });
     const before = await rowsByTable();
-    for (const keepEmail of ["nadie@example.com", host.email, unverified.email]) {
+    for (const email of ["nadie@example.com", host.email, unverified.email]) {
       for (const dryRun of [true, false]) {
-        const error = await resetStage(handle.db, { keepEmail, dryRun }).catch(
+        const error = await resetStage(handle.db, { keepSha256: hashOf(email), dryRun }).catch(
           (caught: unknown) => caught,
         );
         expect(error).toBeInstanceOf(StageResetError);
@@ -162,7 +202,7 @@ describe("the reset (FR-020, FR-022)", () => {
       }
     }
     await expect(
-      resetStage(handle.db, { keepEmail: "no-es-correo", dryRun: true }),
+      resetStage(handle.db, { keepSha256: "no-es-un-hash", dryRun: true }),
     ).rejects.toMatchObject({ exitCode: 1 });
     expect(await rowsByTable()).toEqual(before);
   });
@@ -172,12 +212,14 @@ describe("the reset (FR-020, FR-022)", () => {
     await fill({ staff: true });
     const before = await rowsByTable();
 
-    const counts = await resetStage(handle.db, {
-      keepEmail: master.email.toUpperCase(),
+    // The hash of the email as typed, in any case.
+    const { tables: counts, jobs } = await resetStage(handle.db, {
+      keepSha256: hashOf(master.email.toUpperCase()).toUpperCase(),
       dryRun: true,
     });
 
     expect(await rowsByTable()).toEqual(before);
+    expect(jobs).toBe(0);
     const byTable = Object.fromEntries(counts.map((entry) => [entry.table, entry.rows]));
     expect(byTable.workspace).toBe(before.workspace);
     expect(byTable.user).toBe(before.user! - 1);
@@ -199,7 +241,10 @@ describe("the reset (FR-020, FR-022)", () => {
     expect(applied).toBeGreaterThan(0);
     const before = await rowsByTable();
 
-    const counts = await resetStage(handle.db, { keepEmail: master.email, dryRun: false });
+    const { tables: counts } = await resetStage(handle.db, {
+      keepSha256: hashOf(master.email),
+      dryRun: false,
+    });
 
     const after = await rowsByTable();
     for (const [table, rows] of Object.entries(after)) {
@@ -246,11 +291,58 @@ describe("the reset (FR-020, FR-022)", () => {
     );
     try {
       await expect(
-        resetStage(handle.db, { keepEmail: master.email, dryRun: false }),
+        resetStage(handle.db, { keepSha256: hashOf(master.email), dryRun: false }),
       ).rejects.toThrow();
       expect(await rowsByTable()).toEqual(before);
     } finally {
       await handle.db.execute(sql`ALTER TABLE passkey DROP COLUMN reset_probe`);
+    }
+  });
+
+  it("stops before deleting when the counts are not approved", async () => {
+    const master = await fill({ staff: true });
+    await fill({ staff: false });
+    const before = await rowsByTable();
+    const refused = new StageResetError("moved", 3);
+    await expect(
+      resetStage(handle.db, {
+        keepSha256: hashOf(master.email),
+        dryRun: false,
+        approve: () => {
+          throw refused;
+        },
+      }),
+    ).rejects.toBe(refused);
+    expect(await rowsByTable()).toEqual(before);
+  });
+
+  it("deletes the jobs waiting or running and keeps the rest of the queue (D4)", async () => {
+    const master = await fill({ staff: true });
+    // pg-boss's own schema, reduced to what the reset reads.
+    await handle.db.execute(sql`CREATE SCHEMA pgboss`);
+    try {
+      await handle.db.execute(sql`CREATE TABLE pgboss.job (id uuid PRIMARY KEY, state text)`);
+      await handle.db.execute(sql`CREATE TABLE pgboss.schedule (name text PRIMARY KEY)`);
+      await handle.db.execute(sql`INSERT INTO pgboss.schedule VALUES ('retention.daily')`);
+      for (const state of ["created", "retry", "active", "completed", "failed"]) {
+        await handle.db.execute(sql`INSERT INTO pgboss.job VALUES (${randomUUID()}, ${state})`);
+      }
+      const dry = await resetStage(handle.db, { keepSha256: hashOf(master.email), dryRun: true });
+      expect(dry.jobs).toBe(3);
+      expect(await count(sql`SELECT count(*)::int AS n FROM pgboss.job`)).toBe(5);
+
+      const done = await resetStage(handle.db, {
+        keepSha256: hashOf(master.email),
+        dryRun: false,
+      });
+      expect(done.jobs).toBe(3);
+      const left = await handle.db.execute<{ state: string }>(
+        sql`SELECT state FROM pgboss.job ORDER BY state`,
+      );
+      expect(left.rows.map((row) => row.state)).toEqual(["completed", "failed"]);
+      expect(await count(sql`SELECT count(*)::int AS n FROM pgboss.schedule`)).toBe(1);
+    } finally {
+      await handle.db.execute(sql`DROP SCHEMA pgboss CASCADE`);
     }
   });
 });

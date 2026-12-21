@@ -34,10 +34,15 @@
 
 ## Phase 4b: Part C, the stage reset (moved from 039)
 
-- [x] T011 [US3] `packages/db/src/stage-reset.ts`, `packages/db/src/cli/reset.ts`, the `reset`
-  script, and `packages/db/test/integration/stage-reset.test.ts` (6 of 6 on this branch's schema)
-- [ ] T012 [US3] Design of FR-C04 and FR-C05 to the auditor; build after its review
-- [ ] T013 [US3] `scripts/aws-task.sh` runs the reset as a worker task; README command row
+- [x] T011 [US3] `packages/db/src/stage-reset.ts` and
+  `packages/db/test/integration/stage-reset.test.ts`
+- [x] T012 [US3] Design D4 reviewed by the auditor; `--keep-sha256`, the queued jobs, the
+  confirmation (`parseConfirmation`, `closeEnough`), 5-minute statement timeout; the command in
+  `apps/worker/src/cli/reset.ts` (the db package's command removed); `S3PrefixSweeper` and
+  `LocalPrefixSweeper` in `packages/integrations/src/storage/sweep.ts` with
+  `packages/integrations/test/sweep.test.ts`; stage-reset tests 10 of 10
+- [x] T013 [US3] `scripts/aws-task.sh <stage> reset` runs on the worker's task definition; the
+  non-production list and versioning permissions in `infra/services.ts`; README command row
 
 ## Phase 4c: Part D, the stay's days in Check-in (item 17)
 
@@ -70,6 +75,13 @@
   guest-handoff, layout-sweep, guide-desktop, guide-preview, benefits-guide and a11y in Linux
   Chromium (all pass); an icon copy button keeps its icon and shows a check while it says
   «Copiado»
+
+## Phase 4f: Part G, the media sweep (audit finding)
+
+- [x] T025 `infra/services.ts`: list under `media/` for the worker and the API, delete under
+  `media/` for the API, on every stage
+- [x] T026 `apps/worker/src/jobs/retention.ts`: each rule a step; `RetentionStepsFailed`; a test in
+  `apps/worker/test/integration/retention.test.ts` (29 of 29)
 
 ## Phase 5: Polish
 

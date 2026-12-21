@@ -104,13 +104,14 @@ lands on an empty stage, then the coordinator runs the seed. The demo flag's rem
 ### User Story 3: Empty a test stage (Priority: P1)
 
 Before seeding, the coordinator empties a test stage. One account stays, a verified staff account
-given by email, with its sign-in methods, passkeys and staff role; everything else goes, the
-uploaded files included. A dry run counts first and changes nothing.
+named by the SHA-256 of its email, with its sign-in methods, passkeys and staff role; everything
+else goes, the queued jobs and the uploaded files included. A dry run counts first and changes
+nothing.
 
 **Acceptance Scenarios**:
 
 1. **Given** a stage with data, **When** the reset runs with the stage's own name and the kept
-   account's email, **Then** every other account and every workspace, house, guide, stay,
+   account's email hash, **Then** every other account and every workspace, house, guide, stay,
    business, access, code, purchase, statement, payout, session, security event and message is
    gone; the kept account, its sign-in methods, passkeys and staff role remain, and so does the
    admin log.
@@ -124,19 +125,24 @@ uploaded files included. A dry run counts first and changes nothing.
 ### Requirements
 
 - **FR-C01**: A reset command MUST delete a stage's data in one transaction, users included. It
-  keeps one account, given by email, with its sign-in methods, passkeys and staff role, the admin
+  keeps one account, named by the SHA-256 of its lower-case email (an email typed in the command
+  would stay in AWS's records of the task), with its sign-in methods, passkeys and staff role, the admin
   log and its guard (R3) and the network's settings row. It never deletes the migrations' record.
 - **FR-C02**: The reset MUST refuse production, a deployed stage that doesn't name itself, a run
   whose typed stage name differs from the stage it runs on, and a kept account that is missing,
   unverified or not staff.
 - **FR-C03**: The reset MUST print what it deleted, as table names and row counts only, never the
   kept email. Its dry run prints the same counts and changes nothing.
-- **FR-C04** (design with the auditor first, R2): the reset also deletes every uploaded file, runs
-  as a one-off task of the worker, whose list permission covers only the two buckets and exists on
-  non-production stages only. The dry run counts files per prefix and says whether a bucket keeps
-  old versions of deleted objects.
-- **FR-C05** (design with the auditor first): the real run needs a separate, explicit confirmation
-  flag, and refuses when the counts changed a lot since the dry run.
+- **FR-C04** (design D4, reviewed by the auditor): the reset runs as a one-off task of the worker
+  while the worker service runs no task. After the commit it deletes every file under `uploads/`,
+  `transcripts/` and `media/`; the buckets' other objects stay. Its list permission on the uploads
+  bucket is limited to those prefixes and exists on non-production stages only. The dry run counts
+  files per prefix and says whether a bucket keeps old versions of deleted objects. In the job
+  queue it deletes the jobs waiting, retrying or running, and keeps the schedules.
+- **FR-C05** (design D4, reviewed by the auditor): the real run needs `--confirm
+  <stage>-<rows>-<objects>`, as the dry run prints it, and refuses, before deleting anything, a
+  confirmation for another stage or counts that moved by more than 10 % or 50, whichever is larger.
+  The transaction may run for 5 minutes.
 
 ## Part D: the stay's days in Check-in (item 17)
 
@@ -194,6 +200,18 @@ Approved 2026-12-21 with drawings `2-bloques-celular` and `2-bloques-computadora
   the content starts higher.
 - The drawings show a video's length («1 min 20 s»). It is not stored, so it is left out.
 - The emergency page keeps its own order (audit S9): it does not use these groups.
+
+## Part G: the media sweep can list its files (audit finding, 2026-12-21)
+
+Deleting a media prefix lists it first, and S3 refuses that list without `s3:ListBucket` on the
+bucket, which neither the worker nor the API had; the API could not delete media either. So the
+daily retention job stopped at its first media step and skipped every rule after it, and a staff
+photo's files stayed after its removal.
+
+- **FR-G01**: On every stage, production included, the worker and the API MUST be able to list the
+  media bucket under `media/` only, and the API MUST be able to delete under `media/`.
+- **FR-G02**: Each rule of the daily retention job MUST run on its own: one that fails does not
+  stop the others, and the run then fails naming the failed rules, so it is retried and seen.
 
 ## Edge Cases
 

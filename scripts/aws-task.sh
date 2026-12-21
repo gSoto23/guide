@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
-# Runs a one-off command as the API on an AWS stage: the same image, task role, secrets, and
-# private network as the API service (spec 014 research R10). Waits for it, prints its
-# logs, and exits with its exit code.
+# Runs a one-off command as the API, or the worker for `reset`, on an AWS stage: the same image,
+# task role, secrets, and private network as that service (spec 014 research R10). Waits for it,
+# prints its logs, and exits with its exit code.
 #
 #   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging migrate
 #   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging staff grant --email you@example.com
+#   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging reset --stage staging --keep-sha256 <hex> --dry-run
+#
+# `reset` empties a test stage but one staff account (spec 040 Part C). Scale the worker service to
+# 0 and wait for no running task first; scale it back after. Production is refused.
 #
 # `staff` grants or removes the Guidesk staff role by email (spec 027): grant, revoke. Plans,
 # top-ups and demo accounts are managed in the admin portal (spec 027 US6).
 set -euo pipefail
 
 usage() {
-  echo "usage: scripts/aws-task.sh <stage> migrate | staff <grant|revoke> --email <address>" >&2
+  echo "usage: scripts/aws-task.sh <stage> migrate | staff <grant|revoke> --email <address> | reset <options>" >&2
   exit 2
 }
 
@@ -20,6 +24,7 @@ action="${2:-}"
 [ -n "$stage" ] && [ -n "$action" ] || usage
 case "$stage" in *[!a-z0-9-]*) usage ;; esac
 
+service_kind=api
 case "$action" in
   migrate)
     command='["node","node_modules/@guidesk/db/dist/cli/migrate.js"]'
@@ -32,16 +37,21 @@ case "$action" in
     esac
     command=$(python3 -c 'import json, sys; print(json.dumps(["node", "node_modules/@guidesk/db/dist/cli/staff.js"] + sys.argv[1:]))' "${@:3}")
     ;;
+  reset)
+    [ "$stage" != "production" ] || usage
+    service_kind=worker
+    command=$(python3 -c 'import json, sys; print(json.dumps(["node", "dist/cli/reset.js"] + sys.argv[1:]))' "${@:3}")
+    ;;
   *) usage ;;
 esac
 
-# The API service of this stage, found by SST's tags.
+# The service of this stage, found by SST's tags.
 service_arn=$(aws resourcegroupstaggingapi get-resources \
   --resource-type-filters ecs:service \
   --tag-filters "Key=sst:app,Values=guidesk" "Key=sst:stage,Values=$stage" \
-  --query "ResourceTagMappingList[].ResourceARN" --output text | tr '\t' '\n' | grep -i "/api" | head -1 || true)
+  --query "ResourceTagMappingList[].ResourceARN" --output text | tr '\t' '\n' | grep -i "/$service_kind" | head -1 || true)
 if [ -z "$service_arn" ]; then
-  echo "No API service found for stage '$stage'. Is it deployed, and is AWS_PROFILE the right account?" >&2
+  echo "No $service_kind service found for stage '$stage'. Is it deployed, and is AWS_PROFILE the right account?" >&2
   exit 1
 fi
 cluster=$(echo "$service_arn" | cut -d/ -f2)

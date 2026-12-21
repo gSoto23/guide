@@ -2,14 +2,16 @@ import { sql } from "drizzle-orm";
 import type { Database } from "./client.js";
 
 /**
- * The reset of a test stage (spec 039 US3, research R7; scope confirmed by the founder on
- * 2026-12-21): deletes everything in the public schema in one transaction, users included, and
- * keeps one account, a verified staff account given by email, with its sign-in methods, passkeys,
- * authenticator app and staff flag. Its workspaces, business accesses and sessions go too. The
- * admin log is kept: it is append-only by design, and the removed accounts' rows keep no staff
- * member, as after any account deletion. The network's settings row, which migration 0046 made
- * and the admin settings page edits, stays too. The migrations' record lives in its own schema and
- * is never touched, and neither is the job queue's.
+ * The reset of a test stage (spec 040 Part C, moved from spec 039 US3; scope confirmed by the
+ * founder on 2026-12-21): deletes everything in the public schema in one transaction, users
+ * included, and keeps one account, a verified staff account named by the SHA-256 of its email (the
+ * email itself would stay in AWS's records of the task's command), with its sign-in methods,
+ * passkeys, authenticator app and staff flag. Its workspaces, business accesses and sessions go
+ * too. The admin log is kept: it is append-only by design, and the removed accounts' rows keep no
+ * staff member, as after any account deletion. The network's settings row, which migration 0046
+ * made and the admin settings page edits, stays too. The migrations' record lives in its own schema
+ * and is never touched. In the job queue's schema, the jobs waiting or running go, so no queued
+ * email or tick acts on deleted rows; its schedules stay (the auditor's review of D4).
  */
 export class StageResetError extends Error {
   constructor(
@@ -64,23 +66,67 @@ export function stageToReset(
   return actual;
 }
 
+/** The confirmation the dry run prints, `<stage>-<rows>-<objects>`, as the real run reads it. */
+export interface Confirmation {
+  stage: string;
+  rows: number;
+  objects: number;
+}
+
+export function confirmationText(confirmation: Confirmation): string {
+  return `${confirmation.stage}-${confirmation.rows}-${confirmation.objects}`;
+}
+
+export function parseConfirmation(typed: string | undefined, stage: string): Confirmation {
+  const match = /^([a-z0-9-]+)-(\d+)-(\d+)$/.exec(typed ?? "");
+  if (!match) {
+    throw new StageResetError(
+      "--confirm must be <stage>-<rows>-<objects>, as the dry run says.",
+      1,
+    );
+  }
+  if (match[1] !== stage) {
+    throw new StageResetError(`--confirm names ${match[1]}, not ${stage}: nothing was deleted.`, 3);
+  }
+  return { stage, rows: Number(match[2]), objects: Number(match[3]) };
+}
+
+/** FR-C05: a count may differ from the confirmed one by 10 % or 50, whichever is larger. */
+export function closeEnough(confirmed: number, actual: number): boolean {
+  return Math.abs(actual - confirmed) <= Math.max(50, Math.ceil(confirmed * 0.1));
+}
+
+export interface ResetResult {
+  tables: ResetCount[];
+  /** Jobs waiting or running in the job queue; 0 where its schema doesn't exist yet. */
+  jobs: number;
+}
+
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+
 /**
  * Deletes the stage's data but the kept account, and returns each table with the rows it lost
- * (or would lose, on a dry run, which changes nothing). It refuses, before any change, unless the
- * kept account exists, is verified and is staff, so nobody is locked out.
+ * (or would lose, on a dry run, which changes nothing), and the queued jobs. It refuses, before
+ * any change, unless the kept account exists, is verified and is staff, so nobody is locked out.
+ * `approve` sees the counts before anything is deleted and throws to stop the run.
  */
 export async function resetStage(
   db: Database,
-  options: { keepEmail: string; dryRun: boolean },
-): Promise<ResetCount[]> {
-  const email = options.keepEmail.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email) || email.length > 254) {
-    throw new StageResetError("--keep must be the email of the account to keep.", 1);
+  options: { keepSha256: string; dryRun: boolean; approve?: (result: ResetResult) => void },
+): Promise<ResetResult> {
+  const keep = options.keepSha256.trim().toLowerCase();
+  if (!SHA256_HEX.test(keep)) {
+    throw new StageResetError(
+      "--keep-sha256 must be the SHA-256 (64 hex characters) of the kept account's email.",
+      1,
+    );
   }
   return db.transaction(async (tx) => {
+    // The client's 15 s would stop a large stage halfway (rolled back, but not done).
+    await tx.execute(sql`SET LOCAL statement_timeout = '5min'`);
     const found = await tx.execute<{ id: string; verified: boolean; staff: boolean | null }>(
       sql`SELECT id, email_verified AS verified, is_staff AS staff FROM "user"
-           WHERE lower(email) = ${email} FOR UPDATE`,
+           WHERE encode(sha256(convert_to(lower(email), 'UTF8')), 'hex') = ${keep} FOR UPDATE`,
     );
     const kept = found.rows[0];
     if (!kept || !kept.verified || kept.staff !== true) {
@@ -109,7 +155,22 @@ export async function resetStage(
       counts.push({ table: name, rows: counted.rows[0]!.n });
       if (!column) emptied.push(name);
     }
-    if (options.dryRun) return counts;
+    // pg-boss makes its schema when the worker first starts; a fresh database has none.
+    const queue = await tx.execute<{ present: boolean }>(
+      sql`SELECT to_regclass('pgboss.job') IS NOT NULL AS present`,
+    );
+    const hasQueue = queue.rows[0]!.present;
+    const jobs = hasQueue
+      ? (
+          await tx.execute<{ n: number }>(
+            sql`SELECT count(*)::int AS n FROM pgboss.job
+                 WHERE state IN ('created', 'retry', 'active')`,
+          )
+        ).rows[0]!.n
+      : 0;
+    const result = { tables: counts, jobs };
+    options.approve?.(result);
+    if (options.dryRun) return result;
 
     // One statement, so the foreign keys between the emptied tables need no order or CASCADE: a
     // kept table that pointed into an emptied one would stop the whole reset instead.
@@ -129,6 +190,11 @@ export async function resetStage(
     await tx.execute(sql`DELETE FROM "user" WHERE id <> ${kept.id}`);
     // Its last workspace is gone: the portal starts it with none.
     await tx.execute(sql`UPDATE "user" SET last_workspace_id = NULL WHERE id = ${kept.id}`);
-    return counts;
+    // The worker is stopped during a reset (D4), so a running job is abandoned: deleted here, or
+    // pg-boss would retry it against deleted rows. Schedules stay.
+    if (hasQueue) {
+      await tx.execute(sql`DELETE FROM pgboss.job WHERE state IN ('created', 'retry', 'active')`);
+    }
+    return result;
   });
 }

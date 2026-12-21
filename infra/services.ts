@@ -2,7 +2,7 @@
  * ECS Fargate services for the NestJS API and the pg-boss worker (ADR-0009).
  * Graviton (arm64) tasks; the API sits behind an Application Load Balancer.
  */
-import { stageConfig } from "./config";
+import { isProduction, stageConfig } from "./config";
 import { database } from "./database";
 import { email } from "./email";
 import { restrictedDataKey, restrictedDataKeyPolicy } from "./keys";
@@ -96,6 +96,24 @@ const mediaListPermission = {
   resources: [media.arn],
   conditions: [{ test: "StringLike", variable: "s3:prefix", values: ["media/*"] }],
 };
+
+/**
+ * Spec 040 Part C (D4): the stage reset runs as a one-off worker task and counts, then deletes,
+ * every file under `uploads/`, `transcripts/` and `media/`. Never on production. (`media/` is
+ * listed on every stage already.)
+ */
+const resetPermissions = isProduction
+  ? []
+  : [
+      {
+        actions: ["s3:ListBucket"],
+        resources: [uploads.arn],
+        conditions: [
+          { test: "StringLike", variable: "s3:prefix", values: ["uploads/*", "transcripts/*"] },
+        ],
+      },
+      { actions: ["s3:GetBucketVersioning"], resources: [uploads.arn, media.arn] },
+    ];
 
 const apiListener = stageConfig.apiDomain
   ? { listen: "443/https" as const, forward: "4000/http" as const }
@@ -216,6 +234,7 @@ export const worker = new sst.aws.Service("Worker", {
       resources: [$interpolate`${media.arn}/media/*`],
     },
     mediaListPermission,
+    ...resetPermissions,
   ],
   dev: {
     command: "pnpm --filter @guidesk/worker dev",
