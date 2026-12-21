@@ -22,6 +22,27 @@ import type { MediaStoragePort, ObjectStoragePort } from "@guidesk/integrations"
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
+ * Spec 040 (audit): the steps that failed in a run, by name, with each step's count (0 for a
+ * failed one). The causes stay in `cause`; the message holds only step names.
+ */
+export class RetentionStepsFailed extends Error {
+  readonly steps: (keyof RetentionCounts)[];
+  readonly counts: RetentionCounts;
+
+  constructor(
+    failures: { step: keyof RetentionCounts; error: unknown }[],
+    counts: RetentionCounts,
+  ) {
+    super(`Retention steps failed: ${failures.map((failure) => failure.step).join(", ")}`, {
+      cause: new AggregateError(failures.map((failure) => failure.error)),
+    });
+    this.name = "RetentionStepsFailed";
+    this.steps = failures.map((failure) => failure.step);
+    this.counts = counts;
+  }
+}
+
+/**
  * The daily retention job (feature 002 data model §6, T121). Each rule is one bounded update,
  * so a run that stops halfway is finished by the next one:
  *
@@ -47,6 +68,9 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
  * - spec 030 (research D15): bookings 12 months after their date, with their events; the
  *   purchase and the validation stay.
  * - spec 034b: tries to save a card, 90 days after they started (no card is in them).
+ *
+ * Each rule is a step of its own: one that fails does not stop the others, and the run then fails
+ * naming the failed steps (spec 040).
  *
  * It logs counts only, never values.
  */
@@ -147,172 +171,215 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
   const { db } = deps;
   const now = deps.now?.() ?? new Date();
   const weekAgo = daysBefore(now, SHORT_RETENTION_DAYS);
+  const counts: Partial<RetentionCounts> = {};
+  const failures: { step: keyof RetentionCounts; error: unknown }[] = [];
+  // Spec 040 (audit): a rule that fails, such as a refused S3 call, is noted and the others still
+  // run; the run fails at the end, so the job is retried and the failure is seen.
+  const step = async (name: keyof RetentionCounts, run: () => Promise<number>): Promise<void> => {
+    try {
+      counts[name] = await run();
+    } catch (error: unknown) {
+      counts[name] = 0;
+      failures.push({ step: name, error });
+    }
+  };
 
-  const extractionInputs = await db
-    .update(extractionRequest)
-    .set({ inputText: null, recognizedText: null, inputDeletedAt: now })
-    .where(
-      and(
-        isNull(extractionRequest.inputDeletedAt),
-        lt(extractionRequest.createdAt, weekAgo),
-        or(isNotNull(extractionRequest.inputText), isNotNull(extractionRequest.recognizedText)),
-      ),
-    )
-    .returning({ id: extractionRequest.id });
+  await step("extractionInputs", async () => {
+    const rows = await db
+      .update(extractionRequest)
+      .set({ inputText: null, recognizedText: null, inputDeletedAt: now })
+      .where(
+        and(
+          isNull(extractionRequest.inputDeletedAt),
+          lt(extractionRequest.createdAt, weekAgo),
+          or(isNotNull(extractionRequest.inputText), isNotNull(extractionRequest.recognizedText)),
+        ),
+      )
+      .returning({ id: extractionRequest.id });
+    return rows.length;
+  });
 
-  const guestNames = await db
-    .update(stay)
-    .set({ guestName: null })
-    .where(
-      and(isNotNull(stay.guestName), lt(stay.checkoutDate, monthsBefore(now, GUEST_NAME_MONTHS))),
-    )
-    .returning({ id: stay.id });
+  await step("guestNames", async () => {
+    const rows = await db
+      .update(stay)
+      .set({ guestName: null })
+      .where(
+        and(isNotNull(stay.guestName), lt(stay.checkoutDate, monthsBefore(now, GUEST_NAME_MONTHS))),
+      )
+      .returning({ id: stay.id });
+    return rows.length;
+  });
 
   // Objects first: a row marked deleted is never looked at again.
-  const expired = await db
-    .select({ id: upload.id, objectKey: upload.objectKey })
-    .from(upload)
-    .where(and(ne(upload.status, "deleted"), lt(upload.expiresAt, now)))
-    .limit(UPLOAD_BATCH);
-  for (const item of expired) {
-    await deps.storage.delete(item.objectKey);
-  }
-  if (expired.length > 0) {
-    await db
-      .update(upload)
-      .set({ status: "deleted", deletedAt: now })
+  await step("uploads", async () => {
+    const expired = await db
+      .select({ id: upload.id, objectKey: upload.objectKey })
+      .from(upload)
+      .where(and(ne(upload.status, "deleted"), lt(upload.expiresAt, now)))
+      .limit(UPLOAD_BATCH);
+    for (const item of expired) {
+      await deps.storage.delete(item.objectKey);
+    }
+    if (expired.length > 0) {
+      await db
+        .update(upload)
+        .set({ status: "deleted", deletedAt: now })
+        .where(
+          inArray(
+            upload.id,
+            expired.map((item) => item.id),
+          ),
+        );
+    }
+    return expired.length;
+  });
+
+  await step("cancelledRuns", async () => {
+    const rows = await db
+      .update(importRun)
+      .set({ status: "cancelled", finishedAt: now })
       .where(
-        inArray(
-          upload.id,
-          expired.map((item) => item.id),
+        and(
+          eq(importRun.kind, "csv"),
+          inArray(importRun.status, ["validating", "awaiting_confirmation"]),
+          lt(importRun.createdAt, weekAgo),
         ),
-      );
-  }
+      )
+      .returning({ id: importRun.id });
+    return rows.length;
+  });
 
-  const cancelledRuns = await db
-    .update(importRun)
-    .set({ status: "cancelled", finishedAt: now })
-    .where(
-      and(
-        eq(importRun.kind, "csv"),
-        inArray(importRun.status, ["validating", "awaiting_confirmation"]),
-        lt(importRun.createdAt, weekAgo),
-      ),
-    )
-    .returning({ id: importRun.id });
-
-  const rowValues = await db
-    .update(importItem)
-    .set({ rowValues: null })
-    .where(
-      and(
-        isNotNull(importItem.rowValues),
-        sql`${importItem.importRunId} IN (
+  await step("rowValues", async () => {
+    const rows = await db
+      .update(importItem)
+      .set({ rowValues: null })
+      .where(
+        and(
+          isNotNull(importItem.rowValues),
+          sql`${importItem.importRunId} IN (
           SELECT id FROM import_run WHERE finished_at IS NOT NULL AND finished_at < ${weekAgo}
         )`,
-      ),
-    )
-    .returning({ id: importItem.id });
+        ),
+      )
+      .returning({ id: importItem.id });
+    return rows.length;
+  });
 
   // Audit S3: a csv.import that used up its retries leaves its run `running`, and the pending
   // items keep their link and codes. After a day the run counts as failed, so the next step
   // clears them.
-  const stuckRuns = await db
-    .update(importRun)
-    .set({ status: "failed", finishedAt: now })
-    .where(
-      and(
-        eq(importRun.kind, "csv"),
-        eq(importRun.status, "running"),
-        lt(importRun.startedAt, daysBefore(now, 1)),
-      ),
-    )
-    .returning({ id: importRun.id });
-  if (stuckRuns.length > 0) {
-    await db
-      .update(importItem)
-      .set({ outcome: "failed", reasonCode: "internal" })
+  await step("stuckRuns", async () => {
+    const stuckRuns = await db
+      .update(importRun)
+      .set({ status: "failed", finishedAt: now })
       .where(
         and(
-          inArray(
-            importItem.importRunId,
-            stuckRuns.map((run) => run.id),
-          ),
-          eq(importItem.outcome, "pending"),
+          eq(importRun.kind, "csv"),
+          eq(importRun.status, "running"),
+          lt(importRun.startedAt, daysBefore(now, 1)),
         ),
-      );
-  }
+      )
+      .returning({ id: importRun.id });
+    if (stuckRuns.length > 0) {
+      await db
+        .update(importItem)
+        .set({ outcome: "failed", reasonCode: "internal" })
+        .where(
+          and(
+            inArray(
+              importItem.importRunId,
+              stuckRuns.map((run) => run.id),
+            ),
+            eq(importItem.outcome, "pending"),
+          ),
+        );
+    }
+    return stuckRuns.length;
+  });
 
   // Saved or rejected links and codes are cleared by csv.import, and cancelled runs by the API;
   // this catches anything a failed job left behind (spec 026, R13).
-  const calendarLinks = await db
-    .update(importItem)
-    .set({
-      calendarUrlCiphertext: null,
-      gateCodeCiphertext: null,
-      lockboxCodeCiphertext: null,
-      wifiPasswordCiphertext: null,
-      dataKeyId: null,
-    })
-    .where(
-      and(
-        or(
-          isNotNull(importItem.calendarUrlCiphertext),
-          isNotNull(importItem.gateCodeCiphertext),
-          isNotNull(importItem.lockboxCodeCiphertext),
-          isNotNull(importItem.wifiPasswordCiphertext),
-        ),
-        sql`${importItem.importRunId} IN (
+  await step("calendarLinks", async () => {
+    const rows = await db
+      .update(importItem)
+      .set({
+        calendarUrlCiphertext: null,
+        gateCodeCiphertext: null,
+        lockboxCodeCiphertext: null,
+        wifiPasswordCiphertext: null,
+        dataKeyId: null,
+      })
+      .where(
+        and(
+          or(
+            isNotNull(importItem.calendarUrlCiphertext),
+            isNotNull(importItem.gateCodeCiphertext),
+            isNotNull(importItem.lockboxCodeCiphertext),
+            isNotNull(importItem.wifiPasswordCiphertext),
+          ),
+          sql`${importItem.importRunId} IN (
           SELECT id FROM import_run WHERE status IN ('completed', 'failed', 'cancelled')
         )`,
-      ),
-    )
-    .returning({ id: importItem.id });
+        ),
+      )
+      .returning({ id: importItem.id });
+    return rows.length;
+  });
 
   // Spec 027: staff photos left in «Revisando» are rejected like a scan that never finished, and
   // their upload and any media the file processor wrote are deleted.
-  const stuckImages = await db
-    .update(networkImage)
-    .set({ status: "rejected", rejectReason: "scan_timeout" })
-    .where(
-      and(
-        eq(networkImage.status, "processing"),
-        lt(networkImage.createdAt, new Date(now.getTime() - STUCK_NETWORK_IMAGE_MS)),
-      ),
-    )
-    .returning({ uploadKey: networkImage.uploadKey, prefix: networkImage.objectPrefix });
-  for (const image of stuckImages) {
-    await deps.storage.delete(image.uploadKey);
-    await deps.media?.deletePrefix(image.prefix);
-  }
+  await step("stuckImages", async () => {
+    const stuckImages = await db
+      .update(networkImage)
+      .set({ status: "rejected", rejectReason: "scan_timeout" })
+      .where(
+        and(
+          eq(networkImage.status, "processing"),
+          lt(networkImage.createdAt, new Date(now.getTime() - STUCK_NETWORK_IMAGE_MS)),
+        ),
+      )
+      .returning({ uploadKey: networkImage.uploadKey, prefix: networkImage.objectPrefix });
+    for (const image of stuckImages) {
+      await deps.storage.delete(image.uploadKey);
+      await deps.media?.deletePrefix(image.prefix);
+    }
+    return stuckImages.length;
+  });
 
   // Feature 003 (data model §6).
-  const interviewContent = await db
-    .update(interviewTurn)
-    .set({ answerText: null, transcript: null, contentDeletedAt: now })
-    .where(
-      and(
-        isNull(interviewTurn.contentDeletedAt),
-        lt(interviewTurn.createdAt, weekAgo),
-        or(isNotNull(interviewTurn.answerText), isNotNull(interviewTurn.transcript)),
-      ),
-    )
-    .returning({ id: interviewTurn.id });
+  await step("interviewContent", async () => {
+    const rows = await db
+      .update(interviewTurn)
+      .set({ answerText: null, transcript: null, contentDeletedAt: now })
+      .where(
+        and(
+          isNull(interviewTurn.contentDeletedAt),
+          lt(interviewTurn.createdAt, weekAgo),
+          or(isNotNull(interviewTurn.answerText), isNotNull(interviewTurn.transcript)),
+        ),
+      )
+      .returning({ id: interviewTurn.id });
+    return rows.length;
+  });
 
-  const documentText = await db
-    .update(guideDocument)
-    .set({ text: null, textDeletedAt: now })
-    .where(
-      and(
-        isNull(guideDocument.textDeletedAt),
-        isNotNull(guideDocument.text),
-        lt(sql`coalesce(${guideDocument.readAt}, ${guideDocument.createdAt})`, weekAgo),
-      ),
-    )
-    .returning({ id: guideDocument.id });
+  await step("documentText", async () => {
+    const rows = await db
+      .update(guideDocument)
+      .set({ text: null, textDeletedAt: now })
+      .where(
+        and(
+          isNull(guideDocument.textDeletedAt),
+          isNotNull(guideDocument.text),
+          lt(sql`coalesce(${guideDocument.readAt}, ${guideDocument.createdAt})`, weekAgo),
+        ),
+      )
+      .returning({ id: guideDocument.id });
+    return rows.length;
+  });
 
   // Versions beyond the latest 20 of each guide, never the one guests read.
-  const versions = await db.execute<{ id: string }>(sql`
+  await step("versions", async () => {
+    const versions = await db.execute<{ id: string }>(sql`
     DELETE FROM guide_version v
     USING (
       SELECT id, row_number() OVER (PARTITION BY guide_id ORDER BY number DESC) AS rank
@@ -323,6 +390,8 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
       AND NOT EXISTS (SELECT 1 FROM guide g WHERE g.published_version_id = v.id)
     RETURNING v.id
   `);
+    return versions.rows.length;
+  });
 
   // Media nothing uses any more starts its 24 hours; media used again stops them.
   const usage = sql`(
@@ -344,54 +413,64 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
         AND jsonb_path_exists(b.published_snapshot, '$.** ? (@.mediaId == $id)', jsonb_build_object('id', ${mediaObject.id}::text))
     )
   )`;
-  await db
-    .update(mediaObject)
-    .set({ unreferencedSince: null })
-    .where(and(isNotNull(mediaObject.unreferencedSince), usage));
-  const unusedMedia = await db
-    .update(mediaObject)
-    .set({ unreferencedSince: now })
-    .where(
-      and(
-        isNull(mediaObject.unreferencedSince),
-        inArray(mediaObject.status, ["ready", "rejected"]),
-        lt(mediaObject.createdAt, daysBefore(now, 1)),
-        sql`NOT ${usage}`,
-      ),
-    )
-    .returning({ id: mediaObject.id });
-  const doomed = await db
-    .select({ id: mediaObject.id, prefix: mediaObject.objectPrefix })
-    .from(mediaObject)
-    .where(
-      and(
-        isNotNull(mediaObject.unreferencedSince),
-        lt(mediaObject.unreferencedSince, daysBefore(now, 1)),
-      ),
-    )
-    .limit(MEDIA_BATCH);
-  let deletedMedia = 0;
-  if (deps.media) {
-    for (const item of doomed) {
-      // Objects first: a row left behind is retried tomorrow.
-      await deps.media.deletePrefix(item.prefix);
-      await db.delete(mediaObject).where(eq(mediaObject.id, item.id));
-      deletedMedia += 1;
+  await step("unusedMedia", async () => {
+    await db
+      .update(mediaObject)
+      .set({ unreferencedSince: null })
+      .where(and(isNotNull(mediaObject.unreferencedSince), usage));
+    const unusedMedia = await db
+      .update(mediaObject)
+      .set({ unreferencedSince: now })
+      .where(
+        and(
+          isNull(mediaObject.unreferencedSince),
+          inArray(mediaObject.status, ["ready", "rejected"]),
+          lt(mediaObject.createdAt, daysBefore(now, 1)),
+          sql`NOT ${usage}`,
+        ),
+      )
+      .returning({ id: mediaObject.id });
+    return unusedMedia.length;
+  });
+  await step("deletedMedia", async () => {
+    const doomed = await db
+      .select({ id: mediaObject.id, prefix: mediaObject.objectPrefix })
+      .from(mediaObject)
+      .where(
+        and(
+          isNotNull(mediaObject.unreferencedSince),
+          lt(mediaObject.unreferencedSince, daysBefore(now, 1)),
+        ),
+      )
+      .limit(MEDIA_BATCH);
+    let deletedMedia = 0;
+    if (deps.media) {
+      for (const item of doomed) {
+        // Objects first: a row left behind is retried tomorrow.
+        await deps.media.deletePrefix(item.prefix);
+        await db.delete(mediaObject).where(eq(mediaObject.id, item.id));
+        deletedMedia += 1;
+      }
     }
-  }
+    return deletedMedia;
+  });
 
-  const aiRequests = await db
-    .delete(guideAiRequest)
-    .where(
-      lt(guideAiRequest.createdAt, new Date(`${monthsBefore(now, AI_REQUEST_MONTHS)}T00:00:00Z`)),
-    )
-    .returning({ id: guideAiRequest.id });
+  await step("aiRequests", async () => {
+    const rows = await db
+      .delete(guideAiRequest)
+      .where(
+        lt(guideAiRequest.createdAt, new Date(`${monthsBefore(now, AI_REQUEST_MONTHS)}T00:00:00Z`)),
+      )
+      .returning({ id: guideAiRequest.id });
+    return rows.length;
+  });
 
   // Feature 004 (data model §7): stay links and their device sessions 30 days after the stay
   // window closed (checkout plus 2 hours, so one more day covers every time zone) or after the
   // link was revoked or replaced, and replaced property links after 30 days.
   const monthAgo = daysBefore(now, 30);
-  const stayLinks = await db.execute<{ id: string }>(sql`
+  await step("stayLinks", async () => {
+    const stayLinks = await db.execute<{ id: string }>(sql`
     DELETE FROM stay_link l
     USING stay s
     WHERE s.id = l.stay_id
@@ -402,16 +481,22 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
       )
     RETURNING l.id
   `);
-  const propertyLinks = await db
-    .delete(guideLink)
-    .where(and(eq(guideLink.status, "replaced"), lt(guideLink.replacedAt, monthAgo)))
-    .returning({ id: guideLink.id });
+    return stayLinks.rows.length;
+  });
+  await step("propertyLinks", async () => {
+    const rows = await db
+      .delete(guideLink)
+      .where(and(eq(guideLink.status, "replaced"), lt(guideLink.replacedAt, monthAgo)))
+      .returning({ id: guideLink.id });
+    return rows.length;
+  });
 
   // Feature 005 (data model §5, FR-033): conversations, with their messages, drafts, and traces by
   // cascade, 12 months after the stay's checkout, or 12 months after the last message when the
   // conversation has no stay; daily chat usage after 13 months.
   const conversationCutoff = monthsBefore(now, CONVERSATION_MONTHS);
-  const conversations = await db.execute<{ id: string }>(sql`
+  await step("conversations", async () => {
+    const conversations = await db.execute<{ id: string }>(sql`
     DELETE FROM conversation
     WHERE id IN (
       SELECT c.id
@@ -423,28 +508,43 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     )
     RETURNING id
   `);
-  const chatUsage = await db
-    .delete(chatUsageDaily)
-    .where(lt(chatUsageDaily.day, monthsBefore(now, CHAT_USAGE_MONTHS)))
-    .returning({ day: chatUsageDaily.day });
+    return conversations.rows.length;
+  });
+  await step("chatUsage", async () => {
+    const rows = await db
+      .delete(chatUsageDaily)
+      .where(lt(chatUsageDaily.day, monthsBefore(now, CHAT_USAGE_MONTHS)))
+      .returning({ day: chatUsageDaily.day });
+    return rows.length;
+  });
   // Feature 011: AI usage notices with the same horizon as the counts they describe.
-  const planUsageNotices = await db
-    .delete(planUsageNotice)
-    .where(lt(planUsageNotice.month, monthsBefore(now, CHAT_USAGE_MONTHS)))
-    .returning({ month: planUsageNotice.month });
+  await step("planUsageNotices", async () => {
+    const rows = await db
+      .delete(planUsageNotice)
+      .where(lt(planUsageNotice.month, monthsBefore(now, CHAT_USAGE_MONTHS)))
+      .returning({ month: planUsageNotice.month });
+    return rows.length;
+  });
 
-  const cardSaves = await db
-    .delete(cardSave)
-    .where(lt(cardSave.createdAt, daysBefore(now, CARD_SAVE_DAYS)))
-    .returning({ id: cardSave.id });
+  await step("cardSaves", async () => {
+    const rows = await db
+      .delete(cardSave)
+      .where(lt(cardSave.createdAt, daysBefore(now, CARD_SAVE_DAYS)))
+      .returning({ id: cardSave.id });
+    return rows.length;
+  });
 
   // Feature 007: tests and their traces (cascade) after 30 days; instruction versions no settings
   // row points to and no trace refers to (FR-021: versions live as long as the traces they explain).
-  const assistantTests = await db.execute<{ id: string }>(sql`
+  await step("assistantTests", async () => {
+    const assistantTests = await db.execute<{ id: string }>(sql`
     DELETE FROM assistant_test WHERE created_at < ${daysBefore(now, ASSISTANT_TEST_DAYS).toISOString()}::timestamptz
     RETURNING id
   `);
-  const instructionVersions = await db.execute<{ id: string }>(sql`
+    return assistantTests.rows.length;
+  });
+  await step("instructionVersions", async () => {
+    const instructionVersions = await db.execute<{ id: string }>(sql`
     DELETE FROM assistant_instruction_version
     WHERE id IN (
       SELECT v.id FROM assistant_instruction_version v
@@ -457,10 +557,13 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     )
     RETURNING id
   `);
+    return instructionVersions.rows.length;
+  });
 
   // Feature 008 (research R9): requests 12 months after their stay's checkout; the daily counts
   // carry no personal data and stay for analytics (spec 010).
-  const serviceRequests = await db.execute<{ id: string }>(sql`
+  await step("serviceRequests", async () => {
+    const serviceRequests = await db.execute<{ id: string }>(sql`
     DELETE FROM service_request
     WHERE id IN (
       SELECT r.id
@@ -471,16 +574,19 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     )
     RETURNING id
   `);
+    return serviceRequests.rows.length;
+  });
 
   // Spec 029. Files first, then the row: a row left behind is retried tomorrow. Without the media
   // bucket (feature 002 tests) the photo rules wait, so no row loses track of its files.
   const photoCutoff = new Date(`${monthsBefore(now, INVOICE_PHOTO_MONTHS)}T00:00:00Z`);
-  let orphanInvoicePhotos = 0;
-  let purgedInvoicePhotos = 0;
-  if (deps.media) {
-    const unattached = sql`NOT EXISTS (
-      SELECT 1 FROM purchase p WHERE p.invoice_photo_id = ${invoicePhoto.id}
-    )`;
+  const unattached = sql`NOT EXISTS (
+    SELECT 1 FROM purchase p WHERE p.invoice_photo_id = ${invoicePhoto.id}
+  )`;
+  await step("orphanInvoicePhotos", async () => {
+    const media = deps.media;
+    if (!media) return 0;
+    let deletedPhotos = 0;
     const orphans = await db
       .select({
         id: invoicePhoto.id,
@@ -492,16 +598,21 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
       .limit(PHOTO_BATCH);
     for (const photo of orphans) {
       await deps.storage.delete(photo.uploadKey);
-      await deps.media.deletePrefix(invoiceMediaPrefix(photo.businessId, photo.id));
+      await media.deletePrefix(invoiceMediaPrefix(photo.businessId, photo.id));
       const deleted = await db
         .delete(invoicePhoto)
         .where(and(eq(invoicePhoto.id, photo.id), unattached))
         .returning({ id: invoicePhoto.id });
-      orphanInvoicePhotos += deleted.length;
+      deletedPhotos += deleted.length;
     }
+    return deletedPhotos;
+  });
 
-    // Every purchase that shows the photo arrived 24 months ago, no open warning names it, and
-    // staff are not waiting for a business's answer about it (spec 033 FR-024).
+  // Every purchase that shows the photo arrived 24 months ago, no open warning names it, and
+  // staff are not waiting for a business's answer about it (spec 033 FR-024).
+  await step("purgedInvoicePhotos", async () => {
+    const media = deps.media;
+    if (!media) return 0;
     const expiredPhotos = await db.execute<{ id: string; business_id: string; upload_key: string }>(
       sql`
       SELECT f.id, f.business_id, f.upload_key
@@ -525,19 +636,22 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
        LIMIT ${PHOTO_BATCH}
     `,
     );
+    let purged = 0;
     for (const photo of expiredPhotos.rows) {
       await deps.storage.delete(photo.upload_key);
-      await deps.media.deletePrefix(invoiceMediaPrefix(photo.business_id, photo.id));
+      await media.deletePrefix(invoiceMediaPrefix(photo.business_id, photo.id));
       await db
         .update(invoicePhoto)
         .set({ status: "purged", objectKey: null, rejectReason: null })
         .where(eq(invoicePhoto.id, photo.id));
-      purgedInvoicePhotos += 1;
+      purged += 1;
     }
-  }
+    return purged;
+  });
 
   // Locations go after 12 months; the purchase's guard lets the system role clear them.
-  const purchaseLocations = await db.execute<{ id: string }>(sql`
+  await step("purchaseLocations", async () => {
+    const purchaseLocations = await db.execute<{ id: string }>(sql`
     UPDATE purchase
        SET latitude = NULL, longitude = NULL, accuracy_m = NULL, location_purged_at = ${now.toISOString()}::timestamptz
      WHERE id IN (
@@ -548,10 +662,13 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
      )
     RETURNING id
   `);
+    return purchaseLocations.rows.length;
+  });
 
   // Spec 030 (research D15): events go by cascade, a validation that named the booking keeps its
   // row (`booking_id` set to null), and the purchase stays.
-  const bookings = await db.execute<{ id: string }>(sql`
+  await step("bookings", async () => {
+    const bookings = await db.execute<{ id: string }>(sql`
     DELETE FROM booking
     WHERE id IN (
       SELECT id FROM booking
@@ -560,36 +677,12 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     )
     RETURNING id
   `);
+    return bookings.rows.length;
+  });
 
-  return {
-    bookings: bookings.rows.length,
-    orphanInvoicePhotos,
-    purgedInvoicePhotos,
-    purchaseLocations: purchaseLocations.rows.length,
-    serviceRequests: serviceRequests.rows.length,
-    planUsageNotices: planUsageNotices.length,
-    cardSaves: cardSaves.length,
-    conversations: conversations.rows.length,
-    chatUsage: chatUsage.length,
-    assistantTests: assistantTests.rows.length,
-    instructionVersions: instructionVersions.rows.length,
-    stayLinks: stayLinks.rows.length,
-    propertyLinks: propertyLinks.length,
-    interviewContent: interviewContent.length,
-    documentText: documentText.length,
-    versions: versions.rows.length,
-    unusedMedia: unusedMedia.length,
-    deletedMedia,
-    aiRequests: aiRequests.length,
-    extractionInputs: extractionInputs.length,
-    guestNames: guestNames.length,
-    uploads: expired.length,
-    cancelledRuns: cancelledRuns.length,
-    stuckRuns: stuckRuns.length,
-    stuckImages: stuckImages.length,
-    rowValues: rowValues.length,
-    calendarLinks: calendarLinks.length,
-  };
+  const done = counts as RetentionCounts;
+  if (failures.length > 0) throw new RetentionStepsFailed(failures, done);
+  return done;
 }
 
 /** The pg-boss handler for the daily schedule: one span with the counts (constitution VIII). */
@@ -598,7 +691,14 @@ export function createRetentionHandler(deps: RetentionDeps) {
     await runInJobSpan(
       { queue: JOB_QUEUES.retentionDaily },
       async (span) => {
-        const counts = await runRetention(deps);
+        let counts: RetentionCounts;
+        try {
+          counts = await runRetention(deps);
+        } catch (error: unknown) {
+          // Spec 040: how many steps failed; the span then fails with the error.
+          if (error instanceof RetentionStepsFailed) span.set({ "job.failed": error.steps.length });
+          throw error;
+        }
         span.set({
           "job.outcome": "completed",
           "retention.extraction_inputs": counts.extractionInputs,
