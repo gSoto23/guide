@@ -69,22 +69,6 @@ function HeroImage({
   );
 }
 
-/** UI plan G1 (spec 026 FR-001): the stay card, filled by the page script on the stay link. */
-function StayCard({ t }: { t: Translate }) {
-  const view = useGuestView();
-  if (view?.state === "inside") {
-    return (
-      <section id="stay-card" className="card stay-card" aria-live="polite">
-        <h2 className="card-title">{t("stay.title")}</h2>
-        <p>{t("stay.dates", view.stay)}</p>
-      </section>
-    );
-  }
-  return view ? null : (
-    <section id="stay-card" className="card stay-card" hidden aria-live="polite" />
-  );
-}
-
 /**
  * G1: the guide home (spec 036b GH-1, FR-032): the cover, the «Llegada» block and the code card
  * (side by side from 64rem), the tiles, the extras row and install. The guide renders it in its
@@ -120,7 +104,6 @@ export function GuestHome({ guide, locale, t, mapsKey }: GuestPageProps) {
           {zone}
         </hgroup>
       )}
-      <StayCard t={t} />
       {outOfStay ? <p className="muted out-of-stay">{t("home.outOfStay")}</p> : null}
       <div className="home-top">
         <ArrivalBlock guide={guide} pageHref={`${base}/arrival`} t={t} />

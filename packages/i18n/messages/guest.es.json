@@ -81,8 +81,11 @@
     "locked": "Demasiados intentos. Vuelve a intentarlo en {minutes} min."
   },
   "stay": {
-    "title": "Tu estadía",
     "dates": "{checkIn} → {checkout}",
+    "in": "Entrada",
+    "out": "Salida",
+    "inFrom": "Entrada, desde las {time}",
+    "outBy": "Salida, hasta las {time}",
     "deviceTime": "Hora de tu teléfono: {time}"
   },
   "notice": {

@@ -81,8 +81,11 @@
     "locked": "Too many tries. Try again in {minutes} min."
   },
   "stay": {
-    "title": "Your stay",
     "dates": "{checkIn} → {checkout}",
+    "in": "Check-in",
+    "out": "Check-out",
+    "inFrom": "Check-in, from {time}",
+    "outBy": "Check-out, by {time}",
     "deviceTime": "Your phone's time: {time}"
   },
   "notice": {

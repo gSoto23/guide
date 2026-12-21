@@ -27,8 +27,10 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await guest.goto(stayLink);
   await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/en$/);
   expect(guest.url()).not.toContain("/s/");
-  // Feature 023: the section list is also titled "Your stay"; the stay card has its own heading.
-  await expect(guest.locator("#stay-card").getByRole("heading", { name: "Your stay" })).toBeVisible();
+  // Spec 040 item 17: the stay's days sit in the Check-in row, «Dec 21, 15:00 → Dec 24, 11:00».
+  await expect(guest.locator("details.arrival [data-checkin-summary]")).toHaveText(
+    /^[A-Z][a-z]{2} \d{1,2}(, \d{2}:\d{2})? → [A-Z][a-z]{2} \d{1,2}(, \d{2}:\d{2})?$/,
+  );
   await guest.getByRole("link", { name: "Welcome and check-in" }).click();
   const arrival = guest.url();
   await guest.getByRole("button", { name: "Show code" }).first().click();

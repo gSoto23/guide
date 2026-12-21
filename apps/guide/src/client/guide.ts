@@ -4,7 +4,7 @@
  * page's JSON data block, never from a bundled catalog, and never stores a locked value.
  */
 import type { GuestBookingView } from "@guidesk/contracts";
-import { wholeTimes } from "@guidesk/domain/time-text";
+import { stayDay, stayEnds, wholeTimes } from "@guidesk/domain/time-text";
 import { createBenefits, rememberedRadius } from "./benefits.js";
 import { wireFilters } from "./benefits-filters.js";
 import { createBookings } from "./bookings.js";
@@ -181,21 +181,37 @@ function applyState(): void {
   }
 }
 
-function stayCard(): void {
-  const card = document.getElementById("stay-card");
-  if (!card) return;
-  const stay = session?.stay;
-  if (!stay || (session?.state !== "before" && session?.state !== "inside")) {
-    card.hidden = true;
-    return;
+/**
+ * Spec 040 item 17: the stay's days go into the Check-in row («15 dic, 15:00 → 25 dic, 10:00») and
+ * its sheet («Entrada, desde las 15:00» over «Martes 15 de diciembre»). Without a stay both keep
+ * the house's times.
+ */
+function stayDays(): void {
+  const stay =
+    session?.state === "before" || session?.state === "inside" ? (session.stay ?? null) : null;
+  for (const summary of document.querySelectorAll<HTMLElement>("[data-checkin-summary]")) {
+    summary.dataset.house ??= summary.textContent ?? "";
+    summary.textContent = stay ? text("stay.dates", stayEnds(stay, lang)) : summary.dataset.house;
+    summary.hidden = !summary.textContent;
   }
-  const checkIn = `${formatDay(stay.checkInDate)}${stay.checkInTime ? `, ${stay.checkInTime}` : ""}`;
-  const checkout = `${formatDay(stay.checkoutDate)}${stay.checkoutTime ? `, ${stay.checkoutTime}` : ""}`;
-  card.replaceChildren(
-    el("h2", "card-title", text("stay.title")),
-    el("p", "", text("stay.dates", { checkIn, checkout })),
-  );
-  card.hidden = false;
+  for (const times of document.querySelectorAll<HTMLElement>("[data-stay-times]")) {
+    times.hidden = Boolean(stay);
+  }
+  for (const cell of document.querySelectorAll<HTMLElement>("[data-stay-day]")) {
+    cell.hidden = !stay;
+    if (!stay) continue;
+    const arriving = cell.dataset.stayDay === "in";
+    const time = arriving ? stay.checkInTime : stay.checkoutTime;
+    const label = cell.querySelector(".stay-day-label");
+    const day = cell.querySelector(".stay-day-value");
+    if (label) {
+      label.textContent = time
+        ? text(arriving ? "stay.inFrom" : "stay.outBy", { time })
+        : text(arriving ? "stay.in" : "stay.out");
+    }
+    if (day)
+      day.textContent = stayDay(arriving ? stay.checkInDate : stay.checkoutDate, lang, "long");
+  }
 }
 
 async function reveal(field: HTMLElement, button: HTMLButtonElement): Promise<void> {
@@ -328,7 +344,7 @@ async function loadSession(): Promise<void> {
     session = null;
   }
   applyState();
-  stayCard();
+  stayDays();
 }
 
 function countOpen(): void {

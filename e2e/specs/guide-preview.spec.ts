@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 import { LOCKBOX, WIFI_PASSWORD, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { expectNoViolations } from "../helpers/staff";
 
@@ -12,6 +12,9 @@ import { expectNoViolations } from "../helpers/staff";
  * data.
  */
 const guestPage = (page: Page) => page.frameLocator('iframe[title="Vista previa de la guía"]');
+
+/** Spec 040 item 17: the Check-in row, which shows the sample stay's days in the stay view. */
+const stayDays = (guest: FrameLocator) => guest.locator("details.arrival [data-checkin-summary]");
 
 /** Every control ends before the phone, whole, with no sideways scroll, from 1024 to 1440 px. */
 async function expectControlsBesidePhone(page: Page, group: string, title: string): Promise<void> {
@@ -113,7 +116,7 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   // With the stay link: a sample stay, and the code masked behind an inert «Mostrar código».
   await views.selectOption({ label: "Huésped durante su estadía" });
   await expect(page).toHaveURL(/view=stay/);
-  await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
+  await expect(stayDays(guest)).toContainText("→");
   await guest.getByRole("link", { name: /Bienvenida y check-in/ }).click();
   await expect(guest.getByText("••••").first()).toBeVisible();
   await guest.getByRole("button", { name: "Mostrar código" }).first().click();
@@ -160,7 +163,7 @@ test("on a desktop the guest page is a phone beside the controls", async ({ page
   const guide = await publishGuide(page);
   await page.goto(`/es/properties/${guide.propertyId}/guide/preview?view=stay`);
   const guest = guestPage(page);
-  await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
+  await expect(stayDays(guest)).toContainText("→");
   const frame = page.locator('iframe[title="Vista previa de la guía"]');
   const box = await frame.boundingBox();
   expect(box?.width).toBe(390);
@@ -174,10 +177,10 @@ test("on a desktop the guest page is a phone beside the controls", async ({ page
   const guests = page.getByRole("group", { name: "Ver como" });
   await guests.getByRole("radio", { name: "Cualquiera con el QR de la casa" }).check();
   await expect(page).toHaveURL(/view=property/);
-  await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeHidden();
+  await expect(stayDays(guest)).not.toContainText("→");
   await guests.getByRole("radio", { name: "Huésped durante su estadía" }).check();
   await expect(page).toHaveURL(/view=stay/);
-  await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
+  await expect(stayDays(guest)).toContainText("→");
   await expectNoViolations(page, "preview with the radios beside the phone");
   // Two quick choices: the first one's request is cancelled, so its late answer never shows.
   let release = () => {};
@@ -194,14 +197,14 @@ test("on a desktop the guest page is a phone beside the controls", async ({ page
   await guests.getByRole("radio", { name: "Huésped durante su estadía" }).check();
   await cancelled;
   release();
-  await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
+  await expect(stayDays(guest)).toContainText("→");
   await expect(page.locator(".preview-phone .alert")).toHaveCount(0);
   // Emergency, Benefits and Extras do nothing in the preview; Waze, in «Cómo llegar», opens in a
   // new tab.
   const before = page.url();
   await guest.getByRole("link", { name: "Emergencia" }).first().click();
   expect(page.url()).toBe(before);
-  await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
+  await expect(stayDays(guest)).toContainText("→");
   // No request leaves the machine: the new tab gets an empty page.
   await page.context().route(/^https:\/\/(www\.)?waze\.com\//, (route) =>
     route.fulfill({ contentType: "text/html", body: "" }),

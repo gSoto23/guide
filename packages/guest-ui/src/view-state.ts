@@ -1,3 +1,4 @@
+import type { StayDays } from "@guidesk/domain/time-text";
 import { createContext, useContext } from "react";
 
 /**
@@ -6,9 +7,7 @@ import { createContext, useContext } from "react";
  * placeholders, and the page script fills them for the session it reads.
  */
 export type GuestViewState =
-  | { state: "inside"; stay: { checkIn: string; checkout: string } }
-  | { state: "public" }
-  | { state: "ended" };
+  { state: "inside"; stay: StayDays } | { state: "public" } | { state: "ended" };
 
 export const GuestViewContext = createContext<GuestViewState | null>(null);
 

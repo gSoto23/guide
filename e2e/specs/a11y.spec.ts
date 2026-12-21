@@ -273,13 +273,13 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     await expectNoViolations(page, suffix);
   }
-  // Spec 032c US3: the guest page in the preview, with the stay link's card and masked codes.
+  // Spec 032c US3: the guest page in the preview, with the stay's days and masked codes.
   await page.goto(`${guide}/preview?view=stay`);
   await expect(
     page
       .frameLocator('iframe[title="Vista previa de la guía"]')
-      .getByRole("heading", { name: "Tu estadía" }),
-  ).toBeVisible();
+      .locator("details.arrival [data-checkin-summary]"),
+  ).toContainText("→");
   await expectNoViolations(page, "the guest page in the preview");
   // Spec 032b: the uploads page is gone; an old link opens the builder.
   await page.goto(`${guide}/uploads`);

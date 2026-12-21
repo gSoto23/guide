@@ -681,6 +681,7 @@ a.menu-item:hover {
 }
 
 .checkin-times,
+.stay-day,
 .access-row,
 .value-cell {
   display: flex;
@@ -704,6 +705,27 @@ a.menu-item:hover {
 }
 
 .access-method {
+  font-weight: 600;
+}
+
+/* Spec 040 item 17: the stay's day under a small label, in the Check-in sheet. */
+.stay-day {
+  align-items: center;
+}
+
+.stay-day-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.stay-day-label {
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.stay-day-value {
   font-weight: 600;
 }
 

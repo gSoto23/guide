@@ -97,13 +97,15 @@ describe("the guest's state per view (spec 032c R2)", () => {
   const monday = new Date(2026, 11, 14, 9, 0);
 
   it("puts the stay link inside a sample stay of three nights from today", () => {
+    // Spec 040 item 17: the guest page formats the days in the Check-in row and sheet.
     expect(viewState(preview("stay"), monday)).toEqual({
       state: "inside",
-      stay: { checkIn: "lun, 14 dic, 15:00", checkout: "jue, 17 dic, 11:00" },
-    });
-    expect(viewState(preview("stay", "en"), monday)).toEqual({
-      state: "inside",
-      stay: { checkIn: "Mon, Dec 14, 15:00", checkout: "Thu, Dec 17, 11:00" },
+      stay: {
+        checkInDate: "2026-12-14",
+        checkInTime: "15:00",
+        checkoutDate: "2026-12-17",
+        checkoutTime: "11:00",
+      },
     });
   });
 

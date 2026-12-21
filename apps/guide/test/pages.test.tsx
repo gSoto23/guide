@@ -90,7 +90,9 @@ describe("guide pages", () => {
     ]);
     // FR-033: the times, the network and the zone; «Check-in» kept whole.
     expect(block).toContain('<span class="whole-word">Check-in</span>');
-    expect(block).toContain('<span class="row-sub">Entrada 15:00 · Salida 11:00</span>');
+    expect(block).toContain(
+      '<span class="row-sub" data-checkin-summary="">Entrada 15:00 · Salida 11:00</span>',
+    );
     expect(block).toContain('<span class="row-sub">Red CasaDemoCompleta</span>');
     expect(block).toContain('<span class="row-sub">Sámara, Nicoya</span>');
     // Rows with nothing to show are left out, and so is the block.
@@ -128,7 +130,9 @@ describe("guide pages", () => {
     const method = arrivalBlock(
       render({ ...base, facts: { ...base.facts, checkInTime: null, checkoutTime: null } }),
     );
-    expect(method).toContain('<span class="row-sub">Acceso: caja de llaves</span>');
+    expect(method).toContain(
+      '<span class="row-sub" data-checkin-summary="">Acceso: caja de llaves</span>',
+    );
     expect(method).not.toContain("data-field-id");
   });
 
