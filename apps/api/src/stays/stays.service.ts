@@ -43,6 +43,7 @@ function toStay(row: StayRow, overlaps: boolean, possiblyOutdated: boolean): Sta
     guestNameRemoved: row.guestNameRemovedAt !== null,
     bookingReference: row.bookingReference,
     guestDetailsSource: row.guestDetailsSource ?? null,
+    publicExample: row.publicExample,
   };
 }
 
@@ -59,6 +60,11 @@ export class StaysService {
     private readonly securityLog: SecurityLogService,
   ) {}
 
+  /**
+   * The stay a change is about. Every caller changes it, so the public example stay is refused
+   * here (spec 039, design D5 §7): it is never edited, hidden, cancelled or renamed from the portal;
+   * only its link changes («Cambiar enlace»).
+   */
   private async loadStay(caller: Caller, workspaceId: string, stayId: string): Promise<StayRow> {
     const [row] = await this.requestDb
       .current()
@@ -67,6 +73,7 @@ export class StaysService {
       .where(and(eq(stay.id, stayId), eq(stay.workspaceId, workspaceId)))
       .limit(1);
     if (!row) throw await this.crossTenant.notFound(caller.userId, workspaceId, "stay", stayId);
+    if (row.publicExample) throw new ApiProblem(409, "example_stay");
     return row;
   }
 

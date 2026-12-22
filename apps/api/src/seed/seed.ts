@@ -93,7 +93,8 @@ import {
  * and stay links with the vault like the product does. A missing account is created verified, with
  * no password and no workspace; staff's part is done as the master administrator (R4). It never
  * calls the AI model or a notification channel, and it never returns or logs a code, a stay link or
- * an email.
+ * an email. It also makes the stage's public example (design D5): a second workspace of the host's
+ * with one house and the stay whose link the public home opens.
  */
 export type SeedErrorCode =
   | "production_refused"
@@ -130,12 +131,21 @@ export function assertSeedAllowed(env: { NODE_ENV?: string; STAGE?: string }): v
   }
 }
 
+interface SeedHouse {
+  name: string;
+  guideUrl: string;
+  plan: Plan;
+  score: number;
+}
+
 export interface SeedResult {
   workspaceId: string;
   workspaceName: string;
   /** Which of the two accounts the seed made (R4); never their emails. */
   created: Record<SeedRole, boolean>;
-  properties: { name: string; guideUrl: string; plan: Plan; score: number }[];
+  properties: SeedHouse[];
+  /** Spec 039 (design D5): the public example's own workspace and house; never its stay link. */
+  example: { workspaceId: string; workspaceName: string; property: SeedHouse };
   counts: {
     stays: number;
     businesses: number;
@@ -190,6 +200,48 @@ const PLAN_HISTORY: Record<SeedProperty["key"], readonly { daysAgo: number; plan
   completa: [{ daysAgo: CREATED_DAYS_AGO, plan: "free" }],
 };
 const planOf = (key: SeedProperty["key"]): Plan => PLAN_HISTORY[key].at(-1)!.plan;
+const nameOf = (key: SeedProperty["key"]): string =>
+  SEED_PROPERTIES.find((content) => content.key === key)!.name;
+
+/** A house's plans over time, oldest first, as staff's changes in the admin log name it. */
+interface PlannedHouse {
+  name: string;
+  history: readonly { daysAgo: number; plan: Plan }[];
+}
+const SEED_PLANS: readonly PlannedHouse[] = SEED_PROPERTIES.map((content) => ({
+  name: content.name,
+  history: PLAN_HISTORY[content.key],
+}));
+
+/**
+ * Spec 039 (design D5 §2, the auditor's condition (a)): the public example lives in a workspace of
+ * its own, so its monthly AI replies are its own plan's. Its house is Casa Prueba Completa's guide
+ * under another name, with locked values that are plainly not real (condition 4), moved by staff
+ * to Business (200 replies a month) the day after it was made.
+ */
+const EXAMPLE_NAME = "Guía de ejemplo";
+const EXAMPLE_HOUSE = "Casa de ejemplo";
+const EXAMPLE_GUEST = "Huésped de ejemplo";
+const EXAMPLE_PLANS: PlannedHouse = {
+  name: EXAMPLE_HOUSE,
+  history: [
+    { daysAgo: CREATED_DAYS_AGO, plan: "free" },
+    { daysAgo: CREATED_DAYS_AGO - 1, plan: "business" },
+  ],
+};
+/** Its one stay: in progress for a month before the run, and for a year after. */
+const EXAMPLE_STAY_DAYS = { before: 30, after: 365 } as const;
+
+/** Casa Prueba Completa's content as the example house, with fake locked values. */
+function exampleContent(): SeedProperty {
+  const completa = SEED_PROPERTIES.find((content) => content.key === "completa")!;
+  const renamed = JSON.parse(
+    JSON.stringify(completa)
+      .replaceAll(completa.name, EXAMPLE_HOUSE)
+      .replaceAll(completa.wifiNetwork, "GuiaDeEjemplo"),
+  ) as SeedProperty;
+  return { ...renamed, doorCode: "0000", wifiShown: "guia-de-ejemplo" };
+}
 /** Each house's current and upcoming guests. */
 const STAY_GUESTS: Record<SeedProperty["key"], readonly [string, string]> = {
   brisa: ["Emily", "Sofía"],
@@ -403,7 +455,7 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
 
     const store = createDataKeyStore(tx);
     const workspaceId = randomUUID();
-    const lastPlanChange = planChanges(now).at(-1)!;
+    const lastPlanChange = planChanges(SEED_PLANS, now).at(-1)!;
     await tx.insert(workspace).values({
       id: workspaceId,
       name: SEED_NAME,
@@ -466,13 +518,23 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
         shared: { block: shared, inherits: SEED_SHARED_BLOCK.houses.includes(content.key) },
         photo,
         file,
+        plan: planOf(content.key),
       });
       stayCount += house.stays;
       if (content.key === "completa") currentStayId = house.currentStayId;
       else houses.push({ id: house.propertyId, key: content.key });
       built.push({ propertyId: house.propertyId, key: content.key, publicId: house.publicId });
     }
-    await seedPlans(tx, { workspaceId, houses: built, now, staffUserId: staff.id });
+    await seedPlans(tx, {
+      workspaceId,
+      houses: built.map((house) => ({
+        propertyId: house.propertyId,
+        ...SEED_PLANS.find((entry) => entry.name === nameOf(house.key))!,
+      })),
+      now,
+      staffUserId: staff.id,
+      extraPropertyPlan: "pro",
+    });
     await seedStayCodes(tx, workspaceId);
 
     // Spec 031b US2: purchases over four months, their statements and the paid payout.
@@ -512,28 +574,44 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
     });
     invoicePhotoIds.push(...history.purchases.flatMap((item) => item.invoicePhotoId ?? []));
 
+    // Spec 039 (design D5): the public example, in a workspace of its own.
+    const example = await seedExample(tx, deps, {
+      store,
+      photos,
+      ownerId: host.id,
+      staffUserId: staff.id,
+      now,
+      createdAt,
+    });
+
     // FR-017: the score the product computes, as the guide screen stores it. The locked fields are
-    // read through the view that shows them to a member only, so the host's context is set for the
-    // scores and cleared after.
-    await tx.execute(
-      sql`SELECT set_config('app.user_id', ${host.id}, true),
-        set_config('app.workspace_id', ${workspaceId}, true),
-        set_config('app.workspace_role', COALESCE(app_membership_role(${workspaceId}::uuid, ${host.id}), ''), true)`,
-    );
+    // read through the view that shows them to a member only, so the host's context is set for each
+    // workspace's scores and cleared after.
+    const scored = async (inWorkspace: string, propertyId: string) => {
+      await tx.execute(
+        sql`SELECT set_config('app.user_id', ${host.id}, true),
+          set_config('app.workspace_id', ${inWorkspace}, true),
+          set_config('app.workspace_role', COALESCE(app_membership_role(${inWorkspace}::uuid, ${host.id}), ''), true)`,
+      );
+      const score = await deps.score(tx, inWorkspace, propertyId);
+      await tx.update(guide).set({ completeness: score }).where(eq(guide.propertyId, propertyId));
+      return score;
+    };
     const properties: SeedResult["properties"] = [];
     for (const house of built) {
-      const score = await deps.score(tx, workspaceId, house.propertyId);
-      await tx
-        .update(guide)
-        .set({ completeness: score })
-        .where(eq(guide.propertyId, house.propertyId));
       properties.push({
-        name: SEED_PROPERTIES.find((item) => item.key === house.key)!.name,
+        name: nameOf(house.key),
         guideUrl: `${guideUrl}/g/${house.publicId}`,
         plan: planOf(house.key),
-        score,
+        score: await scored(workspaceId, house.propertyId),
       });
     }
+    const exampleHouse: SeedHouse = {
+      name: EXAMPLE_HOUSE,
+      guideUrl: `${guideUrl}/g/${example.publicId}`,
+      plan: EXAMPLE_PLANS.history.at(-1)!.plan,
+      score: await scored(example.workspaceId, example.propertyId),
+    };
     await tx.execute(
       sql`SELECT set_config('app.user_id', '', true), set_config('app.workspace_id', '', true),
         set_config('app.workspace_role', '', true)`,
@@ -544,6 +622,11 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
       workspaceName: SEED_NAME,
       created: { host: host.created, business: seller.created },
       properties,
+      example: {
+        workspaceId: example.workspaceId,
+        workspaceName: EXAMPLE_NAME,
+        property: exampleHouse,
+      },
       counts: {
         stays: stayCount,
         businesses: network.businesses.length,
@@ -559,18 +642,20 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
   return result;
 }
 
-/** Staff's plan changes in PLAN_HISTORY, oldest first, at 10:00 Costa Rica time on their day. */
-function planChanges(now: Date) {
+/** Staff's changes in the houses' plan histories, oldest first, at 10:00 Costa Rica time. */
+function planChanges<T extends PlannedHouse>(houses: readonly T[], now: Date) {
   const offset = zoneOffset(now, COSTA_RICA_TIME_ZONE);
-  return SEED_PROPERTIES.flatMap((content) =>
-    PLAN_HISTORY[content.key].slice(1).map((entry, index) => ({
-      key: content.key,
-      before: PLAN_HISTORY[content.key][index]!.plan,
-      plan: entry.plan,
-      at: localInstant(localDate(now, COSTA_RICA_TIME_ZONE, -entry.daysAgo), 10, 0, offset),
-      note: `${content.name} pasa a ${PLAN_LABELS[entry.plan]}.`,
-    })),
-  ).sort((a, b) => a.at.getTime() - b.at.getTime());
+  return houses
+    .flatMap((house) =>
+      house.history.slice(1).map((entry, index) => ({
+        house,
+        before: house.history[index]!.plan,
+        plan: entry.plan,
+        at: localInstant(localDate(now, COSTA_RICA_TIME_ZONE, -entry.daysAgo), 10, 0, offset),
+        note: `${house.name} pasa a ${PLAN_LABELS[entry.plan]}.`,
+      })),
+    )
+    .sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
 const PLAN_LABELS: Record<Plan, string> = { free: "Free", pro: "Pro", business: "Business" };
@@ -584,18 +669,18 @@ async function seedPlans(
   tx: Tx,
   input: {
     workspaceId: string;
-    houses: { propertyId: string; key: SeedProperty["key"] }[];
+    houses: (PlannedHouse & { propertyId: string })[];
     now: Date;
     staffUserId: string;
+    /** The workspace's plan for houses after its two Free ones, as the admin log shows it. */
+    extraPropertyPlan: "pro" | null;
   },
 ): Promise<void> {
   const { workspaceId, now } = input;
-  const idOf = (key: SeedProperty["key"]) =>
-    input.houses.find((house) => house.key === key)!.propertyId;
   await tx.delete(propertyPlanChange).where(eq(propertyPlanChange.workspaceId, workspaceId));
   await tx.insert(propertyPlanChange).values(
     input.houses.flatMap((house) =>
-      PLAN_HISTORY[house.key].map((entry) => ({
+      house.history.map((entry) => ({
         propertyId: house.propertyId,
         workspaceId,
         day: localDate(now, COSTA_RICA_TIME_ZONE, -entry.daysAgo),
@@ -608,16 +693,16 @@ async function seedPlans(
     aiReplies: null,
     proPriceCents: null,
     businessPriceCents: null,
-    extraPropertyPlan: "pro",
+    extraPropertyPlan: input.extraPropertyPlan,
   };
-  for (const change of planChanges(now)) {
+  for (const change of planChanges(input.houses, now)) {
     await tx.insert(adminAction).values({
       staffUserId: input.staffUserId,
       action: "account.plan_changed",
       targetKind: "workspace",
       targetId: workspaceId,
-      before: { plans: { [idOf(change.key)]: change.before }, ...settings },
-      after: { plans: { [idOf(change.key)]: change.plan }, ...settings, note: change.note },
+      before: { plans: { [change.house.propertyId]: change.before }, ...settings },
+      after: { plans: { [change.house.propertyId]: change.plan }, ...settings, note: change.note },
       createdAt: change.at,
     });
   }
@@ -730,6 +815,10 @@ async function buildProperty(
     photo: (file: string) => Promise<string>;
     /** Stores the drawn video or PDF once for the workspace (spec 039 FR-013). */
     file: (kind: "video" | "document") => Promise<string>;
+    /** The house's plan now, the last of its history. */
+    plan: Plan;
+    /** Spec 039 (design D5): the public example house has no history, only the example stay. */
+    example?: boolean;
   },
 ): Promise<{ publicId: string; propertyId: string; currentStayId: string; stays: number }> {
   const { content, workspaceId, ownerId, now, createdAt, shared, photo, file } = input;
@@ -740,7 +829,7 @@ async function buildProperty(
     .insert(property)
     .values({
       workspaceId,
-      plan: planOf(content.key),
+      plan: input.plan,
       name: content.name,
       addressLine1: content.addressLine1,
       city: content.city,
@@ -1044,6 +1133,16 @@ async function buildProperty(
     )
     .returning({ id: extra.id });
 
+  if (input.example) {
+    const exampleId = await addExampleStay(tx, store, vault, {
+      workspaceId,
+      propertyId,
+      ownerId,
+      day,
+    });
+    return { publicId, propertyId, currentStayId: exampleId, stays: 1 };
+  }
+
   const plan = planHistory({
     seed: `${workspaceId}:${content.key}`,
     today: now,
@@ -1140,23 +1239,7 @@ async function buildProperty(
   const linked = [currentStayId, idOf("upcoming")];
   if (content.key === "completa" && ended) linked.push(stayRows[ended.index]!.id);
   for (const stayId of linked) {
-    const id = randomUUID();
-    const token = encodeStayToken(randomBytes(STAY_TOKEN_BYTES));
-    const sealed = await vault.encrypt(
-      store,
-      { workspaceId, table: "stay_link", column: "token_ciphertext", rowId: id },
-      token,
-    );
-    await tx.insert(stayLink).values({
-      id,
-      workspaceId,
-      propertyId,
-      stayId,
-      tokenHash: sha256(token),
-      tokenCiphertext: sealed.ciphertext,
-      dataKeyId: sealed.dataKeyId,
-      createdBy: ownerId,
-    });
+    await sealStayLink(tx, store, vault, { workspaceId, propertyId, stayId, ownerId });
   }
 
   // Requests: the past stays' answered ones, and one waiting on the current stay. They count as
@@ -1285,6 +1368,136 @@ async function buildProperty(
   }
 
   return { publicId, propertyId, currentStayId, stays: stays.length };
+}
+
+/**
+ * A stay's link: the token is generated, hashed, and encrypted here, then dropped; staff copy the
+ * link from the portal (FR-028, AC-SEC-003).
+ */
+async function sealStayLink(
+  tx: Tx,
+  store: Store,
+  vault: Vault,
+  input: { workspaceId: string; propertyId: string; stayId: string; ownerId: string },
+): Promise<void> {
+  const { workspaceId, propertyId, stayId, ownerId } = input;
+  const id = randomUUID();
+  const token = encodeStayToken(randomBytes(STAY_TOKEN_BYTES));
+  const sealed = await vault.encrypt(
+    store,
+    { workspaceId, table: "stay_link", column: "token_ciphertext", rowId: id },
+    token,
+  );
+  await tx.insert(stayLink).values({
+    id,
+    workspaceId,
+    propertyId,
+    stayId,
+    tokenHash: sha256(token),
+    tokenCiphertext: sealed.ciphertext,
+    dataKeyId: sealed.dataKeyId,
+    createdBy: ownerId,
+  });
+}
+
+/**
+ * Spec 039 (design D5 §2): the stage's public example stay, added by hand, with its link made like
+ * any stay's and never printed: the coordinator copies it from the portal into the stage setting
+ * the home reads. Only the owner connection the seed runs on may mark it (migration 0073).
+ */
+async function addExampleStay(
+  tx: Tx,
+  store: Store,
+  vault: Vault,
+  input: {
+    workspaceId: string;
+    propertyId: string;
+    ownerId: string;
+    day: (offsetDays: number) => string;
+  },
+): Promise<string> {
+  const { workspaceId, propertyId, ownerId, day } = input;
+  const [row] = await tx
+    .insert(stay)
+    .values({
+      workspaceId,
+      propertyId,
+      source: "manual",
+      checkInDate: day(-EXAMPLE_STAY_DAYS.before),
+      checkoutDate: day(EXAMPLE_STAY_DAYS.after),
+      channel: "Directo",
+      guestCount: 2,
+      guestName: EXAMPLE_GUEST,
+      guestDetailsSource: "host",
+      createdBy: ownerId,
+      publicExample: true,
+    })
+    .returning({ id: stay.id });
+  await sealStayLink(tx, store, vault, { workspaceId, propertyId, stayId: row!.id, ownerId });
+  return row!.id;
+}
+
+/**
+ * Spec 039 (design D5, the auditor's conditions (a) and 4): the public example's workspace, the
+ * host's alone, with one house on Business, its stay and the stay's Benefits code. The house is in
+ * the seed zone, so its guide shows the network's businesses.
+ */
+async function seedExample(
+  tx: Tx,
+  deps: Pick<SeedDeps, "storage" | "vault">,
+  input: {
+    store: Store;
+    photos: SeedPhotos;
+    ownerId: string;
+    staffUserId: string;
+    now: Date;
+    createdAt: Date;
+  },
+): Promise<{ workspaceId: string; propertyId: string; publicId: string }> {
+  const { ownerId, now, createdAt } = input;
+  const workspaceId = randomUUID();
+  const lastChange = planChanges([EXAMPLE_PLANS], now).at(-1)!;
+  await tx.insert(workspace).values({
+    id: workspaceId,
+    name: EXAMPLE_NAME,
+    createdBy: ownerId,
+    planChangedAt: lastChange.at,
+    planNote: lastChange.note,
+    createdAt,
+  });
+  await tx.insert(membership).values({ workspaceId, userId: ownerId, role: "owner" });
+  await tx.insert(assistantSettings).values({ workspaceId, updatedBy: ownerId });
+  await tx.insert(workspaceContact).values({
+    workspaceId,
+    whatsappNumber: SEED_PHONE,
+    whatsappEnabled: true,
+    email: "pedidos@example.com",
+    emailEnabled: false,
+    updatedBy: ownerId,
+  });
+  const owner = { workspaceId, ownerId };
+  const shared = await seedSharedBlock(tx, { workspaceId, ownerId, createdAt });
+  const house = await buildProperty(tx, input.store, deps.vault, {
+    content: exampleContent(),
+    workspaceId,
+    ownerId,
+    now,
+    createdAt,
+    shared: { block: shared, inherits: true },
+    photo: guidePhotos(tx, deps.storage, input.photos, owner),
+    file: guideFiles(tx, deps.storage, input.photos, owner),
+    plan: EXAMPLE_PLANS.history.at(-1)!.plan,
+    example: true,
+  });
+  await seedPlans(tx, {
+    workspaceId,
+    houses: [{ propertyId: house.propertyId, ...EXAMPLE_PLANS }],
+    now,
+    staffUserId: input.staffUserId,
+    extraPropertyPlan: null,
+  });
+  await seedStayCodes(tx, workspaceId);
+  return { workspaceId, propertyId: house.propertyId, publicId: house.publicId };
 }
 
 /**

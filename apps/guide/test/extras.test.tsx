@@ -209,6 +209,11 @@ describe("One extra (feature 008 US2, FR-008, FR-010, FR-014)", () => {
     expect(texts["extras.status.declined"]).toBe("Rechazado");
     expect(texts["extras.reopen.whatsapp"]).toBe("Abrir WhatsApp de nuevo");
     expect(texts["extras.statusNote.declined"]).toBe("No se cobró nada.");
+    // Spec 039: where the request's result would show, on the public example guide.
+    expect(texts["extras.errors.example_stay"]).toBe("En la guía de ejemplo no se envían pedidos.");
+    expect(extrasTexts(translator("en"))["extras.errors.example_stay"]).toBe(
+      "The example guide doesn't send requests.",
+    );
   });
 });
 

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { and, eq, inArray } from "drizzle-orm";
 import type { HouseData, HouseDataPutBody, HouseDataSaved, Pin } from "@guidesk/contracts";
-import { property, restrictedValuePublic } from "@guidesk/db";
+import { property, restrictedValuePublic, stay } from "@guidesk/db";
 import { missingCodes, normalizePhone, textHasCode } from "@guidesk/domain";
 import { printHouseAddress } from "@guidesk/domain/cr-divisions";
 import { ApiProblem } from "../common/problem.js";
@@ -217,6 +217,18 @@ export class HouseService {
     const lockbox = state(row.lockboxCodeFieldId);
     const wifi = state(row.wifiPasswordFieldId);
     const printed = printHouseAddress(row);
+    // Spec 039 (the auditor's condition 4): anyone can reveal this house's locked values.
+    const [example] = await this.tx
+      .select({ id: stay.id })
+      .from(stay)
+      .where(
+        and(
+          eq(stay.workspaceId, row.workspaceId),
+          eq(stay.propertyId, row.id),
+          eq(stay.publicExample, true),
+        ),
+      )
+      .limit(1);
     return {
       checkInTime: hhmm(row.checkInTime),
       checkoutTime: hhmm(row.checkoutTime),
@@ -257,6 +269,7 @@ export class HouseService {
             pin: pinOf(row.healthCenterLatitude, row.healthCenterLongitude),
           }
         : null,
+      publicExample: example !== undefined,
       version: row.updatedAt.toISOString(),
     };
   }

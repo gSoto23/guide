@@ -156,7 +156,9 @@ export type ProblemCode =
   | "charge_not_open"
   | "month_too_soon"
   // Spec 039: reply packs, sold only by the simulated gateway until real billing.
-  | "packs_unavailable";
+  | "packs_unavailable"
+  // Spec 039 (design D5): the public example stay refuses what would reach a person or change it.
+  | "example_stay";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

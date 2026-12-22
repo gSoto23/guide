@@ -12,7 +12,7 @@ import type {
   SharedBlockProperties,
 } from "@guidesk/contracts";
 import { guestPaysCrc, JOB_QUEUES } from "@guidesk/domain";
-import type { DbHandle } from "@guidesk/db";
+import { replyLimit, workspaceLimitInputs, type DbHandle } from "@guidesk/db";
 import type { ObjectStoragePort } from "@guidesk/integrations";
 import { startTestDatabase, type TestDatabase } from "@guidesk/testing";
 import { withoutGeneratedIds } from "@guidesk/testing/text";
@@ -180,7 +180,8 @@ describe("the seeded stage (spec 039 US2)", () => {
       email_verified: true,
       is_master: false,
       credentials: 0,
-      workspaces: 1,
+      // «Casas de prueba» and the public example's «Guía de ejemplo» (spec 039, design D5).
+      workspaces: 2,
     });
     expect(rows.every((row) => row.is_staff !== true && !row.is_master)).toBe(true);
     // The master is still the only one, and the seed's staff work is theirs.
@@ -548,8 +549,165 @@ describe("the seeded stage (spec 039 US2)", () => {
     expect(text).not.toContain("/s/");
     expect(text).not.toContain("4821");
     expect(text).not.toContain("2580");
+    expect(text).not.toContain("0000");
+    expect(text).not.toContain("guia-de-ejemplo");
     expect(text).not.toContain("PRU-");
+    expect(result.example).toEqual({
+      workspaceId: expect.any(String),
+      workspaceName: "Guía de ejemplo",
+      property: {
+        name: "Casa de ejemplo",
+        guideUrl: expect.stringContaining("http://127.0.0.1:3001/g/"),
+        plan: "business",
+        score: expect.any(Number),
+      },
+    });
     expect(emailsAfter).toBe(emailsBefore);
+  });
+
+  it("makes no one but the host a member of the seeded workspaces", async () => {
+    const { rows } = await db.query<{ workspace_id: string; user_id: string; role: string }>(
+      `SELECT workspace_id, user_id, role FROM membership WHERE workspace_id = ANY($1)
+          OR user_id = $2 ORDER BY workspace_id`,
+      [[result.workspaceId, result.example.workspaceId], host.userId],
+    );
+    expect(rows).toEqual(
+      [result.workspaceId, result.example.workspaceId]
+        .sort()
+        .map((id) => ({ workspace_id: id, user_id: host.userId, role: "owner" })),
+    );
+  });
+});
+
+/**
+ * Spec 039 (design D5 and the auditor's review): the public example lives in a workspace of its
+ * own, the host's alone, with one Business house in the seed zone and one stay marked
+ * `public_example`, whose link is made like any stay's and never printed.
+ */
+describe("the public example (spec 039, design D5)", () => {
+  const exampleHouse = async () =>
+    (
+      await db.query<{
+        id: string;
+        name: string;
+        plan: string;
+        zone: string | null;
+        lockbox: string;
+        wifi: string;
+        public_id: string;
+      }>(
+        `SELECT p.id, p.name, p.plan, z.slug AS zone, p.lockbox_code_field_id AS lockbox,
+                (SELECT public_value FROM restricted_value WHERE id = p.wifi_password_field_id) AS wifi,
+                (SELECT public_id FROM guide_link WHERE property_id = p.id AND status = 'active') AS public_id
+           FROM property p LEFT JOIN zone z ON z.id = p.zone_id WHERE p.workspace_id = $1`,
+        [result.example.workspaceId],
+      )
+    ).rows;
+
+  it("is one Business house in the seed zone, made Free and moved by staff", async () => {
+    const houses = await exampleHouse();
+    expect(houses).toHaveLength(1);
+    expect(houses[0]).toMatchObject({
+      name: "Casa de ejemplo",
+      plan: "business",
+      zone: "prueba",
+      wifi: "guia-de-ejemplo",
+    });
+    const { rows } = await db.query<{ plans: string[]; days: number[] }>(
+      `SELECT array_agg(plan ORDER BY day) AS plans,
+              array_agg(((now() AT TIME ZONE 'America/Costa_Rica')::date - day) ORDER BY day) AS days
+         FROM property_plan_change WHERE workspace_id = $1 AND active_after`,
+      [result.example.workspaceId],
+    );
+    expect(rows[0]).toEqual({ plans: ["free", "business"], days: [75, 74] });
+    const changes = await db.query<{ staff_user_id: string; note: string }>(
+      `SELECT staff_user_id, after->>'note' AS note FROM admin_action
+        WHERE action = 'account.plan_changed' AND target_id = $1`,
+      [result.example.workspaceId],
+    );
+    expect(changes.rows).toEqual([
+      { staff_user_id: staff.userId, note: "Casa de ejemplo pasa a Business." },
+    ]);
+    // The auditor's condition (a): its own plan is the public's ceiling, 200 replies a month, while
+    // no charge of it fails (no billing start is set on a seeded stage).
+    const inputs = await workspaceLimitInputs(
+      ctx.app.get<DbHandle>(DB_HANDLE).db,
+      result.example.workspaceId,
+    );
+    expect(replyLimit(inputs!)).toMatchObject({ limit: 200 });
+    expect(
+      await count(`SELECT count(*)::int AS n FROM plan_charge WHERE workspace_id = $1`, [
+        result.example.workspaceId,
+      ]),
+    ).toBe(0);
+  });
+
+  it("has the stage's one example stay, a month in and for a year more, with a link and a code", async () => {
+    const { rows } = await db.query<{
+      id: string;
+      guest_name: string;
+      source: string;
+      status: string;
+      since: number;
+      left: number;
+      links: number;
+      codes: string[];
+    }>(
+      `SELECT s.id, s.guest_name, s.source, s.status,
+              ((now() AT TIME ZONE 'America/Costa_Rica')::date - s.check_in_date) AS since,
+              (s.checkout_date - (now() AT TIME ZONE 'America/Costa_Rica')::date) AS left,
+              (SELECT count(*)::int FROM stay_link l WHERE l.stay_id = s.id AND l.status = 'active') AS links,
+              (SELECT array_agg(c.code) FROM benefit_code c WHERE c.stay_id = s.id) AS codes
+         FROM stay s WHERE s.public_example`,
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      guest_name: "Huésped de ejemplo",
+      source: "manual",
+      status: "active",
+      since: 30,
+      left: 365,
+      links: 1,
+    });
+    expect(rows[0]!.codes).toHaveLength(1);
+    expect(rows[0]!.codes[0]).toMatch(/^PRU-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+    expect(
+      await count(`SELECT count(*)::int AS n FROM stay WHERE workspace_id = $1`, [
+        result.example.workspaceId,
+      ]),
+    ).toBe(1);
+  });
+
+  it("shows its plainly fake code to the public and marks the house in the portal", async () => {
+    const [home] = await exampleHouse();
+    const [example] = (await db.query<{ id: string }>(`SELECT id FROM stay WHERE public_example`))
+      .rows;
+    const copy = await wsApi(
+      ctx,
+      host,
+      "POST",
+      result.example.workspaceId,
+      `/properties/${home!.id}/share/stays/${example!.id}/link`,
+    );
+    expect(copy.statusCode, copy.body).toBe(200);
+    const token = (copy.json() as { url: string }).url.split("/s/")[1]!;
+    const session = await exchange(ctx, token);
+    expect(session.response.statusCode, session.response.body).toBe(200);
+    const reveal = await guest(ctx, "POST", "/api/v1/guest/reveals", {
+      payload: { publicId: home!.public_id, fieldId: home!.lockbox },
+      cookie: session.cookie!,
+    });
+    expect(reveal.statusCode, reveal.body).toBe(200);
+    expect(reveal.json()).toEqual({ value: "0000" });
+    const data = await wsApi(
+      ctx,
+      host,
+      "GET",
+      result.example.workspaceId,
+      `/properties/${home!.id}/house`,
+    );
+    expect(data.statusCode, data.body).toBe(200);
+    expect(data.json()).toMatchObject({ publicExample: true });
   });
 });
 

@@ -80,7 +80,8 @@
     "payments_unavailable": "No pudimos abrir la página de la tarjeta. Inténtalo en unos minutos.",
     "charge_not_open": "Este cobro ya está pagado, condonado o en camino. Vuelve a cargar la cuenta.",
     "month_too_soon": "Elige un mes que empiece dentro de 30 días o más.",
-    "packs_unavailable": "Por ahora no se pueden comprar respuestas."
+    "packs_unavailable": "Por ahora no se pueden comprar respuestas.",
+    "example_stay": "Es la estadía de ejemplo público: solo se puede cambiar su enlace."
   },
   "auth": {
     "signInCta": "Entrar o crear cuenta",
@@ -424,6 +425,7 @@
       "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
       "direct": "Directa",
       "mayBeBlock": "Puede ser un bloqueo",
+      "publicExample": "Ejemplo público",
       "possiblyOutdated": "Puede estar desactualizada",
       "possiblyOutdatedNote": "Su calendario no se está actualizando, así que esta estadía pudo cambiar.",
       "overlaps": "Esta estadía se cruza con otra estadía de esta propiedad.",
@@ -681,6 +683,7 @@
       "passwordHelp": "Se guarda protegida, como los códigos.",
       "passwordReplace": "Déjala vacía para mantener la guardada, o escribe una nueva.",
       "passwordPublic": "Mostrar la contraseña en el enlace de la propiedad, sin enlace de estadía",
+      "publicExample": "Ejemplo público: cualquiera puede ver estos valores",
       "note": "Nota de check-in",
       "noteHelp": "Se ve en la tarjeta de check-in de la guía, también sin enlace de estadía. No escribas códigos aquí.",
       "noteLeft": "Quedan {count} de {limit} caracteres",
@@ -2001,6 +2004,7 @@
       "body": "Las de Airbnb abren con el mensaje automático. A las demás les envías su enlace personal, que muestra los códigos desde el día de llegada hasta 2 horas después de la salida.",
       "empty": "No hay estadías próximas. Conecta tu calendario o agrega una estadía a mano en la propiedad.",
       "mayBeBlock": "Puede ser un bloqueo",
+      "publicExample": "Ejemplo público",
       "copy": "Copiar enlace",
       "more": "Más acciones del enlace {dates}",
       "copied": "Enlace copiado",
@@ -2655,6 +2659,8 @@
     "devices": "{count, plural, =0 {Sin abrir} one {Abierto en # dispositivo} other {Abierto en # dispositivos}}",
     "valuesShown": "{count, plural, =0 {Códigos no vistos} one {Códigos vistos # vez} other {Códigos vistos # veces}}",
     "share": "Copiar enlace o mensaje en Compartir",
+    "publicExample": "Ejemplo público",
+    "publicExampleHelp": "Cualquiera con el enlace puede abrir esta guía.",
     "services": "Servicios",
     "noServices": "Sin solicitudes de extras. Comparte el enlace de estadía para que el huésped vea tus extras.",
     "totals": "Total aprobado: {confirmed}",

@@ -284,6 +284,7 @@
       "not_requestable": "Ya no puedes pedir servicios extra para esta estadía.",
       "no_session": "Para pedirlo, abre la guía desde el enlace de tu estadía.",
       "not_waiting": "Esta solicitud ya cambió.",
+      "example_stay": "En la guía de ejemplo no se envían pedidos.",
       "offline": "Necesitas conexión para pedir o cancelar.",
       "generic": "No pudimos completar la acción. Inténtalo de nuevo."
     },
@@ -432,6 +433,7 @@
     "missingSend": "Enviar",
     "missingSent": "Lo revisamos. Gracias por avisar.",
     "missingExpired": "Tu código venció, así que ya no puedes reportar compras.",
+    "missingExample": "En la guía de ejemplo no se envían pedidos.",
     "missingTooMany": "Ya enviaste varios avisos hoy. Inténtalo mañana.",
     "missingLimit": "Ya enviaste el máximo de avisos para este código.",
     "missingError": "No pudimos enviarlo. Intenta de nuevo.",
@@ -481,6 +483,7 @@
       "answerErrors": {
         "too_late": "Ya pasó la hora de esta reserva.",
         "already_answered": "La reserva cambió. Mira su estado ahora.",
+        "example_stay": "En la guía de ejemplo no se envían pedidos.",
         "offline": "Necesitas conexión para responder.",
         "generic": "No pudimos guardar tu respuesta. Inténtalo de nuevo."
       },
@@ -509,6 +512,7 @@
         "closed_then": "El comercio está cerrado en ese momento. Elige otra fecha u hora.",
         "too_soon": "Elige una hora al menos 30 minutos después de ahora.",
         "rate_limited": "Hiciste muchas reservas seguidas. Espera un rato e inténtalo de nuevo.",
+        "example_stay": "En la guía de ejemplo no se envían pedidos.",
         "offline": "Necesitas conexión para reservar.",
         "generic": "No pudimos guardar la reserva. Inténtalo de nuevo."
       }

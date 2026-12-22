@@ -141,7 +141,9 @@ export class StayLinksService {
           if (row.status !== "active") status = "ended";
           else if (link.status === "revoked") status = "revoked";
           else if (link.status === "active") {
-            status = count >= STAY_LINK_DEVICE_LIMIT ? "device_limit" : "active";
+            // Spec 039: the public example stay has no device limit.
+            status =
+              count >= STAY_LINK_DEVICE_LIMIT && !row.publicExample ? "device_limit" : "active";
           } else status = "ended";
         } else if (row.status !== "active") status = "ended";
         const firstOpened = used?.firstOpenedAt ? new Date(used.firstOpenedAt) : null;
@@ -152,6 +154,7 @@ export class StayLinksService {
           guestName: firstName(row.guestName),
           channel: row.channel,
           mayBeBlock: row.mayBeBlock,
+          publicExample: row.publicExample,
           // The same stays the reservation exchange finds (GuestReservations).
           opensWithReservation:
             row.status === "active" &&
@@ -338,13 +341,24 @@ export class StayLinksService {
     return result;
   }
 
-  /** Revokes the stay's link; it shows the public guide with "This stay link has ended". */
+  /**
+   * Revokes the stay's link; it shows the public guide with "This stay link has ended". Never the
+   * public example stay's (spec 039): the home links to it, so its link is only changed.
+   */
   async revoke(
     caller: Caller,
     workspaceId: string,
     target: ShareTarget,
     stayId: string,
   ): Promise<void> {
+    const [example] = await this.tx
+      .select({ id: stay.id })
+      .from(stay)
+      .where(
+        and(eq(stay.workspaceId, workspaceId), eq(stay.id, stayId), eq(stay.publicExample, true)),
+      )
+      .limit(1);
+    if (example) throw new ApiProblem(409, "example_stay");
     const revoked = await this.tx
       .update(stayLink)
       .set({ status: "revoked", endedAt: new Date(), endedBy: caller.userId })

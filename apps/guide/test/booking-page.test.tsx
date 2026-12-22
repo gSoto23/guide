@@ -211,6 +211,10 @@ describe("G9 the booking page without script (FR-003 to FR-005, FR-009)", () => 
     expect(decode(alert ?? "")).toBe(
       "Elige una fecha hasta el lunes, 14 de diciembre, mientras tu código vale.",
     );
+    // Spec 039: the public example guide's form post comes back with `?error=example_stay`.
+    expect(bookingErrorText("example_stay", null, "es", t)).toBe(
+      "En la guía de ejemplo no se envían pedidos.",
+    );
     // No refusal, no alert text.
     expect(bookingPage(booking)).toContain(
       '<p class="error" data-booking-error="true" role="alert" hidden=""></p>',

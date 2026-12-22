@@ -47,6 +47,7 @@ const BENEFITS_KEYS = [
   "benefits.missingTooMany",
   "benefits.missingLimit",
   "benefits.missingExpired",
+  "benefits.missingExample",
   "benefits.missingError",
   "benefits.errors.business_required",
   "benefits.errors.date_required",

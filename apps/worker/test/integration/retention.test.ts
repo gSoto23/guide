@@ -19,6 +19,7 @@ import {
   guideDocument,
   guideItem,
   guideLink,
+  guideOpenDaily,
   guideSession,
   guideSection,
   guideVersion,
@@ -919,6 +920,156 @@ describe("retention.daily for the guest guide (feature 004 T066)", () => {
       .from(tvScreenDevice)
       .where(eq(tvScreenDevice.tvScreenId, old));
     expect(screens).toHaveLength(0);
+  });
+});
+
+/**
+ * Spec 039 (design D5, the auditor's conditions 1 and 5): the public example stay keeps what the
+ * public leaves for 24 hours; a normal stay's sessions, chat and opens of the same age stay.
+ */
+describe("retention.daily for the public example stay (spec 039)", () => {
+  const HOUR = 3_600_000;
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * HOUR);
+
+  /** A house with a current stay, its link, and two devices and chats: 25 and 2 hours old. */
+  async function house(dataKeyId: string, publicExample: boolean) {
+    const [home] = await handle.db
+      .insert(property)
+      .values({
+        workspaceId,
+        name: publicExample ? "Casa Muestra" : "Casa Vecina",
+        guideLanguages: ["es"],
+        setupStatus: "needs_details",
+        missingFacts: ["addressLine1"],
+        source: "manual",
+      })
+      .returning({ id: property.id });
+    const homeId = home!.id;
+    const [current] = await handle.db
+      .insert(stay)
+      .values({
+        workspaceId,
+        propertyId: homeId,
+        source: "manual",
+        checkInDate: dateDaysAgo(30),
+        checkoutDate: dateDaysAgo(-365),
+        channel: "Directo",
+        publicExample,
+      })
+      .returning({ id: stay.id });
+    const linkId = randomUUID();
+    await handle.db.insert(stayLink).values({
+      id: linkId,
+      workspaceId,
+      propertyId: homeId,
+      stayId: current!.id,
+      tokenHash: randomBytes(32).toString("hex"),
+      tokenCiphertext: randomBytes(40),
+      dataKeyId,
+    });
+    const sessions = await handle.db
+      .insert(guideSession)
+      .values(
+        [25, 2].map((hours) => ({
+          workspaceId,
+          propertyId: homeId,
+          stayLinkId: linkId,
+          cookieHash: randomBytes(32).toString("hex"),
+          createdAt: hoursAgo(hours),
+          lastSeenAt: hoursAgo(1),
+        })),
+      )
+      .returning({ id: guideSession.id });
+    const chats = await handle.db
+      .insert(conversation)
+      .values(
+        [25, 2].map((hours) => ({
+          workspaceId,
+          propertyId: homeId,
+          stayId: current!.id,
+          cookieHash: randomBytes(32).toString("hex"),
+          language: "es" as const,
+          createdAt: hoursAgo(hours),
+          lastMessageAt: hoursAgo(1),
+        })),
+      )
+      .returning({ id: conversation.id });
+    for (const chat of chats) {
+      await handle.db.insert(chatMessage).values({
+        workspaceId,
+        conversationId: chat.id,
+        seq: 1,
+        author: "guest",
+        body: "¿Hay toallas de playa?",
+      });
+      await handle.db
+        .insert(agentTrace)
+        .values({ workspaceId, conversationId: chat.id, decision: "greeting" });
+    }
+    await handle.db.insert(guideOpenDaily).values([
+      { workspaceId, propertyId: homeId, day: dateDaysAgo(2), linkKind: "stay", opens: 4 },
+      { workspaceId, propertyId: homeId, day: dateDaysAgo(0), linkKind: "stay", opens: 2 },
+    ]);
+    return {
+      stayId: current!.id,
+      propertyId: homeId,
+      sessions: sessions.map((row) => row.id),
+      chats: chats.map((row) => row.id),
+    };
+  }
+
+  it("deletes its device sessions, chats and opens after 24 hours, and leaves a normal stay's", async () => {
+    const [dataKey] = await handle.db
+      .insert(workspaceDataKey)
+      .values({ workspaceId, wrappedKey: randomBytes(48), kmsKeyId: "local" })
+      .returning({ id: workspaceDataKey.id });
+    const example = await house(dataKey!.id, true);
+    try {
+      const normal = await house(dataKey!.id, false);
+      const counts = await run();
+      expect(counts.exampleSessions).toBe(1);
+      expect(counts.exampleConversations).toBe(1);
+      expect(counts.exampleOpens).toBe(1);
+
+      const sessionsLeft = await handle.db
+        .select({ id: guideSession.id })
+        .from(guideSession)
+        .where(inArray(guideSession.id, [...example.sessions, ...normal.sessions]));
+      expect(sessionsLeft.map((row) => row.id).sort()).toEqual(
+        [example.sessions[1]!, ...normal.sessions].sort(),
+      );
+      const chatsLeft = await handle.db
+        .select({ id: conversation.id })
+        .from(conversation)
+        .where(inArray(conversation.id, [...example.chats, ...normal.chats]));
+      expect(chatsLeft.map((row) => row.id).sort()).toEqual(
+        [example.chats[1]!, ...normal.chats].sort(),
+      );
+      const messages = await handle.db
+        .select({ conversationId: chatMessage.conversationId })
+        .from(chatMessage)
+        .where(eq(chatMessage.conversationId, example.chats[0]!));
+      expect(messages).toEqual([]);
+      const traces = await handle.db
+        .select({ id: agentTrace.id })
+        .from(agentTrace)
+        .where(eq(agentTrace.conversationId, example.chats[0]!));
+      expect(traces).toEqual([]);
+      const opens = async (id: string) =>
+        (
+          await handle.db
+            .select({ day: guideOpenDaily.day })
+            .from(guideOpenDaily)
+            .where(eq(guideOpenDaily.propertyId, id))
+        )
+          .map((row) => row.day)
+          .sort();
+      expect(await opens(example.propertyId)).toEqual([dateDaysAgo(0)]);
+      expect(await opens(normal.propertyId)).toEqual([dateDaysAgo(2), dateDaysAgo(0)].sort());
+    } finally {
+      // One example stay per database: leave none for the other tests.
+      await handle.db.delete(stay).where(eq(stay.id, example.stayId));
+    }
   });
 });
 

@@ -26,6 +26,8 @@ export interface ShareStay {
    * opens its guide; the host sends no personal link.
    */
   opensWithReservation: boolean;
+  /** Spec 039: the stage's public example stay; its link can be changed but not turned off. */
+  publicExample: boolean;
   link: {
     status: StayLinkStatus;
     devices: number;

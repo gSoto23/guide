@@ -71,6 +71,11 @@ export interface StayOverview {
       setAt: string | null;
       setBy: string | null;
     };
+    /**
+     * Spec 039: the stage's public example stay. Anyone with its link opens the guide; it can't be
+     * edited or cancelled, only its link changed.
+     */
+    publicExample: boolean;
   };
   property: CalendarProperty;
   link: ShareStay["link"];

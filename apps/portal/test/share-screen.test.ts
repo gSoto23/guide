@@ -56,6 +56,7 @@ const stay = (stayId: string, change: Partial<ShareStay>, link: Partial<ShareSta
     channel: "Directo",
     mayBeBlock: false,
     opensWithReservation: false,
+    publicExample: false,
     ...change,
     link: { ...LINK, ...link },
   }) satisfies ShareStay;
@@ -116,6 +117,13 @@ describe("«Reservas»", () => {
     expect(html).toContain('aria-label="Más acciones del enlace 13–17 dic"');
     expect(html).toContain("Revocar");
     expect(html).not.toContain("share-url");
+  });
+
+  it("marks the public example, which gets a new link but is never revoked (spec 039)", () => {
+    const html = stays([stay("s1", { publicExample: true })]);
+    expect(html).toContain("Lucas · Directo · Ejemplo público");
+    expect(html).toContain("Crear enlace nuevo");
+    expect(html).not.toContain("Revocar");
   });
 
   it("offers no link or message for a stay whose link ended, and no menu before the first copy", () => {

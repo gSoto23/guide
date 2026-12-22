@@ -8,13 +8,25 @@ import {
   type PostChatMessageBody,
   type PostChatMessageResponse,
 } from "@guidesk/contracts";
-import { chatMessage, conversation, guide, guideVersion, workspace } from "@guidesk/db";
+import {
+  chatMessage,
+  conversation,
+  guide,
+  guideVersion,
+  monthlyAiReplies,
+  replyLimit,
+  workspace,
+  workspaceLimitInputs,
+} from "@guidesk/db";
 import {
   emergencyNumberFor,
+  EXAMPLE_STAY,
+  EXAMPLE_STAY_CHAT_LIMIT_TEXT,
   hostDisplayName,
   JOB_QUEUES,
   suggestionKeys,
   type ChatReplyJob,
+  type ExampleStayChatCap,
   type GuideSnapshot,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
@@ -38,6 +50,8 @@ const CHAT_IP_LIMIT = 60;
 const CHAT_COOKIE_MAX_AGE = 90 * 24 * 3600;
 /** A reply that has not arrived after this long is no longer shown as pending. */
 const PENDING_FOR_MS = 60_000;
+/** Spec 039: the public example stay's chat caps count over a day. */
+const EXAMPLE_WINDOW_SECONDS = 86_400;
 const PAGE = 100;
 
 /**
@@ -138,6 +152,12 @@ export class GuestChatService {
     }
 
     const stayId = device.stayId;
+    // Spec 039 (design D5 §4): the public example stay's month ceiling and its own daily caps, on
+    // top of the limits above. Past any of them, its fixed answer and no model call, so no reply
+    // is counted.
+    const capped = device.publicExample
+      ? await this.exampleCap(target.workspaceId, cookieHash, stayId)
+      : null;
 
     const stored = await this.context.db.transaction(async (tx) => {
       // The upsert locks the conversation row, so concurrent messages get consecutive numbers.
@@ -176,6 +196,16 @@ export class GuestChatService {
         })
         .onConflictDoNothing()
         .returning();
+      if (message && capped) {
+        await tx.insert(chatMessage).values({
+          workspaceId: target.workspaceId,
+          conversationId: conv!.id,
+          seq: next!.seq + 1,
+          author: "assistant",
+          kind: "pause",
+          body: EXAMPLE_STAY_CHAT_LIMIT_TEXT[capped][body.language],
+        });
+      }
       return { conversationId: conv!.id, message };
     });
     if (!stored.message) {
@@ -184,6 +214,13 @@ export class GuestChatService {
       if (!raced) throw new ApiProblem(409, "conflict");
       return {
         body: { message: toGuestMessage(raced.message), pending: true },
+        ...(setCookie ? { setCookie } : {}),
+      };
+    }
+
+    if (capped) {
+      return {
+        body: { message: toGuestMessage(stored.message), pending: false },
         ...(setCookie ? { setCookie } : {}),
       };
     }
@@ -202,6 +239,34 @@ export class GuestChatService {
     const message: GuestChatMessage = toGuestMessage(stored.message);
     const pending = await this.pending(stored.conversationId);
     return { body: { message, pending }, ...(setCookie ? { setCookie } : {}) };
+  }
+
+  /**
+   * The public example stay's cap a message meets, if any (spec 039, `EXAMPLE_STAY`). First the
+   * month's ceiling for its workspace, which no top-up lifts; then one message of the day for this
+   * device (its chat cookie) and for the stay. The worker checks the ceiling again before its model
+   * call.
+   */
+  private async exampleCap(
+    workspaceId: string,
+    cookieHash: string,
+    stayId: string,
+  ): Promise<ExampleStayChatCap | null> {
+    const inputs = await workspaceLimitInputs(this.context.db, workspaceId);
+    const used = await monthlyAiReplies(this.context.db, workspaceId);
+    if (!inputs || used >= replyLimit(inputs).limit) return "month";
+    const device = await this.rateLimit.consume(
+      `chat:example:device:${cookieHash}`,
+      EXAMPLE_STAY.chatMessagesPerDevice,
+      EXAMPLE_WINDOW_SECONDS,
+    );
+    if (!device.allowed) return "day";
+    const stay = await this.rateLimit.consume(
+      `chat:example:stay:${stayId}`,
+      EXAMPLE_STAY.chatMessagesPerStay,
+      EXAMPLE_WINDOW_SECONDS,
+    );
+    return stay.allowed ? null : "day";
   }
 
   private async intro(target: GuestTarget): Promise<GuestChat["intro"]> {

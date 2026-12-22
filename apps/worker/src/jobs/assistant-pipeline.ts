@@ -25,6 +25,7 @@ import {
   emergencyNumberFor,
   emergencyReply,
   emergencyText,
+  EXAMPLE_STAY_CHAT_LIMIT_TEXT,
   greetingReply,
   holdingReply,
   hostDisplayName,
@@ -76,6 +77,11 @@ export interface PropertyContext {
   workspaceLimit: number;
   /** The month's AI replies allowed by the plan or a custom limit (feature 011 FR-002). */
   monthlyLimit: number;
+  /**
+   * The workspace holds the stage's public example stay (spec 039): `monthlyLimit` is its hard
+   * ceiling, top-ups never answer, and each reply is counted before its model call.
+   */
+  exampleWorkspace: boolean;
   country: string | null;
   timeZone: string | null;
   checkInTime: string | null;
@@ -86,7 +92,7 @@ export interface PropertyContext {
 
 /** One message the run writes, in order. */
 interface Outgoing {
-  kind: "text" | "holding" | "emergency" | "pointer" | "greeting";
+  kind: "text" | "holding" | "emergency" | "pointer" | "greeting" | "pause";
   body: string;
   payload?: Record<string, unknown>;
 }
@@ -191,6 +197,7 @@ export async function loadPropertyContext(
     propertyLimit: row.propertyLimit,
     workspaceLimit: row.workspaceLimit,
     monthlyLimit: inputs ? replyLimit(inputs).limit : 0,
+    exampleWorkspace: inputs?.publicExample ?? false,
     country: row.country,
     timeZone: row.timeZone,
     checkInTime: hhmm(row.checkInTime),
@@ -223,7 +230,7 @@ export interface UsageNow {
  * Costa Rica's (spec 035 FR-037); rows counted before that keep their UTC day (V2a-3).
  */
 export async function usageToday(
-  db: Database,
+  db: Database | Transaction,
   workspaceId: string,
   propertyId: string,
   now: Date = new Date(),
@@ -253,13 +260,17 @@ export async function usageToday(
 /**
  * The budget that stops a model call now, if any (feature 011 R4): the month's AI replies first,
  * unless a top-up still has replies (feature 019 FR-006), then the daily budgets of feature 005
- * (FR-028).
+ * (FR-028). In the public example's workspace no top-up answers (spec 039).
  */
 function budgetStop(
   usage: Pick<UsageNow, "property" | "workspace" | "month"> & { topUpLeft?: number },
-  context: Pick<PropertyContext, "propertyLimit" | "workspaceLimit" | "monthlyLimit">,
+  context: Pick<
+    PropertyContext,
+    "propertyLimit" | "workspaceLimit" | "monthlyLimit" | "exampleWorkspace"
+  >,
 ): "monthly" | "daily" | null {
-  if (usage.month >= context.monthlyLimit && (usage.topUpLeft ?? 0) <= 0) return "monthly";
+  const topUpLeft = context.exampleWorkspace ? 0 : (usage.topUpLeft ?? 0);
+  if (usage.month >= context.monthlyLimit && topUpLeft <= 0) return "monthly";
   if (usage.property >= context.propertyLimit || usage.workspace >= context.workspaceLimit) {
     return "daily";
   }
@@ -267,11 +278,48 @@ function budgetStop(
 }
 
 /**
+ * Spec 039 (the founder's hard ceiling, 2026-12-21): in the public example's workspace a reply is
+ * counted before its model call, under a lock per workspace, so replies running at the same time
+ * can't pass the month's ceiling together. Returns the budget that stops the call, if any; a call
+ * that then fails keeps its count.
+ */
+async function reserveExampleReply(
+  db: Database,
+  context: PropertyContext,
+  now: Date = new Date(),
+): Promise<"monthly" | "daily" | null> {
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`example-replies:${context.workspaceId}`}::text, 0))`,
+    );
+    const stop = budgetStop(
+      await usageToday(tx, context.workspaceId, context.propertyId, now),
+      context,
+    );
+    if (stop) return stop;
+    await tx
+      .insert(chatUsageDaily)
+      .values({
+        workspaceId: context.workspaceId,
+        propertyId: context.propertyId,
+        day: costaRicaDate(now),
+        replies: 1,
+      })
+      .onConflictDoUpdate({
+        target: [chatUsageDaily.propertyId, chatUsageDaily.day],
+        set: { replies: sql`${chatUsageDaily.replies} + 1` },
+      });
+    return null;
+  });
+}
+
+/**
  * Adds one model reply to today's usage, on its Costa Rica day (spec 035 FR-037); `db` may be a
  * transaction. When the month's replies, this one included, are above the workspace's allowance,
  * the reply is paid from the oldest open top-up and counted in `top_up_replies` (feature 019
  * FR-006, research R4). With no top-up reply left it is counted in the month only (a reply already
- * in flight).
+ * in flight). In the public example's workspace the reply was counted before its model call, so
+ * only its cost is added, and no top-up is ever spent (spec 039).
  */
 export async function recordUsage(
   db: Database | Transaction,
@@ -281,24 +329,25 @@ export async function recordUsage(
   now: Date = new Date(),
 ): Promise<void> {
   const today = costaRicaDate(now);
+  const inputs = await workspaceLimitInputs(db, workspaceId);
+  const counted = inputs?.publicExample ? 0 : 1;
   await db
     .insert(chatUsageDaily)
     .values({
       workspaceId,
       propertyId,
       day: today,
-      replies: 1,
+      replies: counted,
       costUsdMicros: usage.costUsdMicros,
     })
     .onConflictDoUpdate({
       target: [chatUsageDaily.propertyId, chatUsageDaily.day],
       set: {
-        replies: sql`${chatUsageDaily.replies} + 1`,
+        replies: sql`${chatUsageDaily.replies} + ${counted}`,
         costUsdMicros: sql`${chatUsageDaily.costUsdMicros} + ${usage.costUsdMicros}`,
       },
     });
-  const inputs = await workspaceLimitInputs(db, workspaceId);
-  if (!inputs) return;
+  if (!inputs || inputs.publicExample) return;
   const [month] = await db
     .select({ replies: sql<number>`coalesce(sum(${chatUsageDaily.replies}), 0)::int` })
     .from(chatUsageDaily)
@@ -415,7 +464,16 @@ export async function decideReply(deps: PipelineDeps, input: DecideInput): Promi
 
   const stop = input.test
     ? null
-    : budgetStop(await usageToday(db, context.workspaceId, context.propertyId), context);
+    : context.exampleWorkspace
+      ? await reserveExampleReply(db, context)
+      : budgetStop(await usageToday(db, context.workspaceId, context.propertyId), context);
+  if (stop === "monthly" && context.exampleWorkspace) {
+    // Spec 039: the example's month ceiling answers with its fixed text, without a model call.
+    return {
+      ...held("monthly_limit"),
+      messages: [{ kind: "pause", body: EXAMPLE_STAY_CHAT_LIMIT_TEXT.month[language] }],
+    };
+  }
   if (stop) {
     // Over a budget: a holding reply without any model call (feature 005 FR-028, feature 011).
     return held(stop === "monthly" ? "monthly_limit" : "limit");

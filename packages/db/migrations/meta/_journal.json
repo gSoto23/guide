@@ -512,6 +512,13 @@
       "when": 1797908174984,
       "tag": "0072_staff_users",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797910649516,
+      "tag": "0073_public_example_stay",
+      "breakpoints": true
     }
   ]
 }

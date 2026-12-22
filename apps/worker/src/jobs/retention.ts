@@ -18,7 +18,7 @@ import {
   upload,
   type Database,
 } from "@guidesk/db";
-import { invoiceMediaPrefix, JOB_QUEUES } from "@guidesk/domain";
+import { EXAMPLE_STAY, invoiceMediaPrefix, JOB_QUEUES } from "@guidesk/domain";
 import type { MediaStoragePort, ObjectStoragePort } from "@guidesk/integrations";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
@@ -69,6 +69,9 @@ export class RetentionStepsFailed extends Error {
  * - spec 030 (research D15): bookings 12 months after their date, with their events; the
  *   purchase and the validation stay.
  * - spec 034b: tries to save a card, 90 days after they started (no card is in them).
+ * - spec 039 (design D5): what the public leaves on the stage's public example stay, 24 hours
+ *   after it was made: device sessions, chat conversations (with their messages and traces) and
+ *   the house's open counts.
  *
  * Each rule is a step of its own: one that fails does not stop the others, and the run then fails
  * naming the failed steps (spec 040).
@@ -156,6 +159,9 @@ export interface RetentionCounts {
   purchaseLocations: number;
   bookings: number;
   cardSaves: number;
+  exampleSessions: number;
+  exampleConversations: number;
+  exampleOpens: number;
 }
 
 function daysBefore(now: Date, days: number): Date {
@@ -502,6 +508,44 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     return rows.length;
   });
 
+  // Spec 039 (design D5 §3, the auditor's conditions 1 and 5): the public example stay keeps what
+  // the public leaves for 24 hours. Its device sessions (their cookies last as long); the
+  // conversations on it, with their messages and traces by cascade, so nothing the public typed
+  // stays longer than a day; and its house's open counts, which name no device. The house belongs to
+  // its own seeded account, with no other stay. Reveals are in the append-only security log, which
+  // names the session and the stay but holds nothing the public typed; its retention is its own.
+  const exampleCutoff = new Date(now.getTime() - EXAMPLE_STAY.sessionHours * 3_600_000);
+  await step("exampleSessions", async () => {
+    const sessions = await db.execute<{ id: string }>(sql`
+    DELETE FROM guide_session g
+     USING stay_link l, stay s
+     WHERE l.id = g.stay_link_id AND s.id = l.stay_id AND s.public_example
+       AND g.created_at < ${exampleCutoff.toISOString()}::timestamptz
+    RETURNING g.id
+  `);
+    return sessions.rows.length;
+  });
+  await step("exampleConversations", async () => {
+    const conversations = await db.execute<{ id: string }>(sql`
+    DELETE FROM conversation c
+     USING stay s
+     WHERE s.id = c.stay_id AND s.public_example
+       AND c.created_at < ${exampleCutoff.toISOString()}::timestamptz
+    RETURNING c.id
+  `);
+    return conversations.rows.length;
+  });
+  await step("exampleOpens", async () => {
+    const opens = await db.execute<{ day: string }>(sql`
+    DELETE FROM guide_open_daily o
+     USING stay s
+     WHERE s.public_example AND o.property_id = s.property_id AND o.workspace_id = s.workspace_id
+       AND o.day < ${exampleCutoff.toISOString().slice(0, 10)}::date
+    RETURNING o.day
+  `);
+    return opens.rows.length;
+  });
+
   // Feature 005 (data model §5, FR-033): conversations, with their messages, drafts, and traces by
   // cascade, 12 months after the stay's checkout, or 12 months after the last message when the
   // conversation has no stay; daily chat usage after 13 months.
@@ -740,6 +784,9 @@ export function createRetentionHandler(deps: RetentionDeps) {
           "retention.purchase_locations": counts.purchaseLocations,
           "retention.bookings": counts.bookings,
           "retention.card_saves": counts.cardSaves,
+          "retention.example_sessions": counts.exampleSessions,
+          "retention.example_conversations": counts.exampleConversations,
+          "retention.example_opens": counts.exampleOpens,
         });
       },
       deps.span,

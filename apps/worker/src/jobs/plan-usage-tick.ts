@@ -93,7 +93,9 @@ export async function runPlanUsageTick(deps: PlanUsageTickDeps): Promise<PlanUsa
     const used = Number(row.used);
     const reached = aiUsageThreshold(used, limit);
     if (!reached || !(await claim(db, row.workspace_id, month, reached))) continue;
-    const topUpLeft = reached === 100 ? await topUpBalance(db, row.workspace_id, now) : 0;
+    // Spec 039: top-ups never answer in the public example's workspace, so none is named there.
+    const topUpLeft =
+      reached === 100 && !inputs.publicExample ? await topUpBalance(db, row.workspace_id, now) : 0;
     for (const owner of await membersOf(db, row.workspace_id, ["owner"])) {
       const rendered = await renderPlanAiUsage(owner.locale, {
         workspaceName: row.name,
