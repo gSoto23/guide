@@ -1682,11 +1682,12 @@ describe("the drawings' states (review findings 2, 5 and 23)", () => {
       status: "missing_details",
       hint: null,
     });
+    // Spec 039 FR-096: a waiting host's row shows every share due, settled and waiting.
     expect(hosts["Casa Tucán (prueba)"]).toMatchObject({
       status: "waiting",
-      amountCrc: 0,
       waitingBusinesses: ["Bosque Nuboso Tours"],
     });
+    expect(hosts["Casa Tucán (prueba)"]!.amountCrc).toBeGreaterThan(0);
     for (const row of Object.values(hosts)) {
       if (row.status === "ready" || row.status === "missing_details") {
         expect(row.amountCrc).toBeGreaterThanOrEqual(5_000);
