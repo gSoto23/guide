@@ -598,6 +598,15 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
   that it shows only the house and Emergencias, with «Más opciones» leading to Compartir for the
   reservation links.
 - **FR-093**: The guide's «Esta estadía ya terminó…» notice MUST keep the usual gap above the cover.
+- **FR-093a**: The portal's texts MUST say what the house link and a public value really do since
+  spec 040: a public Wi-Fi password and the check-in note show from the moment the guest opens their
+  booking link, also before arrival day (the guide builder sends them to every stay session; the
+  house link alone shows neither). The Wi-Fi option reads «Mostrar la contraseña desde que el
+  huésped abre su enlace», in the guide's protected fields and in the house data form; its warning,
+  the note's help and its code warning say the same; «Publica la guía» says guests open it with
+  their booking link; a new house link's confirmation names what stops working: the old address
+  and the Airbnb automated message built from it (stay links and the TV follow the active link).
+  No text mentions a house QR.
 - **FR-094**: The seed's Wi-Fi block MUST NOT repeat the network or password in its text (the copy
   rows show them), and one published block of the main house MUST hold steps, a video and a
   document together.

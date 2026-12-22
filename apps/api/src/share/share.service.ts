@@ -178,7 +178,10 @@ export class ShareService {
     };
   }
 
-  /** Replaces the property link; the old one and printed QR codes stop working (FR-019). */
+  /**
+   * Replaces the house link (FR-019): the old address stops working, also in the Airbnb message
+   * built from it. Stay links and the TV follow the house's active link, so they keep working.
+   */
   async regeneratePropertyLink(
     caller: Caller,
     workspaceId: string,

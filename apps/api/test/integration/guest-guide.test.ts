@@ -85,6 +85,8 @@ describe("public guide (feature 004 US1)", () => {
     );
     expect(guide.lockedFields.every((field) => field.set)).toBe(true);
     expect(guide.wifi).toEqual({ network: null, fieldId: null, password: null });
+    // The session is from a stay 30 days ahead: a public password shows before arrival, while a
+    // code stays locked (the portal's option and warning say so).
     const open = await read(publicWifi.publicId);
     expect(open.guide.wifi).toEqual({
       network: null,

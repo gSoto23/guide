@@ -84,7 +84,7 @@
 
 - [x] T050 Run the fast gates, knip and the budgets for the demo removal; run its browser tests in Linux Chromium
 - [x] T051 Update the docs that describe the demo (docs/plans, docs/architecture, the specs' notes) and the partner manual's notes in the shared notes
-- [X] T053 Staging follow-ups from PR A (FR-091 to FR-093): the preview's house-link view, the house link card, the ended-stay notice's gap
+- [X] T053 Staging follow-ups from PR A (FR-091 to FR-093a): the preview's house-link view, the house link card, the ended-stay notice's gap, and the texts about the house link and public values
 - [ ] T054 Seed follow-ups (FR-094) and the review's seed findings 23 and 24, in the seed builder's branch
 - [ ] T052 Run every step of CI's verify job on the final commit, in CI's order, the build included
 
