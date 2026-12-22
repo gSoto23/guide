@@ -20,8 +20,8 @@ with the migration user's rights. The four-card rows get a column rule that give
 **Primary Dependencies**: NestJS on Fastify (the seed boots an application context for the vault,
 storage and job queue), Drizzle, Next.js and React, next-intl. **No new dependency.**
 
-**Storage**: PostgreSQL 18 with row security. **Two migrations**: `0068_receipt_photo_optional`
-(drops a NOT NULL, redefines `purchase_guard`) and `0069_no_demo` (drops the demo columns,
+**Storage**: PostgreSQL 18 with row security. **Two migrations**: `0070_receipt_photo_optional`
+(drops a NOT NULL, redefines `purchase_guard`) and `0071_no_demo` (drops the demo columns,
 triggers and functions; redefines the zone and code-lookup functions without a kind). The second
 drops the removed feature's data only, which the founder allowed on staging; production holds none.
 
@@ -59,7 +59,7 @@ apps/api/src/admin/         loses createDemo, demoAllowed and includeDemo
 apps/api/src/provider/      the photo is optional
 apps/worker/src/jobs/       no demo skips
 packages/db/src/cli/reset.ts the reset command
-packages/db/migrations/     0068, 0069
+packages/db/migrations/     0070, 0071
 apps/portal/components/admin/ no «Incluir demo», no «Cuenta de demostración», «Sin foto»
 apps/portal/components/provider/ the photo step is optional; the queue sends no photo
 apps/guide/src/pages/       no «Demo» booking note

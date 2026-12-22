@@ -14,7 +14,7 @@
 
 ## R2. The database marks
 
-- **Decision**: `0069_no_demo` drops the eleven `demo` columns, the ten `*_demo_fixed` and four
+- **Decision**: `0071_no_demo` drops the eleven `demo` columns, the ten `*_demo_fixed` and four
   `*_demo_mark` triggers, `code_validation_same_kind`, the functions behind them and
   `business_demo_no_whatsapp`. It redefines `zone_for_point(lat, lng)`, `located_zone()`,
   `zone_circle_changed()` and `provider_code_lookup(code)` as they were before 0063, without the
@@ -74,7 +74,7 @@
 
 ## R8. The optional photo
 
-- **Decision**: `0068_receipt_photo_optional` drops the NOT NULL on `purchase.invoice_photo_id` and
+- **Decision**: `0070_receipt_photo_optional` drops the NOT NULL on `purchase.invoice_photo_id` and
   redefines `purchase_guard` (from 0058) so that a null photo passes and a given photo is checked as
   before. The contract's `photoId` becomes optional; the offline queue keeps purchases without one.
   Staff's lists join the photo with a left join and send `photo: "none"`.

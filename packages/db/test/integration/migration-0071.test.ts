@@ -15,14 +15,14 @@ import {
 } from "../../src/index.js";
 
 /**
- * Migration 0069 (spec 039 FR-003, FR-006, research R2): a database stopped at 0068 holds a real
+ * Migration 0071 (spec 039 FR-003, FR-006, research R2): a database stopped at 0070 holds a real
  * and a demo account with a house each, a real and a demo zone with the same circle, and a real and
- * a demo business at the same pin, the demo one taking bookings with no number. After 0069 every row
+ * a demo business at the same pin, the demo one taking bookings with no number. After 0071 every row
  * is kept, the four places share the zone their pin gives, the demo business's bookings are off, a
  * business needs a number to take bookings, and no demo column, mark or function is left. It runs
- * its own container because it needs a database stopped at 0068. Fictional data only.
+ * its own container because it needs a database stopped at 0070. Fictional data only.
  */
-const MIGRATION_TAG = "0069_no_demo";
+const MIGRATION_TAG = "0071_no_demo";
 const PIN = { latitude: 10.4755, longitude: -84.6185 };
 const owner = `owner-${randomUUID()}`;
 const ws = { real: randomUUID(), demo: randomUUID() };
@@ -41,8 +41,8 @@ async function exec(text: string, values: unknown[] = []): Promise<void> {
   await handle.pool.query(text, values);
 }
 
-async function migrationsUpTo0068(): Promise<string> {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "guidesk-migrations-0068-"));
+async function migrationsUpTo0070(): Promise<string> {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "guidesk-migrations-0070-"));
   await cp(MIGRATIONS_FOLDER, dir, { recursive: true });
   const journalPath = path.join(dir, "meta", "_journal.json");
   const journal = JSON.parse(await readFile(journalPath, "utf8")) as {
@@ -125,12 +125,12 @@ beforeAll(async () => {
     .withPassword("guidesk_test_only")
     .start();
   const url = await createOwnerRole(container.getConnectionUri());
-  folder = await migrationsUpTo0068();
+  folder = await migrationsUpTo0070();
   handle = createDb(url, { max: 1 });
   await migrate(handle.db, { migrationsFolder: folder });
   await seed();
   before = await zonePrefixes();
-  // The real folder: the migrator applies only what is newer than 0068.
+  // The real folder: the migrator applies only what is newer than 0070.
   await runMigrations(url);
 }, 300_000);
 
@@ -140,9 +140,9 @@ afterAll(async () => {
   if (folder) await rm(folder, { recursive: true, force: true });
 });
 
-describe("migration 0069 (spec 039 one network)", () => {
+describe("migration 0071 (spec 039 one network)", () => {
   it("keeps every row and puts the places at one pin in one zone", async () => {
-    // At 0068 each kind had its own zone: real places in TRB, demo places in TRA.
+    // At 0070 each kind had its own zone: real places in TRB, demo places in TRA.
     expect(before.sort()).toEqual(["TRA", "TRA", "TRB", "TRB"]);
     const [counts] = await rows<{ houses: number; businesses: number; zones: number }>(
       `SELECT (SELECT count(*)::int FROM property WHERE id = ANY($1::uuid[])) AS houses,

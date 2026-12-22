@@ -6,11 +6,11 @@
 |---|---|---|
 | `invoice_photo_id` | NOT NULL, references `invoice_photo` | nullable, same reference |
 
-`purchase_guard` (redefined in `0068_receipt_photo_optional`): a null photo passes; a given photo must
+`purchase_guard` (redefined in `0070_receipt_photo_optional`): a null photo passes; a given photo must
 still belong to the purchase's validation and not be rejected, on insert and on correction. The
 location stays required.
 
-## The demo's marks (removed in `0069_no_demo`)
+## The demo's marks (removed in `0071_no_demo`)
 
 - Columns `demo` on `workspace`, `zone`, `business`, `benefit_code`, `code_validation`, `purchase`,
   `booking`, `business_statement`, `host_earning`, `payout`, `payout_batch`.

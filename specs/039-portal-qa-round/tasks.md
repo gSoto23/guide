@@ -15,7 +15,7 @@
 
 ## Phase 3: User Story 4 - Register a purchase without a receipt photo (P2)
 
-- [ ] T004 [US4] Make `purchase.invoice_photo_id` nullable and redefine `purchase_guard` in packages/db/migrations/0068_receipt_photo_optional.sql and packages/db/src/schema/provider.ts
+- [ ] T004 [US4] Make `purchase.invoice_photo_id` nullable and redefine `purchase_guard` in packages/db/migrations/0070_receipt_photo_optional.sql and packages/db/src/schema/provider.ts
 - [ ] T005 [US4] Database tests: a purchase without a photo saves; another validation's or a rejected photo is still refused; no location is still refused, in packages/db/test/integration/
 - [ ] T006 [US4] Make `photoId` optional in packages/contracts/src/provider.ts and apps/api/src/provider/purchases.service.ts (register and correct)
 - [ ] T007 [US4] API tests for a purchase without a photo, its correction with a photo, and AC-SEC-004/005 in apps/api/test/integration/
@@ -26,7 +26,7 @@
 
 ## Phase 4: User Story 1 - One network, no demo (P1)
 
-- [X] T012 [US1] Drop the demo columns, triggers and functions and redefine the zone and lookup functions in packages/db/migrations/0069_no_demo.sql and packages/db/src/schema/ (research R2)
+- [X] T012 [US1] Drop the demo columns, triggers and functions and redefine the zone and lookup functions in packages/db/migrations/0071_no_demo.sql and packages/db/src/schema/ (research R2)
 - [X] T013 [US1] Remove the demo from packages/db/src (billing, reports, admin accounts, business owners, plans) and its database tests
 - [X] T014 [US1] Remove the demo from packages/contracts and packages/domain (keep the two history labels, R3)
 - [X] T015 [US1] Remove `createDemo`, `demoAllowed`, `includeDemo` and every demo filter from apps/api/src/admin, and the kind match from apps/api/src/benefits and apps/api/src/bookings
