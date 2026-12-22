@@ -87,7 +87,11 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
               ),
             )}
           </ul>
-          <ShellAccountLink href={href("/settings/account")} hint={t("nav.account")} />
+          {/* Spec 041 FR-017: the account and «Cerrar sesión» stay in sight while the menu scrolls. */}
+          <div className="side-foot">
+            <ShellAccountLink href={href("/settings/account")} hint={t("nav.account")} />
+            <SignOutButton locale={locale} className="side-item more-item-button" />
+          </div>
         </nav>
       </header>
       <nav aria-label="Guidesk" className="bottom-bar">

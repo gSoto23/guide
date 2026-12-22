@@ -52,7 +52,12 @@ test("the shell changes with the width and marks the current page (US1)", async 
     await page.goto("/es/properties");
     const bar = page.getByRole("navigation", { name: "Guidesk" });
     await expect(bar.getByRole("link", { name: "Propiedades" })).toHaveAttribute("aria-current", "page");
-    await expect(bar.locator("a.bottom-item")).toHaveText([/Inicio/, /Propiedades/, /Calendario/]);
+    // The menu with a workspace; «Mi cuenta» and «Seguridad» are the no-workspace list (spec 041).
+    await expect(bar.locator(".nav-full a.bottom-item")).toHaveText([
+      /Inicio/,
+      /Propiedades/,
+      /Calendario/,
+    ]);
     await expect(bar.getByRole("button", { name: "Más" })).toBeVisible();
     await expect(page.locator(".side-nav")).toBeHidden();
     await expectNothingCut(page, `properties at ${width}px`);
@@ -85,7 +90,7 @@ test("the shell changes with the width and marks the current page (US1)", async 
   await expect(side.getByRole("link", { name: "Ajustes" })).toHaveAttribute("aria-current", "page");
   await expect(side.getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current", "page");
   // Spec 032a FR-001: the host menu in its final order.
-  await expect(side.locator("a.side-item")).toHaveText([
+  await expect(side.locator(".nav-full a.side-item")).toHaveText([
     /Inicio/,
     /Propiedades/,
     /Calendario/,

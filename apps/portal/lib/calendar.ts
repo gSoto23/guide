@@ -220,7 +220,8 @@ export function monthWeeks(stays: readonly CalendarStay[], month: Month): MonthW
   return weeks;
 }
 
-const FILTERS_KEY = "guidesk.calendar.filters";
+/** Filters are kept per workspace (spec 041 FR-020): a house of one never filters another. */
+const filtersKey = (workspaceId: string) => `guidesk.calendar.filters.${workspaceId}`;
 
 export interface CalendarFilters {
   propertyId: string;
@@ -230,10 +231,10 @@ export interface CalendarFilters {
 
 export const DEFAULT_FILTERS: CalendarFilters = { propertyId: "", channel: "", cancelled: false };
 
-/** The member's filters on this device (FR-006); storage may be blocked. */
-export function loadFilters(): CalendarFilters {
+/** The member's filters for a workspace on this device (FR-006); storage may be blocked. */
+export function loadFilters(workspaceId: string): CalendarFilters {
   try {
-    const raw = window.localStorage.getItem(FILTERS_KEY);
+    const raw = window.localStorage.getItem(filtersKey(workspaceId));
     if (!raw) return DEFAULT_FILTERS;
     const parsed = JSON.parse(raw) as Partial<CalendarFilters>;
     return {
@@ -252,9 +253,9 @@ export function activeFilters(filters: CalendarFilters): number {
     .length;
 }
 
-export function saveFilters(filters: CalendarFilters): void {
+export function saveFilters(workspaceId: string, filters: CalendarFilters): void {
   try {
-    window.localStorage.setItem(FILTERS_KEY, JSON.stringify(filters));
+    window.localStorage.setItem(filtersKey(workspaceId), JSON.stringify(filters));
   } catch {
     // Blocked storage: the filters reset on the next visit, which is harmless.
   }

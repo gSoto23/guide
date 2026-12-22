@@ -31,7 +31,37 @@
 - [x] T012 [US2] `components/create-workspace-form.tsx`, shared by the switcher and the empty state;
   drop «Sin espacio de trabajo: crea uno» (FR-014)
 
-## Phase 3: Tests and records
+## Phase 3: User Story 3, the staging check of 2026-12-22 (P2)
+
+- [x] T019 [US3] Sidebar foot in every frame: `globals.css` (`.side-foot` sticky, `.more-menu`
+  scrolls), `components/app-header.tsx` (host foot) (FR-016, FR-017)
+- [x] T020 [US3] Business account: `components/provider/provider-sign-out.tsx` (sign-out with the
+  queue warning, the phone's account menu), `provider-shell.tsx` (the foot),
+  `business-switcher.tsx` (chooser only with several businesses); «Salir» becomes «Tu cuenta» in
+  `packages/i18n` (FR-018, FR-019)
+- [x] T021 [US3] Calendar filters per workspace, dropped when their house does not come back:
+  `lib/calendar.ts`, `components/calendar/calendar-view.tsx` (FR-020)
+- [x] T022 [US3] Calendar bars leave out a name with no room: `globals.css` container queries
+  (FR-021)
+- [x] T023 [US3] Stay message placeholder: `packages/domain/src/guest/messages.ts`,
+  `apps/api/src/share/stay-messages.service.ts`; amend spec 004 US4 scenario 3 (FR-022)
+- [x] T024 [US3] One name per place: `placeLine` in `packages/domain/src/properties/cr-divisions.ts`,
+  used by `apps/api/src/properties/property-mapper.ts` and `apps/api/src/guest/guest-guide.builder.ts`
+  (FR-023)
+- [x] T025 [US3] House tabs hold still: `components/properties/property-tabs.tsx`, `globals.css`
+  (FR-024)
+- [x] T026 [US3] Drag handles centered: `globals.css` (FR-025)
+- [x] T027 [US3] Business welcome and menu: `components/provider/welcome.tsx`, `destinations.ts`
+  (FR-026)
+- [x] T028 [US3] Reservas: the empty detail's card, the page's width for the pill:
+  `components/provider/bookings-panel.tsx`, `globals.css` (FR-027)
+- [x] T029 [US3] Canjes says it is empty once: `components/provider/purchases-page.tsx` (FR-028)
+- [x] T030 [US3] Tests: unit (`provider-account.test.ts`, `calendar-helpers.test.ts`,
+  `provider-business.test.ts`, `provider-commission.test.ts`, domain `messages.test.ts` and
+  `cr-divisions.test.ts`), API `stay-messages.test.ts`, browser (`desktop-layout`, `calendar`,
+  `guide-us1-draft`, `provider-validate`, `bookings-panel`, `provider-statement`, `guest-us4`)
+
+## Phase 4: Tests and records
 
 - [x] T013 Unit tests: `apps/portal/test/no-workspace.test.ts` (the redirect order),
   `onboarding.test.ts` (the body), `workspace-gate.test.ts` (the empty state for each account, the

@@ -627,6 +627,7 @@ input[type="radio"] {
 .content-item-head:has(.drag-handle) > .muted {
   margin-inline-start: auto;
 }
+/* No button top margin: the handle centers on its row's photo and title (spec 041 FR-025). */
 .content-item-head .drag-handle {
   display: inline-grid;
   flex: 0 0 44px;
@@ -634,6 +635,7 @@ input[type="radio"] {
   width: 44px;
   min-width: 44px;
   min-height: 44px;
+  margin: 0;
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -1502,6 +1504,10 @@ main.public-main {
   inset: auto max(8px, env(safe-area-inset-right))
     calc(var(--bottom-bar-height) + env(safe-area-inset-bottom) + 8px) auto;
   width: min(20rem, calc(100vw - 16px));
+  /* A short window (a phone on its side, 200 % zoom) scrolls the menu, so its last entry,
+     «Cerrar sesión», stays in reach (spec 041 FR-017). */
+  max-height: calc(100dvh - var(--bottom-bar-height) - env(safe-area-inset-bottom) - 16px);
+  overflow-y: auto;
   margin: 0;
   padding: var(--space-2);
   border: 1px solid var(--color-border);
@@ -1531,6 +1537,7 @@ main.public-main {
 
 /* «Cerrar sesión» in a «Más» list (spec 035 FR-019): a button that reads like the links. */
 .more-item-button {
+  justify-content: flex-start;
   width: 100%;
   margin: 0;
   border: 0;
@@ -1590,8 +1597,10 @@ main.provider-content {
 }
 
 /* Estado and «Registrar compra» run the page's width, as drawings 15 and 16 do: in the 52 rem
-   column Estado's purchases had no room (spec 039 FR-106). Their own grids cap them. */
-main.provider-content:has(.provider-statement, .provider-register) {
+   column Estado's purchases had no room (spec 039 FR-106). Reservas too, so a row's pill
+   («Propuesta: 24 dic · 19:00») has room for one line beside the booking (spec 041 FR-027).
+   Their own grids cap them. */
+main.provider-content:has(.provider-statement, .provider-register, .provider-bookings) {
   max-width: none;
 }
 
@@ -4876,17 +4885,26 @@ html:has(.save-bar) {
   text-align: center;
   text-decoration: none;
 }
-/* After the mark rules, so these win. A short bar with marks shows its platform's mark, the
-   name's first letters (no «…», which would take their place) and the first mark; a shorter one,
-   the platform's mark and a dot in the corner; the shortest, the dot. Its details on hover and
-   focus, and its name, list everything. The letters shown are the name's own, so the visible label
-   stays in the accessible name (WCAG 2.5.3). */
+/* After the mark rules, so these win. A bar too short for its platform's mark and about three
+   letters leaves the name out rather than show «C(» or «Is» (spec 041 FR-021); a short bar with
+   marks shows its platform's mark and the first mark; a shorter one, the platform's mark and a
+   dot in the corner; the shortest, the dot. Its details on hover and focus, and its accessible
+   name, list everything. */
+/* The bar's inner width: the mark (1rem), a gap and about three letters with «…» (≈2.75rem);
+   a first mark takes ≈1.5rem more. */
+@container stay-bar (max-width: 4rem) {
+  .calendar-name {
+    display: none;
+  }
+}
+@container stay-bar (max-width: 5.5rem) {
+  .calendar-bar-marked .calendar-name {
+    display: none;
+  }
+}
 @container stay-bar (max-width: 4.5rem) {
   .calendar-mark + .calendar-mark {
     display: none;
-  }
-  .calendar-bar-marked .calendar-name {
-    text-overflow: clip;
   }
   .calendar-marks .calendar-mark {
     min-width: 1rem;
@@ -4894,7 +4912,6 @@ html:has(.save-bar) {
   }
 }
 @container stay-bar (max-width: 3rem) {
-  .calendar-bar-marked .calendar-name,
   .calendar-marks {
     display: none;
   }
@@ -6306,12 +6323,35 @@ html:has(.save-bar) {
     font-weight: 600;
   }
 
+  /* Spec 041 FR-017: the account and «Cerrar sesión» stay at the bottom of the window in every
+     frame (admin, host, business) while the menu above them scrolls under the foot's line. */
   .side-foot {
+    position: sticky;
+    bottom: 0;
     display: grid;
     gap: 2px;
     margin-top: auto;
     padding-top: var(--space-3);
+    padding-bottom: var(--space-5);
     border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  /* The entries under the foot fade out, which says the menu goes on (finding 1: nothing said
+     the sidebar scrolls), instead of showing a sliver of the next one. */
+  .side-foot::before {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: var(--space-6);
+    background: linear-gradient(to bottom, transparent, var(--color-surface));
+    content: "";
+    pointer-events: none;
+  }
+
+  .app-header:has(.side-foot) {
+    padding-bottom: 0;
   }
 
   .side-foot > .side-account {
@@ -7513,6 +7553,8 @@ p.offer-pays.muted {
   min-width: 0;
 }
 
+/* No button margin or weight: the bar keeps the height it has with one business, and the place
+   line stays regular under the bold name (spec 041 FR-019). */
 .provider-business-button {
   display: flex;
   align-items: center;
@@ -7520,7 +7562,9 @@ p.offer-pays.muted {
   gap: var(--space-3);
   width: 100%;
   min-height: var(--tap-min);
+  margin: 0;
   padding: 4px 8px;
+  font-weight: 400;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -7569,19 +7613,48 @@ p.offer-pays.muted {
   line-height: 1.3;
 }
 
+/* One business: its name as plain text, lined up with the button a person with several gets. */
+.provider-business > .provider-business-text {
+  min-height: var(--tap-min);
+  align-content: center;
+  padding: 4px 8px;
+}
+
+.provider-business-button > .icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
 /* Under the top bar on phones; under the business in the rail on wide screens. */
 .provider-business-menu {
   inset: calc(env(safe-area-inset-top) + 64px) auto auto max(8px, env(safe-area-inset-left));
 }
 
-.provider-business-menu ul {
-  margin-bottom: var(--space-2);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
+/* The person's initials at the end of the phone's top bar open the account menu (spec 041
+   FR-018); from 1024 px the sidebar's foot shows the same. */
+.provider-account-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  cursor: pointer;
+}
+
+.provider-account-menu {
+  inset: calc(env(safe-area-inset-top) + 64px) max(8px, env(safe-area-inset-right)) auto auto;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 72px);
 }
 
 .provider-business-menu .more-item {
+  justify-content: flex-start;
   width: 100%;
+  margin: 0;
   border: 0;
   background: transparent;
   font: inherit;
@@ -7609,6 +7682,11 @@ p.offer-pays.muted {
 
 .provider-welcome {
   max-width: 36rem;
+}
+
+/* Spec 041 FR-026: under the header, in the column's own gap. */
+.provider-welcome-start {
+  margin-top: 0;
 }
 
 .provider-welcome-header h1 {
@@ -8687,6 +8765,13 @@ p.offer-pays.muted {
   display: block;
 }
 
+/* Spec 041 FR-027: with no booking open, the right side says so in the panel's card. */
+.booking-pick {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
 /* Spec 039 mockups: a booking to answer is a card with its three answers. */
 .booking-cards {
   display: grid;
@@ -8831,7 +8916,7 @@ p.offer-pays.muted {
 
 @media (min-width: 1024px) {
   .provider-bookings {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(24rem, 2fr) minmax(0, 3fr);
   }
 
   .provider-bookings .provider-bookings-lists,
@@ -8870,7 +8955,7 @@ p.offer-pays.muted {
     display: inline-flex;
   }
 
-  .provider-business-button .avatar {
+  .provider-account {
     display: none;
   }
 }
@@ -9651,8 +9736,14 @@ div + .home-next {
   padding: var(--space-4) var(--space-4) 0;
 }
 
+/* One line high, even when empty (Resumen, or while the name loads): the tabs hold still. A long
+   name ends in «…» rather than take a second line. */
 .property-tabs-name {
+  min-height: 1lh;
+  overflow: hidden;
   margin: 0 0 var(--space-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--color-text-muted);
   font-weight: 600;
 }
@@ -11192,6 +11283,7 @@ div + .home-next {
   place-items: center;
   width: 44px;
   min-height: 44px;
+  margin: 0;
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);

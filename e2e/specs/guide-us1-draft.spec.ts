@@ -120,6 +120,19 @@ test("quickstart 1 and 2: the draft from listing text, editing, media, approval,
     const rows = new Set(boxes.map((box) => Math.round(box.y))).size;
     expect(rows, `rows at ${width}px`).toBe(width === 390 ? Math.ceil(boxes.length / 2) : 1);
   }
+  // Spec 041 FR-025: wide, each block's drag handle centers on its row's photo and title.
+  const offsets = await page.locator(".block-row:has(.drag-handle)").evaluateAll((rows) =>
+    rows.map((row) => {
+      const middle = (element: Element) => {
+        const box = element.getBoundingClientRect();
+        return box.top + box.height / 2;
+      };
+      const handle = middle(row.querySelector(".drag-handle")!);
+      return Math.abs(handle - middle(row.querySelector(".block-thumb")!));
+    }),
+  );
+  expect(offsets.length).toBeGreaterThan(0);
+  expect(Math.max(...offsets), "handle off its row's center at 1440 px").toBeLessThanOrEqual(1);
   await page.setViewportSize({ width: 412, height: 839 });
   await addToBlock.getByRole("button", { name: "Texto", exact: true }).click();
   const editor = page.getByRole("textbox", { name: "Escribe para tus huéspedes…" });

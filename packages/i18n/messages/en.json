@@ -3937,7 +3937,7 @@
       },
       "place": "{category} · {zone}",
       "switchBusiness": "Switch business",
-      "signOut": "Sign out",
+      "account": "Your account",
       "back": "Back",
       "toAnswer": "{count, plural, one {# booking to answer} other {# bookings to answer}}",
       "logo": "Guidesk",

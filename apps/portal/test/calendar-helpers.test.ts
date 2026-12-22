@@ -1,14 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CalendarStay } from "@guidesk/contracts";
 import {
   activeFilters,
   agenda,
   barSpan,
   daysInMonth,
+  loadFilters,
   monthRange,
   monthWeeks,
   monthTitle,
   monthTitles,
+  saveFilters,
   shiftMonth,
   todayIn,
   weekdayIndex,
@@ -149,5 +151,24 @@ describe("month bar", () => {
     expect(weekendDays({ year: 2031, month: 3 })).toEqual([1, 2, 8, 9, 15, 16, 22, 23, 29, 30]);
     expect(activeFilters({ propertyId: "", channel: "", cancelled: false })).toBe(0);
     expect(activeFilters({ propertyId: "p", channel: "Airbnb", cancelled: true })).toBe(3);
+  });
+});
+
+describe("saved filters (spec 041 FR-020)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps each workspace's own, so a switch never applies another's house", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => void store.set(key, value),
+      },
+    });
+    saveFilters("w1", { propertyId: "p1", channel: "Airbnb", cancelled: true });
+    expect(loadFilters("w1")).toEqual({ propertyId: "p1", channel: "Airbnb", cancelled: true });
+    expect(loadFilters("w2")).toEqual({ propertyId: "", channel: "", cancelled: false });
   });
 });

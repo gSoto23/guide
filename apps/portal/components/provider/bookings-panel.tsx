@@ -159,7 +159,7 @@ export function BookingsPanel({ selectedId }: { selectedId?: string }) {
         {selectedId ? (
           <BookingDetail bookingId={selectedId} onAnswered={() => void load()} />
         ) : (
-          <p className="muted booking-pick">{t("pick")}</p>
+          <p className="card muted booking-pick">{t("pick")}</p>
         )}
       </div>
     </div>

@@ -91,16 +91,22 @@ export function CalendarView({ locale }: { locale: string }) {
   const [headerHeight, setHeaderHeight] = useState(0);
   const toolbar = useRef<HTMLDivElement>(null);
   const api = workspace?.api;
+  const workspaceId = workspace?.workspaceId;
+  // The workspace whose saved filters are loaded; the month waits for them, so it loads once.
+  const [filtersFor, setFiltersFor] = useState<string | null>(null);
 
-  // A house’s «Calendario» tab opens the calendar filtered to it (spec 032a FR-014).
+  // A house’s «Calendario» tab opens the calendar filtered to it (spec 032a FR-014). The saved
+  // filters are the workspace's own, read again after a switch (spec 041 FR-020).
   useEffect(() => {
-    const saved = loadFilters();
+    if (!workspaceId) return;
+    const saved = loadFilters(workspaceId);
     const propertyId = new URLSearchParams(window.location.search).get("propertyId");
     setFilters(propertyId ? { ...saved, propertyId } : saved);
-  }, []);
+    setFiltersFor(workspaceId);
+  }, [workspaceId]);
 
   useEffect(() => {
-    if (!api) return;
+    if (!api || !workspaceId || filtersFor !== workspaceId) return;
     const controller = new AbortController();
     const { from, to } = monthRange(month);
     const params = new URLSearchParams({ from, to });
@@ -110,7 +116,16 @@ export function CalendarView({ locale }: { locale: string }) {
     setFailed(false);
     api
       .get<CalendarResponse>(`/calendar?${params.toString()}`, controller.signal)
-      .then(setData)
+      .then((next) => {
+        // A filtered house that does not come back is gone, or another workspace's: drop it and
+        // load every house, instead of saying there are none (spec 041 FR-020).
+        const { propertyId } = filters;
+        if (propertyId && !next.properties.some((house) => house.id === propertyId)) {
+          update({ ...filters, propertyId: "" });
+          return;
+        }
+        setData(next);
+      })
       .catch(() => {
         if (!controller.signal.aborted) {
           // A property that no longer exists in a saved filter: fall back to all properties.
@@ -119,7 +134,7 @@ export function CalendarView({ locale }: { locale: string }) {
         }
       });
     return () => controller.abort();
-  }, [api, month, filters, version]);
+  }, [api, workspaceId, filtersFor, month, filters, version]);
 
   // On a phone the month bar stays under the app's header while the list scrolls (FR-011).
   useEffect(() => {
@@ -146,7 +161,7 @@ export function CalendarView({ locale }: { locale: string }) {
 
   function update(next: CalendarFilters) {
     setFilters(next);
-    saveFilters(next);
+    if (workspaceId) saveFilters(workspaceId, next);
   }
 
   // Leaving a bar waits a moment, so the pointer can cross the gap onto the details and stay

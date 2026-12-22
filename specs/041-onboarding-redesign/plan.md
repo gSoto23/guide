@@ -17,6 +17,14 @@ account row hide themselves. `/start` and onboarding share one rule for where an
 workspace goes. The workspace switcher's creation form becomes a component that the empty state
 reuses.
 
+Part C fixes the staging check's findings where they live. The sidebar's foot becomes sticky in
+the shared CSS, so the admin, host and business frames all keep «Cerrar sesión» in sight; the host
+and business frames gain the foot. The business panel's sign-out moves out of the business menu
+into one component used by the foot and a phone account menu. The calendar keys its saved filters
+by workspace and drops a house filter the API does not return. Two texts the API writes change:
+the stay message's placeholder for a locked field (domain `lockedFieldPlaceholder`) and a house's
+place, now from one domain `placeLine` that names each place once. The rest is CSS and markup.
+
 ## Technical Context
 
 **Language/Version**: TypeScript 7 on Node.js 24
@@ -33,7 +41,9 @@ AA, Spanish and English
 
 ## Constitution Check
 
-- No API, contract or data change, so no RLS or role change (Principle VI).
+- No contract or data change, so no RLS or role change (Principle VI). Part C changes two texts
+  the API writes (the stay message's locked-field placeholder and a house's place line), with the
+  same fields and types; it adds no route, permission or guest data.
 - Replaced code is deleted in the same change: the old onboarding route, the switcher's own
   creation form, the «Sin espacio de trabajo: crea uno» text, «No uso ninguno» and «Elige una
   opción» (Principle VII).
@@ -47,5 +57,11 @@ AA, Spanish and English
 - `apps/portal/components/shell/workspace-gate.tsx`, `create-workspace-form.tsx`
 - `apps/portal/components/app-header.tsx`, `shell/shell-account.tsx`, `shell/nav-link.tsx`,
   `start-redirect.tsx`, `workspace-switcher.tsx`, `app/[locale]/(app)/layout.tsx`
-- `apps/portal/app/globals.css` (one spec 041 block at the end)
+- `apps/portal/app/globals.css` (one spec 041 block at the end; Part C edits the rules it fixes)
 - `packages/i18n/messages/es.json`, `en.json`
+- Part C: `apps/portal/components/provider/provider-sign-out.tsx` (new), `provider-shell.tsx`,
+  `business-switcher.tsx`, `welcome.tsx`, `destinations.ts`, `bookings-panel.tsx`,
+  `purchases-page.tsx`; `components/calendar/calendar-view.tsx`, `lib/calendar.ts`;
+  `components/properties/property-tabs.tsx`; `packages/domain/src/guest/messages.ts`,
+  `packages/domain/src/properties/cr-divisions.ts`; `apps/api/src/share/stay-messages.service.ts`,
+  `apps/api/src/properties/property-mapper.ts`, `apps/api/src/guest/guest-guide.builder.ts`

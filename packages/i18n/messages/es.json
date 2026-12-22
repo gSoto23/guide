@@ -3937,7 +3937,7 @@
       },
       "place": "{category} · {zone}",
       "switchBusiness": "Cambiar de comercio",
-      "signOut": "Salir",
+      "account": "Tu cuenta",
       "back": "Atrás",
       "toAnswer": "{count, plural, one {# reserva por responder} other {# reservas por responder}}",
       "logo": "Guidesk",

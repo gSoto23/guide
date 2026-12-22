@@ -65,7 +65,20 @@ test("a business access signs in, sees the welcome once and is active in A2 (T02
     caja.getByText("Aplicas tu descuento y registras la compra; la foto del recibo es opcional."),
   ).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "provider welcome");
-  await caja.getByRole("button", { name: "Empezar a validar" }).click();
+  // Spec 041 FR-026: on a laptop the button is in sight without scrolling, under the header and
+  // before the cards, and the menu marks Validar.
+  await caja.setViewportSize({ width: 1233, height: 680 });
+  const startButton = caja.getByRole("button", { name: "Empezar a validar" });
+  await expect(startButton).toBeInViewport({ ratio: 1 });
+  const [startBox, offerBox] = await Promise.all([
+    startButton.boundingBox(),
+    caja.locator(".provider-offer").boundingBox(),
+  ]);
+  expect(startBox!.y).toBeLessThan(offerBox!.y);
+  await expect(caja.locator('.side-nav a[aria-current="page"]')).toHaveText("Validar");
+  await caja.setViewportSize({ width: 375, height: 812 });
+  await expect(caja.locator('.bottom-bar a[aria-current="page"]')).toHaveText("Validar");
+  await startButton.click();
   await expect(caja).toHaveURL(/\/es\/provider$/);
   await expect(caja.getByRole("heading", { name: "Validar", exact: true, level: 1 })).toBeVisible();
   // Once: the panel opens on Validar from now on.
