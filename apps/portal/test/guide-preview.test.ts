@@ -66,7 +66,7 @@ describe("the preview controls (spec 032b FR-023)", () => {
     expect(html).toContain("Ver como");
     for (const label of [
       "Huésped durante su estadía",
-      "Cualquiera con el enlace de la casa",
+      "Con el enlace de la casa",
       "Huésped que ya se fue",
       "Español",
       "Inglés",

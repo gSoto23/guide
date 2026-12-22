@@ -593,8 +593,9 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
 
 #### I. Follow-ups from PR A's staging check (coordinator, 2026-12-21)
 
-- **FR-091**: The preview's view without a stay MUST read «Cualquiera con el enlace de la casa»
-  ("Anyone with the house link"): the house QR is gone.
+- **FR-091**: The preview's view without a stay MUST read «Con el enlace de la casa»
+  ("Anyone with the house link"): the house QR is gone. The shorter Spanish fits «Ver como»'s menu on
+  a 320 px phone (coordinator, 2026-12-21).
 - **FR-092**: The house Resumen's link card MUST be titled «Enlace de la casa» and say in one line
   that it shows only the house and Emergencias, with «Más opciones» leading to Compartir for the
   reservation links.
