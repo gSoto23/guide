@@ -6,6 +6,7 @@ import type { AuditPurchaseDetail } from "@guidesk/contracts";
 import { formatDistance } from "@guidesk/domain";
 import { check, Icon } from "@guidesk/ui";
 import { apiFetch } from "@/lib/api";
+import { formatClockAt, formatDayAndClock, MEDIUM_DAY } from "@/lib/clock";
 import { formatMoment } from "@/lib/admin/audit";
 import { formatColones } from "@/lib/provider/format";
 import { Modal } from "../../modal";
@@ -151,24 +152,14 @@ export function InvoiceReviewPanel({
   const live = detail.state !== "cancelled";
   const open = live && detail.review !== "correct";
   const localeTag = locale === "en" ? "en-US" : "es-CR";
-  const when = new Intl.DateTimeFormat(localeTag, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: "America/Costa_Rica",
-  })
-    .format(new Date(detail.deviceTime))
-    .replace(".", "");
-  const clock = (iso: string) =>
-    new Intl.DateTimeFormat(localeTag, {
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-      timeZone: "America/Costa_Rica",
-    }).format(new Date(iso));
+  const when = formatDayAndClock(
+    localeTag,
+    locale,
+    detail.deviceTime,
+    MEDIUM_DAY,
+    "America/Costa_Rica",
+  ).replace(".", "");
+  const clock = (iso: string) => formatClockAt(locale, iso, "America/Costa_Rica");
   const odd = [
     detail.location.kind === "away"
       ? t("panel.away", { distance: formatDistance(detail.location.meters, locale) })

@@ -107,7 +107,7 @@ describe("when an entry of the short list happened", () => {
     new Date(...parts).toISOString();
 
   it("says today, or the day, with the year only when it is another one", () => {
-    expect(recentMoment("es", at(2026, 11, 16, 8, 16), now)).toBe("Hoy, 8:16");
+    expect(recentMoment("es", at(2026, 11, 16, 8, 16), now)).toBe("Hoy, 08:16");
     expect(recentMoment("es", at(2026, 11, 14, 18, 43), now)).toBe("14 dic, 18:43");
     expect(recentMoment("es", at(2025, 11, 14, 18, 43), now)).toBe("14 dic 2025, 18:43");
     expect(recentMoment("en", at(2026, 11, 16, 8, 16), now)).toMatch(/^Today, 8:16/);

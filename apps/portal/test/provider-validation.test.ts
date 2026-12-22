@@ -168,11 +168,11 @@ describe("the validation result (spec 029 FR-011, FR-012)", () => {
   it("shows the booking it is tied to (spec 030 FR-024)", () => {
     const bookingId = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
     const today = { ...VALID, booking: { bookingId, date: "2026-12-14", time: "19:00" } };
-    expect(result(today)).toContain("Reserva aquí: hoy 7:00");
+    expect(result(today)).toContain("Reserva aquí: hoy 19:00");
     const anyTime = { ...VALID, booking: { bookingId, date: "2026-12-14", time: null } };
     expect(result(anyTime)).toContain("Reserva aquí: hoy<");
     const yesterday = { ...VALID, booking: { bookingId, date: "2026-12-13", time: "19:00" } };
-    expect(result(yesterday)).toContain("Reserva aquí: 13 dic · 7:00");
+    expect(result(yesterday)).toContain("Reserva aquí: 13 dic · 19:00");
     expect(result(VALID)).not.toContain("Reserva aquí");
   });
 

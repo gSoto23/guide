@@ -538,7 +538,7 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
   Replies given by staff show the same way, and staff keep giving replies from the admin.
 - **FR-086 (left out, not stored)**: The screens MUST leave out what isn't stored, and the list is
   kept here: the administrators' last sign-in; «Administradora principal» at the foot of the admin
-  menu (the admin's own record doesn't say it yet); «Exportar» on Compras (no export of purchases);
+  menu (the admin's own record doesn't say it yet);
   the owner's name in Cuentas' panel (stored, not loaded on purpose); a receipt photo example; a receipt email and a receipt record for a pack;
   whether extra replies were bought or given; a one-off charge record. Real packs need a purchase
   record, a source on the replies, a one-off charge confirmed on the server, a receipt email, and
@@ -639,6 +639,12 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
 - **FR-104**: Secondary buttons MUST be white with a border and «…» a circle, on every page; tables,
   phone lists and cards keep their alignment and padding at 320 to 1440 px (the review's layout
   findings 7 to 16).
+
+#### K. Fixes from the coordinator's round-2 review (shots-039-r2-review.md, 2026-12-22)
+
+- **FR-105**: Every time of day in the Spanish portal (admin, business and host) MUST read on the
+  24-hour clock, «07:00» and «13:41», as the drawings, the house data and the guide do, from one
+  shared formatter; English stays on the 12-hour clock. Emails and WhatsApp texts don't change here.
 
 ### Key Entities *(include if feature involves data)*
 

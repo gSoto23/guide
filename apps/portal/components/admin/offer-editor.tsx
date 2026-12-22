@@ -3,8 +3,8 @@
 import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { BusinessDetail, OfferVersion } from "@guidesk/contracts";
-import { wholeTimes } from "@guidesk/domain/time-text";
 import { apiFetch } from "@/lib/api";
+import { formatDayAndClock, MEDIUM_DAY } from "@/lib/clock";
 import {
   formBusinessPaysBp,
   offerBody,
@@ -72,16 +72,7 @@ export function OfferCard({
   const id = useId();
 
   const when = (value: string) =>
-    wholeTimes(
-      new Intl.DateTimeFormat(locale, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        timeZone: "America/Costa_Rica",
-      }).format(new Date(value)),
-    );
+    formatDayAndClock(locale, locale, value, MEDIUM_DAY, "America/Costa_Rica");
   /** «1 dic 2026», the day an offer started, in Costa Rica. */
   const day = (value: string) =>
     new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {

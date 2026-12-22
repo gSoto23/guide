@@ -1,6 +1,6 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { createTranslator, NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
 import type { ProviderAccess, ProviderBusiness } from "@guidesk/contracts";
@@ -25,7 +25,7 @@ vi.mock("next/link", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined }) }));
 
 const TZ = "America/Costa_Rica";
-const NOW = new Date("2026-12-21T20:00:00Z"); // 2:00 p. m. in Costa Rica
+const NOW = new Date("2026-12-21T20:00:00Z"); // 14:00 in Costa Rica
 
 const BUSINESS: ProviderBusiness = {
   businessId: "b0000000-0000-4000-8000-000000000001",
@@ -112,15 +112,15 @@ describe("«Escanear código» (spec 039)", () => {
 describe("days and times as the business lives them", () => {
   it("says «Hoy», «Ayer» or the day before the time", () => {
     const when = t("provider.when");
-    expect(dayTimeText(when, "es", "2026-12-21T20:31:00Z", TZ, NOW)).toMatch(/^Hoy, 2:31/);
-    expect(dayTimeText(when, "es", "2026-12-20T23:05:00Z", TZ, NOW)).toMatch(/^Ayer, 5:05/);
-    expect(dayTimeText(when, "es", "2026-12-18T15:00:00Z", TZ, NOW)).toMatch(/^18 dic, 9:00/);
+    expect(dayTimeText(when, "es", "2026-12-21T20:31:00Z", TZ, NOW)).toMatch(/^Hoy, 14:31/);
+    expect(dayTimeText(when, "es", "2026-12-20T23:05:00Z", TZ, NOW)).toMatch(/^Ayer, 17:05/);
+    expect(dayTimeText(when, "es", "2026-12-18T15:00:00Z", TZ, NOW)).toMatch(/^18 dic, 09:00/);
   });
 
   it("names a booking's day: today, tomorrow, or its weekday and number", () => {
     const bookings = t("provider.bookings");
     expect(bookingDay(bookings, "es", { date: "2026-12-22", time: "15:00" }, "2026-12-21")).toMatch(
-      /^Mañana, 3:00/,
+      /^Mañana, 15:00/,
     );
     expect(bookingDay(bookings, "es", { date: "2026-12-24", time: null }, "2026-12-21")).toBe(
       "jueves 24",
@@ -140,6 +140,10 @@ describe("days and times as the business lives them", () => {
 
 describe("the panel's rows", () => {
   it("opens a pending code's purchase by a full page load, on the validation's own page", () => {
+    // The row says «Hoy» against the clock, so the test fixes the day.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    onTestFinished(() => vi.useRealTimers());
     const html = render(
       createElement(PendingRows, {
         items: [
@@ -155,7 +159,7 @@ describe("the panel's rows", () => {
     expect(html).toContain(
       'href="/es/provider/validate/LF-5HN-P8RC?v=9b1f0c3e-2a4d-4e6f-8a1b-3c5d7e9f1a2b"',
     );
-    expect(html).toContain("Hoy, 2:31");
+    expect(html).toContain("Hoy, 14:31");
     // The button's name starts with its visible text, then says which code (WCAG 2.5.3).
     expect(html).toContain('Registrar<span class="visually-hidden"> LF-5HN-P8RC</span>');
   });

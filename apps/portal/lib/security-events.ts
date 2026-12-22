@@ -1,5 +1,5 @@
 import type { SecurityEventView } from "@guidesk/contracts";
-import { wholeTimes } from "@guidesk/domain/time-text";
+import { formatClockAt } from "./clock";
 
 type Translate = {
   (key: string): string;
@@ -69,7 +69,7 @@ export function groupEvents(events: SecurityEventView[], hasMore: boolean): Even
 /** When, for a short list: «Hoy, 8:16», «14 dic, 18:43», and the year only when it is another one. */
 export function recentMoment(locale: string, iso: string, now = new Date()): string {
   const at = new Date(iso);
-  const time = wholeTimes(at.toLocaleTimeString(locale, { timeStyle: "short" }));
+  const time = formatClockAt(locale, at);
   if (at.toDateString() === now.toDateString()) {
     const today = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(0, "day");
     return `${today.charAt(0).toUpperCase()}${today.slice(1)}, ${time}`;

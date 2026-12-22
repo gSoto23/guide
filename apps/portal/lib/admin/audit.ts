@@ -1,5 +1,5 @@
 import type { AuditPurchaseRow } from "@guidesk/contracts";
-import { wholeTimes } from "@guidesk/domain/time-text";
+import { formatDayAndClock } from "../clock";
 
 /**
  * «Compras» (spec 033, screen A4; spec 039 drawing 05): the tabs, each with its own route (FR-008),
@@ -30,15 +30,13 @@ export function isFlagged(row: AuditPurchaseRow): boolean {
   return row.location.kind === "away" || row.late || row.oddTime || row.codeWarned;
 }
 
-/** "14 dic, 12:40 p. m." (es), "Dec 14, 12:40 PM" (en), in Costa Rica. */
+/** "14 dic, 12:40" (es), "Dec 14, 12:40 PM" (en), in Costa Rica. */
 export function formatMoment(locale: string, iso: string): string {
-  return wholeTimes(
-    new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
-      day: "numeric",
-      month: "short",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: "America/Costa_Rica",
-    }).format(new Date(iso)),
+  return formatDayAndClock(
+    locale === "en" ? "en-US" : "es-CR",
+    locale,
+    iso,
+    { day: "numeric", month: "short" },
+    "America/Costa_Rica",
   ).replace(/\.(?= |,)/g, "");
 }
