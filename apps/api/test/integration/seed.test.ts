@@ -35,6 +35,7 @@ import {
   SEED_PAUSED_SOUVENIR,
 } from "../../src/seed/network-content.js";
 import { FORMER_CASHIER_EMAIL } from "../../src/seed/network.js";
+import { SIMULATOR_DOMAIN } from "../../src/seed/addresses.js";
 import { collectionStateAt } from "../../src/seed/money.js";
 import { SYNTHETIC_ACCOUNTS, syntheticEmail } from "../../src/seed/accounts-history.js";
 import {
@@ -70,6 +71,16 @@ let staff: { email: string; userId: string; cookie: string };
 let result: SeedResult;
 let emailsBefore = 0;
 let emailsAfter = 0;
+/** The transaction ids just before and just after the seed's run: its rows' `xmin` is between. */
+const seedRun = { before: 0, after: 0 };
+
+/** A new transaction's id, as `xmin` shows it (32 bits). */
+async function nextXid(): Promise<number> {
+  const { rows } = await db.query<{ xid: string }>(
+    `SELECT (txid_current() % 4294967296)::text AS xid`,
+  );
+  return Number(rows[0]!.xid);
+}
 
 /** A verified account with no workspace, as one the reset kept (sign-up would make a workspace). */
 async function account(tag: string): Promise<{ email: string; userId: string }> {
@@ -135,10 +146,12 @@ beforeAll(async () => {
   expect(await footprint()).toEqual(before);
 
   emailsBefore = ctx.email.sent.length;
+  seedRun.before = await nextXid();
   const started = Date.now();
   result = await seedStage(deps, inputFor(accounts));
   // Plan Performance Budget: the local run stays within 60 seconds.
   expect(Date.now() - started).toBeLessThan(60_000);
+  seedRun.after = await nextXid();
   emailsAfter = ctx.email.sent.length;
   const { rows: created } = await db.query<{ id: string }>(
     `SELECT id FROM "user" WHERE email = $1`,
@@ -525,8 +538,8 @@ describe("the seeded stage (spec 039 US2)", () => {
       { name: "Heladería Las Garzas", staff_user_id: staff.userId, to: "out" },
     ]);
     // Every business has a Dueño, Marisquería Brisa a Caja too (drawing 03). Only the business
-    // email's access is active: the others are pending under example.com, which no money email
-    // reaches, or the history's removed cashier.
+    // email's access is active: the others are pending at simulator addresses, which no money
+    // email reaches, or the history's removed cashier.
     const accesses = await db.query<{ name: string; email: string; role: string; status: string }>(
       `SELECT b.name, a.email, a.role, a.status FROM business_access a
          JOIN business b ON b.id = a.business_id ORDER BY b.name, a.role DESC, a.email`,
@@ -545,7 +558,7 @@ describe("the seeded stage (spec 039 US2)", () => {
               former,
               {
                 name,
-                email: "caja-marisqueria-brisa@example.com",
+                email: "success+caja-marisqueria-brisa@simulator.amazonses.com",
                 role: "cashier",
                 status: "pending",
               },
@@ -1533,7 +1546,7 @@ describe("the drawings' states (review findings 2, 5 and 23)", () => {
               (SELECT count(*)::int FROM session x WHERE x.user_id = u.id) AS sessions
          FROM "user" u JOIN membership m ON m.user_id = u.id
          JOIN workspace w ON w.id = m.workspace_id
-        WHERE u.email LIKE 'anfitrion-%@example.com' ORDER BY u.email`,
+        WHERE u.email LIKE 'success+anfitrion-%@simulator.amazonses.com' ORDER BY u.email`,
     );
     expect(rows.map((row) => row.email)).toEqual(
       SYNTHETIC_ACCOUNTS.map((item) => syntheticEmail(item.slug)).sort(),
@@ -1820,6 +1833,92 @@ describe("the drawings' states (review findings 2, 5 and 23)", () => {
          JOIN business b ON b.id = m.business_id WHERE m.status = 'pending'`,
     );
     expect(report.rows).toEqual([{ business: "Café y Cacao La Loma", amount: 12_000 }]);
+  });
+});
+
+/**
+ * Staging sends real email: whatever the seeded data makes it send, from a click or a scheduled
+ * job, must go to an Amazon SES mailbox simulator address, or to one of the two accounts the seed
+ * was given. The scan reads every text and JSON column of every table, in the rows the seed's run
+ * wrote (by `xmin`), so other data in the database can't fail it.
+ */
+describe("the seed's addresses (staging never bounces)", () => {
+  const ADDRESS = "([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,})";
+
+  it("writes no address but a mailbox simulator one or the two accounts it was given", async () => {
+    const { rows: columns } = await db.query<{ name: string; column: string }>(
+      `SELECT format('%I.%I', c.table_schema, c.table_name) AS name,
+              format('%I', c.column_name) AS column
+         FROM information_schema.columns c
+         JOIN information_schema.tables t
+           ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+        WHERE t.table_type = 'BASE TABLE'
+          AND c.table_schema NOT IN ('pg_catalog', 'information_schema')
+          AND (c.data_type IN ('text', 'character varying', 'character', 'json', 'jsonb', 'ARRAY')
+               OR c.udt_name = 'citext')
+        ORDER BY 1, 2`,
+    );
+    const tables = new Map<string, string[]>();
+    for (const row of columns) {
+      tables.set(row.name, [...(tables.get(row.name) ?? []), `${row.column}::text`]);
+    }
+    const found = new Map<string, Set<string>>();
+    let seededTables = 0;
+    // Forced row security filters the owner too: lifted for the scan only, and rolled back.
+    await db.query("BEGIN");
+    try {
+      await db.query("SET LOCAL lock_timeout = '10s'");
+      const { rows: forced } = await db.query<{ name: string }>(
+        `SELECT format('%I.%I', n.nspname, c.relname) AS name
+           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE c.relkind = 'r' AND c.relforcerowsecurity
+            AND pg_get_userbyid(c.relowner) = current_user`,
+      );
+      expect(forced.length).toBeGreaterThan(0);
+      for (const { name } of forced) {
+        await db.query(`ALTER TABLE ${name} NO FORCE ROW LEVEL SECURITY`);
+      }
+      for (const [table, texts] of tables) {
+        const { rows } = await db.query<{ seeded: number; addresses: string[] | null }>(
+          `WITH seeded AS (
+             SELECT concat_ws(' ', ${texts.join(", ")}) AS text FROM ${table}
+              WHERE xmin::text::bigint > $1 AND xmin::text::bigint < $2)
+           SELECT (SELECT count(*)::int FROM seeded) AS seeded,
+                  (SELECT array_agg(DISTINCT lower((r.m)[1]))
+                     FROM seeded, LATERAL regexp_matches(seeded.text, $3, 'g') AS r(m)) AS addresses`,
+          [seedRun.before, seedRun.after, ADDRESS],
+        );
+        if (rows[0]!.seeded > 0) seededTables += 1;
+        for (const address of rows[0]!.addresses ?? []) {
+          found.set(address, (found.get(address) ?? new Set()).add(table));
+        }
+      }
+    } finally {
+      await db.query("ROLLBACK");
+    }
+    // The scan read the seed's rows: dozens of tables, and the addresses it is known to write.
+    expect(seededTables).toBeGreaterThan(40);
+    expect([...found.keys()]).toEqual(
+      expect.arrayContaining([
+        host.email.toLowerCase(),
+        seller.email.toLowerCase(),
+        FORMER_CASHIER_EMAIL,
+        "success+caja-marisqueria-brisa@simulator.amazonses.com",
+        "success+pedidos-casas-de-prueba@simulator.amazonses.com",
+        "success+pedidos-guia-de-ejemplo@simulator.amazonses.com",
+        ...SYNTHETIC_ACCOUNTS.map((item) => syntheticEmail(item.slug)),
+      ]),
+    );
+    const given = new Set([host.email.toLowerCase(), seller.email.toLowerCase()]);
+    const strays = [...found]
+      .filter(([address]) => !given.has(address) && !address.endsWith(`@${SIMULATOR_DOMAIN}`))
+      .map(([address, where]) => `${address} in ${[...where].join(", ")}`);
+    expect(strays).toEqual([]);
+    // Labels SES and our validation keep: lowercase letters, digits and hyphens, one per person.
+    for (const address of found.keys()) {
+      if (given.has(address)) continue;
+      expect(address).toMatch(/^success\+[a-z0-9]+(?:-[a-z0-9]+)*@simulator\.amazonses\.com$/);
+    }
   });
 });
 
