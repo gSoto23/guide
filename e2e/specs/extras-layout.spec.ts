@@ -46,7 +46,8 @@ test("Extras fits six widths in both languages, with one short row per request",
   runSql("UPDATE stay SET guest_name = 'Maximiliano Fernández' WHERE id = $1", [otherStay.id]);
   const cleaning = { es: "Limpieza extra", en: "Extra cleaning" };
   const note = "Por la mañana, si es posible.";
-  // Due today, so it says the hour too: «Vence hoy, 6:54 p. m.» takes the most room.
+  // Due today: «Vence hoy, 6:54 p. m.»; the other one, due in 24 hours, «Vence mañana, 6:54 p. m.»,
+  // with the hour too, as Inicio says it.
   seedRequest(guide, stay.id, {
     name: cleaning,
     price: 30,

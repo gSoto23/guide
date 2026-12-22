@@ -12,6 +12,7 @@ import { ExtraCard } from "../components/extras/house-extras";
 import { RequestRow, UpcomingRow } from "../components/extras/request-row";
 import { RequestsMonthView } from "../components/extras/requests-month";
 import { RequestsRoute } from "../components/extras/requests-route";
+import { HomeTodos } from "../components/home/home-todos";
 import { formatStay } from "../lib/dates";
 import {
   askedDay,
@@ -42,6 +43,7 @@ const REQUEST = {
   createdAt: "2026-12-12T15:00:00.000Z",
   propertyId: "p1",
   propertyName: "Casa Colibrí",
+  timeZone: "America/Costa_Rica",
   stay: { checkInDate: "2026-12-12", checkoutDate: "2026-12-15", guestName: null },
   answeredBy: null,
   answeredAt: null,
@@ -136,7 +138,9 @@ describe("Extras › Pedidos (spec 039, drawings 17 and 21)", () => {
     );
     expect(html).toContain("«Somos cuatro»");
     expect(html).toContain('<strong class="request-price">USD\u00a030\u00a0c/u</strong>');
-    expect(html).toMatch(/<time class="badge badge-waiting"[^>]*>Vence 14 dic<\/time>/);
+    expect(html).toMatch(
+      /<time class="badge badge-waiting"[^>]*>Vence el lun 14 dic, 9:00\sa\.\sm\.<\/time>/,
+    );
     // Without a photo of its own, a tile with a gift.
     expect(html).toMatch(/<span class="request-photo"><svg/);
     expect(html).not.toContain("recibido");
@@ -157,11 +161,49 @@ describe("Extras › Pedidos (spec 039, drawings 17 and 21)", () => {
     expect(html).toContain('<strong class="request-price">USD\u00a030</strong>');
   });
 
-  it("says when it expires: today with the hour, tomorrow, or the day", () => {
+  it("says when it expires as Inicio does: today, tomorrow or the day, with the hour", () => {
     const today = Date.parse("2026-12-14T14:00:00.000Z");
-    expect(row({}, today)).toMatch(/>Vence hoy, \d{1,2}:00\s[ap]\.\sm\.<\/time>/);
+    expect(row({}, today)).toMatch(/>Vence hoy, 9:00\sa\.\sm\.<\/time>/);
     const dayBefore = Date.parse("2026-12-13T14:00:00.000Z");
-    expect(row({}, dayBefore)).toContain(">Vence mañana</time>");
+    expect(row({}, dayBefore)).toMatch(/>Vence mañana, 9:00\sa\.\sm\.<\/time>/);
+    // The same words as Inicio's «Por aprobar» for one request (spec 039 review).
+    const home = renderToStaticMarkup(
+      createElement(NextIntlClientProvider, {
+        locale: "es",
+        messages: es,
+        timeZone: "America/Costa_Rica",
+        children: createElement(HomeTodos, {
+          locale: "es",
+          canManage: true,
+          summary: {
+            todos: [
+              {
+                kind: "approve_requests",
+                count: 1,
+                extraName: "Paseo en lancha",
+                firstExpiry: { at: REQUEST.expiresAt, timeZone: REQUEST.timeZone, together: true },
+              },
+            ],
+            rest: { questions: 0, guides: 0, payout: false },
+          },
+        }),
+      }),
+    );
+    const due = (html: string) => />(Vence [^<]+)</.exec(html)?.[1];
+    expect(due(home)).toBe(due(row({}, Date.now())));
+  });
+
+  it("dates the expiry in the house's time zone, whatever the reader's", () => {
+    // 03:58 UTC on 24 Dec is still 23 Dec, 9:58 p. m. in Costa Rica: Inicio's day, not the reader's.
+    const late = { expiresAt: "2026-12-24T03:58:00.000Z" };
+    const monday = Date.parse("2026-12-21T22:00:00.000Z");
+    expect(row(late, monday)).toMatch(/>Vence el mié 23 dic, 9:58\sp\.\sm\.<\/time>/);
+    expect(row({ ...late, timeZone: "Europe/Madrid" }, monday)).toMatch(
+      />Vence el jue 24 dic, 4:58\sa\.\sm\.<\/time>/,
+    );
+    // The evening before, in the house's day, it is tomorrow.
+    const tuesday = Date.parse("2026-12-23T03:00:00.000Z");
+    expect(row(late, tuesday)).toMatch(/>Vence mañana, 9:58\sp\.\sm\.<\/time>/);
   });
 
   it("puts an approved request still to do on its day, with time, house and guest", () => {

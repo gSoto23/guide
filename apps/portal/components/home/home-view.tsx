@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { HomeSummary } from "@guidesk/contracts";
-import { fullDay, shortWeekday } from "@/lib/home";
+import { expiryText, fullDay, shortWeekday } from "@/lib/home";
 import { formatColones } from "@/lib/provider/format";
 import { PageHeader } from "../shell/page-header";
 import { StatTile, StatTiles } from "../stat-tile";
 import { HomeHouses } from "./home-houses";
 import { HomeMovements, HomeStrip } from "./home-stays";
-import { expiryText, HomeTodos } from "./home-todos";
+import { HomeTodos } from "./home-todos";
 
 type Step = HomeSummary["steps"][number];
 
