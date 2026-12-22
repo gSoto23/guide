@@ -79,3 +79,8 @@
   §9); e2e: an «Invitado» signing in after the owner of the same workspace, and the navigation
   payload; the root layout's files in the messages walk; only the header and the four pages draw
   the account before the page is ready, with a test that lists them (FR-005 to FR-008)
+- [ ] T027 Propiedades stays visible without failing the job: its simulated LCP as a warning at
+  2.5 s, and five report-only runs with DevTools throttling in `scripts/perf-signed-in.mjs`,
+  dropped if they add more than about 3 minutes. The session cookie goes in the browser's cookie
+  jar (`scripts/perf-signed-in-cookie.cjs`), so the page's own `/api/*` calls are signed in too.
+  The PR's CI values and their spread go to the coordinator (FR-003)

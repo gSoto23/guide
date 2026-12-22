@@ -106,7 +106,9 @@ bottom is above the foot's fade.
 - **FR-003**: The four URLs MUST move from `lighthouserc.json` to the signed-in check, page by page
   as each passes, and that job MUST check every assertion on them, except Propiedades' LCP: it
   stays under the founder's waiver of 2026-12-22 (spec 041's Complexity Tracking) until the founder
-  decides, with every other check on that page (Complexity Tracking). `lighthouserc.json` MUST then
+  decides, with every other check on that page (Complexity Tracking). Its simulated LCP MUST still
+  show as a warning at 2.5 s, and the job MUST run it five more times with DevTools throttling,
+  reporting the values and their spread without ever failing the job. `lighthouserc.json` MUST then
   check every assertion on every URL it keeps. performance.md §6.2 and spec 041's waiver MUST
   record which pages the exception ended for. The job MUST use fixed Lighthouse versions and the median of at
   least three runs, and its real duration is reported.

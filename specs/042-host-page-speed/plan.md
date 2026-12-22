@@ -8,8 +8,10 @@ Part A first measures. `scripts/perf-signed-in.sh` migrates a fresh database, st
 the worker, and runs `scripts/perf-signed-in.mjs`. That script signs in synthetic accounts by
 their emailed code (Mailpit), makes one the master administrator, seeds a synthetic host, waits for
 the seeded photos, and runs Lighthouse CI with `lighthouserc.signed-in.json` on the four pages.
-Lighthouse opens each page in a fresh browser and cannot sign in. Its browser sends the host's
-session cookie with every request, the page and its own `/api/*` calls alike, and the portal is
+Lighthouse cannot sign in, so before each page `scripts/perf-signed-in-cookie.cjs` puts the host's
+session cookie in the browser's cookie jar (Lighthouse CI's `puppeteerScript`, with the
+`puppeteer-core` that Lighthouse CI already depends on). The browser sends it with every request,
+the page and its own `/api/*` calls alike, and the portal is
 built with `API_PROXY_URL` pointing at the API, as in e2e, so nothing in between changes the
 cookie. The script takes the token out of every report before they are uploaded. CI runs this as
 its own job, `performance-signed-in`, with Postgres and Mailpit services, Lighthouse and Lighthouse
@@ -120,4 +122,4 @@ AA; Spanish and English
 
 | Item | Why | Simpler alternative rejected because |
 |---|---|---|
-| Propiedades' LCP stays unchecked in the signed-in job (its own `assertMatrix` entry), under the founder's waiver of 2026-12-22 (spec 041's Complexity Tracking), until the founder decides. It keeps CLS, TBT and accessibility. The waiver ends for Inicio, «Agregar propiedad» and the guide editor, which pass every check. | Drawn on the server, Propiedades is at 2.9–3.0 s in Lighthouse's simulation and 1.9–2.0 s on a throttled connection. The simulation counts the page's script before its first photo, which this spec doesn't change. Two ideas were measured and reverted (`pr042-propiedades-numbers.md` in the shared notes). The options are with the founder. | Hiding, delaying or shrinking the photo so that Lighthouse picks another element is ruled out by FR-004. Changing the method for one page, or the target, is the founder's decision, not this spec's. |
+| Propiedades' LCP isn't enforced in the signed-in job (its own `assertMatrix` entry), under the founder's waiver of 2026-12-22 (spec 041's Complexity Tracking), until the founder decides. It keeps CLS, TBT and accessibility. Its simulated LCP is a warning at 2.5 s. Five more runs with DevTools throttling only report their values and spread, for the founder's later choice of method (the coordinator, 2026-12-22). The waiver ends for Inicio, «Agregar propiedad» and the guide editor, which pass every check. | Drawn on the server, Propiedades is at 2.9–3.0 s in Lighthouse's simulation and 1.9–2.0 s on a throttled connection. The simulation counts the page's script before its first photo, which this spec doesn't change. Two ideas were measured and reverted (`pr042-propiedades-numbers.md` in the shared notes). The options are with the founder. | Hiding, delaying or shrinking the photo so that Lighthouse picks another element is ruled out by FR-004. Changing the method for one page, or the target, is the founder's decision, not this spec's. |
