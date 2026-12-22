@@ -6339,10 +6339,11 @@ html:has(.save-bar) {
 
   /* The entries under the foot fade out, which says the menu goes on (finding 1: nothing said
      the sidebar scrolls), instead of showing a sliver of the next one. */
+  /* Above the 1 px top border, which it would otherwise paint over. */
   .side-foot::before {
     position: absolute;
     right: 0;
-    bottom: 100%;
+    bottom: calc(100% + 1px);
     left: 0;
     height: var(--space-6);
     background: linear-gradient(to bottom, transparent, var(--color-surface));
