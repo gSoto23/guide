@@ -7236,7 +7236,7 @@ p.offer-pays.muted {
 
 .payout-history-list {
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-4);
   list-style: none;
 }
 
