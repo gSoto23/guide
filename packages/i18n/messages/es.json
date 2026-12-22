@@ -2649,41 +2649,58 @@
     },
     "summary": {
       "title": "Resumen",
-      "subtitle": "La red · {month}",
-      "subtitleToday": "La red · {month}, al día {day}",
+      "subtitle": "La red en {month}",
+      "subtitleToday": "La red en {month}, al día {day}",
       "month": "Mes",
       "loading": "Cargando el resumen…",
       "loadFailed": "No pudimos cargar el resumen.",
       "tiles": {
         "label": "El mes en números",
-        "purchases": "Compras del mes",
         "sales": "Ventas en la red",
+        "purchases": "{count, plural, one {# compra} other {# compras}}",
         "commission": "Comisiones",
-        "businesses": "Comercios en la red",
-        "businessesValue": "{active} de {total}"
+        "share": "{percent} de las ventas",
+        "businesses": "Comercios activos",
+        "businessesValue": "{active} de {total}",
+        "warned": "{count, plural, one {# con aviso} other {# con aviso}}",
+        "incomplete": "{count, plural, one {# incompleto} other {# incompletos}}",
+        "accounts": "Cuentas de anfitriones",
+        "houses": "{count, plural, one {# casa} other {# casas}}"
       },
       "pending": {
-        "title": "Pendientes",
-        "help": "Al día de hoy, sea cual sea el mes.",
-        "none": "Nada pendiente",
-        "overdue": "Cobros vencidos",
-        "overdueDetail": "{count, plural, one {# comercio} other {# comercios}} · {total}",
-        "warnings": "Avisos de códigos",
-        "warningsDetail": "{count, plural, one {# aviso abierto} other {# avisos abiertos}}",
-        "invoices": "Facturas por revisar",
-        "invoicesDetail": "{count, plural, one {# factura} other {# facturas}}, {flagged, plural, =0 {ninguna marcada} one {# marcada} other {# marcadas}}",
-        "missing": "¿Falta una compra?",
-        "missingDetail": "{count, plural, one {# reporte de huésped} other {# reportes de huéspedes}}",
-        "notRegistering": "Comercios que no registran",
-        "notRegisteringDetail": "{count, plural, one {# comercio este mes} other {# comercios este mes}}"
+        "title": "Por atender",
+        "today": "Hoy",
+        "none": "Nada por atender.",
+        "overdue": "{count, plural, one {# cobro vencido} other {# cobros vencidos}}",
+        "overdueDetail": "{names} · {total}",
+        "namesMore": "{names} y {count, plural, one {# más} other {# más}}",
+        "overdueAction": "Ver cobros",
+        "invoices": "{count, plural, one {# compra por revisar} other {# compras por revisar}}",
+        "away": "{count} lejos del comercio",
+        "odd": "{count} con algo raro",
+        "invoicesAction": "Revisar",
+        "warnings": "{count, plural, one {# aviso de códigos} other {# avisos de códigos}}",
+        "warningsAction": "Ver avisos",
+        "missing": "{count, plural, one {# huésped dice que falta una compra} other {# huéspedes dicen que falta una compra}}",
+        "missingDetail": "{business} · cerca de {amount}",
+        "missingAction": "{count, plural, one {Ver reporte} other {Ver reportes}}",
+        "notRegistering": "{count, plural, one {# comercio no registra sus compras} other {# comercios no registran sus compras}}",
+        "notRegisteringDetail": "Este mes validan códigos o tienen reservas sin compra",
+        "cardFailed": "{count, plural, one {# cuenta con la tarjeta rechazada} other {# cuentas con la tarjeta rechazada}}",
+        "cardFailedNext": "{name} · próximo intento el {day}",
+        "cardFailedAction": "{count, plural, one {Ver cuenta} other {Ver cuentas}}"
       },
       "sales": {
-        "title": "Ventas por comercio · {month}",
+        "title": "Ventas por comercio",
         "others": "{count, plural, one {Otro comercio} other {Otros # comercios}}",
         "emptyCurrent": "Todavía no hay compras este mes.",
         "emptyPast": "No hubo compras en este mes."
       },
-      "split": "Para anfitriones {host} · Guidesk {guidesk} antes del costo de los canjes"
+      "split": {
+        "title": "Cómo se reparte la comisión",
+        "guidesk": "Guidesk",
+        "hosts": "Anfitriones"
+      }
     },
     "businesses": {
       "title": "Comercios y ofertas",

@@ -45,18 +45,30 @@ export function StatTile({ label, value, period, due, href, detail }: StatTilePr
   );
 }
 
-/** Tiles two per row on a phone and in one row on desktop; `roomy` ones open a page (spec 038). */
+/**
+ * Tiles two per row on a phone and in one row on desktop; `roomy` ones open a page (spec 038);
+ * `joined` ones share one white band with lines between them on desktop (spec 039, admin drawings).
+ */
 export function StatTiles({
   label,
   roomy,
+  joined,
   children,
 }: {
   label?: string;
   roomy?: boolean;
+  joined?: boolean;
   children: ReactNode;
 }) {
+  const className = [
+    "stat-tiles",
+    roomy ? "stat-tiles-roomy" : null,
+    joined ? "stat-tiles-joined" : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
-    <ul className={roomy ? "stat-tiles stat-tiles-roomy" : "stat-tiles"} aria-label={label}>
+    <ul className={className} aria-label={label}>
       {children}
     </ul>
   );

@@ -83,6 +83,12 @@ export function formatMonthName(locale: string, month: string): string {
   );
 }
 
+/** A month `YYYY-MM` as a selector shows it: "Diciembre 2026" (es), "December 2026" (en). */
+export function formatMonthChoice(locale: string, month: string): string {
+  const name = formatMonthName(locale, month);
+  return `${name.charAt(0).toLocaleUpperCase(tag(locale))}${name.slice(1)} ${month.slice(0, 4)}`;
+}
+
 /** A clock time `HH:MM` as "7:00 p. m." (es), "7:00 PM" (en). */
 export function formatClock(locale: string, clock: string): string {
   const [hour, minute] = clock.split(":").map(Number);
