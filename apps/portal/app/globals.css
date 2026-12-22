@@ -4888,8 +4888,7 @@ html:has(.save-bar) {
 /* After the mark rules, so these win. A bar too short for its platform's mark and about three
    letters leaves the name out rather than show «C(» or «Is» (spec 041 FR-021); a short bar with
    marks shows its platform's mark and the first mark; a shorter one, the platform's mark and a
-   dot in the corner; the shortest, the dot. Its details on hover and focus, and its accessible
-   name, list everything. */
+   dot in the corner. Its details on hover and focus, and its accessible name, list everything. */
 /* The bar's inner width: the mark (1rem), a gap and about three letters with «…» (≈2.75rem);
    a first mark takes ≈1.5rem more. */
 @container stay-bar (max-width: 4rem) {
@@ -4927,12 +4926,17 @@ html:has(.save-bar) {
     background: currentColor;
   }
 }
+/* A one-night bar: its platform's mark centered over the whole bar, as large as fits with about
+   2 px each side, and the dot still in the corner when the stay has marks (coordinator's review
+   of 2026-12-22: these bars were blank or showed only the dot). */
 @container stay-bar (max-width: 1.75rem) {
-  .platform-mark {
-    display: none;
-  }
-  .calendar-dot {
-    position: static;
+  .calendar-bar .platform-mark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(1rem, calc(100cqi + 0.5rem));
+    height: min(1rem, calc(100cqi + 0.5rem));
+    transform: translate(-50%, -50%);
   }
 }
 .calendar-legends {

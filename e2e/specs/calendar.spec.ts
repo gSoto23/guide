@@ -63,6 +63,35 @@ async function expectMarksShown(page: Page, where: string): Promise<void> {
 }
 
 /**
+ * Every bar shows its platform's mark whole, and a one-night bar has it centered rather than
+ * showing nothing or only the marks' dot (spec 041 FR-021, coordinator's review of 2026-12-22).
+ */
+async function expectPlatformMarks(page: Page, where: string): Promise<void> {
+  const bars = await page.locator(".calendar-timeline .calendar-bar").evaluateAll((elements) =>
+    elements.map((bar) => {
+      const box = bar.getBoundingClientRect();
+      const mark = bar.querySelector(".platform-mark")!.getBoundingClientRect();
+      return {
+        name: (bar.getAttribute("aria-label") ?? "").slice(0, 30),
+        bar: Math.round(box.width),
+        mark: Math.round(mark.width),
+        inside: mark.left >= box.left - 0.5 && mark.right <= box.right + 0.5,
+        offCenter: Math.abs(mark.left + mark.width / 2 - (box.left + box.width / 2)),
+      };
+    }),
+  );
+  expect(bars.length, `${where}: bars`).toBeGreaterThanOrEqual(3);
+  expect(
+    bars.filter((bar) => bar.mark < 12 || !bar.inside),
+    `${where}: bars without their platform's mark`,
+  ).toEqual([]);
+  expect(
+    bars.filter((bar) => bar.bar < 40 && bar.offCenter > 1),
+    `${where}: one-night bars with the mark off center`,
+  ).toEqual([]);
+}
+
+/**
  * No bar shows a name cut to one or two letters («C(», «Is»): it shows about three or leaves the
  * name out, which its details and accessible name still give (spec 041 FR-021).
  */
@@ -132,6 +161,7 @@ test("the month fits on a desktop, with details, a legend and a still month bar"
     await openCalendar(page);
     await expectMarksShown(page, `${width} px`);
     await expectNoStubNames(page, `${width} px`);
+    await expectPlatformMarks(page, `${width} px`);
     const box = page.locator(".calendar-scroll");
     const sideways = await box.evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(sideways, `sideways scroll at ${width} px`).toBeLessThanOrEqual(0);

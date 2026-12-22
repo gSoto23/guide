@@ -71,5 +71,8 @@
   sweep; `us1-signup`, `us5-lifecycle` and `desktop-layout` follow the new screens
 - [x] T015 Amend spec 001 FR-005, FR-007, FR-024 and its «Last workspace removed» edge case
 - [x] T016 Screenshots in Spanish and English at 390 and 1280 px for the coordinator's review
-- [ ] T017 Fixes from the coordinator's review and staging checks, in this same change
+- [x] T017 Fixes from the coordinator's review and staging checks, in this same change: the eight
+  onboarding and empty-state fixes (FR-001, FR-004, FR-014) and the one-night calendar bar
+  (FR-021). The coordinator approved part C and the eight fixes on 2026-12-22 and reviews the
+  one-night bar's screenshot with the PR
 - [ ] T018 CI's verify job, in order, on the final commit

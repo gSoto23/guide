@@ -190,7 +190,9 @@ fixes.
   that, and load again (finding 2).
 - **FR-021**: A calendar bar without room for its platform's mark and about three letters MUST
   leave the name out rather than show one or two letters; its details and accessible name keep it
-  (finding 3).
+  (finding 3). A one-night bar MUST still show its platform's mark, centered and as large as fits
+  with about 2 px each side, with the dot in the corner when the stay has marks; it is never blank
+  or only a dot (coordinator's review of the screenshots, 2026-12-22).
 - **FR-022**: A stay message without codes MUST write each locked field as «•••• (está en tu enlace
   de estadía)», "•••• (in your stay link)" in English, for every kind of field, so the host's own
   sentence reads «El código es •••• (está en tu enlace de estadía).» (finding 4; amends 004 US4
