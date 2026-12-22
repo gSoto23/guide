@@ -71,6 +71,8 @@ export function endedCodeOf(stayId: string, place: BenefitsPlace): string {
 /** Signs in on the provider page the gate sent the page to, with an emailed code. */
 export async function signInAsAccess(page: Page, email: string): Promise<void> {
   await expect(page).toHaveURL(/\/es\/provider\/sign-in$/);
+  // The gate leaves by a full page load (spec 042 FR-008): type once the page has loaded.
+  await page.waitForLoadState("load");
   await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
