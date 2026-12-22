@@ -15,7 +15,7 @@ import {
 import { closedMonths, costaRicaToday } from "@/lib/money";
 import {
   formatColones,
-  formatMonthChoice,
+  formatMonthTitle,
   formatMonthName,
   formatShortDay,
 } from "@/lib/provider/format";
@@ -195,7 +195,7 @@ export function CollectionsPage({ locale }: { locale: string }) {
               <select id={monthId} value={month} onChange={(event) => setMonth(event.target.value)}>
                 {months.map((option) => (
                   <option key={option} value={option}>
-                    {formatMonthChoice(locale, option)}
+                    {formatMonthTitle(locale, option)}
                   </option>
                 ))}
               </select>
@@ -265,7 +265,7 @@ export function CollectionsPage({ locale }: { locale: string }) {
               <div className="table-scroll ledger-table collections-table">
                 <table className="data-table">
                   <caption className="visually-hidden">
-                    {t("caption", { month: formatMonthChoice(locale, data.month) })}
+                    {t("caption", { month: formatMonthTitle(locale, data.month) })}
                   </caption>
                   <thead>
                     <tr>

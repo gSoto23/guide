@@ -6,7 +6,7 @@ import type { AdminStatementRow } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { costaRicaToday } from "@/lib/money";
 import { problemOf } from "@/lib/properties-api";
-import { formatColones, formatMonthChoice, formatShortDay } from "@/lib/provider/format";
+import { formatColones, formatMonthTitle, formatShortDay } from "@/lib/provider/format";
 import { Modal } from "../modal";
 import { useAdminWrite } from "./admin-actions";
 
@@ -176,7 +176,7 @@ export function StatementDialog({
       <h2 id="statement-view-title" tabIndex={-1}>
         {row.business.name}
       </h2>
-      <p className="muted">{t("viewDialog.month", { month: formatMonthChoice(locale, month) })}</p>
+      <p className="muted">{t("viewDialog.month", { month: formatMonthTitle(locale, month) })}</p>
       <dl className="invoice-rows">
         {facts.map(([label, value]) => (
           <div key={label}>

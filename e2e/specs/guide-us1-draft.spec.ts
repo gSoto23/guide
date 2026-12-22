@@ -76,7 +76,7 @@ test("quickstart 1 and 2: the draft from listing text, editing, media, approval,
   await expect(
     page.getByRole("heading", { name: "Casa Colibrí frente al mar · Guía" }),
   ).toBeVisible();
-  await expect(page.getByText(/^\d+ % completa$/)).toBeVisible();
+  await expect(page.getByText(/^\d+\s% completa$/)).toBeVisible();
   for (const name of ["Bienvenida y check-in", "Wi-Fi", "Normas de la casa", "Salida"]) {
     await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
   }

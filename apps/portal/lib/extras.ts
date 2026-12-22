@@ -3,6 +3,7 @@ import type {
   ExtraSuggestion,
   ServiceRequestAnswerReason,
 } from "@guidesk/contracts";
+import { formatMonthName, formatMonthTitle } from "./provider/format";
 
 /**
  * Extras constants for the portal (feature 008). Kept here instead of `@guidesk/contracts/values`,
@@ -68,18 +69,10 @@ export function costaRicaMonth(iso: string): string {
 
 const capitalized = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
-/** A month's name, «Diciembre», with its year when it is not the current one. */
+/** A month's name, «Diciembre», with its year when it is not the current one: «Noviembre 2025». */
 export function monthTitle(month: string, locale: string, now: number = Date.now()): string {
-  const [year, number] = month.split("-").map(Number);
-  const date = new Date(Date.UTC(year ?? 1970, (number ?? 1) - 1, 1));
-  const thisYear = costaRicaMonth(new Date(now).toISOString()).slice(0, 4) === String(year);
-  return capitalized(
-    new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
-      month: "long",
-      ...(thisYear ? {} : { year: "numeric" }),
-      timeZone: "UTC",
-    }).format(date),
-  );
+  const thisYear = costaRicaMonth(new Date(now).toISOString()).slice(0, 4) === month.slice(0, 4);
+  return thisYear ? capitalized(formatMonthName(locale, month)) : formatMonthTitle(locale, month);
 }
 
 /** A requested day in full, «Jueves 24 dic» (es), «Thursday, Dec 24» (en), year when not this one. */

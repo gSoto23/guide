@@ -116,7 +116,12 @@ describe("money and rates", () => {
   it("formats whole colones and percents from basis points", () => {
     expect(formatColones("es", 18_000).replace(/\s/g, " ")).toBe("₡18 000");
     expect(formatColones("en", 18_000)).toBe("₡18,000");
-    expect(formatPercent("es", 1000).replace(/\s/g, "")).toBe("10%");
+    // Spec 039 review: nothing owed is «₡0», never «-₡0» from a negated empty sum.
+    expect(formatColones("es", -0)).toBe("₡0");
+    expect(formatColones("en", -0)).toBe("₡0");
+    // Spec 039 review: «10 %» with a no-break space, as Intl writes it in Spanish.
+    expect(formatPercent("es", 1000)).toBe("10\u00a0%");
+    expect(formatPercent("es", 250)).toBe("2,5\u00a0%");
     expect(formatPercent("en", 750)).toBe("7.5%");
     expect(formatShortDay("es", "2026-12-14")).toBe("14 dic");
   });

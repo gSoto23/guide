@@ -138,11 +138,11 @@ describe("agenda", () => {
 
 describe("month bar", () => {
   it("titles every month of the year in each language", () => {
-    expect(monthTitle("es", { year: 2026, month: 9 })).toBe("Septiembre de 2026");
+    expect(monthTitle("es", { year: 2026, month: 9 })).toBe("Septiembre 2026");
     expect(monthTitle("en", { year: 2026, month: 5 })).toBe("May 2026");
     const titles = monthTitles("es", 2026);
     expect(titles).toHaveLength(12);
-    expect(titles[0]).toBe("Enero de 2026");
+    expect(titles[0]).toBe("Enero 2026");
   });
 
   it("finds the weekend columns and counts the filters on", () => {

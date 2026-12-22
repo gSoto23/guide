@@ -1,4 +1,5 @@
 import type { CalendarStay } from "@guidesk/contracts";
+import { formatMonthTitle } from "./provider/format";
 
 /**
  * Feature 018 helpers for the calendar (pure, client-side). Dates are `YYYY-MM-DD` strings in each
@@ -58,18 +59,9 @@ export function weekdayIndex(date: string): number {
   return (day + 6) % 7;
 }
 
-/** "noviembre de 2026" → "Noviembre de 2026": only the first letter, as Spanish writes dates. */
-function upperFirst(text: string): string {
-  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
-}
-
-/** The month bar's title in a language: «Septiembre de 2026», "September 2026". */
+/** The month bar's title in a language, as every month title of the portal: «Septiembre 2026». */
 export function monthTitle(locale: string, month: Month): string {
-  return upperFirst(
-    new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
-      new Date(Date.UTC(month.year, month.month - 1, 15)),
-    ),
-  );
+  return formatMonthTitle(locale, `${month.year}-${pad(month.month)}`);
 }
 
 /**

@@ -9,7 +9,7 @@ import { apiFetch } from "@/lib/api";
 import {
   formatColones,
   formatMonth,
-  formatMonthChoice,
+  formatMonthTitle,
   formatMonthName,
   formatPercent,
   formatShortDay,
@@ -85,7 +85,7 @@ export function SummaryView({ locale }: { locale: string }) {
               >
                 {data.months.map((option) => (
                   <option key={option} value={option}>
-                    {formatMonthChoice(locale, option)}
+                    {formatMonthTitle(locale, option)}
                   </option>
                 ))}
               </select>

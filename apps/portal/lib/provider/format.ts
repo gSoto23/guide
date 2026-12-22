@@ -29,11 +29,16 @@ export function formatMoney(locale: string, amount: number, currency: string): s
   return new Intl.NumberFormat(tag(locale), { style: "currency", currency }).format(amount);
 }
 
-/** Basis points as a percent: 1000 → "10%"; 750 → "7.5%" (en), "7,5%" (es). */
+/**
+ * Basis points as a percent, the one percent format of the portal (spec 039 review): 1200 → "12 %"
+ * with a no-break space (es, as Intl writes it in Spanish; Costa Rica's own data writes "12%"),
+ * "12%" (en); 750 → "7,5 %" (es), "7.5%" (en).
+ */
 export function formatPercent(locale: string, basisPoints: number): string {
-  return new Intl.NumberFormat(tag(locale), { style: "percent", maximumFractionDigits: 2 }).format(
-    basisPoints / 10_000,
-  );
+  return new Intl.NumberFormat(locale === "en" ? "en-US" : "es", {
+    style: "percent",
+    maximumFractionDigits: 2,
+  }).format(basisPoints / 10_000);
 }
 
 /** A time of day in the business's zone: "12:40 p. m." (es), "12:40 PM" (en). */
@@ -78,17 +83,15 @@ export function formatLongDay(locale: string, day: string): string {
   }).format(new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, date ?? 1)));
 }
 
-/** A month `YYYY-MM` as "diciembre de 2026" (es), "December 2026" (en). */
+/**
+ * A month `YYYY-MM` in a sentence, "diciembre 2026" (es), "December 2026" (en): the one month and
+ * year format of the portal, without «de» (spec 039 review, as the drawings write it).
+ */
 export function formatMonth(locale: string, month: string): string {
-  const [year, number] = month.split("-").map(Number);
-  return new Intl.DateTimeFormat(tag(locale), {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(year ?? 1970, (number ?? 1) - 1, 1)));
+  return `${formatMonthName(locale, month)} ${month.slice(0, 4)}`;
 }
 
-/** A month as a title, "Diciembre de 2026" (es), "December 2026" (en): a list's or a picker's. */
+/** A month as a title, "Diciembre 2026" (es), "December 2026" (en): a list's, a picker's or a bar's. */
 export function formatMonthTitle(locale: string, month: string): string {
   const text = formatMonth(locale, month);
   return text.charAt(0).toLocaleUpperCase(tag(locale)) + text.slice(1);
@@ -100,12 +103,6 @@ export function formatMonthName(locale: string, month: string): string {
   return new Intl.DateTimeFormat(tag(locale), { month: "long", timeZone: "UTC" }).format(
     new Date(Date.UTC(year ?? 1970, (number ?? 1) - 1, 1)),
   );
-}
-
-/** A month `YYYY-MM` as a selector shows it: "Diciembre 2026" (es), "December 2026" (en). */
-export function formatMonthChoice(locale: string, month: string): string {
-  const name = formatMonthName(locale, month);
-  return `${name.charAt(0).toLocaleUpperCase(tag(locale))}${name.slice(1)} ${month.slice(0, 4)}`;
 }
 
 /** A clock time `HH:MM` as "7:00 p. m." (es), "7:00 PM" (en). */

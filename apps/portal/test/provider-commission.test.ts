@@ -188,7 +188,7 @@ describe("commission visibility (founder decisions, 2026-12-10 and 2026-12-21)",
     expect(offerOf("cashier")).toBe(offerOf("owner"));
     expect(offerOf("cashier")).toMatchInlineSnapshot(`
       "Tu oferta en la red
-      10% de descuento al huésped
+      10 % de descuento al huésped
       En consumo en el local
       Según tu contrato con Guidesk
       En caja, así funciona"
@@ -199,13 +199,13 @@ describe("commission visibility (founder decisions, 2026-12-10 and 2026-12-21)",
     expect(text(statement(STATEMENT))).toMatchInlineSnapshot(`
       "Estado
       Lo que pagas y lo que vendiste
-      MesDiciembre de 2026DescargarVas a pagar por diciembre, hasta hoy
+      MesDiciembre 2026DescargarVas a pagar por diciembre, hasta hoy
       ₡1 501
       El total sale el 1 de enero. Se paga antes del 10, por SINPE o transferencia.
       Cómo sale
       Ventas · 1 compra
       ₡18 750
-      Comisión, 8%
+      Comisión, 8 %
       ₡1 501
       Compras de diciembre
       Fecha
@@ -276,7 +276,7 @@ describe("commission visibility (founder decisions, 2026-12-10 and 2026-12-21)",
     expect(body).toContain("Vencido desde el 10 dic");
     expect(body).toContain("Factura simulada SIM-202611-000042.");
     expect(body).toContain("Compras de meses anteriores");
-    expect(body).toContain("Llegó después del cierre de octubre de 2026");
+    expect(body).toContain("Llegó después del cierre de octubre 2026");
     expect(body).not.toContain("hasta hoy");
     const paid = text(
       statement({
@@ -319,7 +319,7 @@ describe("commission visibility (founder decisions, 2026-12-10 and 2026-12-21)",
     );
     expect(body).toContain("Canjes revertidos por Guidesk\n₡5 000");
     expect(body).toContain("Compras de meses anteriores");
-    expect(body).toContain("Canje revertido por GuideskCanjeado en noviembre de 202680 puntos");
+    expect(body).toContain("Canje revertido por GuideskCanjeado en noviembre 202680 puntos");
   });
 
   it("names a commission on Estado only, and never Guidesk's or the host's share", () => {
