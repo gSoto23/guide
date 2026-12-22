@@ -30,7 +30,8 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - Toca «Cerrar sesión» → sales del portal.
 - Cuidado: si tu cuenta no tiene espacio de trabajo, «Portal de anfitrión» te trae de vuelta a Resumen.
 
-![El menú del portal y su pie, con «Cerrar sesión» (prueba local; nombre tapado)](../img/staff-pie-d.jpg)
+![El menú del portal y su pie, con «Cerrar sesión»](../img/staff-pie-d.jpg)
+![En el teléfono, «Más»](../img/staff-mas-m.jpg)
 
 ## Páginas del equipo
 
@@ -56,6 +57,8 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - Busca en «Por atender» una fila de compras sin foto → no hay: una compra sin foto no es un aviso.
   - Cambia a un mes anterior → cambian los números y las ventas, pero no «Por atender».
   - Elige un mes sin compras → «No hubo compras en este mes.»
+
+![Resumen del equipo](../img/staff-resumen-d.jpg)
 
 ### Comercios
 - URL: `/es/admin/businesses`
@@ -196,6 +199,8 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - Abre una compra con «Aclaración pedida» → muestra la pregunta que ya se hizo.
   - Registra una compra en un comercio con pin lejos de donde estás → sale «Lejos del comercio, …».
 - Cuidado: «Pedir aclaración» manda un correo a los dueños, y se puede pedir una sola vez por compra. Si el comercio es «Soda La Ceiba», el correo le llega a la cuenta de comercio de prueba.
+
+![Por revisar, solo las compras sin foto](../img/staff-sin-foto-d.jpg)
 
 ### Compras: Avisos
 - URL: `/es/admin/purchases/warnings`
@@ -344,6 +349,8 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - Regala 100 respuestas con nota → «Recarga de 100 respuestas agregada.» y la ves en «Recargas abiertas».
 - Cuidado: prueba en las cuentas que dicen «(prueba)». «Casas de prueba» es la cuenta con la que todos prueban el portal de anfitrión. En staging los cobros son simulados: no se cobra dinero. **No cambies «Empezar a cobrar desde»**: manda un correo a cada dueño con casas de pago y activa los cobros de todas las cuentas. Debe decir «Los planes no se cobran: dura el piloto.» Tampoco cambies «Ayuda con IA por propiedad (al mes)»: afecta a todas las casas de inmediato. «Condonar» no se puede deshacer.
 
+![Cuentas](../img/staff-cuentas-d.jpg)
+
 ### Usuarios
 - URL: `/es/admin/users`
 - Para qué sirve: ver quién administra Guidesk. La cuenta principal también agrega y quita administradores.
@@ -370,6 +377,8 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - (Cuenta principal) Quita esa invitación o ese acceso → la lista se actualiza y la persona ya no puede abrir el portal.
 - Cuidado: solo la cuenta principal (el fundador) prueba los cambios. Quitar un acceso cierra todas las sesiones de esa persona al instante. Se pueden hacer hasta 10 cambios por hora.
 
+![Usuarios, como administrador que no es el principal](../img/staff-usuarios-d.jpg)
+
 ### Inicio sin espacio de trabajo (cuenta del equipo)
 - URL: `/es/home`
 - Para qué sirve: lo que ve una cuenta del equipo sin casas propias cuando abre el portal de anfitrión.
@@ -393,5 +402,5 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - Abre «Seguridad» → funciona normal.
 - Cuidado: «Crear espacio» con un nombre crea un espacio de trabajo de verdad. Úsalo solo si te toca probar eso.
 
-![Una cuenta del equipo sin espacio de trabajo (prueba local)](../img/staff-sin-espacio-d.jpg)
+![Una cuenta del equipo sin espacio de trabajo](../img/staff-sin-espacio-d.jpg)
 

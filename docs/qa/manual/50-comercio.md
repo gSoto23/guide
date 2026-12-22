@@ -9,8 +9,6 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
 
 **Para probar el canje** hace falta una tienda de souvenirs: «Artesanía El Guayabo» o «Café y Cacao La Loma», también en Santa Teresa. No tienes acceso a ellas, salvo que el fundador te lo dé.
 
-**Las fotos de este capítulo** son de una prueba local, con un comercio de prueba que no es «Soda La Ceiba». El nombre de la cuenta está tapado.
-
 **De dónde sale un código para probar:** de una estadía en curso de «Casas de prueba». Abre su guía como huésped y toca «Mostrar el QR en caja» (ver el capítulo del huésped). Casa Brisa y Casa Prueba Completa están en Santa Teresa, como el comercio.
 
 > **«Soda La Ceiba» es compartida.** Todos los socios entran al mismo comercio. Lo que registres lo ven los demás. No escribas muchos códigos inventados: con 5 en 15 minutos se bloquea tu acceso, y con 20 en un día el comercio queda en pausa para todos.
@@ -155,6 +153,10 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Guarda una sin foto en modo avión → también se envía sola.
 - Cuidado: suma puntos al huésped y comisión al estado de cuenta. Hay 30 minutos para corregirla o anularla. Si sales de la cuenta con compras por enviar, se pierden.
 
+![Registrar compra con ₡18 000](../img/registrar-compra-m.jpg)
+![Registrar compra, en computadora](../img/registrar-compra-d.jpg)
+![Compra registrada, sin foto](../img/compra-registrada-m.jpg)
+
 ### Resultado del código (cuando no se puede registrar)
 - URL: `/es/provider/validate/<código>`
 - Para qué sirve: decir por qué ese código no lleva compra.
@@ -177,6 +179,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Abre una validación de hace más de 24 horas → «Pasaron más de 24 horas desde la validación: valida el código de nuevo.»
   - Valida sin internet → «Sin conexión: el código no se validó. Inténtalo de nuevo cuando tengas señal.» y «Reintentar».
 - Cuidado: valida una vez por visita. La validación no se puede hacer sin internet.
+
+![El código de una estadía que ya terminó](../img/codigo-no-valido-m.jpg)
 
 ### Canjear puntos
 - URL: `/es/provider/validate/<código>/redeem`
@@ -202,6 +206,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Vuelve a abrir el canje con la misma validación → «Canje registrado con esta validación».
   - Abre la guía del huésped → los puntos bajaron.
 - Cuidado: no pide confirmación y el comercio no lo puede deshacer. Solo el equipo Guidesk puede revertirlo. No funciona sin internet. Necesitas acceso a una tienda de souvenirs.
+
+![Canjear puntos en Artesanía El Guayabo](../img/canjear-m.jpg)
 
 ### Compras
 - URL: `/es/provider/purchases`
@@ -324,6 +330,7 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
 - Cuidado: el archivo CSV trae los códigos de los huéspedes: no lo compartas.
 
 ![Estado](../img/estado-comercio-m.jpg)
+![Estado, en computadora: con el mes, «Descargar» y las compras](../img/estado-comercio-d.jpg)
 
 ### Meses anteriores
 - URL: `/es/provider/statement/history`

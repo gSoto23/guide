@@ -70,8 +70,8 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - Abrir en el teléfono → no sale «Lo que sigue» y las tres tarjetas caben en una fila.
 - Cuidado: una cuenta sin espacio de trabajo no ve estas preguntas. Al abrir la dirección, va a donde la mandaría `/es/start`.
 
-![Tres preguntas al crear la cuenta (prueba local)](../img/onboarding-d.jpg)
-![En el teléfono (prueba local)](../img/onboarding-m.jpg)
+![Tres preguntas al crear la cuenta](../img/onboarding-d.jpg)
+![En el teléfono](../img/onboarding-m.jpg)
 
 ### Sin espacio de trabajo
 - URL: cualquier página del portal que necesita un espacio, por ejemplo `/es/home` o `/es/properties/new`.
@@ -94,7 +94,7 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - Si la cuenta no carga (por ejemplo, sin conexión) → «No pudimos cargar tu cuenta. Revisa tu conexión e inténtalo de nuevo.» con «Reintentar», nunca esta pantalla.
 - Cuidado: tu cuenta de socio tiene espacio, así que no la verás. No salgas de tus espacios para probarla.
 
-![Una cuenta sin espacio de trabajo (prueba local)](../img/sin-espacio-m.jpg)
+![Una cuenta sin espacio de trabajo](../img/sin-espacio-m.jpg)
 
 ### Inicio
 - URL: `/es/home`
@@ -124,6 +124,8 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - Sin nada pendiente → «Por hacer» dice «Todo al día.».
   - Entrar como «Invitado» → no se ve el cuadro «Este mes» ni la tarea «Agregar tus datos de pago».
 - Cuidado: una estadía que «Puede ser un bloqueo» no cuenta en «Llegan hoy». Las horas salen en formato de 24 horas, por ejemplo 18:35.
+
+![Inicio: lo de hoy y lo pendiente](../img/inicio-d.jpg)
 
 ## Propiedades
 
@@ -280,6 +282,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Crear una casa sin Wi-Fi → dice «Guía en borrador», «N de 4 listos» y «Falta agregarlo».
   - Tocar «Ver» en «Cómo entrar» → pide confirmar, muestra el código y lo tapa en 60 segundos.
 
+![Resumen de Casa Prueba Completa](../img/resumen-d.jpg)
+
 ### Datos de la casa
 - URL: `/es/properties/<casa>/details`
 - Para qué sirve: guardar horarios, Wi-Fi, forma de entrar, dirección, pin y centro de salud.
@@ -326,6 +330,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - En computadora, mirar la lista de bloques → los puntos para arrastrar quedan centrados con la foto y el nombre de cada bloque.
   - «Más» → «Despublicar» → pregunta antes y luego «La guía ya no está publicada.».
 - Cuidado: publicar cambia de inmediato lo que ve el huésped. Si un bloque está compartido, también se publica en las otras casas (el aviso las nombra). Para «Despublicar», usa una casa que creaste tú.
+
+![Editor de la guía de Casa Prueba Completa](../img/guia-editor-d.jpg)
 
 ### Bloque de la guía
 - URL: `/es/properties/<casa>/guide/sections/<bloque>`
@@ -523,6 +529,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - 5 códigos de confirmación malos en 15 minutos pausan el enlace y llega un correo a dueños y administradores.
   - Quien tenga el enlace del televisor abre la guía de la reserva actual. Úsalo solo en un televisor. Máximo 5 pantallas por casa.
 
+![Compartir: el mensaje automático y el enlace de la casa](../img/compartir-d.jpg)
+
 ### Ajustes de la propiedad
 - URL: `/es/properties/<casa>/settings`
 - Para qué sirve: elegir a dónde llegan los pedidos de esa casa, y eliminarla.
@@ -582,6 +590,10 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Cancelar una estadía hecha a mano → desaparece, y vuelve a salir con «Mostrar canceladas».
   - Un huésped pide un extra → la estadía muestra «N extra por aprobar».
 - Cuidado: con «Todas las propiedades» no salen las estadías en lista ni los calendarios; elige una casa. «Quitar nombre» no se puede deshacer. Máximo 5 calendarios por casa, uno por canal. Se leen solos cada 3 horas. Si uno falla 24 horas seguidas, llega un correo a dueños y administradores. Los filtros quedan guardados en ese dispositivo, para cada espacio de trabajo. Si la casa elegida ya no existe, vuelve a «Todas las propiedades».
+
+![Calendario de las tres casas de prueba](../img/calendario-d.jpg)
+![Debajo del mes, con una casa elegida: sus estadías y sus calendarios](../img/calendario-casa-d.jpg)
+![Calendario en el teléfono](../img/calendario-m.jpg)
 
 ### Estadía
 - URL: `/es/calendar/stays/<estadía>`
@@ -659,6 +671,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Sin pedidos → «No hay pedidos por aprobar.».
 - Cuidado: no se cobra nada en Guidesk y no hay comisión por extras. Un pedido sin respuesta vence solo: según las horas de anticipación del extra, o en 48 horas si no tiene fecha. Cada pedido nuevo manda un correo a las personas de «A quién avisar». Al huésped no le llega correo: lo ve en la guía.
 
+![Pedidos de extras](../img/extras-host-m.jpg)
+
 ### Extras: Lo que ofreces
 - URL: `/es/extras/catalog` (con `?propertyId=<casa>` muestra solo esa casa)
 - Para qué sirve: ver y cambiar los extras de todas las casas sin salir de «Extras».
@@ -675,6 +689,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Crear un extra aquí con «Nuevo extra» → sale también en la pestaña «Extras» de esa casa.
   - Sin casas → «Todavía no tienes propiedades activas.» con «Ir a Propiedades».
 - Cuidado: los cambios llegan al huésped en menos de un minuto, sin publicar.
+
+![Lo que ofreces, por casa](../img/extras-ofreces-d.jpg)
 
 ### Extras: Historial
 - URL: `/es/extras/history` (con `?propertyId=<casa>` abre filtrado)
@@ -695,6 +711,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Rechazar un pedido en «Pedidos» y volver → sale aquí con «Rechazado» y el motivo.
   - Elegir una casa sin pedidos → «Todavía no hay pedidos aprobados ni rechazados.».
 - Cuidado: no dice quién contestó ni cuándo.
+
+![Historial de pedidos](../img/extras-historial-d.jpg)
 
 ### Extra (nuevo o para editar)
 - URL: `/es/extras/catalog/new` para uno nuevo; `/es/extras/catalog/edit?propertyId=<casa>&extraId=<extra>` para cambiar uno.
@@ -720,6 +738,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Abrir la dirección de un extra borrado → «Este extra ya no existe.».
 - Cuidado: si marcas «Aprobar sin preguntarme», los pedidos que cumplen las reglas quedan aprobados sin que los veas. Los extras siempre son opcionales: no los uses para cargos que la estadía exige.
 
+![Editar un extra, con «Así lo ve el huésped»](../img/extra-editar-d.jpg)
+
 ### Ganancias
 - URL: `/es/earnings`
 - Para qué sirve: ver tu parte de lo que compran tus huéspedes y decir cómo te pagan.
@@ -744,6 +764,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Abrir la dirección como «Invitado» → «Solo los dueños y administradores del espacio ven las ganancias.».
 - Cuidado: usa datos de prueba en staging, no tu cuenta real. Guardar manda un correo al dueño. El pago mínimo es ₡5 000; si no se llega, pasa al mes siguiente.
 
+![Ganancias](../img/ganancias-m.jpg)
+
 ### Analítica
 - URL: `/es/analytics`
 - Para qué sirve: ver cuánto usan tus huéspedes la guía y qué compran.
@@ -767,6 +789,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Achicar la ventana de la computadora → los cuadros pasan a dos y dos, nunca tres y uno.
   - Entrar como «Invitado» → no sale «Tus ganancias», sino «Compras en la red».
 
+![Analítica: cuánto usan la guía y qué compran](../img/analitica-d.jpg)
+
 ## Ajustes de la cuenta
 
 ### Ajustes
@@ -784,6 +808,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Entrar como dueño o administrador → salen las 7 secciones.
   - Entrar como «Invitado» → no salen «Plan» ni «Equipo». Si escribe la dirección: «No tienes acceso a esta sección.».
   - Solo el dueño: en tu propio espacio, eliminarlo → «Este espacio de trabajo se va a eliminar», con la fecha y «Restaurar espacio de trabajo». Sale también en «Inicio».
+
+![Las secciones de «Ajustes»](../img/ajustes-m.jpg)
 
 ### Asistente
 - URL: `/es/settings/assistant`
@@ -819,6 +845,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - En una cuenta sin número, prender los pedidos por WhatsApp → abre el campo del número. Al guardarlo queda prendido.
   - Guardar ese campo vacío → «Escribe el dato para activar este canal.».
 - Cuidado: se aplica a **todas** las casas. Sin teléfono para urgencias, la página de emergencias de la guía muestra tu WhatsApp. Las emergencias siempre avisan también a dueños y administradores.
+
+![Contactos y avisos](../img/contactos-m.jpg)
 
 ### Plan
 - URL: `/es/settings/plan`
@@ -865,6 +893,10 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Puedes abrir la página de pago 5 veces al día por cuenta, y comprar respuestas 10 veces al día.
   - Al llegar al 80 % y al 100 % de las respuestas llega un correo al dueño. Al 100 % sin respuestas extra, el chat deja de contestar con IA hasta que se renuevan.
 
+![Plan como administrador: «Sin tarjeta» en «Casas de prueba»](../img/plan-m.jpg)
+![Comprar respuestas (como dueño, en un espacio con tarjeta)](../img/plan-comprar-m.jpg)
+![Confirmar un cambio de plan (como dueño)](../img/plan-cambio-m.jpg)
+
 ### Pasarela de prueba
 - URL: Se abre sola desde «Plan»; la dirección vence a los 30 minutos.
 - Para qué sirve: hace de página de pago mientras no hay una real.
@@ -878,6 +910,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Solo el dueño: elegir cualquiera → vuelves a «Plan» con «Tarjeta guardada.».
   - Solo el dueño: volver atrás con el navegador y elegir otra → «No pudimos guardar la tarjeta. Inténtalo de nuevo.» y se queda la primera.
 - Cuidado: pruébala en tu propio espacio de trabajo. En staging no se cobra nada con ninguna de las tres.
+
+![La pasarela de prueba](../img/pasarela-m.jpg)
 
 ### Equipo
 - URL: `/es/settings/members`
@@ -967,6 +1001,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Quitar una passkey → pregunta antes de quitarla.
   - Activar la app de autenticación → dice «Activada» y ya no sale el botón «Activar».
 - Cuidado: cada cambio de passkey o app manda un correo. Guarda los códigos de recuperación: se muestran solo al activar. Entrar desde un dispositivo nuevo también manda un correo.
+
+![Seguridad](../img/seguridad-m.jpg)
 
 ### Registro de seguridad
 - URL: `/es/settings/security-log`

@@ -68,6 +68,8 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - En el portal, revoca el enlace de una estadía que abriste en ese navegador y recarga → ves la casa sola con «Este enlace ya no está activo. Pídele uno nuevo a tu anfitrión.»
 - Cuidado: revocar o cambiar un enlace de estadía corta la guía en todos los teléfonos que lo abrieron. Hazlo solo con estadías de las casas de prueba.
 
+![La casa sola, con el enlace de Casa Prueba Completa](../img/casa-sola-m.jpg)
+
 ### Abrir con el código de reserva de Airbnb
 - URL: `/g/<link>?r=<código de reserva>`
 - Para qué sirve: abre la guía de una reserva de Airbnb sin que el huésped escriba nada. Airbnb pone el código de cada reserva al final del enlace del mensaje automático.
@@ -95,6 +97,8 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Una búsqueda que espera le pide el calendario a Airbnb. Guidesk lo pide como mucho 6 veces al día por casa, y no más de una vez cada 5 minutos.
   - Hay un máximo de 60 búsquedas por hora desde la misma conexión a internet.
   - Las estadías de Booking.com, Vrbo y las directas no traen código en el calendario: solo abren con su enlace de estadía.
+
+![Con un código de Airbnb que Guidesk aún no conoce](../img/reserva-buscando-m.jpg)
 
 ### Abrir el enlace de estadía («Abriendo tu guía…»)
 - URL: `/s/<código de estadía>`
@@ -592,7 +596,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Cómo se llega: en la página pública de Guidesk, toca «Ver una guía de ejemplo». Se abre en otra pestaña.
 - Cómo funciona:
   - Verás «Abriendo tu guía…» y después la guía de «Casa de ejemplo».
-  - Es una estadía larga que siempre está en curso: se ve todo, como en «durante».
+  - Es una estadía que dura un año desde que se cargaron los datos de prueba: se ve todo, como en «durante». La salida es del año que viene, aunque la guía no muestra el año.
   - El contenido es el de Casa Prueba Completa con otro nombre. El código de la puerta y el Wi-Fi son de mentira.
   - Pedir un extra, reservar en un comercio, responder a una reserva o avisar de una compra no se envía. Sale «En la guía de ejemplo no se envían pedidos.»
   - El chat sí responde con IA, pero con límites: 5 mensajes por navegador al día, 30 al día entre todas las personas y 200 respuestas al mes. Pasado un límite, responde con un aviso fijo, sin IA.
@@ -648,6 +652,9 @@ Esta parte cubre lo que se ve en el televisor y en el teléfono del huésped. C�
 - Cuidado:
   - Tocar «Usar este televisor» conecta ese navegador como una de las 5 pantallas de la casa. Al terminar, quítalo en Compartir con «Quitar».
   - Quien tenga el enlace del televisor abre la guía de la reserva en curso. No lo compartas.
+
+![El televisor antes de conectarlo](../img/tv-pair-d.jpg)
+![El televisor durante una estadía (QR tapado)](../img/tv-qr-d.jpg)
 
 ### Abrir la guía con el QR del televisor
 - URL: `/t/<…>`: el QR lleva aquí. Lo que va después de `/t/` desaparece de la dirección enseguida.
