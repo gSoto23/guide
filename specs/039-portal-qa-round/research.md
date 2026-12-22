@@ -59,9 +59,9 @@
   missing.
 - **The other businesses**: validations, photos, purchases, redemptions and bookings need a business
   access (the columns are NOT NULL). Each other business gets one *removed* access, «Caja anterior»,
-  with an address under the reserved `.invalid` domain (RFC 2606). A removed access can't sign in and
-  gets no mail (only active owners do, `businessOwnerAddresses`), so the history is complete and
-  no message can leave for a made-up address. Those businesses have no active member, as a business
+  with a mailbox simulator address (R16). A removed access can't sign in and gets no mail (only
+  active owners do, `businessOwnerAddresses`), so the history is complete and nothing sent for a
+  made-up person can bounce. Those businesses have no active member, as a business
   that staff added and nobody claimed yet.
 - **Staff**: the master administrator (`user.is_master`) authors zones, offers, reviews,
   statements' actions and the paid payout. A stage with no master is refused, so the founder's
@@ -159,3 +159,64 @@ Moved to spec 040 Part C, so the coordinator can empty staging before this PR me
   time can't pass it together; a call that then fails keeps its count. No top-up answers or is
   spent there. Cost at the ceiling: USD 6–22 a month (USD 0.03–0.11 a reply, ADR-0005).
 
+
+## R16. Email the seeded stage can send (staging)
+
+- **Decision**: every address the seed writes, other than the `--host` and `--business` accounts,
+  is an Amazon SES mailbox simulator address, `success+<label>@simulator.amazonses.com`, so nothing
+  the seeded data makes staging send can bounce. SES takes those messages as delivered, outside the
+  sending quota and the reputation metrics. The labels are lowercase letters, digits and hyphens,
+  one per person: `anfitrion-<slug>` (the five synthetic owners), `dueno-<business>`,
+  `caja-<business>`, `caja-anterior` (the removed cashier), and `pedidos-casas-de-prueba` and
+  `pedidos-guia-de-ejemplo` (the two workspace contacts, email off). `z.email()` and
+  `normalizeEmail` keep the `+label`; nothing in the API or the worker strips it. The seed test
+  scans every text and JSON column the seed's run wrote and fails on any other address. The card
+  envelope's email, sealed by the vault, is the owner's simulator address too.
+- **From a click**:
+  - «Marcar como pagados» on a payout batch → `payout.paid` to each paid host's owners: the
+    synthetic owners (simulator), and the `--host` account only once its own shares reach ₡5 000.
+  - «Pedir datos» on «Pagos» → `payout.details_request` to that host's owners (the synthetic
+    «Cabaña al tope» owner, or the `--host` account).
+  - Saving payout details → `payout_details.changed` to the workspace's owners.
+  - «Pedir aclaración» on a purchase, and staff correcting or cancelling a purchase or reversing a
+    redemption → the business's active owner accesses only. On the seed that is only Soda La
+    Ceiba's (the `--business` account). The other businesses' owners are pending, so «Pedir
+    aclaración» answers `no_recipients` there, and the changes send nothing.
+  - A staff, team, or workspace invitation, and a sign-in code → the address someone types. A
+    synthetic address typed there reaches the simulator, and nobody can read the code.
+  - Changes to a member, an owner or a workspace (role, removal, ownership, deletion and
+    restore), an email change, a new device, a lockout, or a changed factor → that account or the
+    workspace's members: the `--host` account, or a synthetic owner (simulator).
+- **From a scheduled job, with nobody pressing anything**:
+  - Collections tick (hourly): `statement.reminder`, the first after the 10th and the second from
+    the 15th → active owner accesses only, so on the seed only Soda La Ceiba's (the `--business`
+    account). The seeded statements already carry the reminders the tick would have sent.
+  - Monthly close (hourly, from the 1st) → `statement.issued` to each business's active owners:
+    the `--business` account for Soda La Ceiba. The other businesses have none, and the seed
+    already wrote last month's statements, so the close finds nothing to issue for it.
+  - Plan usage tick (every 5 min): `plan.ai_usage` at 80% and 100% of the month's replies, and
+    `plan.top_up_used_up` → the workspace's owners. «Cabaña al tope» has both notices claimed. The other synthetic
+    accounts have no guests, so their usage doesn't grow. The `--host` account if its own houses
+    reach 80%.
+  - Billing, once staff set a start month:
+    - `billing.notice` (once per account with a paid house) → owners: the `--host` account for
+      both of its workspaces, and the Bosque, Colibrí, Tucán and Sol owners (simulator).
+    - Then each month, the receipt or the declined message, and each retry → the same owners.
+      Sol's Mastercard 0002 can only reach the simulated provider, which declines it again.
+      The host's two workspaces have no card, so their charge is declined as `no_card` and
+      mailed to the `--host` account. A month that ends failed lowers the example's reply limit
+      below 200, by the product's rule: the auditor's condition (a) holds only while no billing
+      start is set.
+  - Extras tick (every minute): a new request → the workspace's contact members. Seeded requests
+    are all marked notified, and the public example refuses new ones. A guest's request on the
+    host's other houses mails the `--host` account.
+  - Chat escalation and the chat limit → the workspace's contact members (the `--host` account).
+    The public example has no `chat.needs_host`.
+  - Guest verification locked and the reveal limit → the workspace's owners and admins (the
+    `--host` account).
+  - Calendar feeds failing, a CSV import finished → owners and admins. The seed makes no feed.
+  - Invitation expiry, the workspace and account purges → no email to seeded data. The seed makes
+    no invitation and schedules no deletion.
+- **Not email**: WhatsApp bookings and the booking tick, missing-purchase reports and staff's
+  reviews of them, business accesses added or removed by staff (sign-in activates a pending one),
+  and push notifications.
