@@ -2110,9 +2110,12 @@
   },
   "extras": {
     "title": "Extras",
+    "loading": "Cargando el extra…",
     "intro": "Servicios opcionales que tus huéspedes pueden pedir desde la guía, como una recogida en el aeropuerto. Tú confirmas cada solicitud y acuerdas el pago con el huésped; en la guía no se cobra nada.",
     "readOnly": "Solo dueños y administradores pueden cambiar los extras.",
+    "missing": "Este extra ya no existe.",
     "empty": "Todavía no hay extras.",
+    "count": "{count, plural, one {# extra} other {# extras}}",
     "suggestionsTitle": "Empieza con una sugerencia",
     "suggestionsHint": "Cada una abre un formulario ya lleno; pon tu precio y guarda.",
     "suggestions": {
@@ -2141,13 +2144,12 @@
         "enDescription": "Stay later on your checkout day, if the house is free."
       }
     },
-    "add": "Agregar un extra",
-    "edit": "Editar",
+    "editNamed": "Editar<h> “{name}”</h>",
     "more": "Más acciones de “{name}”",
-    "editTitle": "Editar “{name}”",
     "newTitle": "Nuevo extra",
-    "hide": "Ocultar",
-    "show": "Mostrar",
+    "visible": "Visible",
+    "visibleNamed": "Visible<h> “{name}”</h>",
+    "addPhoto": "Agregar foto<h> a “{name}”</h>",
     "hidden": "Oculto",
     "moveUp": "Subir “{name}”",
     "moveDown": "Bajar “{name}”",
@@ -2167,45 +2169,45 @@
     "changed": "Otra persona cambió este extra. Cargamos la versión actual.",
     "free": "Gratis",
     "fields": {
-      "sourceLanguage": "Escrito en",
+      "property": "Propiedad",
+      "name": "Nombre",
+      "description": "Descripción",
       "nameEs": "Nombre en español",
       "nameEn": "Nombre en inglés",
       "descriptionEs": "Descripción en español",
       "descriptionEn": "Descripción en inglés",
       "nameHint": "Hasta 80 caracteres. Si falta una traducción, los huéspedes ven el texto en el otro idioma.",
       "price": "Precio",
-      "priceHint": "0 muestra “Gratis”. Hasta dos decimales.",
       "currency": "Moneda",
-      "leadTime": "Horas de anticipación",
-      "leadTimeHint": "Con cuánto tiempo antes de la hora pedida debe solicitarlo el huésped (0 a 720).",
-      "weekdays": "Días en que se ofrece",
-      "when": "Qué pide el huésped",
-      "whenNone": "Sin fecha (por ejemplo, una canasta de bienvenida)",
-      "whenDate": "El huésped elige una fecha",
-      "whenDateTime": "El huésped elige fecha y hora",
+      "leadTime": "Lo pide al menos",
+      "weekdays": "Días",
       "whenEarly": "Entrada temprana (el día de llegada)",
       "whenLate": "Salida tardía (el día de salida)",
-      "turnoverHint": "No se puede pedir cuando otra estadía termina o empieza ese mismo día.",
       "timeWithTurnover": "El huésped también elige una hora",
       "dateRange": "Fechas permitidas",
       "dateRangeStay": "Durante la estadía",
       "dateRangeBefore": "Desde hoy hasta la llegada (servicios de llegada)",
       "maxPerStay": "Máximo por estadía",
-      "preApproved": "Confirmar automáticamente las solicitudes que cumplan las reglas",
-      "preApprovedHint": "Si no, cada solicitud espera a que tú o tu equipo respondan.",
-      "visible": "Mostrarlo a los huéspedes",
-      "photo": "Foto (opcional)",
-      "photoHint": "Una foto ayuda al huésped a entender el servicio, por ejemplo el vehículo del traslado.",
+      "preApproved": "Aprobar sin preguntarme",
+      "preApprovedHint": "Si cumple las reglas",
+      "visible": "Visible en la guía",
       "photoAdd": "Agregar foto",
       "photoChange": "Cambiar foto",
-      "photoRemove": "Quitar foto"
+      "photoRemove": "Quitar foto",
+      "in": {
+        "es": "En español",
+        "en": "En inglés"
+      },
+      "untranslated": "Sin traducir",
+      "translate": "Editar<h> {language}</h>",
+      "turnoverDay": "Qué día",
+      "leadOption": "{hours, plural, =0 {Sin anticipación} one {# hora antes} other {# horas antes}}",
+      "visibleHint": "Los huéspedes ya lo pueden pedir"
     },
     "errorsForm": {
       "name": "Escribe un nombre en el idioma en que está escrito.",
       "price": "Escribe un precio de 0 a 100.000 con hasta dos decimales.",
-      "leadTime": "Escribe horas enteras de 0 a 720.",
-      "weekdays": "Elige al menos un día.",
-      "maxPerStay": "Escribe un número de 1 a 10."
+      "weekdays": "Elige al menos un día."
     },
     "weekdayNames": {
       "1": "lun",
@@ -2216,28 +2218,64 @@
       "6": "sáb",
       "7": "dom"
     },
+    "weekdayLong": {
+      "1": "lunes",
+      "2": "martes",
+      "3": "miércoles",
+      "4": "jueves",
+      "5": "viernes",
+      "6": "sábado",
+      "7": "domingo"
+    },
+    "weekdayLetters": {
+      "1": "L",
+      "2": "K",
+      "3": "M",
+      "4": "J",
+      "5": "V",
+      "6": "S",
+      "7": "D"
+    },
     "rules": {
-      "notice": "{hours, plural, =0 {Sin anticipación} one {# hora de anticipación} other {# horas de anticipación}}",
-      "everyDay": "Todos los días",
-      "days": "Días: {days}",
-      "noDate": "Sin fecha",
-      "date": "El huésped elige fecha",
-      "dateTime": "El huésped elige fecha y hora",
-      "early_check_in": "Entrada temprana",
-      "late_checkout": "Salida tardía",
+      "notice": "{hours, plural, =0 {sin anticipación} other {# h antes}}",
+      "span": "{from} a {to}",
+      "max": "hasta {count} por estadía",
       "beforeArrival": "antes de llegar",
-      "max": "Hasta {count} por estadía",
-      "preApproved": "Se confirma automáticamente"
+      "preApproved": "se aprueba sola",
+      "turnover": "si la casa está libre"
+    },
+    "card": {
+      "dateTime": "Elige fecha y hora",
+      "date": "Elige fecha",
+      "early_check_in": "El día de llegada",
+      "late_checkout": "El día de salida",
+      "none": "Sin fecha"
+    },
+    "form": {
+      "offer": "Qué ofreces",
+      "picks": "Qué elige el huésped",
+      "rules": "Reglas",
+      "preview": "Así lo ve el huésped",
+      "ask": "Pedir"
+    },
+    "picks": {
+      "dateTime": "Fecha y hora",
+      "dateTimeHint": "Traslados, clases",
+      "date": "Solo la fecha",
+      "dateHint": "Limpieza",
+      "turnover": "Entrada temprana o salida tardía",
+      "turnoverHint": "Solo si la casa está libre ese día",
+      "none": "Nada",
+      "noneHint": "Una canasta de bienvenida"
     },
     "policy": "Los extras siempre son opcionales: no los uses para cargos que la estadía exige, y nunca cambian las fechas ni los huéspedes de la reserva."
   },
   "requests": {
     "title": "Extras",
-    "introRequests": "Tus huéspedes piden desde la guía. Aprueba o rechaza aquí y ellos ven tu respuesta en la guía.",
-    "introCatalog": "Los servicios que tus huéspedes pueden pedir en cada casa.",
+    "newExtra": "Nuevo extra",
+    "newShort": "Nuevo",
     "filterProperty": "Propiedad",
     "allProperties": "Todas las propiedades",
-    "allShort": "Todas",
     "more": "Ver más",
     "status": {
       "waiting": "Pendiente",
@@ -2245,7 +2283,7 @@
       "declined": "Rechazado",
       "cancelled": "Cancelado por el huésped",
       "host_cancelled": "Cancelado por ti",
-      "expired": "Vencido"
+      "expired": "Venció sin respuesta"
     },
     "reasons": {
       "unavailable": "No disponible",
@@ -2254,25 +2292,17 @@
       "other": "Otro",
       "stay": "Se canceló la estadía"
     },
-    "channels": {
-      "whatsapp": "WhatsApp",
-      "email": "correo"
-    },
-    "for": "Para",
     "stay": "estadía <d>{dates}</d>",
-    "guestStay": "{guest}, estadía <d>{dates}</d>",
-    "received": "recibido {ago}",
-    "via": "por {channel}",
     "noDate": "Sin fecha",
     "free": "Gratis",
     "note": "Nota del huésped",
     "quote": "«{note}»",
     "expires": "Vence {day}",
     "expiresToday": "Vence hoy, {time}",
-    "answeredBy": "{status} por {name}, {at}",
+    "expiresTomorrow": "Vence mañana",
     "confirm": "Aprobar",
     "decline": "Rechazar",
-    "cancelConfirmed": "Cancelar",
+    "cancelRequest": "Cancelar el pedido",
     "reasonLegend": "Motivo",
     "reasonText": "Mensaje para el huésped (opcional)",
     "reasonTextRequired": "Mensaje para el huésped (obligatorio con «Otro»)",
@@ -2299,18 +2329,20 @@
       "label": "Secciones de Extras",
       "requests": "Pedidos",
       "catalog": "Lo que ofreces",
+      "history": "Historial",
       "waiting": "{count} por aprobar"
     },
-    "pendingTitle": "Por aprobar ({count})",
+    "pending": "Por aprobar",
+    "upcoming": "Ya aprobados, por cumplir",
+    "upcomingMore": "Más acciones de “{name}”",
     "emptyWaiting": "No hay pedidos por aprobar.",
+    "emptyUpcoming": "No hay pedidos aprobados por cumplir.",
     "emptyDecided": "Todavía no hay pedidos aprobados ni rechazados.",
     "noCommission": "Guidesk no cobra comisión por los extras.",
     "month": {
-      "title": "Este mes",
-      "total": "{count, plural, one {<b>#</b> pedido} other {<b>#</b> pedidos}}",
-      "approved": "{count, plural, one {<b>#</b> aprobado} other {<b>#</b> aprobados}}",
-      "rejected": "{count, plural, one {<b>#</b> rechazado} other {<b>#</b> rechazados}}",
-      "amounts": "<b>{amounts}</b> aprobado",
+      "approved": "Aprobado",
+      "approvedCount": "Pedidos aprobados",
+      "rejected": "Rechazados",
       "noAmounts": "Nada aprobado todavía"
     },
     "catalog": {
@@ -2319,20 +2351,22 @@
       "properties": "Ir a Propiedades"
     },
     "loading": "Cargando pedidos…",
-    "view": {
-      "label": "Pedidos que ves"
-    },
-    "pendingShort": "Por aprobar",
-    "history": "Historial",
     "historyLoading": "Cargando el historial…",
-    "route": {
-      "whatsapp": "Los pedidos te llegan por <b>WhatsApp</b> al {number}",
-      "email": "Los pedidos te llegan por <b>correo</b> a {email}",
-      "both": "Los pedidos te llegan por <b>WhatsApp</b> al {number} y por <b>correo</b> a {email}",
-      "none": "No tienes WhatsApp ni correo activos para los pedidos: tus huéspedes solo pueden pedir en las casas que tienen su propio contacto",
-      "change": "Cambiar en Ajustes"
+    "historyApproved": "{amounts} aprobado",
+    "columns": {
+      "asked": "Pedido el",
+      "extra": "Extra",
+      "where": "Casa y huésped",
+      "answer": "Respuesta",
+      "price": "Precio"
     },
-    "guestDates": "{guest}, <d>{dates}</d>",
+    "route": {
+      "whatsapp": "Los pedidos te llegan por WhatsApp.",
+      "email": "Los pedidos te llegan por correo.",
+      "both": "Los pedidos te llegan por WhatsApp y por correo.",
+      "none": "No tienes WhatsApp ni correo activos para los pedidos: tus huéspedes solo pueden pedir en las casas que tienen su propio contacto.",
+      "change": "Cambiar"
+    },
     "priceEach": "{price}\u00a0c/u",
     "sendDecline": "Enviar rechazo",
     "sendCancel": "Enviar cancelación"

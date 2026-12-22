@@ -2110,9 +2110,12 @@
   },
   "extras": {
     "title": "Extras",
+    "loading": "Loading the extra…",
     "intro": "Optional services your guests can request from the guide, such as an airport pickup. You confirm each request and arrange payment with the guest; nothing is charged in the guide.",
     "readOnly": "Only owners and admins can change the extras.",
+    "missing": "This extra no longer exists.",
     "empty": "No extras yet.",
+    "count": "{count, plural, one {# extra} other {# extras}}",
     "suggestionsTitle": "Start from a suggestion",
     "suggestionsHint": "Each one opens a filled-in form; set your price and save.",
     "suggestions": {
@@ -2141,13 +2144,12 @@
         "enDescription": "Stay later on your checkout day, if the house is free."
       }
     },
-    "add": "Add an extra",
-    "edit": "Edit",
+    "editNamed": "Edit<h> “{name}”</h>",
     "more": "More actions for “{name}”",
-    "editTitle": "Edit “{name}”",
     "newTitle": "New extra",
-    "hide": "Hide",
-    "show": "Show",
+    "visible": "Visible",
+    "visibleNamed": "Visible<h> “{name}”</h>",
+    "addPhoto": "Add a photo<h> to “{name}”</h>",
     "hidden": "Hidden",
     "moveUp": "Move “{name}” up",
     "moveDown": "Move “{name}” down",
@@ -2167,45 +2169,45 @@
     "changed": "Someone else changed this extra. We reloaded the current version.",
     "free": "Free",
     "fields": {
-      "sourceLanguage": "Written in",
+      "property": "Property",
+      "name": "Name",
+      "description": "Description",
       "nameEs": "Name in Spanish",
       "nameEn": "Name in English",
       "descriptionEs": "Description in Spanish",
       "descriptionEn": "Description in English",
       "nameHint": "Up to 80 characters. Guests see the other language's text when a translation is missing.",
       "price": "Price",
-      "priceHint": "0 shows “Free”. Up to two decimals.",
       "currency": "Currency",
-      "leadTime": "Hours of notice",
-      "leadTimeHint": "How long before the requested time the guest must ask (0 to 720).",
-      "weekdays": "Days it's offered",
-      "when": "When the guest asks",
-      "whenNone": "No date (for example, a welcome basket)",
-      "whenDate": "The guest picks a date",
-      "whenDateTime": "The guest picks a date and a time",
+      "leadTime": "Asked at least",
+      "weekdays": "Days",
       "whenEarly": "Early check-in (on the arrival day)",
       "whenLate": "Late checkout (on the departure day)",
-      "turnoverHint": "Guests can't request it when another stay ends or starts that same day.",
       "timeWithTurnover": "The guest also picks a time",
       "dateRange": "Dates allowed",
       "dateRangeStay": "During the stay",
       "dateRangeBefore": "From now until check-in (arrival services)",
       "maxPerStay": "Most per stay",
-      "preApproved": "Confirm requests automatically when they meet the rules",
-      "preApprovedHint": "Otherwise each request waits for you or your team.",
-      "visible": "Show it to guests",
-      "photo": "Photo (optional)",
-      "photoHint": "A photo helps guests understand the service, for example the pickup vehicle.",
-      "photoAdd": "Add a photo",
+      "preApproved": "Approve without asking me",
+      "preApprovedHint": "When it meets the rules",
+      "visible": "Visible in the guide",
+      "photoAdd": "Add photo",
       "photoChange": "Change photo",
-      "photoRemove": "Remove photo"
+      "photoRemove": "Remove photo",
+      "in": {
+        "es": "In Spanish",
+        "en": "In English"
+      },
+      "untranslated": "Not translated",
+      "translate": "Edit<h> {language}</h>",
+      "turnoverDay": "Which day",
+      "leadOption": "{hours, plural, =0 {No notice} one {# hour before} other {# hours before}}",
+      "visibleHint": "Guests can already ask for it"
     },
     "errorsForm": {
       "name": "Write a name in the language it's written in.",
       "price": "Enter a price from 0 to 100,000 with up to two decimals.",
-      "leadTime": "Enter whole hours from 0 to 720.",
-      "weekdays": "Choose at least one day.",
-      "maxPerStay": "Enter a number from 1 to 10."
+      "weekdays": "Choose at least one day."
     },
     "weekdayNames": {
       "1": "Mon",
@@ -2216,28 +2218,64 @@
       "6": "Sat",
       "7": "Sun"
     },
+    "weekdayLong": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "weekdayLetters": {
+      "1": "M",
+      "2": "T",
+      "3": "W",
+      "4": "T",
+      "5": "F",
+      "6": "S",
+      "7": "S"
+    },
     "rules": {
-      "notice": "{hours, plural, =0 {No notice} one {# hour of notice} other {# hours of notice}}",
-      "everyDay": "Every day",
-      "days": "Days: {days}",
-      "noDate": "No date",
-      "date": "Guest picks a date",
-      "dateTime": "Guest picks date and time",
-      "early_check_in": "Early check-in",
-      "late_checkout": "Late checkout",
+      "notice": "{hours, plural, =0 {no notice} other {# h ahead}}",
+      "span": "{from} to {to}",
+      "max": "up to {count} per stay",
       "beforeArrival": "before arrival",
-      "max": "Up to {count} per stay",
-      "preApproved": "Confirmed automatically"
+      "preApproved": "approved automatically",
+      "turnover": "if the house is free"
+    },
+    "card": {
+      "dateTime": "Picks date and time",
+      "date": "Picks a date",
+      "early_check_in": "On arrival day",
+      "late_checkout": "On checkout day",
+      "none": "No date"
+    },
+    "form": {
+      "offer": "What you offer",
+      "picks": "What the guest picks",
+      "rules": "Rules",
+      "preview": "How the guest sees it",
+      "ask": "Request"
+    },
+    "picks": {
+      "dateTime": "Date and time",
+      "dateTimeHint": "Transfers, classes",
+      "date": "Date only",
+      "dateHint": "Cleaning",
+      "turnover": "Early check-in or late checkout",
+      "turnoverHint": "Only if the house is free that day",
+      "none": "Nothing",
+      "noneHint": "A welcome basket"
     },
     "policy": "Extras are always optional: don't use them for fees the stay requires, and they never change the reservation's dates or guests."
   },
   "requests": {
     "title": "Extras",
-    "introRequests": "Your guests ask from the guide. Approve or decline here, and they see your answer in the guide.",
-    "introCatalog": "The services your guests can ask for in each house.",
+    "newExtra": "New extra",
+    "newShort": "New",
     "filterProperty": "Property",
     "allProperties": "All properties",
-    "allShort": "All",
     "more": "Show more",
     "status": {
       "waiting": "Pending",
@@ -2245,7 +2283,7 @@
       "declined": "Declined",
       "cancelled": "Cancelled by the guest",
       "host_cancelled": "Cancelled by you",
-      "expired": "Expired"
+      "expired": "Expired without an answer"
     },
     "reasons": {
       "unavailable": "Not available",
@@ -2254,25 +2292,17 @@
       "other": "Other",
       "stay": "The stay was cancelled"
     },
-    "channels": {
-      "whatsapp": "WhatsApp",
-      "email": "email"
-    },
-    "for": "For",
     "stay": "stay <d>{dates}</d>",
-    "guestStay": "{guest}, stay <d>{dates}</d>",
-    "received": "received {ago}",
-    "via": "by {channel}",
     "noDate": "No date",
     "free": "Free",
     "note": "Guest's note",
     "quote": "“{note}”",
     "expires": "Expires {day}",
     "expiresToday": "Expires today, {time}",
-    "answeredBy": "{status} by {name}, {at}",
+    "expiresTomorrow": "Expires tomorrow",
     "confirm": "Approve",
     "decline": "Decline",
-    "cancelConfirmed": "Cancel",
+    "cancelRequest": "Cancel the request",
     "reasonLegend": "Reason",
     "reasonText": "Message for the guest (optional)",
     "reasonTextRequired": "Message for the guest (required with “Other”)",
@@ -2299,18 +2329,20 @@
       "label": "Extras sections",
       "requests": "Requests",
       "catalog": "What you offer",
+      "history": "History",
       "waiting": "{count} to approve"
     },
-    "pendingTitle": "To approve ({count})",
+    "pending": "To approve",
+    "upcoming": "Approved, still to do",
+    "upcomingMore": "More actions for “{name}”",
     "emptyWaiting": "No requests to approve.",
+    "emptyUpcoming": "No approved requests still to do.",
     "emptyDecided": "No approved or rejected requests yet.",
     "noCommission": "Guidesk doesn't charge a commission on extras.",
     "month": {
-      "title": "This month",
-      "total": "{count, plural, one {<b>#</b> request} other {<b>#</b> requests}}",
-      "approved": "{count, plural, one {<b>#</b> approved} other {<b>#</b> approved}}",
-      "rejected": "{count, plural, one {<b>#</b> rejected} other {<b>#</b> rejected}}",
-      "amounts": "<b>{amounts}</b> approved",
+      "approved": "Approved",
+      "approvedCount": "Approved requests",
+      "rejected": "Rejected",
       "noAmounts": "Nothing approved yet"
     },
     "catalog": {
@@ -2319,20 +2351,22 @@
       "properties": "Go to Properties"
     },
     "loading": "Loading requests…",
-    "view": {
-      "label": "Requests you see"
-    },
-    "pendingShort": "To approve",
-    "history": "History",
     "historyLoading": "Loading the history…",
-    "route": {
-      "whatsapp": "Requests reach you on <b>WhatsApp</b> at {number}",
-      "email": "Requests reach you by <b>email</b> at {email}",
-      "both": "Requests reach you on <b>WhatsApp</b> at {number} and by <b>email</b> at {email}",
-      "none": "WhatsApp and email are both off for requests: your guests can only ask in the houses that have their own contact",
-      "change": "Change in Settings"
+    "historyApproved": "{amounts} approved",
+    "columns": {
+      "asked": "Requested on",
+      "extra": "Extra",
+      "where": "House and guest",
+      "answer": "Answer",
+      "price": "Price"
     },
-    "guestDates": "{guest}, <d>{dates}</d>",
+    "route": {
+      "whatsapp": "Requests reach you on WhatsApp.",
+      "email": "Requests reach you by email.",
+      "both": "Requests reach you on WhatsApp and by email.",
+      "none": "WhatsApp and email are both off for requests: your guests can only ask in the houses that have their own contact.",
+      "change": "Change"
+    },
     "priceEach": "{price}\u00a0each",
     "sendDecline": "Send rejection",
     "sendCancel": "Send cancellation"
