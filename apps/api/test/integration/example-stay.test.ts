@@ -401,7 +401,7 @@ describe("the example stay in the portal (design D5 §7)", () => {
     const share = (
       await call("GET", `/properties/${published.propertyId}/share`)
     ).json() as ShareOverview;
-    const listed = share.stays.find((entry) => entry.stayId === exampleId)!;
+    const listed = (share.stays ?? []).find((entry) => entry.stayId === exampleId)!;
     expect(listed).toMatchObject({ publicExample: true, link: { status: "active" } });
     const house = await call("GET", `/properties/${published.propertyId}/house`);
     expect(house.json()).toMatchObject({ publicExample: true });
