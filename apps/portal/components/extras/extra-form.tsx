@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { ExtraCurrency, ExtraInput } from "@guidesk/contracts";
+import { camera, Icon } from "@guidesk/ui";
 import { MediaUploadButton } from "@/components/guide/media-upload";
-import { CURRENCIES } from "@/lib/extras";
+import { SaveBar } from "@/components/save-bar";
+import { BackLink } from "@/components/shell/back-link";
+import { CURRENCIES, LEAD_TIMES, type ExtraPick } from "@/lib/extras";
+import { formatMoney } from "@/lib/provider/format";
+import type { House } from "./house-filter";
 
-/** What the guest picks: no date, a date, a date and a time, or a turnover day (FR-002). */
-type When = "none" | "date" | "dateTime" | "early_check_in" | "late_checkout";
-
-const whenOf = (input: ExtraInput): When =>
-  input.turnover ?? (input.needsTime ? "dateTime" : input.needsDate ? "date" : "none");
-
-export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+const MAX_PER_STAY = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 export const blankExtra = (language: "es" | "en"): ExtraInput => ({
   sourceLanguage: language,
@@ -33,46 +34,47 @@ export const blankExtra = (language: "es" | "en"): ExtraInput => ({
 
 interface Fields {
   sourceLanguage: "es" | "en";
-  nameEs: string;
-  nameEn: string;
-  descriptionEs: string;
-  descriptionEn: string;
+  name: { es: string; en: string };
+  description: { es: string; en: string };
   price: string;
   currency: ExtraCurrency;
-  leadTimeHours: string;
+  leadTimeHours: number;
   weekdays: number[];
-  when: When;
+  pick: ExtraPick;
+  turnover: "early_check_in" | "late_checkout";
   turnoverTime: boolean;
   dateRange: ExtraInput["dateRange"];
-  maxPerStay: string;
+  maxPerStay: number;
   preApproved: boolean;
   visible: boolean;
 }
 
+const pickOf = (input: ExtraInput): ExtraPick =>
+  input.turnover ? "turnover" : input.needsTime ? "dateTime" : input.needsDate ? "date" : "none";
+
 const fieldsOf = (input: ExtraInput): Fields => ({
   sourceLanguage: input.sourceLanguage,
-  nameEs: input.name.es ?? "",
-  nameEn: input.name.en ?? "",
-  descriptionEs: input.description.es ?? "",
-  descriptionEn: input.description.en ?? "",
+  name: { es: input.name.es ?? "", en: input.name.en ?? "" },
+  description: { es: input.description.es ?? "", en: input.description.en ?? "" },
   price: String(input.price),
   currency: input.currency,
-  leadTimeHours: String(input.leadTimeHours),
+  leadTimeHours: input.leadTimeHours,
   weekdays: input.weekdays,
-  when: whenOf(input),
+  pick: pickOf(input),
+  turnover: input.turnover ?? "late_checkout",
   turnoverTime: input.turnover !== null && input.needsTime,
   dateRange: input.dateRange,
-  maxPerStay: String(input.maxPerStay),
+  maxPerStay: input.maxPerStay,
   preApproved: input.preApproved,
   visible: input.visible,
 });
 
-type FieldError = "name" | "price" | "leadTime" | "weekdays" | "maxPerStay";
+type FieldError = "name" | "price" | "weekdays";
 
 /** Validates like the API's schema and returns the body, or the fields that need fixing. */
-function toInput(fields: Fields): { input: ExtraInput } | { errors: FieldError[] } {
+export function toInput(fields: Fields): { input: ExtraInput } | { errors: FieldError[] } {
   const errors: FieldError[] = [];
-  const name = { es: fields.nameEs.trim(), en: fields.nameEn.trim() };
+  const name = { es: fields.name.es.trim(), en: fields.name.en.trim() };
   if (!name[fields.sourceLanguage] || name.es.length > 80 || name.en.length > 80) {
     errors.push("name");
   }
@@ -86,34 +88,27 @@ function toInput(fields: Fields): { input: ExtraInput } | { errors: FieldError[]
   ) {
     errors.push("price");
   }
-  const lead = Number(fields.leadTimeHours);
-  if (!Number.isInteger(lead) || lead < 0 || lead > 720) errors.push("leadTime");
   if (fields.weekdays.length === 0) errors.push("weekdays");
-  const max = Number(fields.maxPerStay);
-  if (!Number.isInteger(max) || max < 1 || max > 10) errors.push("maxPerStay");
   if (errors.length > 0) return { errors };
-  const turnover =
-    fields.when === "early_check_in" || fields.when === "late_checkout" ? fields.when : null;
-  const text = (value: string) => (value.trim() ? value.trim() : undefined);
+  const turnover = fields.pick === "turnover" ? fields.turnover : null;
+  const text = (value: string) => value.trim();
+  const description = { es: text(fields.description.es), en: text(fields.description.en) };
   return {
     input: {
       sourceLanguage: fields.sourceLanguage,
-      name: {
-        ...(name.es ? { es: name.es } : {}),
-        ...(name.en ? { en: name.en } : {}),
-      },
+      name: { ...(name.es ? { es: name.es } : {}), ...(name.en ? { en: name.en } : {}) },
       description: {
-        ...(text(fields.descriptionEs) ? { es: text(fields.descriptionEs) } : {}),
-        ...(text(fields.descriptionEn) ? { en: text(fields.descriptionEn) } : {}),
+        ...(description.es ? { es: description.es } : {}),
+        ...(description.en ? { en: description.en } : {}),
       },
       price,
       currency: fields.currency,
-      leadTimeHours: lead,
+      leadTimeHours: fields.leadTimeHours,
       weekdays: [...fields.weekdays].sort((a, b) => a - b),
-      needsDate: fields.when === "date" || fields.when === "dateTime",
-      needsTime: fields.when === "dateTime" || (turnover !== null && fields.turnoverTime),
+      needsDate: fields.pick === "date" || fields.pick === "dateTime",
+      needsTime: fields.pick === "dateTime" || (turnover !== null && fields.turnoverTime),
       dateRange: turnover ? "stay" : fields.dateRange,
-      maxPerStay: turnover ? 1 : max,
+      maxPerStay: turnover ? 1 : fields.maxPerStay,
       preApproved: fields.preApproved,
       turnover,
       visible: fields.visible,
@@ -121,42 +116,123 @@ function toInput(fields: Fields): { input: ExtraInput } | { errors: FieldError[]
   };
 }
 
+/** A radio among the form's choices, with its title and a line under it. */
+function Choice({
+  name,
+  checked,
+  onChange,
+  title,
+  hint,
+  children,
+}: {
+  name: string;
+  checked: boolean;
+  onChange: () => void;
+  title: string;
+  hint?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="extra-choice">
+      <label>
+        <input type="radio" name={name} checked={checked} onChange={onChange} />
+        <span>
+          <strong>{title}</strong>
+          {hint ? <span className="muted">{hint}</span> : null}
+        </span>
+      </label>
+      {checked && children ? <div className="extra-choice-more">{children}</div> : null}
+    </div>
+  );
+}
+
+/** A setting with its line under the name, and its switch at the end (spec 039, drawing 20). */
+function SwitchRow({
+  id,
+  title,
+  hint,
+  checked,
+  onChange,
+}: {
+  id: string;
+  title: string;
+  hint: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="extra-rule">
+      <div>
+        <label htmlFor={id}>{title}</label>
+        <p className="field-hint" id={`${id}-hint`}>
+          {hint}
+        </p>
+      </div>
+      <input
+        id={id}
+        type="checkbox"
+        role="switch"
+        className="switch"
+        checked={checked}
+        aria-describedby={`${id}-hint`}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    </div>
+  );
+}
+
 /**
- * The extra's form (feature 008 FR-001, FR-002, FR-006; screen H-27): names and descriptions in
- * Spanish and English, price and currency, notice, days, what the guest picks, and pre-approval.
+ * The extra's page (feature 008 FR-001, FR-002, FR-006; spec 039, drawings 20 and 22): «Qué
+ * ofreces» (photo, name, description, the other language, price), «Qué elige el huésped», «Reglas»
+ * (notice, most per stay, days, approval without asking, visible in the guide) and, from 1200 px,
+ * the card as the guest sees it. «Guardar» sits at the title's end from 1024 px and at the foot of
+ * the screen on a phone.
  */
 export function ExtraForm({
+  locale,
   title,
   initial,
-  busy,
-  onSave,
-  onCancel,
-  propertyId,
   media,
+  house,
+  houses,
+  back,
+  busy,
+  error,
+  wide,
+  onSave,
 }: {
+  locale: string;
   title: string;
   initial: ExtraInput;
+  media: { url: string; smallUrl: string | null } | null;
+  /** The house it belongs to; a new extra can move to another of `houses`. */
+  house: House;
+  houses: House[] | null;
+  back: { href: string; label: string };
   busy: boolean;
-  onSave: (input: ExtraInput) => void;
-  onCancel: () => void;
-  /** Feature 016: with a property, the form offers a photo. */
-  propertyId?: string;
-  media?: { url: string; smallUrl: string | null } | null;
+  /** What went wrong when saving, from the page. */
+  error: string | null;
+  wide: boolean;
+  onSave: (input: ExtraInput, propertyId: string) => void;
 }) {
   const t = useTranslations("extras");
   const id = useId();
   const [fields, setFields] = useState<Fields>(() => fieldsOf(initial));
+  const [propertyId, setPropertyId] = useState(house.id);
   const [photo, setPhoto] = useState<{ id: string | null; url: string | null }>(() => ({
     id: initial.mediaId ?? null,
-    url: media?.smallUrl ?? media?.url ?? null,
+    url: media?.url ?? null,
   }));
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [errors, setErrors] = useState<FieldError[]>([]);
+  const source = fields.sourceLanguage;
+  const other = source === "es" ? "en" : "es";
+  const [translating, setTranslating] = useState(false);
   const set = <K extends keyof Fields>(key: K, value: Fields[K]) =>
     setFields((current) => ({ ...current, [key]: value }));
-  const turnover = fields.when === "early_check_in" || fields.when === "late_checkout";
-  // The form opens above the list, away from the row or the button that opened it.
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
+  const setText = (key: "name" | "description", language: "es" | "en", value: string) =>
+    setFields((current) => ({ ...current, [key]: { ...current[key], [language]: value } }));
+  const chosen = houses?.find((item) => item.id === propertyId) ?? house;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -167,281 +243,388 @@ export function ExtraForm({
       return;
     }
     setErrors([]);
-    onSave(propertyId ? { ...result.input, mediaId: photo.id } : result.input);
+    onSave({ ...result.input, mediaId: photo.id }, propertyId);
   }
 
-  const error = (field: FieldError) =>
+  const fieldError = (field: FieldError) =>
     errors.includes(field) ? (
       <p className="field-error" id={`${id}-${field}-error`}>
         {t(`errorsForm.${field}`)}
       </p>
     ) : null;
-  const described = (field: FieldError, hint?: string) => {
-    const ids = [hint, errors.includes(field) ? `${id}-${field}-error` : null].filter(Boolean);
-    return ids.length > 0 ? ids.join(" ") : undefined;
-  };
+  const describedBy = (field: FieldError) =>
+    errors.includes(field) ? `${id}-${field}-error` : undefined;
+  // The main fields are in the language it was written in; plain «Nombre» when that is the page's.
+  const plain = source === (locale === "en" ? "en" : "es");
+  const label = (key: "name" | "description", language: "es" | "en") =>
+    plain && language === source
+      ? t(`fields.${key}`)
+      : t(`fields.${key}${language === "es" ? "Es" : "En"}`);
+  const shownName = fields.name[source].trim() || title;
+  const amount = Number(fields.price.replace(",", "."));
+  const shownPrice =
+    fields.price.trim() === "" || !Number.isFinite(amount)
+      ? ""
+      : amount === 0
+        ? t("free")
+        : formatMoney(locale, amount, fields.currency);
+  const save = (
+    <button type="submit" className="button button-primary" disabled={busy}>
+      {busy ? t("saving") : t("save")}
+    </button>
+  );
 
   return (
-    <form className="card extra-form" aria-labelledby={`${id}-title`} onSubmit={submit} noValidate>
-      <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>
-        {title}
-      </h2>
-      <label htmlFor={`${id}-lang`}>{t("fields.sourceLanguage")}</label>
-      <select
-        id={`${id}-lang`}
-        value={fields.sourceLanguage}
-        onChange={(event) => set("sourceLanguage", event.target.value as "es" | "en")}
-      >
-        <option value="es">Español</option>
-        <option value="en">English</option>
-      </select>
-
-      <label htmlFor={`${id}-name`}>{t("fields.nameEs")}</label>
-      <input
-        id={`${id}-name`}
-        value={fields.nameEs}
-        maxLength={80}
-        aria-invalid={errors.includes("name") && (fields.sourceLanguage === "es" || undefined)}
-        aria-describedby={described("name", `${id}-name-hint`)}
-        onChange={(event) => set("nameEs", event.target.value)}
-      />
-      <label htmlFor={`${id}-name-en`}>{t("fields.nameEn")}</label>
-      <input
-        id={`${id}-name-en`}
-        value={fields.nameEn}
-        maxLength={80}
-        aria-invalid={errors.includes("name") && (fields.sourceLanguage === "en" || undefined)}
-        aria-describedby={described("name", `${id}-name-hint`)}
-        onChange={(event) => set("nameEn", event.target.value)}
-      />
-      <p className="field-hint" id={`${id}-name-hint`}>
-        {t("fields.nameHint")}
-      </p>
-      {error("name")}
-
-      <label htmlFor={`${id}-description-es`}>{t("fields.descriptionEs")}</label>
-      <textarea
-        id={`${id}-description-es`}
-        value={fields.descriptionEs}
-        maxLength={500}
-        rows={3}
-        onChange={(event) => set("descriptionEs", event.target.value)}
-      />
-      <label htmlFor={`${id}-description-en`}>{t("fields.descriptionEn")}</label>
-      <textarea
-        id={`${id}-description-en`}
-        value={fields.descriptionEn}
-        maxLength={500}
-        rows={3}
-        onChange={(event) => set("descriptionEn", event.target.value)}
-      />
-
-      {propertyId ? (
-        <fieldset className="extra-photo">
-          <legend>{t("fields.photo")}</legend>
-          <p className="field-hint">{t("fields.photoHint")}</p>
-          {photo.url ? (
-            <img className="extra-photo-preview" src={photo.url} alt="" width={640} height={360} />
+    <form className="extra-page" aria-labelledby={`${id}-title`} onSubmit={submit} noValidate>
+      <header className="extra-page-header">
+        <div>
+          <BackLink href={back.href} label={back.label} />
+          <h1 id={`${id}-title`}>{title}</h1>
+          <p className="muted">{chosen.name}</p>
+        </div>
+        {wide ? (
+          <div className="extra-page-actions">
+            <Link className="button button-secondary" href={back.href}>
+              {t("cancel")}
+            </Link>
+            {save}
+          </div>
+        ) : null}
+      </header>
+      {error ? (
+        <p className="alert alert-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="extra-page-grid">
+        <section className="extra-section extra-offer" aria-labelledby={`${id}-offer`}>
+          <h2 id={`${id}-offer`}>{t("form.offer")}</h2>
+          {houses && houses.length > 1 ? (
+            <>
+              <label htmlFor={`${id}-house`}>{t("fields.property")}</label>
+              <select
+                id={`${id}-house`}
+                value={propertyId}
+                onChange={(event) => setPropertyId(event.target.value)}
+              >
+                {houses.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </>
           ) : null}
-          <div className="actions">
+          <div className="extra-photo-frame">
+            {photo.url ? (
+              <img src={photo.url} alt="" width={640} height={360} />
+            ) : (
+              <span className="extra-photo-none">
+                <Icon data={camera} size={28} />
+              </span>
+            )}
             <MediaUploadButton
               propertyId={propertyId}
               kind="image"
               label={photo.id ? t("fields.photoChange") : t("fields.photoAdd")}
               disabled={busy}
+              onError={setPhotoError}
               onReady={async (ready) =>
-                setPhoto({ id: ready.id, url: ready.urls.small ?? ready.urls.large ?? null })
+                setPhoto({ id: ready.id, url: ready.urls.large ?? ready.urls.small ?? null })
               }
             />
-            {photo.id ? (
-              <button
-                type="button"
-                className="button-link"
-                onClick={() => setPhoto({ id: null, url: null })}
-              >
-                {t("fields.photoRemove")}
-              </button>
-            ) : null}
           </div>
-        </fieldset>
-      ) : null}
+          {photoError ? (
+            <p className="field-error" role="alert">
+              {photoError}
+            </p>
+          ) : null}
+          {photo.id ? (
+            <button
+              type="button"
+              className="button-link extra-photo-remove"
+              onClick={() => setPhoto({ id: null, url: null })}
+            >
+              {t("fields.photoRemove")}
+            </button>
+          ) : null}
 
-      <div className="field-row">
-        <div>
+          <label htmlFor={`${id}-name`}>{label("name", source)}</label>
+          <input
+            id={`${id}-name`}
+            value={fields.name[source]}
+            maxLength={80}
+            aria-invalid={errors.includes("name") || undefined}
+            aria-describedby={describedBy("name")}
+            onChange={(event) => setText("name", source, event.target.value)}
+          />
+          {fieldError("name")}
+          <label htmlFor={`${id}-description`}>{label("description", source)}</label>
+          <textarea
+            id={`${id}-description`}
+            value={fields.description[source]}
+            maxLength={500}
+            rows={3}
+            onChange={(event) => setText("description", source, event.target.value)}
+          />
+
+          <div className="extra-translation">
+            <div>
+              <strong>{t(`fields.in.${other}`)}</strong>
+              <span className="muted">{fields.name[other].trim() || t("fields.untranslated")}</span>
+            </div>
+            <button
+              type="button"
+              className="button-link"
+              aria-expanded={translating}
+              aria-controls={`${id}-translation`}
+              onClick={() => setTranslating(!translating)}
+            >
+              {t.rich("fields.translate", {
+                h: (chunks) => <span className="visually-hidden">{chunks}</span>,
+                language: t(`fields.in.${other}`),
+              })}
+            </button>
+          </div>
+          <div id={`${id}-translation`} hidden={!translating}>
+            <label htmlFor={`${id}-name-other`}>{label("name", other)}</label>
+            <input
+              id={`${id}-name-other`}
+              value={fields.name[other]}
+              maxLength={80}
+              aria-describedby={`${id}-other-hint`}
+              onChange={(event) => setText("name", other, event.target.value)}
+            />
+            <label htmlFor={`${id}-description-other`}>{label("description", other)}</label>
+            <textarea
+              id={`${id}-description-other`}
+              value={fields.description[other]}
+              maxLength={500}
+              rows={3}
+              aria-describedby={`${id}-other-hint`}
+              onChange={(event) => setText("description", other, event.target.value)}
+            />
+            <p className="field-hint" id={`${id}-other-hint`}>
+              {t("fields.nameHint")}
+            </p>
+          </div>
+
           <label htmlFor={`${id}-price`}>{t("fields.price")}</label>
-          <input
-            id={`${id}-price`}
-            inputMode="decimal"
-            value={fields.price}
-            aria-invalid={errors.includes("price") || undefined}
-            aria-describedby={described("price", `${id}-price-hint`)}
-            onChange={(event) => set("price", event.target.value)}
-          />
+          <div className="extra-price-fields">
+            <label className="visually-hidden" htmlFor={`${id}-currency`}>
+              {t("fields.currency")}
+            </label>
+            <select
+              id={`${id}-currency`}
+              value={fields.currency}
+              onChange={(event) => set("currency", event.target.value as ExtraCurrency)}
+            >
+              {CURRENCIES.map((currency) => (
+                <option key={currency} value={currency}>
+                  {currency}
+                </option>
+              ))}
+            </select>
+            <input
+              id={`${id}-price`}
+              inputMode="decimal"
+              value={fields.price}
+              aria-invalid={errors.includes("price") || undefined}
+              aria-describedby={describedBy("price")}
+              onChange={(event) => set("price", event.target.value)}
+            />
+          </div>
+          {fieldError("price")}
+        </section>
+
+        <div className="extra-page-middle">
+          <fieldset className="extra-section extra-picks">
+            <legend>
+              <h2>{t("form.picks")}</h2>
+            </legend>
+            <Choice
+              name={`${id}-pick`}
+              checked={fields.pick === "dateTime"}
+              onChange={() => set("pick", "dateTime")}
+              title={t("picks.dateTime")}
+              hint={t("picks.dateTimeHint")}
+            >
+              <DateRange id={id} fields={fields} set={set} />
+            </Choice>
+            <Choice
+              name={`${id}-pick`}
+              checked={fields.pick === "date"}
+              onChange={() => set("pick", "date")}
+              title={t("picks.date")}
+              hint={t("picks.dateHint")}
+            >
+              <DateRange id={id} fields={fields} set={set} />
+            </Choice>
+            <Choice
+              name={`${id}-pick`}
+              checked={fields.pick === "turnover"}
+              onChange={() => set("pick", "turnover")}
+              title={t("picks.turnover")}
+              hint={t("picks.turnoverHint")}
+            >
+              <fieldset className="choices">
+                <legend className="visually-hidden">{t("fields.turnoverDay")}</legend>
+                {(["early_check_in", "late_checkout"] as const).map((value) => (
+                  <label key={value} className="checkbox">
+                    <input
+                      type="radio"
+                      name={`${id}-turnover`}
+                      checked={fields.turnover === value}
+                      onChange={() => set("turnover", value)}
+                    />
+                    {t(value === "early_check_in" ? "fields.whenEarly" : "fields.whenLate")}
+                  </label>
+                ))}
+              </fieldset>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={fields.turnoverTime}
+                  onChange={(event) => set("turnoverTime", event.target.checked)}
+                />
+                {t("fields.timeWithTurnover")}
+              </label>
+            </Choice>
+            <Choice
+              name={`${id}-pick`}
+              checked={fields.pick === "none"}
+              onChange={() => set("pick", "none")}
+              title={t("picks.none")}
+              hint={t("picks.noneHint")}
+            />
+          </fieldset>
+
+          <section className="extra-section extra-rules-card" aria-labelledby={`${id}-rules`}>
+            <h2 id={`${id}-rules`}>{t("form.rules")}</h2>
+            <div className="extra-rule">
+              <label htmlFor={`${id}-lead`}>{t("fields.leadTime")}</label>
+              <select
+                id={`${id}-lead`}
+                value={fields.leadTimeHours}
+                onChange={(event) => set("leadTimeHours", Number(event.target.value))}
+              >
+                {[...new Set<number>([...LEAD_TIMES, fields.leadTimeHours])]
+                  .sort((a, b) => a - b)
+                  .map((hours) => (
+                    <option key={hours} value={hours}>
+                      {t("fields.leadOption", { hours })}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            {fields.pick === "turnover" ? null : (
+              <div className="extra-rule">
+                <label htmlFor={`${id}-max`}>{t("fields.maxPerStay")}</label>
+                <select
+                  id={`${id}-max`}
+                  value={fields.maxPerStay}
+                  onChange={(event) => set("maxPerStay", Number(event.target.value))}
+                >
+                  {MAX_PER_STAY.map((count) => (
+                    <option key={count} value={count}>
+                      {count}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <fieldset className="extra-days" aria-describedby={describedBy("weekdays")}>
+              <legend>{t("fields.weekdays")}</legend>
+              <div>
+                {WEEKDAYS.map((day, index) => (
+                  <label key={day}>
+                    <input
+                      id={index === 0 ? `${id}-weekdays` : undefined}
+                      type="checkbox"
+                      checked={fields.weekdays.includes(day)}
+                      onChange={(event) =>
+                        set(
+                          "weekdays",
+                          event.target.checked
+                            ? [...fields.weekdays, day]
+                            : fields.weekdays.filter((value) => value !== day),
+                        )
+                      }
+                    />
+                    <span className="extra-day">{t(`weekdayLetters.${day}`)}</span>
+                    <span className="visually-hidden">, {t(`weekdayLong.${day}`)}</span>
+                  </label>
+                ))}
+              </div>
+              {fieldError("weekdays")}
+            </fieldset>
+            <SwitchRow
+              id={`${id}-pre`}
+              title={t("fields.preApproved")}
+              hint={t("fields.preApprovedHint")}
+              checked={fields.preApproved}
+              onChange={(value) => set("preApproved", value)}
+            />
+            <SwitchRow
+              id={`${id}-visible`}
+              title={t("fields.visible")}
+              hint={t("fields.visibleHint")}
+              checked={fields.visible}
+              onChange={(value) => set("visible", value)}
+            />
+            <p className="field-hint extra-policy">{t("policy")}</p>
+          </section>
         </div>
-        <div>
-          <label htmlFor={`${id}-currency`}>{t("fields.currency")}</label>
-          <select
-            id={`${id}-currency`}
-            value={fields.currency}
-            onChange={(event) => set("currency", event.target.value as ExtraCurrency)}
-          >
-            {CURRENCIES.map((currency) => (
-              <option key={currency} value={currency}>
-                {currency}
-              </option>
-            ))}
-          </select>
-        </div>
+
+        <section className="extra-preview" aria-labelledby={`${id}-preview`}>
+          <h2 id={`${id}-preview`}>{t("form.preview")}</h2>
+          <div className="extra-preview-card">
+            {photo.url ? <img src={photo.url} alt="" width={640} height={300} /> : null}
+            <div>
+              <p className="extra-preview-title">
+                <strong>{shownName}</strong>
+                <strong>{shownPrice}</strong>
+              </p>
+              {fields.description[source].trim() ? (
+                <p className="muted">{fields.description[source].trim()}</p>
+              ) : null}
+              <span className="extra-preview-ask" aria-hidden="true">
+                {t("form.ask")}
+              </span>
+            </div>
+          </div>
+        </section>
       </div>
-      <p className="field-hint" id={`${id}-price-hint`}>
-        {t("fields.priceHint")}
-      </p>
-      {error("price")}
-
-      <fieldset className="choices">
-        <legend>{t("fields.when")}</legend>
-        {(
-          [
-            ["none", "whenNone"],
-            ["date", "whenDate"],
-            ["dateTime", "whenDateTime"],
-            ["early_check_in", "whenEarly"],
-            ["late_checkout", "whenLate"],
-          ] as const
-        ).map(([value, label]) => (
-          <label key={value} className="checkbox">
-            <input
-              type="radio"
-              name={`${id}-when`}
-              value={value}
-              checked={fields.when === value}
-              onChange={() => set("when", value)}
-            />
-            {t(`fields.${label}`)}
-          </label>
-        ))}
-      </fieldset>
-      {turnover && (
-        <>
-          <p className="field-hint">{t("fields.turnoverHint")}</p>
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={fields.turnoverTime}
-              onChange={(event) => set("turnoverTime", event.target.checked)}
-            />
-            {t("fields.timeWithTurnover")}
-          </label>
-        </>
-      )}
-      {(fields.when === "date" || fields.when === "dateTime") && (
-        <fieldset className="choices">
-          <legend>{t("fields.dateRange")}</legend>
-          <label className="checkbox">
-            <input
-              type="radio"
-              name={`${id}-range`}
-              checked={fields.dateRange === "stay"}
-              onChange={() => set("dateRange", "stay")}
-            />
-            {t("fields.dateRangeStay")}
-          </label>
-          <label className="checkbox">
-            <input
-              type="radio"
-              name={`${id}-range`}
-              checked={fields.dateRange === "before_arrival"}
-              onChange={() => set("dateRange", "before_arrival")}
-            />
-            {t("fields.dateRangeBefore")}
-          </label>
-        </fieldset>
-      )}
-
-      <label htmlFor={`${id}-leadTime`}>{t("fields.leadTime")}</label>
-      <input
-        id={`${id}-leadTime`}
-        inputMode="numeric"
-        value={fields.leadTimeHours}
-        aria-invalid={errors.includes("leadTime") || undefined}
-        aria-describedby={described("leadTime", `${id}-lead-hint`)}
-        onChange={(event) => set("leadTimeHours", event.target.value)}
-      />
-      <p className="field-hint" id={`${id}-lead-hint`}>
-        {t("fields.leadTimeHint")}
-      </p>
-      {error("leadTime")}
-
-      <fieldset
-        className="choices weekday-choices"
-        aria-describedby={errors.includes("weekdays") ? `${id}-weekdays-error` : undefined}
-      >
-        <legend>{t("fields.weekdays")}</legend>
-        {WEEKDAYS.map((day, index) => (
-          <label key={day} className="checkbox">
-            <input
-              id={index === 0 ? `${id}-weekdays` : undefined}
-              type="checkbox"
-              checked={fields.weekdays.includes(day)}
-              onChange={(event) =>
-                set(
-                  "weekdays",
-                  event.target.checked
-                    ? [...fields.weekdays, day]
-                    : fields.weekdays.filter((value) => value !== day),
-                )
-              }
-            />
-            {t(`weekdayNames.${day}`)}
-          </label>
-        ))}
-      </fieldset>
-      {error("weekdays")}
-
-      {!turnover && (
-        <>
-          <label htmlFor={`${id}-maxPerStay`}>{t("fields.maxPerStay")}</label>
-          <input
-            id={`${id}-maxPerStay`}
-            inputMode="numeric"
-            value={fields.maxPerStay}
-            aria-invalid={errors.includes("maxPerStay") || undefined}
-            aria-describedby={described("maxPerStay")}
-            onChange={(event) => set("maxPerStay", event.target.value)}
-          />
-          {error("maxPerStay")}
-        </>
-      )}
-
-      <label className="checkbox">
-        <input
-          type="checkbox"
-          checked={fields.preApproved}
-          aria-describedby={`${id}-pre-hint`}
-          onChange={(event) => set("preApproved", event.target.checked)}
-        />
-        {t("fields.preApproved")}
-      </label>
-      <p className="field-hint" id={`${id}-pre-hint`}>
-        {t("fields.preApprovedHint")}
-      </p>
-      <label className="checkbox">
-        <input
-          type="checkbox"
-          checked={fields.visible}
-          onChange={(event) => set("visible", event.target.checked)}
-        />
-        {t("fields.visible")}
-      </label>
-      <p className="muted">{t("policy")}</p>
-      <div className="actions">
-        <button type="submit" className="button button-primary" disabled={busy}>
-          {busy ? t("saving") : t("save")}
-        </button>
-        <button type="button" className="button button-secondary" onClick={onCancel}>
-          {t("cancel")}
-        </button>
-      </div>
+      {wide ? null : <SaveBar>{save}</SaveBar>}
     </form>
+  );
+}
+
+/** For a date: within the stay, or from today until arrival (arrival services). */
+function DateRange({
+  id,
+  fields,
+  set,
+}: {
+  id: string;
+  fields: Fields;
+  set: <K extends keyof Fields>(key: K, value: Fields[K]) => void;
+}) {
+  const t = useTranslations("extras");
+  return (
+    <fieldset className="choices">
+      <legend>{t("fields.dateRange")}</legend>
+      {(["stay", "before_arrival"] as const).map((value) => (
+        <label key={value} className="checkbox">
+          <input
+            type="radio"
+            name={`${id}-range`}
+            checked={fields.dateRange === value}
+            onChange={() => set("dateRange", value)}
+          />
+          {t(value === "stay" ? "fields.dateRangeStay" : "fields.dateRangeBefore")}
+        </label>
+      ))}
+    </fieldset>
   );
 }
