@@ -184,7 +184,7 @@ export function ExtrasHistory({ locale }: { locale: string }) {
   );
 
   useEffect(() => {
-    if (!workspace) return;
+    if (!workspace || propertyId === null) return;
     const controller = new AbortController();
     setPage(null);
     setSummaries({});
@@ -198,12 +198,12 @@ export function ExtrasHistory({ locale }: { locale: string }) {
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [workspace, query]);
+  }, [workspace, query, propertyId]);
 
   // Each month shown gets its approved amounts once, for the chosen house; a later page only asks
   // for the months it adds, and an answer for a house no longer chosen is dropped.
   const months = page ? byMonth(page.items) : [];
-  const asked = useRef<{ propertyId: string; months: Set<string> }>({
+  const asked = useRef<{ propertyId: string | null; months: Set<string> }>({
     propertyId,
     months: new Set(),
   });
@@ -240,9 +240,9 @@ export function ExtrasHistory({ locale }: { locale: string }) {
         current="history"
         waiting={waiting}
         titleId={`${id}-title`}
-        propertyId={propertyId}
+        propertyId={propertyId ?? ""}
         canAdd={workspace.canManage}
-        filter={<HouseFilter houses={houses} propertyId={propertyId} onChoose={choose} />}
+        filter={<HouseFilter houses={houses} propertyId={propertyId ?? ""} onChoose={choose} />}
       />
       {failed ? (
         <p className="alert alert-error" role="alert">

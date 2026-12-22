@@ -61,24 +61,23 @@ export function ExtraPage({ locale, mode }: { locale: string; mode: "new" | "edi
   const wide = useWide();
   const router = useRouter();
   const lang = locale === "en" ? "en" : "es";
-  const [query] = useState(() =>
-    typeof window === "undefined"
-      ? new URLSearchParams()
-      : new URLSearchParams(window.location.search),
-  );
+  // The address is read once mounted, never while rendering: on a client navigation (a
+  // suggestion's link, «Editar») the first render still sees the previous page's address.
+  const [query, setQuery] = useState<URLSearchParams | null>(null);
+  useEffect(() => setQuery(new URLSearchParams(window.location.search)), []);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const asked = query.get("propertyId") ?? "";
+  const asked = query?.get("propertyId") ?? "";
   const from: ExtraFrom =
-    query.get("from") === "property"
+    query?.get("from") === "property"
       ? "property"
-      : query.get("from") === "house"
+      : query?.get("from") === "house"
         ? "house"
         : "catalog";
 
   const load = useCallback(async () => {
-    if (!workspace) return;
+    if (!workspace || !query) return;
     const list = await workspace.api.get<PropertyList>("/properties?limit=100");
     const houses = list.items
       .filter((item) => item.status === "active")

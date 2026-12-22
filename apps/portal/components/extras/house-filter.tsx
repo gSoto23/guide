@@ -10,11 +10,11 @@ export interface House {
   name: string;
 }
 
-/** The house in the address (`?propertyId=`), read on the first render in the browser. */
-const askedHouse = () =>
-  typeof window === "undefined"
-    ? ""
-    : (new URLSearchParams(window.location.search).get("propertyId") ?? "");
+/**
+ * The house in the address (`?propertyId=`). Read once mounted, never while rendering: on a client
+ * navigation the first render still sees the previous page's address.
+ */
+const askedHouse = () => new URLSearchParams(window.location.search).get("propertyId") ?? "";
 
 /**
  * Spec 039: the active houses and the one the Extras pages show, «Todas las propiedades» being
@@ -22,7 +22,9 @@ const askedHouse = () =>
  */
 export function useExtrasHouses(workspace: CurrentWorkspace | null) {
   const [houses, setHouses] = useState<House[] | null>(null);
-  const [propertyId, setPropertyId] = useState(askedHouse);
+  // null until the address is read: the pages wait for it before loading anything.
+  const [propertyId, setPropertyId] = useState<string | null>(null);
+  useEffect(() => setPropertyId(askedHouse()), []);
 
   const choose = useCallback((next: string) => {
     setPropertyId(next);

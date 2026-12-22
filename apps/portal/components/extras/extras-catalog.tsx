@@ -73,7 +73,10 @@ export function ExtrasCatalog({ locale }: { locale: string }) {
   }, [workspace]);
 
   if (!workspace) return null;
-  const shown = houses?.filter((house) => !propertyId || house.id === propertyId) ?? null;
+  const shown =
+    propertyId === null
+      ? null
+      : (houses?.filter((house) => !propertyId || house.id === propertyId) ?? null);
 
   return (
     <section aria-labelledby={`${id}-title`}>
@@ -82,9 +85,9 @@ export function ExtrasCatalog({ locale }: { locale: string }) {
         current="catalog"
         waiting={waiting}
         titleId={`${id}-title`}
-        propertyId={propertyId}
+        propertyId={propertyId ?? ""}
         canAdd={workspace.canManage}
-        filter={<HouseFilter houses={houses} propertyId={propertyId} onChoose={choose} />}
+        filter={<HouseFilter houses={houses} propertyId={propertyId ?? ""} onChoose={choose} />}
       />
       {workspace.canManage ? null : <p className="muted">{extras("readOnly")}</p>}
       <ExtrasStatus message={message} />

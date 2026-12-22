@@ -57,14 +57,14 @@ export function ExtrasScreen({ locale }: { locale: string }) {
   );
 
   const load = useCallback(async () => {
-    if (!workspace) return;
+    if (!workspace || propertyId === null) return;
     const [nextWaiting, nextUpcoming] = await Promise.all([
       workspace.api.get<ServiceRequestPage>(query("waiting")),
       workspace.api.get<ServiceRequestPage>(query("upcoming")),
     ]);
     setWaiting(nextWaiting);
     setUpcoming(nextUpcoming);
-  }, [workspace, query]);
+  }, [workspace, query, propertyId]);
 
   useEffect(() => {
     void load().catch(() => setMessage({ kind: "error", text: errors("internal_error") }));
@@ -229,9 +229,9 @@ export function ExtrasScreen({ locale }: { locale: string }) {
         current="requests"
         waiting={waiting?.waiting ?? null}
         titleId={`${id}-title`}
-        propertyId={propertyId}
+        propertyId={propertyId ?? ""}
         canAdd={workspace.canManage}
-        filter={<HouseFilter houses={houses} propertyId={propertyId} onChoose={choose} />}
+        filter={<HouseFilter houses={houses} propertyId={propertyId ?? ""} onChoose={choose} />}
       />
       <div role="status" aria-live="polite">
         {message && (
@@ -273,7 +273,7 @@ export function ExtrasScreen({ locale }: { locale: string }) {
             <RequestsMonth
               locale={locale}
               workspace={workspace}
-              propertyId={propertyId}
+              propertyId={propertyId ?? ""}
               version={version}
             />
           </div>
