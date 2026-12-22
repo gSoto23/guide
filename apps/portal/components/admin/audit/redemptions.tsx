@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AuditRedemptionDetail, AuditRedemptionRow } from "@guidesk/contracts";
@@ -9,6 +8,7 @@ import { auditHref, formatMoment } from "@/lib/admin/audit";
 import { useAdminAccessCheck, useAdminWrite } from "../admin-actions";
 import { AllFilters, allFilters, allPath, useAllMonths, type AllTabProps } from "./all-filters";
 import { TextDialog } from "./audit-dialogs";
+import { PurchaseRow } from "./invoices-tab";
 import { useAuditPage } from "./use-audit-page";
 import { BackLink } from "../../shell/back-link";
 
@@ -33,8 +33,11 @@ export function RedemptionsAll({ locale, query, onCounts }: AllTabProps) {
         <AllFilters locale={locale} query={query} />
       </div>
       <div className="list-detail" data-view={query.id ? "detail" : "list"}>
-        <section className="list-detail-list" aria-labelledby="audit-redemptions">
-          <h2 id="audit-redemptions">
+        <section
+          className="list-detail-list purchase-list-card"
+          aria-labelledby="audit-redemptions"
+        >
+          <h2 id="audit-redemptions" className="purchase-list-title">
             {query.codeId && items[0]
               ? t("redemptions.forCode", { code: items[0].code.masked })
               : t("redemptions.title")}
@@ -46,25 +49,20 @@ export function RedemptionsAll({ locale, query, onCounts }: AllTabProps) {
             </p>
           ) : null}
           {data && items.length === 0 ? <p className="muted">{t("redemptions.empty")}</p> : null}
-          <ul className="business-list">
+          <ul className="purchase-list">
             {items.map((row) => (
               <li key={row.id}>
-                <Link
+                <PurchaseRow
                   href={auditHref(locale, "all", { ...filters, id: row.id })}
-                  aria-current={row.id === query.id ? "page" : undefined}
-                  className="business-row"
+                  current={row.id === query.id}
+                  name={row.business.name}
+                  amount={t("redemptions.points", { count: row.points })}
+                  when={`${formatMoment(locale, row.createdAt)} · ${row.code.masked}`}
                 >
-                  <span className="business-row-name">{row.business.name}</span>
-                  <span className="muted">
-                    {formatMoment(locale, row.createdAt)} ·{" "}
-                    {t("redemptions.points", { count: row.points })} · {row.code.masked}
-                  </span>
                   {row.reversed ? (
-                    <span className="business-row-pills">
-                      <span className="badge badge-waiting">{t("redemptions.reversed")}</span>
-                    </span>
+                    <span className="badge badge-waiting">{t("redemptions.reversed")}</span>
                   ) : null}
-                </Link>
+                </PurchaseRow>
               </li>
             ))}
           </ul>

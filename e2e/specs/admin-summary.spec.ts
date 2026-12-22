@@ -80,7 +80,7 @@ test("staff read the month's network in «Resumen» and reach every destination 
   await month.selectOption({ index: 0 });
   await pending.getByRole("link", { name: /compras? por revisar/ }).click();
   await expect(page).toHaveURL(/\/es\/admin\/purchases\/invoices$/);
-  await expect(page.getByRole("heading", { name: "Compras y auditoría", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Compras", level: 1 })).toBeVisible();
 
   // On a phone: three destinations and «Más» in the bar; the other four under «Más».
   await page.setViewportSize({ width: 390, height: 844 });

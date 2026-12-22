@@ -3125,16 +3125,18 @@
       "saved": "Changes to {name} saved."
     },
     "audit": {
-      "title": "Purchases and audit",
+      "title": "Purchases",
+      "help": "Check what businesses register",
       "loading": "Loading…",
       "loadFailed": "We couldn't load this list.",
       "loadMore": "Load more",
       "tabs": {
-        "label": "Purchases and audit sections",
-        "warnings": "Warnings ({count})",
-        "invoices": "Invoices to review ({count})",
-        "missing": "Missing a purchase? ({count})",
-        "all": "All purchases"
+        "label": "Purchase sections",
+        "invoices": "To review",
+        "warnings": "Warnings",
+        "missing": "Missing",
+        "all": "All",
+        "redemptions": "Redemptions"
       },
       "filters": {
         "label": "Show",
@@ -3204,7 +3206,7 @@
       "location": {
         "label": "Location",
         "at_business": "At the business ✓",
-        "away": "Away from the business ({distance})",
+        "away": "Away from the business, {distance}",
         "no_business_pin": "The business has no location",
         "purged": "Location deleted (over 12 months)"
       },
@@ -3216,27 +3218,36 @@
       },
       "invoices": {
         "title": "Invoices to review",
-        "help": "Flagged ones first: away from the business, arrived late, odd time or a code with a warning.",
-        "empty": "No invoices to review."
+        "help": "Odd ones first",
+        "empty": "No invoices to review.",
+        "onlyNoPhoto": "Without a photo only"
       },
       "panel": {
-        "title": "Invoice to review",
         "back": "Back to the list",
         "select": "Choose a purchase to see its invoice.",
-        "amount": "Amount registered {amount}",
-        "compare": "Compare it with the amount in the photo.",
-        "commission": "Commission {amount}",
+        "when": "{when} · {index} of {total}",
+        "more": "More actions for this purchase",
+        "amountLabel": "Amount registered",
+        "away": "Registered {distance} from the business.",
+        "late": "Arrived late: made {made}, arrived {arrived}.",
+        "code": "Code",
+        "commission": "Commission",
         "photoAlt": "Photo of {name}'s invoice",
         "photoMissing": "The photo isn't available.",
-        "noPhoto": "No photo: it was registered without an invoice.",
+        "noPhoto": "Registered without the receipt photo.",
         "zoom": "See the photo full size",
         "zoomTitle": "{name}'s invoice",
         "close": "Close",
-        "times": "Made {made} · Arrived {arrived}",
-        "validated": "Code validated {time}",
+        "validated": "Validated",
+        "registeredBy": "Registered by",
+        "roles": {
+          "owner": "Owner",
+          "cashier": "Cashier"
+        },
         "oddTime": "The phone's time doesn't match the validation or the arrival.",
         "codeWarned": "The code has an open warning.",
-        "correct": "Invoice correct",
+        "correct": "The photo matches",
+        "reviewed": "Mark as reviewed",
         "clarify": "Ask for clarification",
         "byEmail": "The business gets it by email.",
         "noOwner": "This business has no one to write to.",
@@ -3272,8 +3283,7 @@
         "clearCode": "Clear the code",
         "codeNotFound": "We couldn't find that code.",
         "forCode": "Purchases with code {code}",
-        "empty": "No purchases with these filters.",
-        "commission": "Commission"
+        "empty": "No purchases with these filters."
       },
       "change": {
         "correct": "Correct amount",
@@ -3301,9 +3311,6 @@
         "cancel": "Keep it"
       },
       "redemptions": {
-        "switch": "Show purchases or redemptions",
-        "purchases": "Purchases",
-        "redemptions": "Redemptions",
         "title": "Redemptions",
         "forCode": "Redemptions with code {code}",
         "empty": "No redemptions match these filters.",

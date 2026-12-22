@@ -3125,16 +3125,18 @@
       "saved": "Cambios en {name} guardados."
     },
     "audit": {
-      "title": "Compras y auditoría",
+      "title": "Compras",
+      "help": "Revisa lo que los comercios registran",
       "loading": "Cargando…",
       "loadFailed": "No pudimos cargar esta lista.",
       "loadMore": "Cargar más",
       "tabs": {
-        "label": "Secciones de compras y auditoría",
-        "warnings": "Avisos ({count})",
-        "invoices": "Facturas por revisar ({count})",
-        "missing": "¿Falta una compra? ({count})",
-        "all": "Todas las compras"
+        "label": "Secciones de compras",
+        "invoices": "Por revisar",
+        "warnings": "Avisos",
+        "missing": "Faltantes",
+        "all": "Todas",
+        "redemptions": "Canjes"
       },
       "filters": {
         "label": "Mostrar",
@@ -3204,7 +3206,7 @@
       "location": {
         "label": "Ubicación",
         "at_business": "En el comercio ✓",
-        "away": "Lejos del comercio ({distance})",
+        "away": "Lejos del comercio, {distance}",
         "no_business_pin": "El comercio no tiene ubicación",
         "purged": "Ubicación borrada (más de 12 meses)"
       },
@@ -3216,27 +3218,36 @@
       },
       "invoices": {
         "title": "Facturas por revisar",
-        "help": "Primero las marcadas: lejos del comercio, llegó tarde, hora rara o código con aviso.",
-        "empty": "No hay facturas por revisar."
+        "help": "Primero las que tienen algo raro",
+        "empty": "No hay facturas por revisar.",
+        "onlyNoPhoto": "Solo sin foto"
       },
       "panel": {
-        "title": "Factura por revisar",
         "back": "Volver a la lista",
         "select": "Elige una compra para ver su factura.",
-        "amount": "Monto registrado {amount}",
-        "compare": "Compáralo con el monto en la foto.",
-        "commission": "Comisión {amount}",
+        "when": "{when} · {index} de {total}",
+        "more": "Más acciones de esta compra",
+        "amountLabel": "Monto registrado",
+        "away": "Se registró a {distance} del comercio.",
+        "late": "Llegó tarde: hecha {made}, llegó {arrived}.",
+        "code": "Código",
+        "commission": "Comisión",
         "photoAlt": "Foto de la factura de {name}",
         "photoMissing": "La foto no está disponible.",
-        "noPhoto": "Sin foto: se registró sin factura.",
+        "noPhoto": "Se registró sin la foto de la factura.",
         "zoom": "Ver la foto en grande",
         "zoomTitle": "Factura de {name}",
         "close": "Cerrar",
-        "times": "Hecha {made} · Llegó {arrived}",
-        "validated": "Código validado {time}",
+        "validated": "Validado",
+        "registeredBy": "Registrada por",
+        "roles": {
+          "owner": "Dueño",
+          "cashier": "Caja"
+        },
         "oddTime": "La hora del teléfono no cuadra con la validación o la llegada.",
         "codeWarned": "El código tiene un aviso abierto.",
-        "correct": "Factura correcta",
+        "correct": "La foto coincide",
+        "reviewed": "Marcar revisada",
         "clarify": "Pedir aclaración",
         "byEmail": "Le llega al comercio por correo.",
         "noOwner": "Este comercio no tiene a quién escribir.",
@@ -3272,8 +3283,7 @@
         "clearCode": "Quitar el código",
         "codeNotFound": "No encontramos ese código.",
         "forCode": "Compras del código {code}",
-        "empty": "No hay compras con estos filtros.",
-        "commission": "Comisión"
+        "empty": "No hay compras con estos filtros."
       },
       "change": {
         "correct": "Corregir monto",
@@ -3301,9 +3311,6 @@
         "cancel": "Cancelar"
       },
       "redemptions": {
-        "switch": "Ver compras o canjes",
-        "purchases": "Compras",
-        "redemptions": "Canjes",
         "title": "Canjes",
         "forCode": "Canjes del código {code}",
         "empty": "No hay canjes con estos filtros.",

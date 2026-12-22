@@ -7,11 +7,11 @@ import { businessIdOf, liveCodeOf, seedPurchase } from "../helpers/provider";
 import { expectNoViolations, signInAsStaff } from "../helpers/staff";
 
 /**
- * Spec 033 US2 to US5 (T034): «Compras y auditoría». Two purchases with one code at one business
+ * Spec 033 US2 to US5 (T034; spec 039 drawing 05): «Compras». Two purchases with one code at one business
  * within 10 minutes open a warning, which staff mark reviewed with a note; the purchase made away
  * from the business comes first among the invoices, and staff ask its owner about it (the email
- * reaches the mailbox) and mark the other one correct; a guest's «¿Falta una compra?» report is
- * reviewed; «Todas las compras» finds the code's purchases. Axe at 390 and 1280 px. All data is
+ * reaches the mailbox) and mark the other one correct; a guest's report in «Faltantes» is
+ * reviewed; «Todas» finds the code's purchases. Axe at 390 and 1280 px. All data is
  * fictional.
  */
 
@@ -23,7 +23,7 @@ const AUDIT_PLACE: BenefitsPlace = {
   zone: { slug: "prueba-e2e-cartagena", name: "Prueba Cartagena", prefix: "ECO" },
 };
 
-test("staff review warnings, invoices and guest reports in «Compras y auditoría» (T034)", async ({
+test("staff review warnings, invoices and guest reports in «Compras» (T034)", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -60,16 +60,18 @@ test("staff review warnings, invoices and guest reports in «Compras y auditorí
     [stay.id, businessId],
   );
 
-  // «Avisos»: the run's warning, reviewed with a note.
+  // «Compras» opens on «Por revisar» (spec 039); first «Avisos»: the run's warning, reviewed.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/es/admin/purchases");
-  await expect(page).toHaveURL(/\/es\/admin\/purchases\/warnings$/);
-  await expect(page.getByRole("heading", { name: "Compras y auditoría", level: 1 })).toBeVisible();
-  const tabs = page.getByRole("navigation", { name: "Secciones de compras y auditoría" });
-  await expect(tabs.getByRole("link", { name: /^Avisos \(\d+\)$/ })).toHaveAttribute(
+  await expect(page).toHaveURL(/\/es\/admin\/purchases\/invoices$/);
+  await expect(page.getByRole("heading", { name: "Compras", level: 1 })).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Secciones de compras" });
+  await expect(tabs.getByRole("link", { name: /^Por revisar \d+$/ })).toHaveAttribute(
     "aria-current",
     "page",
   );
+  await tabs.getByRole("link", { name: /^Avisos \d+$/ }).click();
+  await expect(page).toHaveURL(/\/es\/admin\/purchases\/warnings$/);
   const warning = page.locator(".audit-card").filter({ hasText: soda });
   await expect(warning).toContainText("2 compras en el mismo comercio");
   await expect(warning).not.toContainText(code);
@@ -83,17 +85,19 @@ test("staff review warnings, invoices and guest reports in «Compras y auditorí
   await page.getByRole("button", { name: "Revisados" }).click();
   await expect(warning).toContainText("Revisado: Familia de prueba: dos compras normales.");
 
-  // «Facturas por revisar»: the one away from the business comes first of the run's two.
-  await tabs.getByRole("link", { name: /^Facturas por revisar/ }).click();
+  // «Por revisar»: the one away from the business comes first of the run's two.
+  await tabs.getByRole("link", { name: /^Por revisar/ }).click();
   await expect(page).toHaveURL(/\/es\/admin\/purchases\/invoices$/);
-  const rows = page.locator(".list-detail-list .business-row").filter({ hasText: soda });
+  const rows = page.locator(".list-detail-list .purchase-row").filter({ hasText: soda });
   await expect(rows).toHaveCount(2);
-  await expect(rows.first()).toContainText(/Lejos del comercio \(\d+,\d km\)/);
+  await expect(rows.first()).toContainText(/Lejos del comercio, \d+,\d km/);
   await rows.first().click();
   await expect(page).toHaveURL(/\/invoices\?id=[0-9a-f-]{36}$/);
   const panel = page.locator(".invoice-panel");
-  await expect(panel.getByRole("heading", { name: "Factura por revisar" })).toBeVisible();
-  await expect(panel).toContainText(/Monto registrado ₡48\s000/);
+  await expect(panel.getByRole("heading", { level: 2, name: soda })).toBeVisible();
+  await expect(panel).toContainText(/Monto registrado\s*₡48\s000/);
+  await expect(panel).toContainText(/Se registró a \d+,\d km del comercio\./);
+  await expect(panel).toContainText(/Registrada por\s*Caja|Registrada por\s*Dueño/);
   await expect(panel).not.toContainText(code);
   await expectNoViolations(page, "audit invoice panel at 1280 px");
   await panel.getByRole("button", { name: "Pedir aclaración" }).click();
@@ -107,18 +111,18 @@ test("staff review warnings, invoices and guest reports in «Compras y auditorí
 
   // The purchase at the counter is fine.
   const counter = page
-    .locator(".list-detail-list .business-row")
+    .locator(".list-detail-list .purchase-row")
     .filter({ hasText: soda })
     .filter({ hasText: /₡12\s500/ });
   await counter.click();
-  await expect(panel).toContainText(/Monto registrado ₡12\s500/);
+  await expect(panel).toContainText(/Monto registrado\s*₡12\s500/);
   await expect(panel).toContainText("En el comercio ✓");
-  await panel.getByRole("button", { name: "Factura correcta" }).click();
+  await panel.getByRole("button", { name: "La foto coincide" }).click();
   await expect(panel.locator(".audit-review")).toContainText("Factura correcta");
-  await expect(panel.getByRole("button", { name: "Factura correcta" })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "La foto coincide" })).toHaveCount(0);
 
-  // «¿Falta una compra?»: the guest's report, reviewed.
-  await tabs.getByRole("link", { name: /^¿Falta una compra\?/ }).click();
+  // «Faltantes»: the guest's report, reviewed.
+  await tabs.getByRole("link", { name: /^Faltantes/ }).click();
   const report = page.locator(".audit-card").filter({ hasText: soda });
   await expect(report).toContainText("Nota del huésped: Pagué con tarjeta y no apareció");
   await expect(report).toContainText(/cerca de ₡9\s000/);
@@ -130,23 +134,23 @@ test("staff review warnings, invoices and guest reports in «Compras y auditorí
   await page.getByRole("button", { name: "Revisados" }).click();
   await expect(report).toContainText("Revisado: La compra se registró después con otro monto.");
 
-  // «Todas las compras»: the typed code finds both purchases, across months.
-  await tabs.getByRole("link", { name: "Todas las compras" }).click();
+  // «Todas»: the typed code finds both purchases, across months.
+  await tabs.getByRole("link", { name: "Todas", exact: true }).click();
   await page.getByLabel("Código", { exact: true }).fill(code.toLowerCase());
   await page.getByRole("button", { name: "Buscar" }).click();
   await expect(page).toHaveURL(/\/all\?codeId=[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: /^Compras del código / })).toBeVisible();
-  await expect(page.locator(".list-detail-list .business-row")).toHaveCount(2);
+  await expect(page.locator(".list-detail-list .purchase-row")).toHaveCount(2);
   await expectNoViolations(page, "audit all purchases at 1280 px");
 
   // On a phone the panel is its own page, with a way back to the list.
   await page.setViewportSize({ width: 390, height: 844 });
-  await tabs.getByRole("link", { name: /^Facturas por revisar/ }).click();
+  await tabs.getByRole("link", { name: /^Por revisar/ }).click();
   await expect(page.locator(".list-detail-list")).toBeVisible();
   await expectNoViolations(page, "audit invoices at 390 px");
-  await page.locator(".list-detail-list .business-row").first().click();
+  await page.locator(".list-detail-list .purchase-row").first().click();
   await expect(page.locator(".list-detail-list")).toBeHidden();
-  await expect(panel.getByRole("heading", { name: "Factura por revisar" })).toBeVisible();
+  await expect(panel.getByRole("heading", { level: 2 })).toBeVisible();
   await expectNoViolations(page, "audit invoice panel at 390 px");
   await panel.getByRole("link", { name: "Volver a la lista" }).click();
   await expect(page.locator(".list-detail-list")).toBeVisible();

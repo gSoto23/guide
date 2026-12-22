@@ -2,10 +2,11 @@ import type { AuditPurchaseRow } from "@guidesk/contracts";
 import { wholeTimes } from "@guidesk/domain/time-text";
 
 /**
- * «Compras y auditoría» (spec 033, screen A4): the four tabs, each with its own route (FR-008), and
- * what the lists share. Times show in Costa Rica, where the network's days are counted.
+ * «Compras» (spec 033, screen A4; spec 039 drawing 05): the tabs, each with its own route (FR-008),
+ * and what the lists share. Times show in Costa Rica, where the network's days are counted.
+ * «Por revisar» comes first and opens the page; «Canjes» is «Todas» with `kind=redemptions`.
  */
-export const AUDIT_TABS = ["warnings", "invoices", "missing", "all"] as const;
+export const AUDIT_TABS = ["invoices", "warnings", "missing", "all"] as const;
 export type AuditTab = (typeof AUDIT_TABS)[number];
 
 export function isAuditTab(value: string): value is AuditTab {

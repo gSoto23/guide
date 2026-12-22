@@ -9710,11 +9710,97 @@ span.extra-thumb {
   font-size: 0.875rem;
 }
 
-/* «Compras y auditoría» (spec 033, screen A4): link tabs as a segmented control, cards for warnings
-   and reports, and the invoice panel beside its list from 1024 px. --------------------------- */
-/* Spec 033b: «Compras · Canjes», the correction preview and Guidesk's changes on a purchase. */
-div.segmented.audit-kinds {
-  margin-block: var(--space-2);
+/* «Compras» (spec 033, screen A4; spec 039 drawing 05): link tabs as a segmented control with
+   «Por revisar»'s filters beside them, cards for warnings and reports, and the purchase beside its
+   list from 1024 px: the receipt next to the amount, then what to do. ---------------------- */
+/* Spec 033b: the correction preview and Guidesk's changes on a purchase. */
+.audit-bar nav {
+  max-width: 100%;
+}
+
+.audit-bar .button[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-tint);
+  color: var(--color-tint);
+}
+
+.purchase-list-card {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.purchase-list-note,
+.purchase-list-title {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.purchase-list-title {
+  font-size: 1rem;
+}
+
+.purchase-list-card > .alert {
+  margin: var(--space-3);
+}
+
+.purchase-list-card > .button {
+  width: auto;
+  margin: var(--space-3) var(--space-4);
+}
+
+.purchase-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.purchase-row {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.purchase-row:hover {
+  background: var(--color-fill);
+}
+
+.purchase-row[aria-current="page"] {
+  background: var(--color-primary-tint);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.purchase-row.is-flagged:not([aria-current="page"]) {
+  box-shadow: inset 3px 0 0 var(--color-warning);
+}
+
+.purchase-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.purchase-row-name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.purchase-row-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.purchase-row-flags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
 }
 
 .staff-change-preview {
@@ -9771,10 +9857,6 @@ div.segmented.audit-kinds {
   overflow-wrap: anywhere;
 }
 
-.audit-row-flagged {
-  border-left: 4px solid var(--color-warning);
-}
-
 .audit-code-label {
   display: flex;
   flex-wrap: wrap;
@@ -9799,7 +9881,7 @@ div.segmented.audit-kinds {
 
 .invoice-panel {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .invoice-panel p,
@@ -9807,33 +9889,105 @@ div.segmented.audit-kinds {
   margin: 0;
 }
 
-.invoice-photo {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
+.invoice-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
-.invoice-photo img {
-  max-width: 100%;
-  max-height: 24rem;
+.invoice-body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* The receipt opens full size; a purchase without one says «Sin foto» in its place. */
+.invoice-receipt {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-fill);
+  cursor: zoom-in;
+}
+
+.invoice-receipt img {
+  display: block;
+  width: 100%;
+  max-height: 26rem;
   object-fit: contain;
 }
 
-.invoice-checks {
+.invoice-receipt-empty {
   display: grid;
+  place-content: center;
+  justify-items: center;
   gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  min-height: 10rem;
+  padding: var(--space-4);
+  text-align: center;
+  cursor: default;
 }
 
-.invoice-checks > li {
+.invoice-facts {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.invoice-amount {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.invoice-rows {
+  margin: 0;
+}
+
+.invoice-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.invoice-rows dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.invoice-actions {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.invoice-actions .row-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  align-items: center;
+}
+
+.invoice-actions .button {
+  width: auto;
+  margin: 0;
+  border-radius: var(--radius-full);
+}
+
+@media (min-width: 1280px) {
+  .invoice-body:has(> .invoice-receipt) {
+    grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 1fr);
+  }
 }
 
 .invoice-zoom img {
