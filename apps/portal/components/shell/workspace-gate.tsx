@@ -9,6 +9,7 @@ import { Illustration, welcomeScene } from "@guidesk/ui";
 import { useMeContext } from "@/lib/me-context";
 import { needsWorkspace } from "@/lib/no-workspace";
 import { CreateWorkspaceForm } from "../create-workspace-form";
+import { SignOutButton } from "./sign-out-button";
 
 /** Whether the account has loaded and belongs to no workspace (`/me` reports no memberships). */
 function hasNoWorkspace(me: MeResponse | null | undefined): boolean {
@@ -73,13 +74,15 @@ function AccountFailed({ onRetry }: { onRetry: () => Promise<void> }) {
  * Drawing 3 of the onboarding round (founder 2026-12-22): staff get «Ir a Administración» first;
  * anyone else, such as someone who left their last workspace, «Crear espacio», with no admin
  * button or sentence; a business access also gets its panel. A new workspace takes the normal
- * first-time path through /start (spec 041 FR-013, FR-014).
+ * first-time path through /start (spec 041 FR-013, FR-014). «Cancelar» goes back to the buttons,
+ * with the focus on «Crear espacio»; on a phone the page also offers «Cerrar sesión».
  */
 function NoWorkspace({ locale, me }: { locale: string; me: MeResponse }) {
   const t = useTranslations("noWorkspace");
   const context = useMeContext();
   const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
 
   async function created() {
     await context?.refresh();
@@ -93,7 +96,14 @@ function NoWorkspace({ locale, me }: { locale: string; me: MeResponse }) {
         <h1>{t("title")}</h1>
         <p className="muted">{me.isStaff ? t("bodyStaff") : t("body")}</p>
         {creating ? (
-          <CreateWorkspaceForm onCreated={created} autoFocus />
+          <CreateWorkspaceForm
+            onCreated={created}
+            onCancel={() => {
+              setCreating(false);
+              setCancelled(true);
+            }}
+            autoFocus
+          />
         ) : (
           <div className="no-workspace-actions">
             {me.isStaff ? (
@@ -104,6 +114,8 @@ function NoWorkspace({ locale, me }: { locale: string; me: MeResponse }) {
             <button
               type="button"
               className={me.isStaff ? "button button-secondary" : "button button-primary"}
+              // Back from «Cancelar», the focus returns here rather than to the page's top.
+              autoFocus={cancelled}
               onClick={() => setCreating(true)}
             >
               {t("create")}
@@ -115,6 +127,7 @@ function NoWorkspace({ locale, me }: { locale: string; me: MeResponse }) {
             ) : null}
           </div>
         )}
+        <SignOutButton locale={locale} className="button button-link no-workspace-sign-out" />
       </div>
     </main>
   );

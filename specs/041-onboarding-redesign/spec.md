@@ -115,7 +115,9 @@ fixes.
 
 - **FR-001**: Onboarding MUST have its own frame, the sign-in page's split layout: the form on the
   left and, from 1024 px, a white panel on the right; below 1024 px, the form only. The logo and
-  «Cerrar sesión» sit on top of the form. No portal menu, phone bar or workspace switcher.
+  «Cerrar sesión» sit on top of the form, the words ending at the form's right edge. No portal
+  menu, phone bar or workspace switcher. From 1024 px the title is the drawing's 32 px, and the
+  questions start where the title does.
 - **FR-002**: «¿Cuántas propiedades administras?» MUST show three cards in one row at every width
   (1 o 2 · De 3 a 10 · Más de 10) with decorative house glyphs. The cards are real radios: arrow
   keys move the choice, focus is visible, and the chosen card differs by more than color (a
@@ -125,8 +127,10 @@ fixes.
   list of programs with «Otro» (then a field for its name) and without «No uso ninguno». «Sí» with
   no program, or «Otro» with no name, is saved as `null`, never an error. Choosing «No» clears the
   program.
-- **FR-004**: «¿En qué país están?» MUST keep the current list of countries, with the placeholder
-  «Elige un país».
+- **FR-004**: «¿En qué país están?» (English: "Which country are they in?", about the
+  properties) MUST keep the current list of countries, with the placeholder «Elige un país» in the
+  drawing's gray until a country is chosen. English says "Over 10" for «Más de 10», so the three
+  cards keep one line at 390 px.
 - **FR-005**: The title MUST be «Cuéntanos de tus propiedades» and the subtitle «Tres preguntas
   cortas y opcionales para preparar tu cuenta.»
 - **FR-006**: «Continuar» MUST span the form's width, with «Omitir por ahora» centered below it.
@@ -157,8 +161,11 @@ fixes.
   and get «Ir a Administración» (primary) and «Crear espacio» (secondary). Anyone else reads
   «Para manejar propiedades, crea un espacio de trabajo.», with «Crear espacio» as the primary
   action and no admin button or sentence. A business access also gets «Ir al panel de comercio».
-- **FR-014**: «Crear espacio» MUST use the existing creation (a name, then «Crear»); the new
-  workspace then takes the normal first-time path through `/start`.
+- **FR-014**: «Crear espacio» MUST use the existing creation (a name, then «Crear», with
+  «Cancelar» beside it to go back to the buttons); the new workspace then takes the normal
+  first-time path through `/start`. Below 1024 px, where the phone bar has only «Mi cuenta» and
+  «Seguridad», the empty state also offers «Cerrar sesión»; from 1024 px the sidebar's foot does
+  (FR-017).
 - **FR-015**: A failed `/me`, other than being signed out, MUST NOT look like «no workspace»: the
   page says «No pudimos cargar tu cuenta. Revisa tu conexión e inténtalo de nuevo.» with
   «Reintentar».

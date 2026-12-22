@@ -45,6 +45,34 @@ test("a new host answers onboarding in its own frame, by keyboard too", async ({
   await expect(page.getByRole("heading", { level: 2, name: "Lo que sigue" })).toBeVisible();
   await expect(page.getByText("Nombre, dirección, ubicación y horarios.")).toBeVisible();
 
+  // The drawing's 32 px title; the questions start where the title does, and «Cerrar sesión» ends
+  // at the column's edge (coordinator's review, 2026-12-22).
+  const title = page.getByRole("heading", { level: 1 });
+  expect(await title.evaluate((node) => getComputedStyle(node).fontSize)).toBe("32px");
+  const lefts = await page.evaluate(() => {
+    const textLeft = (node: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect().left;
+    };
+    return [
+      ...[...document.querySelectorAll(".onboarding-form legend")].map(textLeft),
+      textLeft(document.querySelector(".onboarding-shell h1")!),
+    ];
+  });
+  for (const left of lefts) expect(Math.abs(left - lefts.at(-1)!)).toBeLessThan(1);
+  const ends = await page.evaluate(() => {
+    const words = document.createRange();
+    words.selectNodeContents(document.querySelector(".onboarding-sign-out")!);
+    const column = document.querySelector(".onboarding-form")!.getBoundingClientRect();
+    return { words: words.getBoundingClientRect().right, column: column.right };
+  });
+  expect(Math.abs(ends.words - ends.column), JSON.stringify(ends)).toBeLessThan(1.5);
+  // «Elige un país» is gray until a country is chosen.
+  const country = page.getByLabel("¿En qué país están?");
+  const ink = () => country.evaluate((node) => getComputedStyle(node).color);
+  expect(await ink()).toBe("rgb(108, 108, 112)");
+
   // Three cards in one row; real radios that the arrow keys move between.
   const cards = page.locator(".option-tiles-3 .option-tile");
   await expect(cards).toHaveCount(3);
@@ -70,7 +98,8 @@ test("a new host answers onboarding in its own frame, by keyboard too", async ({
   await expect(page.getByLabel("Nombre del programa")).toHaveCount(0);
   await page.getByRole("radio", { name: "Sí", exact: true }).check();
   await expect(program).toHaveValue("");
-  await page.getByLabel("¿En qué país están?").selectOption("CR");
+  await country.selectOption("CR");
+  expect(await ink()).not.toBe("rgb(108, 108, 112)");
   await expectEveryWidth(page, "onboarding");
 
   // «Omitir por ahora» sits centered under «Continuar» at every width (drawings 1 and 2).
@@ -192,10 +221,24 @@ test("someone who left their last workspace gets «Crear espacio» and a short m
   await expect(page).toHaveURL(/\/es\/home$/);
   await expectEmptyState(page);
 
-  // On a phone the bar keeps «Mi cuenta» and «Seguridad».
+  // On a phone the bar keeps «Mi cuenta» and «Seguridad», and the page offers «Cerrar sesión»;
+  // from 1024 px only the sidebar's foot does.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator(".bottom-bar").getByRole("link")).toHaveText(["Mi cuenta", "Seguridad"]);
+  const pageSignOut = page.locator(".no-workspace").getByRole("button", { name: "Cerrar sesión" });
+  await expect(pageSignOut).toBeVisible();
   await expectEveryWidth(page, "empty state for a host");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(pageSignOut).toBeHidden();
+  const footSignOut = page.locator(".side-foot").getByRole("button", { name: "Cerrar sesión" });
+  await expect(footSignOut).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // «Cancelar» beside «Crear» goes back to the buttons, with the focus on «Crear espacio».
+  await page.getByRole("button", { name: "Crear espacio" }).click();
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByLabel("Nombre del nuevo espacio de trabajo")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Crear espacio" })).toBeFocused();
 
   // They already skipped onboarding, so a new workspace opens Inicio with the whole menu.
   await page.getByRole("button", { name: "Crear espacio" }).click();

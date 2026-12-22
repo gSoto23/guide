@@ -118,7 +118,7 @@
     "buckets": {
       "1_2": "1 or 2",
       "3_10": "3 to 10",
-      "10_plus": "More than 10"
+      "10_plus": "Over 10"
     },
     "pmsQuestion": "Do you use software to manage your bookings?",
     "pmsHint": "For example, Hostaway, Guesty or Smoobu.",
@@ -141,7 +141,7 @@
       "other": "Other"
     },
     "pmsOtherLabel": "Software name",
-    "countryQuestion": "Which country are you in?",
+    "countryQuestion": "Which country are they in?",
     "countryChoose": "Choose a country",
     "countries": {
       "CR": "Costa Rica",

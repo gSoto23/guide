@@ -12702,9 +12702,11 @@ a.stat-tile-body:hover {
   margin-bottom: var(--space-5);
 }
 
+/* The words end at the column's edge, as drawn; the padding and border stay, so the tap area
+   does not shrink. */
 .auth-panel .onboarding-sign-out {
   width: auto;
-  margin: 0;
+  margin: 0 calc(-1 * (var(--space-1) + 1px)) 0 0;
 }
 
 .onboarding-subtitle {
@@ -12715,8 +12717,10 @@ a.stat-tile-body:hover {
   margin: var(--space-5) 0 0;
 }
 
+/* No default inline padding, so the questions line up with the title and the country label. */
 .onboarding-form legend {
   margin: 0 0 var(--space-2);
+  padding: 0;
 }
 
 .onboarding-form > label {
@@ -12729,6 +12733,16 @@ a.stat-tile-body:hover {
 
 .onboarding-pms {
   margin-top: var(--space-2);
+}
+
+/* «Elige un país» and «Elige un programa» in the drawing's gray (5.1:1 on white) until a value is
+   chosen; the list itself keeps the text's ink. */
+.onboarding-form select:has(> option[value=""]:checked) {
+  color: var(--color-text-muted);
+}
+
+.onboarding-form select option {
+  color: var(--color-text);
 }
 
 /* Answer cards: real radios under the whole card, so a tap anywhere picks it and arrow keys move
@@ -12866,6 +12880,13 @@ a.stat-tile-body:hover {
     align-self: start;
     max-width: calc(28rem + 2 * var(--space-5));
   }
+
+  /* The drawing's title: 32 px. */
+  .onboarding-shell h1 {
+    font-size: 2rem;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
 }
 
 /* With no workspace the menu keeps only «Mi cuenta» and «Seguridad». */
@@ -12923,9 +12944,38 @@ a.stat-tile-body:hover {
   text-align: start;
 }
 
+/* «Crear» and «Cancelar» side by side from 600 px, stacked on a phone. */
+.create-workspace-actions {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.create-workspace-actions > .button {
+  margin-top: 0;
+}
+
+/* On a phone the bar has only «Mi cuenta» and «Seguridad», so the page offers «Cerrar sesión»;
+   from 1024 px the sidebar's foot does (spec 041 FR-017). */
+.no-workspace .no-workspace-sign-out {
+  display: flex;
+  width: fit-content;
+  margin: var(--space-5) auto 0;
+}
+
+@media (min-width: 1024px) {
+  .no-workspace .no-workspace-sign-out {
+    display: none;
+  }
+}
+
 @media (min-width: 600px) {
   .no-workspace-actions {
     grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+
+  .create-workspace-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .no-workspace-actions .button {
