@@ -112,16 +112,20 @@
   },
   "onboarding": {
     "loading": "Loading…",
-    "title": "Tell us a little",
-    "subtitle": "Three optional questions. They help us show you what you need first.",
+    "title": "Tell us about your properties",
+    "subtitle": "Three short, optional questions to set up your account.",
     "propertiesQuestion": "How many properties do you manage?",
     "buckets": {
       "1_2": "1 or 2",
       "3_10": "3 to 10",
-      "10_plus": "More than 10"
+      "10_plus": "Over 10"
     },
-    "pmsQuestion": "Do you use a property management system (PMS)?",
-    "pmsOtherLabel": "Which one?",
+    "pmsQuestion": "Do you use software to manage your bookings?",
+    "pmsHint": "For example, Hostaway, Guesty or Smoobu.",
+    "pmsNo": "No",
+    "pmsYes": "Yes",
+    "pmsWhich": "Which software do you use?",
+    "pmsChoose": "Choose your software",
     "pms": {
       "hostaway": "Hostaway",
       "guesty": "Guesty",
@@ -134,10 +138,11 @@
       "lodgify": "Lodgify",
       "uplisting": "Uplisting",
       "stays_net": "Stays.net",
-      "other": "Other",
-      "none": "I don't use one"
+      "other": "Other"
     },
-    "countryQuestion": "Which country are your properties in?",
+    "pmsOtherLabel": "Software name",
+    "countryQuestion": "Which country are they in?",
+    "countryChoose": "Choose a country",
     "countries": {
       "CR": "Costa Rica",
       "MX": "Mexico",
@@ -151,9 +156,26 @@
       "BR": "Brazil",
       "US": "United States"
     },
-    "choose": "Choose an option",
     "continue": "Continue",
-    "skip": "Skip for now"
+    "skip": "Skip for now",
+    "next": {
+      "title": "What's next",
+      "step1Title": "Add your first property",
+      "step1Body": "Name, address, map location and check-in times.",
+      "step2Title": "Complete the guide",
+      "step2Body": "AI helps you write and translate it.",
+      "step3Title": "Share the link",
+      "step3Body": "Your guests open it without installing anything."
+    }
+  },
+  "noWorkspace": {
+    "title": "You don't have any properties here yet",
+    "bodyStaff": "You signed in as a Guidesk administrator. To manage your own properties, create a workspace.",
+    "body": "To manage properties, create a workspace.",
+    "toAdmin": "Go to Guidesk Admin",
+    "create": "Create workspace",
+    "toProvider": "Go to the business panel",
+    "accountFailed": "We couldn't load your account. Check your connection and try again."
   },
   "properties": {
     "loading": "Loading…",
@@ -981,6 +1003,7 @@
     "nameLabel": "Name of the new workspace",
     "creating": "Creating…",
     "createSubmit": "Create",
+    "createFailed": "We couldn't create the workspace. Try again.",
     "switchFailed": "We couldn't switch workspaces. Try again.",
     "nav": {
       "properties": "Properties",
@@ -996,8 +1019,7 @@
       "questions": "Questions",
       "extras": "Extras"
     },
-    "loading": "Loading…",
-    "none": "No workspace: create one"
+    "loading": "Loading…"
   },
   "settings": {
     "title": "Settings",
@@ -3915,7 +3937,7 @@
       },
       "place": "{category} · {zone}",
       "switchBusiness": "Switch business",
-      "signOut": "Sign out",
+      "account": "Your account",
       "back": "Back",
       "toAnswer": "{count, plural, one {# booking to answer} other {# bookings to answer}}",
       "logo": "Guidesk",

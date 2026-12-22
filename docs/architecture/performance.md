@@ -1,6 +1,6 @@
 # Performance Architecture
 
-> **Status:** Draft v0.2 · **Owner:** Founder · **Last updated:** 2026-12-08 ·
+> **Status:** Draft v0.2 · **Owner:** Founder · **Last updated:** 2026-12-22 ·
 > **Related:** [PRD](../product/prd.md) · [Architecture overview](overview.md) · [Security](security.md) · [ADR-0004 stack](adr/0004-typescript-monorepo-stack.md) · [ADR-0005 agent](adr/0005-llm-provider-and-agent-design.md) · [ADR-0006 PWAs](adr/0006-web-first-pwa-no-native-apps.md) · [ADR-0010 guide](adr/0010-guest-guide-server-rendered-without-client-framework.md) · [ADR-0011 Google Maps](adr/0011-google-maps-recorded-third-party-exception.md) · [ADR-0013 provider panel](adr/0013-provider-panel-browser-page-with-offline-queue.md)
 
 Guests open the guide on mid-range phones over mobile networks across the Americas, often while
@@ -27,7 +27,7 @@ leave with them (§6.1).
 | Guest guide | Initial page weight with above-the-fold images | ≤ 500 KB, excluding lazy-loaded media and the map frame |
 | Host portal, provider panel, admin portal | LCP and INP | ≤ 2.5 s and ≤ 200 ms at p75 on mobile |
 | Host portal, provider panel, admin portal | Initial JavaScript | ≤ 175 KB gzip per route (`bundle:check`); editor routes 130 KB. Raised from 150 KB on 2026-11-23 because React and Next.js alone take about 133 KB |
-| Every app in Lighthouse CI | Lab thresholds, median of 3 runs | LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, accessibility ≥ 0.95 |
+| Every app in Lighthouse CI | Lab thresholds, median of 3 runs | LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, accessibility ≥ 0.95. Four signed-in portal pages are not checked for LCP until a signed-in run exists (§6.2) |
 | API (excluding LLM calls) | Latency | p95 ≤ 300 ms, p99 ≤ 1 s |
 | API | Code validation (P2) | p95 ≤ 300 ms |
 | API | Purchase registration (P3), without the photo upload | p95 ≤ 500 ms |
@@ -169,7 +169,7 @@ measured on 4G. API targets are measured at p95 in staging with the `perf/` scri
   (`lighthouserc.json` for the portal, `lighthouserc.guide.json` for the guide). It loads each
   page three times with Lighthouse's simulated mobile throttling and checks each budget against
   the median of the three runs, so one noisy run on a shared CI machine does not decide the
-  result. A regression fails the pull request.
+  result. A regression fails the pull request. One exception is recorded in §6.2.
 - **A bundle-size check** runs in CI for the portal (`bundle:check`) and the guide
   (`pnpm --filter @guidesk/guide size:check`).
 - **SLO dashboards and alerts** (error-budget burn) cover:
@@ -198,6 +198,54 @@ in step with its routes, in the same pull request.
   ones): the host's home, questions, extras and earnings routes, the house-data route, the
   provider panel's routes, and each admin route; Lighthouse adds the host home, the provider
   sign-in and Validar, and the guide's `/benefits` and business pages.
+
+### 6.2 Exception: four signed-in pages are not checked for LCP
+
+The founder approved this exception on 2026-12-22, through the coordinator. Asked «¿Publico
+ahora con la excepción temporal de velocidad para esas cuatro páginas, o prefieres arreglar primero
+la velocidad?», the founder answered «Sí, publica». The founder had been told four things:
+- the exception is temporary;
+- it covers only Inicio, Propiedades, Nueva propiedad and the guide editor;
+- those pages take 3.0–3.5 s signed in, on `main` too;
+- the 2.5 s target does not change, and the next work is to measure them signed in and make them
+  faster.
+
+The portal's Lighthouse job runs only the portal, with no API, so `/api/v1/me` fails on every
+signed-in page. Four of the eleven URLs in `lighthouserc.json` have nothing on screen but the shell
+until the account loads:
+- `/es/home`;
+- `/es/properties`;
+- `/es/properties/new`;
+- a house's `/guide`.
+
+Before spec 041 these pages stayed on their skeleton for good. What the job measured as their LCP
+was the shell's first paint, about 1.2 s; the element was a label in the bottom tab bar. No page
+content ever arrived. Spec 041 FR-015 shows a failed account load with a retry, and that message is
+now the largest element, at about 3.0–3.5 s.
+
+On those four pages the job checks CLS, TBT and accessibility, but not LCP. The other seven pages
+keep every check. `lighthouserc.json` does this with two `assertMatrix` patterns that match
+opposite sets of URLs. A URL added to the list gets every check unless it is added to the
+signed-in pattern.
+
+**The 2.5 s target in §1 still applies to these pages, and they miss it in the lab.** Measured
+locally on 2026-12-22, signed in, with the API and one house (Lighthouse 13.6, its default mobile
+emulation, median of 3 runs):
+
+| Page | `main` at b96fbdcf | Spec 041 |
+|---|---|---|
+| `/es/home` | 3.44 s | 3.28 s |
+| `/es/properties` | 3.43 s | 3.46 s |
+| `/es/properties/new` | 3.26 s | 3.05 s |
+| A house's `/guide` | 3.35 s | 3.38 s |
+
+Their largest text appears only after the account and the page's data load, so Lighthouse's
+simulation counts every script that loaded before it (§9). The follow-up is in the implementation
+plan, §2.5:
+- a Lighthouse run in CI, signed in against a seeded API, with LCP checked against the §1 target;
+- the work that brings these pages under 2.5 s.
+
+Until then, nothing in CI checks these four pages' LCP.
 
 ## 7. Resilience and degraded modes
 
@@ -244,3 +292,5 @@ later. Adopting it requires an ADR.
 
 *Change log:*
 - 2026-12-08: updated for the commission network.
+- 2026-12-22: §6.2 records that four signed-in portal pages are not checked for LCP until a
+  signed-in Lighthouse run exists, with their measured numbers (spec 041).

@@ -19,7 +19,7 @@ import {
   type Pin,
   type PrintedAddress,
 } from "@guidesk/domain";
-import { findCrDistrict, printHouseAddress } from "@guidesk/domain/cr-divisions";
+import { placeLine, printHouseAddress } from "@guidesk/domain/cr-divisions";
 import type { ContentItem, GuideContent } from "../guides/guide-content.js";
 import { extrasChannels, hostContact } from "../workspace-contact/host-contact.js";
 
@@ -103,20 +103,12 @@ function hhmm(time: string | null): string | null {
 
 /**
  * The hero's zone (spec 026 FR-001): the distrito and cantón from the house's distrito in Costa
- * Rica, else the city and region; null when the house has none of them.
+ * Rica, else the city and region, each name once (spec 041 FR-023); null when the house has none.
  */
 export function zoneOf(
   facts: { districtCode: string | null; city: string | null; region: string | null } | undefined,
 ): string | null {
-  if (!facts) return null;
-  const match = facts.districtCode ? findCrDistrict(facts.districtCode) : undefined;
-  const parts = match ? [match.district.name, match.canton.name] : [facts.city, facts.region];
-  return (
-    parts
-      .map((part) => part?.trim())
-      .filter(Boolean)
-      .join(", ") || null
-  );
+  return facts ? placeLine(facts.districtCode, [facts.city, facts.region]) : null;
 }
 
 export async function buildGuestGuide(

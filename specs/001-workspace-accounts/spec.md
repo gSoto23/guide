@@ -162,7 +162,9 @@ access within one minute; a user exports their data and receives a complete file
 - **Expired or used invitation:** opening it shows a clear message and a way to ask for a new one.
 - **Invitation to an existing member:** the inviter is told the person is already a member.
 - **Owner removal attempt:** an admin cannot remove, demote, or replace the owner.
-- **Last workspace removed:** a user removed from their only workspace is offered to create one.
+- **Last workspace removed:** a user removed from their only workspace is offered to create one:
+  every page that needs a workspace shows an empty state with «Crear espacio», and the menu keeps
+  only «Mi cuenta» and «Seguridad» (spec 041 FR-012 to FR-014).
 - **Lost second factor and recovery codes:** recovery goes through a documented manual identity
   check by Guidesk support, and the event is logged.
 - **Workspace crosses the MFA threshold:** when a third property is added, owners and admins
@@ -192,13 +194,16 @@ access within one minute; a user exports their data and receives a complete file
   workspace with the user as its owner. Its default name comes from the user's name and can be
   changed.
 - **FR-005**: Onboarding MUST ask at most three questions: properties managed (1–2, 3–10, 10+),
-  PMS used (a list plus "none" and "other"), and country and preferred language. Every question
-  can be skipped; the preferred language defaults to the browser language. Answers can be edited
-  later.
+  whether a program manages the bookings ("No", or "Sí" and then the list of programs with
+  "other"), and country; the preferred language defaults to the browser language. Every question
+  can be skipped, and "Sí" with no program chosen is saved as no answer, never an error. Answers
+  can be edited later. *(Amended 2026-12-22 by spec 041 FR-002 to FR-005: the drawn onboarding,
+  in its own frame.)*
 - **FR-006**: The onboarding answers MUST select the onboarding path (individual host or manager)
   and MUST be available to Guidesk in aggregate to prioritize PMS importers.
 - **FR-007**: After onboarding, the user MUST land on the "create your first property" step
-  (handoff to feature 002).
+  (handoff to feature 002). Someone with no workspace never stays on onboarding, whose next step
+  needs one: it sends them where sign-in would (FR-024; spec 041 FR-011).
 
 **Account protection**
 
@@ -271,7 +276,10 @@ access within one minute; a user exports their data and receives a complete file
   switch between them from any screen in no more than two taps. The current workspace MUST always
   be visible.
 - **FR-023**: Users MUST be able to create additional workspaces, of which they become the owner.
-- **FR-024**: At sign-in, the system MUST open the workspace the user used last.
+- **FR-024**: At sign-in, the system MUST open the workspace the user used last. With no
+  workspace, Guidesk staff go to Administración (also when they have a business access), a
+  business access goes to its panel, and anyone else to Inicio's empty state, never to onboarding
+  *(spec 041 FR-010, 2026-12-22)*.
 
 **Membership lifecycle and personal data**
 

@@ -54,8 +54,8 @@ Decided by the founder, through the coordinator's brief:
   on non-production only, takes both emails as parameters, never prints them, and refuses existing
   accounts that are busy. It gives neither one staff access. Staff's part of the seed is the master
   administrator's.
-- **Bookings**: every seeded business has WhatsApp bookings off, with no number; the business
-  account turns them on with its own number.
+- **Bookings**: every seeded business has WhatsApp bookings off, with no number; the Guidesk team
+  turns them on from the business's form in admin, with the business's own number.
 - **D1 «Usuarios», as the auditor approved it**: a single-use passkey confirmation per change; a
   removal ends every session; the invitation email is sent, with no token and no link but the admin
   portal's address; invitations expire after 7 days; «Último ingreso» is left out (not stored).
@@ -489,7 +489,8 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
     Clarifications). Guidesk's and the host's parts never reach the panel or the provider API,
     tested on the API's answer by key and by value; a Caja still has no Estado (404).
   - The side rail shows the logo and the signed-in person with their role; the phone header shows
-    the business's initials. A booking's service name is left out: it isn't stored.
+    the person's initials (spec 041 FR-018). A booking's service name is left out: it isn't
+    stored.
   - API: `GET /provider/me` adds the caller's own name and email; the day's purchases add the day's
     redemptions; `GET /statement` adds the commission, its rate, credits and reversals. The
     location permission moves to the code's page.

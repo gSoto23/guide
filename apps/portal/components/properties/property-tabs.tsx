@@ -17,7 +17,8 @@ import { useWorkspace } from "@/lib/use-workspace";
 /**
  * The house's sub-navigation (spec 032a FR-014, C10): seven underlined tabs on every page of a
  * property, the current one marked, scrolling sideways on phones. Pages other than Resumen show
- * the house's name above them; Resumen has it as its title. On a phone the current tab is
+ * the house's name above them; Resumen has it as its title. The name's line keeps its height on
+ * every tab and while the name loads, so the tabs never move (spec 041 FR-024). On a phone the current tab is
  * scrolled into the middle and the row's edges fade while more tabs hide there (spec 035 FR-017).
  */
 export function PropertyTabs({ locale, propertyId }: { locale: string; propertyId: string }) {
@@ -56,7 +57,9 @@ export function PropertyTabs({ locale, propertyId }: { locale: string; propertyI
 
   return (
     <nav className="property-tabs" aria-label={t("label")}>
-      {current === "summary" ? null : <PropertyName propertyId={propertyId} />}
+      <p className="property-tabs-name">
+        {current === "summary" ? null : <PropertyName propertyId={propertyId} />}
+      </p>
       <ul ref={row} data-hidden={edges}>
         {PROPERTY_TABS.map((tab) => (
           <li key={tab}>
@@ -85,5 +88,5 @@ function PropertyName({ propertyId }: { propertyId: string }) {
       .catch(() => undefined);
     return () => controller.abort();
   }, [workspace, propertyId]);
-  return name ? <p className="property-tabs-name">{name}</p> : null;
+  return name;
 }

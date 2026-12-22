@@ -93,10 +93,12 @@ test("the business answers its bookings in the panel (spec 030 T034)", async ({
   await expect(sheet).toBeVisible();
   await expect(sheet.getByLabel("Fecha")).toHaveValue(tomorrow);
   await expectNoViolationsAtBothSizes(caja, "propose sheet");
+  // The next day, so the pill carries the day too: «Propuesta: 24 dic · 20:00».
+  await sheet.getByLabel("Fecha").fill(costaRicaDay(2));
   await sheet.getByLabel("Hora").fill("20:00");
   await sheet.getByRole("button", { name: "Proponer" }).click();
   await expect(sheet).toBeHidden();
-  await expect(booking.getByText(/^Propuesta: 20:00/)).toBeVisible();
+  await expect(booking.getByText(/^Propuesta: .+ · 20:00$/)).toBeVisible();
   expect(statusOf(toPropose.id)).toBe("proposed");
 
   // «No hay espacio».
@@ -110,6 +112,29 @@ test("the business answers its bookings in the panel (spec 030 T034)", async ({
   await caja.setViewportSize({ width: 1280, height: 900 });
   await expect(caja.getByRole("heading", { name: "Por responder 1", level: 2 })).toBeVisible();
   await expect(booking).toBeVisible();
+  // Spec 041 FR-027: with none open, the right side is the panel's card, and the pills of the
+  // rows read on one line at laptop widths.
+  await caja.goto("/es/provider/bookings");
+  const pick = caja.locator(".provider-bookings-detail .booking-pick");
+  for (const width of [1024, 1233, 1440]) {
+    await caja.setViewportSize({ width, height: 680 });
+    await expect(pick).toHaveText("Elige una reserva de la lista.");
+    await expect(pick).toHaveClass(/\bcard\b/);
+    const proposed = caja.locator(".booking-row .badge", { hasText: /^Propuesta: / });
+    await expect(proposed).toHaveCount(1);
+    const { lines, sizes } = await proposed.evaluate((pill) => {
+      const range = document.createRange();
+      range.selectNodeContents(pill);
+      const column = pill.closest(".provider-list-text")!.getBoundingClientRect().width;
+      return {
+        lines: new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size,
+        sizes: `pill ${Math.round(range.getBoundingClientRect().width)} px in ${Math.round(
+          column,
+        )} px`,
+      };
+    });
+    expect(lines, `pill lines at ${width} px (${sizes})`).toBe(1);
+  }
   await caja.setViewportSize({ width: 375, height: 812 });
 
   // An access of another business: the same «not found» as a bad link (in the page, beside

@@ -34,10 +34,14 @@ export function providerDestinations(access: {
   });
 }
 
-/** The place a portal path belongs to; the result pages and their forms belong to Validar. */
+/**
+ * The place a portal path belongs to; the welcome, the result pages and their forms belong to
+ * Validar (spec 041 FR-026).
+ */
 export function currentProviderDestination(pathname: string): ProviderDestinationId | null {
   const path = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "") || "/";
-  if (path === "/provider" || path.startsWith("/provider/validate")) return "validate";
+  if (path === "/provider" || path === "/provider/welcome" || path.startsWith("/provider/validate"))
+    return "validate";
   if (path === "/provider/purchases" || path.startsWith("/provider/purchases/")) return "purchases";
   if (path === "/provider/bookings" || path.startsWith("/provider/bookings/")) return "bookings";
   if (path === "/provider/statement" || path.startsWith("/provider/statement/")) return "statement";

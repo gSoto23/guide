@@ -9,9 +9,10 @@ import { formatPercent } from "@/lib/provider/format";
 import { useProvider } from "./provider-context";
 
 /**
- * The welcome (spec 029 P1, FR-004, FR-006): the business, its offer, how it works at the till,
- * the registration notice, «Empezar a validar» and, after it, the home-screen shortcut (V1 FD 30).
- * It shows on the first visit and stays reachable at /provider/welcome.
+ * The welcome (spec 029 P1, FR-004, FR-006): the business, «Empezar a validar» right under it so
+ * it is in sight on a laptop (spec 041 FR-026), its offer, how it works at the till, the
+ * registration notice and the home-screen shortcut (V1 FD 30). It shows on the first visit and
+ * stays reachable at /provider/welcome, under Validar in the menu.
  */
 export function ProviderWelcome() {
   const t = useTranslations("provider");
@@ -49,6 +50,15 @@ export function ProviderWelcome() {
         )}
       </header>
 
+      <button
+        type="button"
+        className="button button-primary provider-welcome-start"
+        disabled={busy}
+        onClick={() => void start()}
+      >
+        {t("welcome.start")}
+      </button>
+
       <section className="card provider-offer" aria-labelledby="provider-offer-title">
         <h2 id="provider-offer-title">{t("welcome.offerTitle")}</h2>
         {offer ? (
@@ -78,15 +88,6 @@ export function ProviderWelcome() {
       <div className="alert alert-warning">
         <strong>{t("welcome.noticeTitle")}</strong> {t("welcome.noticeBody")}
       </div>
-
-      <button
-        type="button"
-        className="button button-primary"
-        disabled={busy}
-        onClick={() => void start()}
-      >
-        {t("welcome.start")}
-      </button>
 
       <section className="card" aria-labelledby="provider-install-title">
         <h2 id="provider-install-title">{t("welcome.installTitle")}</h2>

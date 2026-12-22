@@ -81,7 +81,7 @@ export class StayMessagesService {
           return;
         }
       }
-      values.set(fieldId, lockedFieldPlaceholder(field.label, language));
+      values.set(fieldId, lockedFieldPlaceholder(language));
     };
     const sectionText = async (kind: string): Promise<string | null> => {
       const section = preview.sections.find((candidate) => candidate.kind === kind);

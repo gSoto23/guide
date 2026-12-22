@@ -111,6 +111,9 @@ export function PurchasesPage() {
             ))}
           </div>
         </div>
+      ) : days.every((data) => data.redemptions.length === 0) ? (
+        // Spec 041 FR-028: no redemptions on any day shown says so once, not under each day.
+        <p className="card muted">{t("noRedemptions")}</p>
       ) : (
         <div className="provider-purchases-days">
           {days.map((data, index) => (

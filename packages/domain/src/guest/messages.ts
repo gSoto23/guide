@@ -77,11 +77,14 @@ function formatDate(date: string, language: MessageLanguage): string {
   }).format(new Date(Date.UTC(year!, month! - 1, day!)));
 }
 
-/** How a locked field reads in a message without values (FR-040). */
-export function lockedFieldPlaceholder(label: string, language: MessageLanguage): string {
-  return language === "es"
-    ? `${label} (lo ves en tu enlace de estadía)`
-    : `${label} (shown in your stay link)`;
+/**
+ * How a locked field reads in a message without values (FR-040): the guide's own «••••» and where
+ * to see it, so the host's sentence still reads («El código es •••• (está en tu enlace de
+ * estadía).») whatever the field. Its label in place of the value read as the code itself
+ * (spec 041 FR-022).
+ */
+export function lockedFieldPlaceholder(language: MessageLanguage): string {
+  return language === "es" ? "•••• (está en tu enlace de estadía)" : "•••• (in your stay link)";
 }
 
 /** The ready-to-paste message for one stay (FR-039). */

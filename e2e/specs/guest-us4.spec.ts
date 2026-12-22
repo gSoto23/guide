@@ -19,7 +19,7 @@ test("quickstart 4: stay message", async ({ page }) => {
   await panel.getByRole("button", { name: "Preparar mensaje" }).click();
   const text = panel.locator(".share-message");
   await expect(text).toContainText("Hi! Everything is ready for your stay at Casa Colibrí.");
-  await expect(text).toContainText("Open the lockbox with Caja de llaves (shown in your stay link).");
+  await expect(text).toContainText("Open the lockbox with •••• (in your stay link).");
   await expect(text).not.toContainText(LOCKBOX);
   await expect(text).toContainText(/\/s\/[A-Za-z0-9_-]{43}/);
 

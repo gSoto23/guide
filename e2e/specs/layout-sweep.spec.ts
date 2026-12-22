@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readyPlace, seedBusiness, stayLink, type BenefitsPlace } from "../helpers/benefits";
-import { clearGuestLimit } from "../helpers/db";
+import { clearGuestLimit, removeWorkspaces } from "../helpers/db";
 import { addExtra } from "../helpers/extras";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { businessIdOf } from "../helpers/provider";
@@ -116,6 +116,28 @@ test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async (
       .evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(overflow, `calendar sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
   }
+});
+
+test("onboarding and an account with no workspace keep the shared layout rules", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  // Spec 041: onboarding in the sign-in frame, then the same account with no workspace.
+  const email = uniqueEmail("layout-sin-espacio");
+  await signIn(page, email);
+  const sweep = async (routes: string[]) => {
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      for (const route of routes) {
+        await settle(page, route);
+        await expectSharedRules(page, `${route} at ${width} px`);
+        if (width !== 1440) await expectNoViolations(page, `${route} at ${width} px`);
+      }
+    }
+  };
+  await sweep(["/es/onboarding"]);
+  removeWorkspaces(email);
+  await sweep(["/es/home", "/es/settings/account", "/es/settings/security"]);
 });
 
 test("admin pages keep the shared layout rules at 390, 1280 and 1440 px", async ({
