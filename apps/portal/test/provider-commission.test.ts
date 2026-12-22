@@ -218,8 +218,11 @@ describe("commission visibility (founder decisions, 2026-12-10 and 2026-12-21)",
       Sin foto
       Ver la compra"
     `);
-    // Staging, 2026-12-14: the day wrapped to «10 / dic»; its cell keeps one line.
-    expect(statement(STATEMENT)).toContain('<th scope="row" class="statement-day">9 dic, ');
+    // Staging, 2026-12-14: the day wrapped to «10 / dic». It stays whole (a no-break space); in a
+    // narrow column only the time goes under it (spec 039 review, 1280 px).
+    expect(statement(STATEMENT)).toContain(
+      '<th scope="row" class="statement-day">9\u00a0dic, 12:00\u00a0p.\u00a0m.</th>',
+    );
     const shop = text(
       statement({
         ...STATEMENT,

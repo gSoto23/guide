@@ -438,7 +438,8 @@ function when(
   timeZone: string,
 ): string {
   return provider("when.on", {
-    day: formatShortDay(locale, dayOf(line.deviceTime, timeZone)),
+    // «10 dic» never splits; in a narrow column the time may go under it.
+    day: formatShortDay(locale, dayOf(line.deviceTime, timeZone)).replace(/ /g, "\u00a0"),
     time: formatTime(locale, line.deviceTime, timeZone),
   });
 }
