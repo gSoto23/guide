@@ -1,4 +1,5 @@
 import type { BusinessCategory, BusinessHours } from "@guidesk/domain";
+import { simulatorAddress } from "./addresses.js";
 
 /**
  * The seed's network (spec 031b FR-006, spec 039 FR-015, review finding 24): two real towns of
@@ -98,8 +99,8 @@ export interface SeedBusiness {
   paidBy: "transfer" | "sinpe_movil";
   /**
    * Its accesses besides the history's former cashier: a Dueño, and a Caja where the drawings show
-   * one, under the reserved `example.com` (RFC 2606). They stay pending, so no money email goes to
-   * them; the business email's own business has its active owner instead.
+   * one, at mailbox simulator addresses (`simulatorAddress`). They stay pending, so no money email
+   * goes to them; the business email's own business has its active owner instead.
    */
   accesses: { email: string; role: "owner" | "cashier" }[];
 }
@@ -119,8 +120,14 @@ function week(open: string, close: string, closedOn: readonly string[] = []): Bu
   };
 }
 
-const dueno = (slug: string) => ({ email: `dueno-${slug}@example.com`, role: "owner" as const });
-const caja = (slug: string) => ({ email: `caja-${slug}@example.com`, role: "cashier" as const });
+const dueno = (slug: string) => ({
+  email: simulatorAddress(`dueno-${slug}`),
+  role: "owner" as const,
+});
+const caja = (slug: string) => ({
+  email: simulatorAddress(`caja-${slug}`),
+  role: "cashier" as const,
+});
 
 /** Santa Teresa's five, near Casa Brisa, and La Fortuna's two (admin drawing 02). */
 export const SEED_BUSINESSES: readonly SeedBusiness[] = [

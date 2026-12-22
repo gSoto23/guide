@@ -75,6 +75,7 @@ import {
   type PhotoQueue,
 } from "./benefits-history.js";
 import { seedSyntheticAccounts, syntheticAccountsExist } from "./accounts-history.js";
+import { simulatorAddress } from "./addresses.js";
 import { aiReplies, planHistory, type PlannedQuestion, type PropertyHistory } from "./history.js";
 import { seedBookings } from "./bookings-history.js";
 import { seedAudit } from "./audit-history.js";
@@ -490,13 +491,13 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
       instructionVersionId: instructions!.id,
       updatedBy: host.id,
     });
-    // Spec 026 FR-024: requests reach the host by WhatsApp; a number nobody has, and a fictional
-    // address.
+    // Spec 026 FR-024: requests reach the host by WhatsApp; a number nobody has, and a mailbox
+    // simulator address.
     await tx.insert(workspaceContact).values({
       workspaceId,
       whatsappNumber: SEED_PHONE,
       whatsappEnabled: true,
-      email: "pedidos@example.com",
+      email: simulatorAddress("pedidos-casas-de-prueba"),
       emailEnabled: false,
       updatedBy: host.id,
     });
@@ -1534,7 +1535,7 @@ async function seedExample(
     workspaceId,
     whatsappNumber: SEED_PHONE,
     whatsappEnabled: true,
-    email: "pedidos@example.com",
+    email: simulatorAddress("pedidos-guia-de-ejemplo"),
     emailEnabled: false,
     updatedBy: ownerId,
   });

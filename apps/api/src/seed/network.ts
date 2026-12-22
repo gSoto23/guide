@@ -8,6 +8,7 @@ import {
   zone,
   type Database,
 } from "@guidesk/db";
+import { simulatorAddress } from "./addresses.js";
 import {
   SEED_BUSINESSES,
   SEED_OWNED_BUSINESS,
@@ -24,10 +25,10 @@ const DAY_MS = 86_400_000;
 /** The offers started long before the oldest seeded purchase (four months back). */
 const OFFER_AGE_DAYS = 200;
 /**
- * The cashier the other businesses had (spec 039 research R6): an address under a reserved domain
- * (RFC 2606), and removed, so no message can leave for it and nobody signs in with it.
+ * The cashier the other businesses had (spec 039 research R6): removed, and a mailbox simulator
+ * address, so nobody signs in with it and anything sent to it is taken as delivered.
  */
-export const FORMER_CASHIER_EMAIL = "caja-anterior@seed.invalid";
+export const FORMER_CASHIER_EMAIL = simulatorAddress("caja-anterior");
 
 export interface SeedNetworkBusiness extends Pick<
   SeedBusiness,
@@ -82,7 +83,7 @@ async function ensureZone(tx: Tx, content: SeedZone): Promise<string> {
  * 24): Santa Teresa's and La Fortuna's zones, and seven businesses that staff made, each with its
  * offer (one has none yet) and souvenirs, and every one with WhatsApp bookings off. The business
  * email is the active owner of `SEED_OWNED_BUSINESS`; each other business has a pending Dueño (and
- * Marisquería Brisa a pending Caja) under `example.com`, and the former cashier's removed access,
+ * Marisquería Brisa a pending Caja) at simulator addresses, and the former cashier's removed access,
  * which its history names.
  */
 export async function seedNetwork(
