@@ -6763,6 +6763,56 @@ p.offer-pays.muted {
   gap: var(--space-2);
 }
 
+/* «Cobros» (spec 039 drawing 06): the month and «Exportar» side by side, the amount still owed in
+   red once a statement is late, and each row's state with its line under it. */
+.collections-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.collections-actions .field {
+  margin: 0;
+}
+
+.collections-late {
+  color: var(--color-danger);
+}
+
+.collections-status .badge {
+  white-space: nowrap;
+}
+
+.collections-status .collection-call {
+  display: block;
+  min-height: 0;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+.collections-total {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.collections-row {
+  grid-template-columns: 1fr auto;
+}
+
+.collections-row > .collections-total {
+  margin: 0;
+}
+
+.collections-row > .row-actions {
+  grid-column: 1 / -1;
+}
+
+.collections-note {
+  margin-top: var(--space-3);
+}
+
 .account-panel {
   display: grid;
   gap: var(--space-3);
