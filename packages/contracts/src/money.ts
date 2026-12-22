@@ -30,6 +30,8 @@ export type StatementDisplay =
 export interface AdminStatementRow {
   id: string;
   business: { id: string; name: string };
+  /** The month's sales the commission was worked out from, as the close stored them (spec 039). */
+  salesCrc: number;
   commissionCrc: number;
   creditsCrc: number;
   /** Negative when Guidesk pays the shop. */

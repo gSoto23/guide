@@ -20,6 +20,7 @@ type StatementRow = {
   business_id: string;
   business_name: string;
   month: string;
+  sales_crc: number;
   commission_crc: number;
   credits_crc: number;
   total_crc: number;
@@ -62,7 +63,8 @@ function statementDisplay(row: {
 }
 
 const STATEMENT_COLUMNS = sql`
-  s.id, s.business_id, b.name AS business_name, s.month, s.commission_crc, s.credits_crc,
+  s.id, s.business_id, b.name AS business_name, s.month, s.sales_crc, s.commission_crc,
+  s.credits_crc,
   s.total_crc, s.status, s.invoice_reference, s.due_on::text AS due_on, s.paid_on::text AS paid_on,
   s.paid_method, s.reminder_1_at, s.reminder_2_at, s.called_at, s.called_by,
   s.call_note, s.issued_at,
@@ -321,6 +323,7 @@ export class CollectionsService {
     return {
       id: row.id,
       business: { id: row.business_id, name: row.business_name },
+      salesCrc: Number(row.sales_crc),
       commissionCrc: Number(row.commission_crc),
       creditsCrc: Number(row.credits_crc),
       totalCrc: Number(row.total_crc),
