@@ -161,9 +161,9 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
   await expect(month).toContainText(/Por pagar ₡800/);
   // Spec 039 FR-097: unpaid past its due day (the 10th, Costa Rica time) it reads overdue, as the
   // collections tick will mark it, so what it says depends on the day the test runs.
-  const [{ overdue }] = querySql<{ overdue: boolean }>(
+  const { overdue } = querySql<{ overdue: boolean }>(
     `SELECT extract(day FROM now() AT TIME ZONE 'America/Costa_Rica') > 10 AS overdue`,
-  );
+  )[0]!;
   await expect(month).toContainText(overdue ? "Vencido" : "Pendiente");
   await month.getByRole("link").click();
   await expect(duenoPhone.getByText(/^Total de /)).toBeVisible();
