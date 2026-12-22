@@ -6599,18 +6599,127 @@ p.offer-pays.muted {
   margin-bottom: var(--space-2);
 }
 
-.souvenir-name {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
+/* Spec 039 drawing 04: the catalog by shop, a card per souvenir with its photo on top; the card
+   opens the souvenir's form. Two cards a row on a phone, from 14 rem each on a computer. */
+.souvenir-shop-group {
+  margin-top: var(--space-5);
 }
 
-/* The shop's name, then its «Fuera» chip with a gap (staging V2a note 1). */
-.souvenir-shop {
-  display: inline-flex;
+.souvenir-shop-head {
+  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.souvenir-shop-head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.souvenir-shop-count {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.souvenir-shop-head .button-link {
+  min-height: 0;
+  margin: 0 0 0 auto;
+  padding: var(--space-1) 0;
+  font-size: 0.875rem;
+}
+
+.souvenir-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.souvenir-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.souvenir-card:has(.souvenir-card-name:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.souvenir-card-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 19 / 10;
+  object-fit: cover;
+  background: var(--color-fill);
+}
+
+.souvenir-card-body {
+  display: grid;
+  gap: var(--space-2);
+  align-content: space-between;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.souvenir-card-name {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* The name is the card's one control and covers it. */
+.souvenir-card-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.souvenir-card-name:focus-visible {
+  outline: none;
+}
+
+.souvenir-card:hover .souvenir-card-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.souvenir-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.souvenir-card-facts p {
+  display: grid;
+  margin: 0;
+}
+
+.souvenir-card-facts .muted {
+  font-size: 0.875rem;
+}
+
+@media (min-width: 1024px) {
+  .souvenir-cards {
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: var(--space-4);
+  }
 }
 
 /* P5: a purchase's day stays on one line («10 dic», staging 2026-12-14). */
@@ -10069,16 +10178,6 @@ a.stat-tile-body:hover {
   .list-detail-detail {
     border-radius: var(--radius-md);
     background: var(--color-surface);
-  }
-
-  /* A detail made of a title and cards, not one card with its own padding. */
-  .list-detail-padded {
-    padding: var(--space-5);
-  }
-
-  /* White on white: the cards' text starts where the title does. */
-  .list-detail-padded .business-detail > .card {
-    padding-inline: 0;
   }
 
   .list-detail .list-detail-back {

@@ -3061,24 +3061,26 @@
       "lastSeen": "última vez el {date}"
     },
     "souvenirs": {
-      "title": "Catálogo de souvenirs",
-      "help": "Lo que los huéspedes cambiarán por puntos en las tiendas de la red. Los canjes y los pagos a las tiendas llegan después.",
+      "title": "Souvenirs",
+      "help": "Lo que los huéspedes cambian por puntos",
       "new": "Nuevo souvenir",
+      "filterLabel": "Filtrar por estado",
+      "filters": {
+        "all": "Todos",
+        "active": "Activos",
+        "paused": "Pausados"
+      },
+      "allShops": "Todas las tiendas",
       "loading": "Cargando el catálogo…",
       "loadFailed": "No pudimos cargar el catálogo. Recarga la página.",
       "empty": "Todavía no hay souvenirs. Agrega el primero.",
+      "emptyFilter": "Ningún souvenir con estos filtros.",
       "truncated": "Mostramos los primeros {count} souvenirs.",
       "conflict": "Alguien cambió ese souvenir mientras lo editabas. Te mostramos los datos actuales.",
-      "columns": {
-        "souvenir": "Souvenir",
-        "shop": "Tienda",
-        "points": "Puntos",
-        "cost": "Costo acordado",
-        "status": "Estado",
-        "actions": "Acciones"
-      },
       "pointsValue": "{value} puntos",
-      "costShort": "costo {value}",
+      "pays": "Guidesk paga {value}",
+      "count": "{count, plural, one {# souvenir} other {# souvenirs}}",
+      "addToShop": "Agregar a esta tienda",
       "statuses": {
         "active": "Activo",
         "paused": "Pausado"

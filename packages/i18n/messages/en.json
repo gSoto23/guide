@@ -3061,24 +3061,26 @@
       "lastSeen": "last seen {date}"
     },
     "souvenirs": {
-      "title": "Souvenir catalog",
-      "help": "What guests will trade points for at the network's shops. Redemptions and shop payments come later.",
+      "title": "Souvenirs",
+      "help": "What guests exchange for points",
       "new": "New souvenir",
+      "filterLabel": "Filter by status",
+      "filters": {
+        "all": "All",
+        "active": "Active",
+        "paused": "Paused"
+      },
+      "allShops": "All shops",
       "loading": "Loading the catalog…",
       "loadFailed": "We couldn't load the catalog. Reload the page.",
       "empty": "No souvenirs yet. Add the first one.",
+      "emptyFilter": "No souvenirs match these filters.",
       "truncated": "Showing the first {count} souvenirs.",
       "conflict": "Someone changed that souvenir while you were editing. Here are the current details.",
-      "columns": {
-        "souvenir": "Souvenir",
-        "shop": "Shop",
-        "points": "Points",
-        "cost": "Agreed cost",
-        "status": "Status",
-        "actions": "Actions"
-      },
       "pointsValue": "{value} points",
-      "costShort": "cost {value}",
+      "pays": "Guidesk pays {value}",
+      "count": "{count, plural, one {# souvenir} other {# souvenirs}}",
+      "addToShop": "Add to this shop",
       "statuses": {
         "active": "Active",
         "paused": "Paused"
