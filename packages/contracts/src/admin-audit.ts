@@ -150,10 +150,18 @@ export interface AdminSummary {
   /** As of now, whatever the month chosen (FR-004). */
   pending: {
     /**
-     * Unpaid past their due day in Costa Rica. `businesses`: the first two by due day, then by
-     * name (spec 039); `month`: the oldest one's, the month «Ver cobros» opens; null with none.
+     * Unpaid past their due day in Costa Rica. `count` and `totalCrc` are per statement;
+     * `businesses`: the first two businesses by their oldest late statement, then by name, each
+     * once, of `businessCount` (spec 039 FR-109); `month`: the oldest one's, the month «Ver cobros»
+     * opens; null with none.
      */
-    overdue: { count: number; totalCrc: number; businesses: string[]; month: string | null };
+    overdue: {
+      count: number;
+      businessCount: number;
+      totalCrc: number;
+      businesses: string[];
+      month: string | null;
+    };
     warnings: number;
     /** Spec 039: the newest open warning, for its sentence under the count. */
     latestWarning: Pick<AuditWarningRow, "rule" | "detail"> | null;

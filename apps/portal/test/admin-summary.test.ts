@@ -46,6 +46,7 @@ const december: AdminSummary = {
   pending: {
     overdue: {
       count: 2,
+      businessCount: 2,
       totalCrc: 20_460,
       businesses: ["Bosque Nuboso Tours", "Soda La Ceiba"],
       month: "2026-10",
@@ -72,7 +73,7 @@ const december: AdminSummary = {
 };
 
 const quiet: AdminSummary["pending"] = {
-  overdue: { count: 0, totalCrc: 0, businesses: [], month: null },
+  overdue: { count: 0, businessCount: 0, totalCrc: 0, businesses: [], month: null },
   warnings: 0,
   latestWarning: null,
   invoices: { count: 0, flagged: 0, away: 0 },
@@ -129,10 +130,32 @@ describe("SummaryFigures", () => {
       ...december,
       pending: {
         ...december.pending,
-        overdue: { count: 4, totalCrc: 9_000, businesses: ["Uno", "Dos"], month: "2026-11" },
+        overdue: {
+          count: 4,
+          businessCount: 4,
+          totalCrc: 9_000,
+          businesses: ["Uno", "Dos"],
+          month: "2026-11",
+        },
       },
     });
     expect(html).toMatch(/Uno, Dos y 2 más · ₡9\s000/);
+    // FR-109: «y N más» counts businesses, each named once; the title counts statements.
+    const twice = render({
+      ...december,
+      pending: {
+        ...december.pending,
+        overdue: {
+          count: 3,
+          businessCount: 2,
+          totalCrc: 9_000,
+          businesses: ["Bosque Nuboso Tours", "Soda La Ceiba"],
+          month: "2026-11",
+        },
+      },
+    });
+    expect(twice).toMatch(/Bosque Nuboso Tours y Soda La Ceiba · ₡9\s000/);
+    expect(twice).not.toContain("más");
   });
 
   it("says when nothing waits", () => {

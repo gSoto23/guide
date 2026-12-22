@@ -100,17 +100,29 @@ export class SummaryService {
     `);
     // Spec 039 review: overdue by its due day, as «Cobros» reads it, not only once the hourly
     // collections tick has marked it; `month` is the oldest one's, where «Ver cobros» opens.
+    // Spec 039 FR-109: each business is named once, by its oldest late statement; the count and
+    // the total stay per statement.
     const { rows: overdue } = await this.tx.execute<{
       count: number;
+      business_count: number;
       total: number;
       names: string[] | null;
       month: string | null;
     }>(sql`
-      SELECT count(*)::integer AS count, coalesce(sum(s.total_crc), 0)::bigint AS total,
-             (array_agg(b.name ORDER BY s.due_on, b.name))[1:${OVERDUE_NAMED}] AS names,
-             min(s.month) AS month
-        FROM business_statement s JOIN business b ON b.id = s.business_id
-       WHERE ${lateStatements(today)}
+      WITH late AS (
+        SELECT s.business_id, s.total_crc, s.month, s.due_on, b.name
+          FROM business_statement s JOIN business b ON b.id = s.business_id
+         WHERE ${lateStatements(today)}
+      ), late_business AS (
+        SELECT name, min(due_on) AS first_due FROM late GROUP BY business_id, name
+      )
+      SELECT (SELECT count(*)::integer FROM late) AS count,
+             (SELECT count(*)::integer FROM late_business) AS business_count,
+             (SELECT coalesce(sum(total_crc), 0)::bigint FROM late) AS total,
+             (SELECT array_agg(name ORDER BY first_due, name)
+                FROM (SELECT name, first_due FROM late_business
+                       ORDER BY first_due, name LIMIT ${OVERDUE_NAMED}) named) AS names,
+             (SELECT min(month) FROM late) AS month
     `);
     const counts = await auditCounts(this.tx);
     const notRegisteringNow = await notRegistering(this.tx);
@@ -160,6 +172,7 @@ export class SummaryService {
       pending: {
         overdue: {
           count: overdue[0]!.count,
+          businessCount: overdue[0]!.business_count,
           totalCrc: Number(overdue[0]!.total),
           businesses: overdue[0]!.names ?? [],
           month: overdue[0]!.month,

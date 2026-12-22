@@ -247,6 +247,8 @@ describe("GET /v1/admin/summary (A1)", () => {
          commission_crc, credits_crc, total_crc, invoice_reference, status, due_on, issued_at)
        VALUES ($1, '2021-12', 1, 10000, 600, 0, 600, 'SIM-202112-033002', 'sent',
          '2022-01-10', '2022-01-01T08:00:00Z'),
+              ($1, '2021-11', 1, 10000, 600, 0, 600, 'SIM-202111-033004', 'overdue',
+         '2021-12-10', '2021-12-01T08:00:00Z'),
               ($2, '2021-12', 1, 10000, 600, 4000, -3400, 'SIM-202112-033003', 'sent',
          '2022-01-10', '2022-01-01T08:00:00Z')`,
       [b1!.businessId, b5!.businessId],
@@ -277,15 +279,19 @@ describe("GET /v1/admin/summary (A1)", () => {
     expect(result.pending.invoices.count - before.pending.invoices.count).toBe(1);
     expect(result.pending.invoices.flagged - before.pending.invoices.flagged).toBe(1);
     expect(result.pending.missing - before.pending.missing).toBe(1);
-    expect(result.pending.overdue.count - before.pending.overdue.count).toBe(2);
-    expect(result.pending.overdue.totalCrc - before.pending.overdue.totalCrc).toBe(1_400);
+    expect(result.pending.overdue.count - before.pending.overdue.count).toBe(3);
+    expect(result.pending.overdue.totalCrc - before.pending.overdue.totalCrc).toBe(2_000);
+    // FR-109: two late months of one business name it once.
+    expect(result.pending.overdue.businessCount - before.pending.overdue.businessCount).toBe(2);
+    const named = result.pending.overdue.businesses;
+    expect(new Set(named).size).toBe(named.length);
     // «Ver cobros» opens the oldest overdue month, where these statements are listed.
-    expect(result.pending.overdue.month! <= "2021-12").toBe(true);
+    expect(result.pending.overdue.month! <= "2021-11").toBe(true);
     expect(result.pending.notRegistering - before.pending.notRegistering).toBe(room ? 1 : 0);
     // Spec 039: what «Por atender» says under each count, and the menu's counts.
     expect(result.pending.invoices.away - before.pending.invoices.away).toBe(1);
     expect(result.pending.overdue.businesses).toHaveLength(
-      Math.min(2, result.pending.overdue.count),
+      Math.min(2, result.pending.overdue.businessCount),
     );
     expect(result.pending.latestWarning).not.toBeNull();
     expect(result.pending.oldestMissing).not.toBeNull();

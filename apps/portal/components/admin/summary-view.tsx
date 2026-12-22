@@ -127,7 +127,7 @@ function pendingTasks(
   const tasks: Task[] = [];
   const { overdue, invoices, latestWarning, oldestMissing, cardFailed } = pending;
   if (overdue.count > 0) {
-    const more = overdue.count - overdue.businesses.length;
+    const more = overdue.businessCount - overdue.businesses.length;
     const names =
       more > 0
         ? t("pending.namesMore", { names: overdue.businesses.join(", "), count: more })
