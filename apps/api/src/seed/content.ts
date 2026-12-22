@@ -631,6 +631,14 @@ export const SEED_PROPERTIES: readonly SeedProperty[] = [
             en: ["How to open the keybox, in six seconds."],
           },
         },
+        // The steps, the video and the PDF in one block, so one page shows all three.
+        {
+          file: "document",
+          texts: {
+            es: ["Reglas de la casa para imprimir, para leer al llegar"],
+            en: ["House rules to print, to read when you arrive"],
+          },
+        },
         {
           texts: {
             es: [
@@ -680,10 +688,6 @@ export const SEED_PROPERTIES: readonly SeedProperty[] = [
               },
             ],
           },
-        },
-        {
-          file: "document",
-          texts: { es: ["Reglas de la casa para imprimir"], en: ["House rules to print"] },
         },
       ],
       appliances: [

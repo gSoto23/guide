@@ -325,6 +325,24 @@ describe("the seeded stage (spec 039 US2)", () => {
     ]);
   });
 
+  it("puts steps, the video and the PDF in one published block of Casa Prueba Completa", async () => {
+    const { rows } = await db.query<{ kind: string; kinds: string[] }>(
+      `SELECT sec->>'kind' AS kind, array_agg(DISTINCT it->>'kind' ORDER BY it->>'kind') AS kinds
+         FROM property p JOIN guide g ON g.property_id = p.id
+         JOIN guide_version v ON v.id = g.published_version_id,
+              jsonb_array_elements(v.snapshot->'sections') sec,
+              jsonb_array_elements(sec->'items') it
+        WHERE p.workspace_id = $1 AND p.name = 'Casa Prueba Completa'
+        GROUP BY sec->>'kind'
+       HAVING bool_or(it->>'kind' = 'step') AND bool_or(it->>'kind' = 'video')
+          AND bool_or(it->>'kind' = 'document')`,
+      [result.workspaceId],
+    );
+    expect(rows).toEqual([
+      { kind: "arrival", kinds: expect.arrayContaining(["document", "step", "video"]) },
+    ]);
+  });
+
   it("never writes a house's Wi-Fi network or password in its Wi-Fi block's text", async () => {
     // The block shows both as copy rows from the house data; its text must not repeat them.
     const { rows } = await db.query<{
