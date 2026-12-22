@@ -278,7 +278,10 @@ detail after `?r=`. The guest taps it and the guide opens, with nothing to type.
   reference and a window not yet closed; with several, the earliest check-in. A found stay opens a
   session exactly as its stay link would (same cookie, device limit, window, «ended» notice,
   confirmation-code switch, revoke and retention), creating the stay's link without an actor if it
-  has none. A stay whose link was revoked or replaced gets «Abre el enlace…».
+  has none. A stay whose link was revoked or replaced gets «Abre el enlace…». A found stay replaces
+  any session the device already holds, of this house or another (the last link the guest opens
+  wins, as with a personal link); a code not found, or not a code, leaves that session alone, and
+  the page then takes the device back to its guide.
 - **FR-H03**: A well-formed code not found MUST answer `waiting` with the same status, shape and
   work for every case in User Story 4 scenario 3. It queues a refresh of the house's Airbnb
   calendars through the host's «Actualizar» path (priority 10, the same 5-minute gate per house,
@@ -290,7 +293,10 @@ detail after `?r=`. The guest taps it and the guide opens, with nothing to type.
   link active) whether a request gets the guide. The guide data, extras and Benefits routes answer a
   request without such a session with the house's name, photo, area, languages and Emergencias
   (with the host's urgent phone and WhatsApp) only (the guide data) or not at all (the others); a
-  chat message needs such a session.
+  chat message needs such a session. Once a device's session stops working, the house link says
+  why: «Esta estadía ya terminó…» once the stay's window closed, «Este enlace ya no está activo.
+  Pídele uno nuevo a tu anfitrión.» when the host revoked or replaced the link, or the stay was
+  cancelled, before that. The stay link's exchange answers the same two notices.
 - **FR-H06**: Every guide page and sub-page, the guide data, extras and Benefits routes, the opening
   page and the «Abre el enlace…» page MUST send `private, no-store`, with or without a session. A
   test lists each route and checks both ways.
@@ -306,11 +312,12 @@ detail after `?r=`. The guest taps it and the guide opens, with nothing to type.
   reads). A TV's own cookie takes none; a phone that scans the TV's QR takes one.
 - **FR-H11**: Compartir MUST show «Mensaje automático» (Airbnb, Booking.com and Vrbo tabs), «Enlace
   de la casa» and «Reservas» as in `4-compartir`, without «Si te pide un código…». The Booking.com
-  tab says to approve the guide's domain in Booking.com's extranet first.
+  tab says to approve the guide's domain in Booking.com's extranet first. «Pedir un código de
+  confirmación» stays as it is (off by default) and adds that Airbnb's automated message can't
+  carry those 6 characters, so the host sends them in each booking's chat.
 - **FR-H12**: Door codes for Airbnb stays are protected by the house link plus the Airbnb
-  confirmation code. This is an accepted risk (`docs/architecture/security.md` §6, ADR-0016), and
-  this PR does not merge until the coordinator confirms the founder's written acceptance, which says
-  30 devices.
+  confirmation code. This is an accepted risk (`docs/architecture/security.md` §6, ADR-0016): the
+  founder accepted it in writing on 2026-12-21, with at most 30 devices per stay.
 
 **Not in this PR.** The public demo stay and what closes it (a low AI cap, no messages to a business
 or the host, no real requests, a device limit the public can't use up) come with the seed in PR B,

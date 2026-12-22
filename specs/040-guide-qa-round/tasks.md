@@ -109,7 +109,8 @@
   tests (`share-screen.test.ts`), and the browser specs that opened the whole guide from the house
   link now use a stay's link; `house-link-reservation.spec.ts` runs the whole path
 - [x] T034 Docs: the risk row in `docs/architecture/security.md` §6, SEC-01 and SEC-22 notes,
-  ADR-0016 (Proposed until the founder's written acceptance) and the ADR-0014 amendment
+  ADR-0016 (Accepted: the founder's written acceptance came on 2026-12-21) and the ADR-0014
+  amendment
 
 ## Phase 4h: Part I, the TV screen (design D3, C1 to C4)
 

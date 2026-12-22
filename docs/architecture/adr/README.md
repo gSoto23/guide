@@ -21,7 +21,7 @@ We record significant architecture and product-technical decisions as ADRs, usin
 | [0013](0013-provider-panel-browser-page-with-offline-queue.md) | Provider panel as a browser page with an offline purchase queue | Accepted | 2026-12-08 |
 | [0014](0014-benefits-code-format-and-rate-limits.md) | Benefits code: format, entropy and rate limits | Accepted, amended 2026-12-09 and 2026-12-21 | 2026-12-08 |
 | [0015](0015-remove-copilot-explore-and-inbox.md) | Remove the copilot, Explore, the inbox, extras payments and PMS integrations | Accepted | 2026-12-08 |
-| [0016](0016-house-link-opens-with-the-airbnb-code.md) | The house link opens a stay's guide with the Airbnb confirmation code | Proposed | 2026-12-21 |
+| [0016](0016-house-link-opens-with-the-airbnb-code.md) | The house link opens a stay's guide with the Airbnb confirmation code | Accepted | 2026-12-21 |
 
 **Statuses:**
 

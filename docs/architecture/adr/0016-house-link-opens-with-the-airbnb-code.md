@@ -1,7 +1,7 @@
 # 0016. The house link opens a stay's guide with the Airbnb confirmation code
 
-- **Status:** Proposed. It becomes Accepted with the founder's written acceptance of the door-code
-  risk, which says at most 30 devices; spec 040's PR A does not merge before that.
+- **Status:** Accepted. The founder accepted the door-code risk in writing on 2026-12-21, with at
+  most 30 devices per stay.
 - **Date:** 2026-12-21
 - **Deciders:** Founder
 - **Related:** [Spec 040 Part H](../../../specs/040-guide-qa-round/spec.md) ·
