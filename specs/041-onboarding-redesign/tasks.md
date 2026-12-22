@@ -75,4 +75,17 @@
   onboarding and empty-state fixes (FR-001, FR-004, FR-014) and the one-night calendar bar
   (FR-021). The coordinator approved part C and the eight fixes on 2026-12-22 and reviews the
   one-night bar's screenshot with the PR
+- [x] T031 Lighthouse: `lighthouserc.json` checks CLS, TBT and accessibility on the four signed-in
+  pages (`/es/home`, `/es/properties`, `/es/properties/new`, a house's guide) and every check on
+  the other seven. With no API, these four pages' LCP was the shell's first paint and is now
+  FR-015's retry message. `docs/architecture/performance.md` §6.2 records the exception and the
+  measured signed-in numbers; the founder waived G-13 for those four pages on 2026-12-22
 - [ ] T018 CI's verify job, in order, on the final commit
+
+## Follow-ups
+
+- The signed-in Lighthouse run and bringing those four pages under 2.5 s. Owner: the
+  implementer, scheduled by the coordinator; any change to the target is the founder's decision
+  (implementation plan §2.5; performance.md §6.2; plan.md Complexity Tracking).
+- The old calendar filter key `guidesk.calendar.filters` stays in browsers that used it. Nothing
+  reads it now; remove it on load or leave it (auditor's NIT on #152).

@@ -65,3 +65,25 @@ AA, Spanish and English
   `components/properties/property-tabs.tsx`; `packages/domain/src/guest/messages.ts`,
   `packages/domain/src/properties/cr-divisions.ts`; `apps/api/src/share/stay-messages.service.ts`,
   `apps/api/src/properties/property-mapper.ts`, `apps/api/src/guest/guest-guide.builder.ts`
+- Lighthouse: `lighthouserc.json`, `docs/architecture/performance.md` §6.2,
+  `docs/plans/commission-network-implementation.md` §2.5
+
+## Complexity Tracking
+
+| Item | Why | Simpler alternative rejected because |
+|---|---|---|
+| Waiver of audit item G-13 (LCP ≤ 2.5 s) on four Lighthouse URLs: `/es/home`, `/es/properties`, `/es/properties/new` and a house's `/guide`. They keep CLS, TBT and accessibility; the other seven URLs keep every check. Waived by the founder on 2026-12-22 (below). | CI's Lighthouse job runs no API, so on these pages it can only score what shows when the account fails to load. Before this spec that was the shell's first paint, about 1.2 s; now it is FR-015's retry message, about 3.0–3.5 s. Signed in, with the API, the real pages take 3.0–3.5 s on `main` and on this spec alike (performance.md §6.2). | Showing the retry above the page instead of in its place still made it the LCP, at 3.1–3.3 s. A stub that answers only `/me` made each page's own error or the workspace name the LCP, at 3.0–3.4 s. A stub that holds `/me` open keeps the number green but measures nothing a host sees. Raising the budget is the founder's call, and the target stays. |
+
+**The founder's waiver, 2026-12-22, through the coordinator.** The question was «¿Publico ahora con
+la excepción temporal de velocidad para esas cuatro páginas, o prefieres arreglar primero la
+velocidad?», and the founder answered «Sí, publica». The founder had been told four things:
+- the exception is temporary;
+- it covers only Inicio, Propiedades, Nueva propiedad and the guide editor;
+- those pages take 3.0–3.5 s signed in, on `main` too;
+- the 2.5 s target does not change, and the next work is to measure them signed in and make them
+  faster.
+
+The follow-up has an owner: the implementer, scheduled by the coordinator. It adds a Lighthouse
+run in CI, signed in against a seeded API, with LCP checked at 2.5 s, and brings these four pages
+under 2.5 s. Any change to the target is the founder's decision. See the implementation plan,
+§2.5.
