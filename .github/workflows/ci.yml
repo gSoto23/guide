@@ -107,6 +107,91 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
+  # Lighthouse on the host's signed-in pages with real data (spec 042): Inicio, Propiedades, Nueva
+  # propiedad and the guide editor of the seed's fullest house, as a host who just signed in sees
+  # them. The API, the worker and the portal are built from this commit and run against PostgreSQL
+  # and Mailpit services with synthetic accounts only; every key here is a throwaway CI value,
+  # random per run. Lighthouse and Lighthouse CI are fixed by the lockfile and Chrome by Playwright's
+  # (Chrome for Testing), so a new runner image does not move the numbers. Budgets and the median
+  # of three runs: lighthouserc.signed-in.json.
+  performance-signed-in:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_DB: guidesk
+          POSTGRES_USER: guidesk
+          POSTGRES_PASSWORD: guidesk_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U guidesk -d guidesk"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.33.1
+        env:
+          MP_SMTP_AUTH_ACCEPT_ANY: "1"
+          MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+        ports:
+          - 1025:1025
+          - 8025:8025
+    env:
+      DATABASE_URL: postgres://guidesk:guidesk_ci_only@localhost:5432/guidesk
+      PORTAL_URL: http://localhost:3000
+      API_URL: http://localhost:4000
+      # The relay scripts/perf-signed-in.mjs serves; Next.js fixes this rewrite at build time.
+      API_PROXY_URL: http://localhost:4100
+      MAILPIT_URL: http://localhost:8025
+      EMAIL_TRANSPORT: smtp
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      KMS_MODE: local
+      STORAGE_MODE: local
+      SANDBOX_MODE: in-process
+      LLM_MODE: fake
+      SPEECH_MODE: fake
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Throwaway keys
+        run: |
+          for name in BETTER_AUTH_SECRET FEED_URL_PEPPER; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          value=$(openssl rand -base64 32)
+          echo "::add-mask::$value"
+          echo "LOCAL_KMS_KEY=$value" >> "$GITHUB_ENV"
+      - run: pnpm turbo run build --filter=@guidesk/portal --filter=@guidesk/api --filter=@guidesk/worker --filter=@guidesk/db
+      - run: pnpm --filter @guidesk/e2e exec playwright install --with-deps chromium
+      - name: Fixed versions
+        run: |
+          path=$(cd e2e && node -e 'console.log(require("@playwright/test").chromium.executablePath())')
+          echo "CHROME_PATH=$path" >> "$GITHUB_ENV"
+          echo "Chrome: $("$path" --version)"
+          echo "Lighthouse CI: $(node_modules/.bin/lhci --version)"
+          echo "Lighthouse: $(ls node_modules/.pnpm | grep -m1 '^lighthouse@' | cut -d_ -f1)"
+      # LCP ≤ 2.5 s, CLS ≤ 0.1, total blocking time ≤ 200 ms and accessibility ≥ 0.95 on each page,
+      # the median of three runs (docs/architecture/performance.md §1 and §6).
+      - run: scripts/perf-signed-in.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-signed-in-reports
+          path: .lighthouseci-signed-in/
+          include-hidden-files: true
+          retention-days: 14
+
   # End-to-end tests (constitution V): every Playwright spec in e2e/ against the whole stack built
   # from this commit, with PostgreSQL and Mailpit as services. scripts/e2e-ci.sh starts the API,
   # worker, guide and portal, then runs each spec file on its own. Every value here is a throwaway

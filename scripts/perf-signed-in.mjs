@@ -1,0 +1,147 @@
+// Lighthouse on the host's signed-in pages (spec 042), run by scripts/perf-signed-in.sh once the
+// API answers. It signs in synthetic accounts with the email code from Mailpit, makes the staff
+// one the master administrator, and runs the seed for the host. Lighthouse opens every page in a
+// fresh browser and cannot sign in, so it sends the host's session cookie with each page request
+// (the portal's server reads the page's data with it), and this script serves API_PROXY_URL as a
+// relay to the API that adds the cookie to the browser's own /api/* calls, which the portal was
+// built to send there. Exits with Lighthouse CI's code.
+import { spawn, spawnSync } from "node:child_process";
+import http from "node:http";
+
+const { API_URL, API_PROXY_URL, MAILPIT_URL, PORTAL_URL } = process.env;
+for (const [name, value] of Object.entries({ API_URL, API_PROXY_URL, MAILPIT_URL, PORTAL_URL })) {
+  if (!value) throw new Error(`${name} is required`);
+}
+// Synthetic addresses only; the seed refuses an account that already has other data.
+const STAFF = "perf-staff@example.com";
+const HOST = "perf-host@example.com";
+const BUSINESS = "perf-business@example.com";
+// The seed's fullest house: every block, photos and a video (spec 039).
+const HOUSE = "Casa Prueba Completa";
+
+/** Calls the API with a session's cookies, keeping any it sets. */
+async function call(jar, path, { method = "GET", body } = {}) {
+  const response = await fetch(new URL(path, API_URL), {
+    method,
+    headers: {
+      origin: PORTAL_URL,
+      "content-type": "application/json",
+      cookie: [...jar].map(([name, value]) => `${name}=${value}`).join("; "),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  for (const line of response.headers.getSetCookie()) {
+    const [pair] = line.split(";");
+    const at = pair.indexOf("=");
+    jar.set(pair.slice(0, at), pair.slice(at + 1));
+  }
+  const text = await response.text();
+  if (!response.ok) throw new Error(`${method} ${path}: ${response.status}`);
+  return text ? JSON.parse(text) : null;
+}
+
+/** The 6-digit code in the newest email to an address. */
+async function codeFor(email) {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const query = encodeURIComponent(`to:${email}`);
+    const found = await (await fetch(`${MAILPIT_URL}/api/v1/search?query=${query}&limit=1`)).json();
+    if (found.messages[0]) {
+      const message = await (
+        await fetch(`${MAILPIT_URL}/api/v1/message/${found.messages[0].ID}`)
+      ).json();
+      const code = message.Text.match(/\b(\d{6})\b/)?.[1];
+      if (code) return code;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error("No sign-in code arrived");
+}
+
+/** Signs in with an emailed code, creating the account when it is new; returns its cookies. */
+async function signIn(email) {
+  const jar = new Map();
+  await fetch(`${MAILPIT_URL}/api/v1/messages`, { method: "DELETE" });
+  await call(jar, "/api/auth/email-otp/send-verification-otp", {
+    method: "POST",
+    body: { email, type: "sign-in" },
+  });
+  await call(jar, "/api/auth/sign-in/email-otp", {
+    method: "POST",
+    body: { email, otp: await codeFor(email) },
+  });
+  return jar;
+}
+
+/** Runs a package's built command with this Node, from the package's folder. */
+function run(folder, script, args) {
+  const result = spawnSync(process.execPath, [script, ...args], { cwd: folder, stdio: "inherit" });
+  if (result.status !== 0) throw new Error(`${script} exited ${result.status ?? result.error}`);
+}
+
+await signIn(STAFF);
+run("packages/db", "dist/cli/staff.js", ["master", "--email", STAFF]);
+run("apps/api", "dist/cli/seed.js", ["--host", HOST, "--business", BUSINESS]);
+
+const host = await signIn(HOST);
+const me = await call(host, "/api/v1/me");
+const workspace = me.lastWorkspaceId ?? me.memberships[0].workspaceId;
+// The worker prepares the seeded photos after the seed; the pages are measured once they are
+// ready, as a host would see them, so the house covers stop changing for six seconds (90 s at most).
+let items = [];
+for (let poll = 0, same = 0, last = ""; poll < 45 && same < 3; poll++) {
+  ({ items } = await call(host, `/api/v1/workspaces/${workspace}/properties?limit=100`));
+  const covers = items.map((item) => `${item.id}:${item.cover?.smallUrl ? 1 : 0}`).join();
+  same = covers === last ? same + 1 : 0;
+  last = covers;
+  if (same < 3) await new Promise((resolve) => setTimeout(resolve, 2000));
+}
+const house = items.find((item) => item.name === HOUSE) ?? items[0];
+const cookie = [...host].map(([name, value]) => `${name}=${value}`).join("; ");
+// Only the session cookie goes with the page requests, as a browser signed in on this machine sends it.
+const session = [...host].find(([name]) => name.endsWith("guidesk.session_token"));
+if (!session) throw new Error("The host's sign-in set no session cookie");
+
+const api = new URL(API_URL);
+const relay = http
+  .createServer((request, response) => {
+    const upstream = http.request(
+      {
+        host: api.hostname,
+        port: api.port,
+        path: request.url,
+        method: request.method,
+        headers: { ...request.headers, host: api.host, cookie },
+      },
+      (answer) => {
+        response.writeHead(answer.statusCode ?? 502, answer.headers);
+        answer.pipe(response);
+      },
+    );
+    upstream.on("error", () => {
+      response.writeHead(502);
+      response.end();
+    });
+    request.pipe(upstream);
+  })
+  .listen(Number(new URL(API_PROXY_URL).port));
+
+const pages = [
+  "/es/home",
+  "/es/properties",
+  "/es/properties/new",
+  `/es/properties/${house.id}/guide`,
+];
+const lhci = spawn(
+  "node_modules/.bin/lhci",
+  [
+    "autorun",
+    "--config=./lighthouserc.signed-in.json",
+    `--collect.settings.extraHeaders=${JSON.stringify({ Cookie: `${session[0]}=${session[1]}` })}`,
+    ...pages.map((page) => `--collect.url=${new URL(page, PORTAL_URL)}`),
+  ],
+  { stdio: "inherit" },
+);
+lhci.on("exit", (code) => {
+  relay.close();
+  process.exit(code ?? 1);
+});

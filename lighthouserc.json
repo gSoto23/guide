@@ -11,11 +11,7 @@
         "http://localhost:3000/en/sign-in",
         "http://localhost:3000/es/provider/sign-in",
         "http://localhost:3000/es/onboarding",
-        "http://localhost:3000/es/home",
-        "http://localhost:3000/es/properties",
-        "http://localhost:3000/es/properties/new",
-        "http://localhost:3000/es/properties/new/blank",
-        "http://localhost:3000/es/properties/00000000-0000-4000-8000-000000000000/guide"
+        "http://localhost:3000/es/properties/new/blank"
       ],
       "numberOfRuns": 3,
       "settings": {
@@ -24,65 +20,35 @@
       }
     },
     "assert": {
-      "assertMatrix": [
-        {
-          "matchingUrlPattern": "^http://localhost:3000/(?!es/(home|properties|properties/new|properties/[0-9a-f-]{36}/guide)$)",
-          "assertions": {
-            "largest-contentful-paint": [
-              "error",
-              {
-                "maxNumericValue": 2500,
-                "aggregationMethod": "median"
-              }
-            ],
-            "cumulative-layout-shift": [
-              "error",
-              {
-                "maxNumericValue": 0.1,
-                "aggregationMethod": "median"
-              }
-            ],
-            "total-blocking-time": [
-              "error",
-              {
-                "maxNumericValue": 200,
-                "aggregationMethod": "median"
-              }
-            ],
-            "categories:accessibility": [
-              "error",
-              {
-                "minScore": 0.95
-              }
-            ]
+      "assertions": {
+        "largest-contentful-paint": [
+          "error",
+          {
+            "maxNumericValue": 2500,
+            "aggregationMethod": "median"
           }
-        },
-        {
-          "matchingUrlPattern": "^http://localhost:3000/es/(home|properties|properties/new|properties/[0-9a-f-]{36}/guide)$",
-          "assertions": {
-            "cumulative-layout-shift": [
-              "error",
-              {
-                "maxNumericValue": 0.1,
-                "aggregationMethod": "median"
-              }
-            ],
-            "total-blocking-time": [
-              "error",
-              {
-                "maxNumericValue": 200,
-                "aggregationMethod": "median"
-              }
-            ],
-            "categories:accessibility": [
-              "error",
-              {
-                "minScore": 0.95
-              }
-            ]
+        ],
+        "cumulative-layout-shift": [
+          "error",
+          {
+            "maxNumericValue": 0.1,
+            "aggregationMethod": "median"
           }
-        }
-      ]
+        ],
+        "total-blocking-time": [
+          "error",
+          {
+            "maxNumericValue": 200,
+            "aggregationMethod": "median"
+          }
+        ],
+        "categories:accessibility": [
+          "error",
+          {
+            "minScore": 0.95
+          }
+        ]
+      }
     },
     "upload": {
       "target": "filesystem",
