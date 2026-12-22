@@ -8,13 +8,16 @@
 # Needs PostgreSQL and Mailpit running, and the API, the worker, the database package and the
 # portal built, the portal with API_PROXY_URL set to API_URL: its /api rewrite and its server read
 # go straight to the API, as on staging they go to the portal's own address. The URLs, the seed and
-# the session cookie are in scripts/perf-signed-in.mjs; the budgets are in
-# lighthouserc.signed-in.json.
+# the session cookie are in scripts/perf-signed-in.mjs, which hands the cookie to
+# scripts/perf-signed-in-cookie.cjs; the budgets are in lighthouserc.signed-in.json.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 : "${DATABASE_URL:?}" "${PORTAL_URL:?}" "${API_URL:?}" "${MAILPIT_URL:?}"
+# The Chrome to measure with. Lighthouse CI launches it through puppeteer-core for the cookie
+# script, and finds no browser of its own (CI sets Playwright's Chrome for Testing).
+: "${CHROME_PATH:?}"
 logs="$root/.lighthouseci-signed-in/logs"
 mkdir -p "$logs"
 

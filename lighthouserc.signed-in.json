@@ -5,9 +5,11 @@
       "startServerReadyPattern": "Ready",
       "startServerReadyTimeout": 60000,
       "numberOfRuns": 3,
+      "puppeteerLaunchOptions": {
+        "args": ["--no-sandbox"]
+      },
       "settings": {
-        "onlyCategories": ["performance", "accessibility", "best-practices"],
-        "chromeFlags": "--no-sandbox"
+        "onlyCategories": ["performance", "accessibility", "best-practices"]
       }
     },
     "assert": {
@@ -47,6 +49,13 @@
         {
           "matchingUrlPattern": "^http://localhost:3000/es/properties$",
           "assertions": {
+            "largest-contentful-paint": [
+              "warn",
+              {
+                "maxNumericValue": 2500,
+                "aggregationMethod": "median"
+              }
+            ],
             "cumulative-layout-shift": [
               "error",
               {

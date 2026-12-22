@@ -1,13 +1,22 @@
 // Lighthouse on the host's signed-in pages (spec 042), run by scripts/perf-signed-in.sh once the
 // API answers. It signs in synthetic accounts with the email code from Mailpit, makes the staff
-// one the master administrator, and runs the seed for the host. Lighthouse opens every page in a
-// fresh browser and cannot sign in, so the browser sends the host's session cookie with every
-// request, as a signed-in browser does: the page itself (the portal's server reads the page's data
-// with it) and the page's own /api/* calls. Nothing in between adds or changes it. Lighthouse keeps
-// that header in each report, so the token is taken out of every report before they are uploaded.
+// one the master administrator, and runs the seed for the host. Lighthouse cannot sign in, so
+// before each page scripts/perf-signed-in-cookie.cjs puts the host's session cookie in the
+// measured browser's cookie jar. The browser then sends it as a signed-in browser does: on the page
+// itself (the portal's server reads the page's data with it) and on the page's own /api/* calls.
+// Nothing in between adds or changes it. The cookie travels in the environment, not in Lighthouse's
+// settings, so no report keeps it; the reports are still scrubbed before they are uploaded.
+// Then Propiedades runs five more times with DevTools throttling, only to report its numbers.
 // Exits with Lighthouse CI's code.
 import { spawn, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 const { API_URL, MAILPIT_URL, PORTAL_URL } = process.env;
@@ -142,6 +151,56 @@ function scrub(folder) {
   }
 }
 
+// For scripts/perf-signed-in-cookie.cjs, which Lighthouse CI runs before each page.
+const SIGNED_IN = { ...process.env, PERF_COOKIE_NAME: session[0], PERF_COOKIE_VALUE: token };
+
+/**
+ * Propiedades with DevTools throttling, five runs, only reported (spec 042 FR-003). Under the
+ * founder's waiver its simulated LCP is a warning; these numbers show the page on a throttled
+ * connection on this machine, for the founder's later choice of method. Nothing here can fail the
+ * job: an error is printed, and the job keeps Lighthouse CI's own result.
+ */
+function devtoolsReport() {
+  const started = Date.now();
+  const folder = join(process.cwd(), ".lighthouseci-signed-in", "devtools");
+  try {
+    mkdirSync(folder, { recursive: true });
+    // lhci keeps its runs in `.lighthouseci` under its working folder; this one is uploaded.
+    spawnSync(
+      join(process.cwd(), "node_modules/.bin/lhci"),
+      [
+        "collect",
+        `--config=${join(process.cwd(), "lighthouserc.signed-in.json")}`,
+        "--numberOfRuns=5",
+        "--settings.throttlingMethod=devtools",
+        // lhci reads the script relative to its working folder.
+        "--puppeteerScript=../../scripts/perf-signed-in-cookie.cjs",
+        `--url=${new URL("/es/properties", PORTAL_URL)}`,
+      ],
+      { cwd: folder, env: SIGNED_IN, stdio: "inherit", timeout: 6 * 60_000 },
+    );
+    const runs = join(folder, ".lighthouseci");
+    const values = readdirSync(runs)
+      .filter((name) => /^lhr-.*\.json$/.test(name))
+      .map((name) => JSON.parse(readFileSync(join(runs, name), "utf8")))
+      .filter((lhr) => lhr.configSettings?.throttlingMethod === "devtools")
+      .map((lhr) => lhr.audits["largest-contentful-paint"].numericValue / 1000)
+      .sort((a, b) => a - b);
+    if (values.length === 0) throw new Error("no run finished");
+    const median = values[Math.floor(values.length / 2)];
+    const seconds = (value) => `${value.toFixed(2)} s`;
+    const minutes = ((Date.now() - started) / 60_000).toFixed(1);
+    const line =
+      `Propiedades, DevTools throttling, report only: LCP ${values.map(seconds).join(", ")}; ` +
+      `median ${seconds(median)}, spread ${seconds(values.at(-1) - values[0])}; ${minutes} min`;
+    process.stdout.write(`${line}\n`);
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
+  } catch (error) {
+    process.stdout.write(`Propiedades with DevTools throttling: not measured (${error.message})\n`);
+  }
+}
+
 const pages = [
   "/es/home",
   "/es/properties",
@@ -153,12 +212,13 @@ const lhci = spawn(
   [
     "autorun",
     "--config=./lighthouserc.signed-in.json",
-    `--collect.settings.extraHeaders=${JSON.stringify({ Cookie: `${session[0]}=${token}` })}`,
+    "--collect.puppeteerScript=scripts/perf-signed-in-cookie.cjs",
     ...pages.map((page) => `--collect.url=${new URL(page, PORTAL_URL)}`),
   ],
-  { stdio: "inherit" },
+  { env: SIGNED_IN, stdio: "inherit" },
 );
 lhci.on("exit", (code) => {
+  devtoolsReport();
   for (const folder of REPORTS) scrub(folder);
   process.exit(code ?? 1);
 });

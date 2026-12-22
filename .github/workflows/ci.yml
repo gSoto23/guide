@@ -183,7 +183,9 @@ jobs:
           echo "Lighthouse CI: $(node_modules/.bin/lhci --version)"
           echo "Lighthouse: $(ls node_modules/.pnpm | grep -m1 '^lighthouse@' | cut -d_ -f1)"
       # LCP ≤ 2.5 s, CLS ≤ 0.1, total blocking time ≤ 200 ms and accessibility ≥ 0.95 on each page,
-      # the median of three runs (docs/architecture/performance.md §1 and §6).
+      # the median of three runs (docs/architecture/performance.md §1 and §6). Propiedades' LCP is a
+      # warning under the founder's waiver, and five more report-only runs measure it with DevTools
+      # throttling (§6.2).
       - run: scripts/perf-signed-in.sh
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
