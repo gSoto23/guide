@@ -83,7 +83,7 @@ test("the business answers its bookings in the panel (spec 030 T034)", async ({
   // The list, then «Proponer otra hora» through the sheet.
   await caja.goto("/es/provider/bookings");
   await expect(caja.getByRole("heading", { name: "Reservas", level: 1 })).toBeVisible();
-  await expect(caja.getByRole("heading", { name: "Por responder (3)", level: 2 })).toBeVisible();
+  await expect(caja.getByRole("heading", { name: "Por responder 3", level: 2 })).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "provider bookings list");
   await caja.locator(`a[href$="/provider/bookings/${toPropose.id}"]`).click();
   await expect(caja).toHaveURL(new RegExp(`/es/provider/bookings/${toPropose.id}$`));
@@ -107,7 +107,7 @@ test("the business answers its bookings in the panel (spec 030 T034)", async ({
 
   // On a desktop the list stays beside the booking.
   await caja.setViewportSize({ width: 1280, height: 900 });
-  await expect(caja.getByRole("heading", { name: "Por responder (1)", level: 2 })).toBeVisible();
+  await expect(caja.getByRole("heading", { name: "Por responder 1", level: 2 })).toBeVisible();
   await expect(booking).toBeVisible();
   await caja.setViewportSize({ width: 375, height: 812 });
 
@@ -141,7 +141,7 @@ test("the business answers its bookings in the panel (spec 030 T034)", async ({
   await caja.reload();
   await expect(booking.getByText("Sin confirmar", { exact: true })).toBeVisible();
   await caja.goto("/es/provider/bookings");
-  await expect(caja.getByRole("heading", { name: "Por responder (0)", level: 2 })).toBeVisible();
+  await expect(caja.getByRole("heading", { name: "Por responder", exact: true, level: 2 })).toBeVisible();
   await expect(caja.getByText("No hay reservas por responder.")).toBeVisible();
   await caja.context().close();
 });

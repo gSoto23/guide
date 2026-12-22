@@ -38,10 +38,10 @@ const statusOf = (id: string) =>
 
 /** Fills and sends 029's purchase form on the page it is open on. */
 async function registerHere(caja: Page, total: string): Promise<void> {
-  await caja.getByLabel("Monto total, antes del descuento").fill(total);
+  await caja.getByLabel("Total de la compra, sin el descuento").fill(total);
   await caja
     .locator('input[type="file"]')
-    .setInputFiles({ name: "factura.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(caja) });
+    .setInputFiles({ name: "recibo.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(caja) });
   await caja.getByRole("button", { name: "Registrar compra" }).click();
   await expect(caja.getByRole("heading", { name: "Compra registrada", level: 1 })).toBeVisible();
 }
@@ -108,7 +108,7 @@ test("after the time: they came, or they did not (spec 030 US4)", async ({ page,
   await expect(detail.getByRole("button", { name: "No llegaron" })).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "a past booking");
   await detail.getByRole("button", { name: "Vinieron: registrar" }).click();
-  await expect(caja).toHaveURL(new RegExp(`/es/provider/validate/${code}/purchase\\?v=`));
+  await expect(caja).toHaveURL(new RegExp(`/es/provider/validate/${code}\\?v=`));
   await registerHere(caja, "15000");
   expect(statusOf(came.id)).toBe("came");
 
@@ -123,11 +123,11 @@ test("after the time: they came, or they did not (spec 030 US4)", async ({ page,
   await caja.goto("/es/provider/bookings");
   await expect(past.getByText("No hay reservas pasadas sin compra")).toBeVisible();
 
-  // At the till on the booking's day, the result shows the booking and the purchase ties it.
+  // At the till on the booking's day, the code's page shows the booking and the purchase ties it
+  // (spec 039: the code and the purchase together).
   await caja.goto(`/es/provider/validate/${code}`);
   await expect(caja.getByText(/Reserva aquí: hoy 7:00/)).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "a validation with a booking");
-  await caja.getByRole("link", { name: "Registrar la compra" }).click();
   await registerHere(caja, "9000");
   expect(statusOf(atTheTill.id)).toBe("came");
   await caja.context().close();
