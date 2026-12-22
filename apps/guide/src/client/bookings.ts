@@ -238,6 +238,8 @@ export const BOOKING_ERRORS = [
   "closed_then",
   "too_soon",
   "rate_limited",
+  // Spec 039: the public example guide sends no booking.
+  "example_stay",
 ] as const;
 
 /**

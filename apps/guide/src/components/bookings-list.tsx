@@ -12,7 +12,7 @@ const STATUSES = [
   "cancelled",
 ];
 const REASONS = ["no_space", "guest", "stay_changed", "business_out"];
-const ANSWER_ERRORS = ["too_late", "already_answered", "offline", "generic"];
+const ANSWER_ERRORS = ["too_late", "already_answered", "example_stay", "offline", "generic"];
 
 /** The booking cards' strings, with their placeholders left for the script to fill. */
 export function bookingListTexts(t: Translate): Record<string, string> {

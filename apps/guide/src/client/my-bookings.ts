@@ -85,10 +85,13 @@ export function bookingCard(view: GuestBookingView, text: Text, lang: string): B
   };
 }
 
-/** The API's refusals of an answer the card names; anything else reads as the generic one. */
+/** The API's refusals of an answer the card names (spec 039 adds the public example guide's). */
+const ANSWER_REFUSALS = new Set(["too_late", "already_answered", "example_stay"]);
+
+/** A refusal's text on the booking card; anything else reads as the generic one. */
 export function answerErrorText(code: string | undefined, text: Text): string {
   return text(
-    `benefits.booking.answerErrors.${code === "too_late" || code === "already_answered" ? code : "generic"}`,
+    `benefits.booking.answerErrors.${code && ANSWER_REFUSALS.has(code) ? code : "generic"}`,
   );
 }
 

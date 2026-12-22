@@ -124,6 +124,10 @@ describe("the guest's answers (R1, FR-018, FR-019)", () => {
     expect(answerErrorText("already_answered", text)).toBe(
       "La reserva cambió. Mira su estado ahora.",
     );
+    // Spec 039: the public example guide sends nothing.
+    expect(answerErrorText("example_stay", text)).toBe(
+      "En la guía de ejemplo no se envían pedidos.",
+    );
     expect(answerErrorText("rate_limited", text)).toBe(
       "No pudimos guardar tu respuesta. Inténtalo de nuevo.",
     );
