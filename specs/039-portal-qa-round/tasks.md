@@ -72,7 +72,7 @@
 - [x] T043 [P] [US6] Host Extras (17 to 22): Pedidos, Lo que ofreces, Historial and the extra's page; `status=upcoming`, request images and the house summary in the API, with tests in apps/api/test/integration/host-month.test.ts (FR-082)
 - [x] T044 [P] [US6] Business panel (13 to 16): Validar as the purchase page, Compras with Canjes, Reservas, Estado with how the total comes out; `GET /provider/me` person, the day's redemptions and the statement's commission, with tests (FR-081)
 - [X] T045 [P] [US6] Admin (01 to 08 and 12): the menu in groups, Resumen, Comercios and a business's page, Souvenirs, Compras, Cobros, Pagos, Cuentas, phones (FR-080)
-- [ ] T046 [US6] Merge the four builders' branches, run the gates and the changed areas' browser tests in Linux Chromium, and put screenshots per group in the shared notes for the coordinator
+- [X] T046 [US6] Merge the four builders' branches, run the gates and the changed areas' browser tests in Linux Chromium, and put screenshots per group in the shared notes for the coordinator
 - [X] T047 [US6] Add the builders' behaviour lists to the spec's Part G
 
 ## Phase 9: User Story 7 - A public example guide (P3)
@@ -88,8 +88,8 @@
 - [X] T055 Fix the coordinator's screenshot review findings 1 to 22 (FR-095 to FR-104) in two builders' branches, merged
 - [X] T054 Seed follow-ups (FR-094) and the review's seed findings 23 and 24, in the seed builder's branch
 - [X] T056 Fix the coordinator's round-2 review items 1 to 14 (FR-105 to FR-111): the 24-hour clock, Estado's width, the business page's «Guidesk le paga», Cuentas' panel, Resumen's names, the emails' ellipsis and the small fixes
-- [ ] T057 Merge the round-2 seed items 15 to 19 from the seed builder's branch, retake the changed screenshots plus 05-compras-abierta-phone, and update the shots' notes
-- [ ] T052 Run every step of CI's verify job on the final commit, in CI's order, the build included
+- [X] T057 Merge the round-2 seed items 15 to 19 from the seed builder's branch, retake the changed screenshots plus 05-compras-abierta-phone, and update the shots' notes
+- [X] T052 Run every step of CI's verify job on the final commit, in CI's order, the build included
 
 ## Dependencies
 
