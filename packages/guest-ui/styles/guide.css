@@ -537,6 +537,11 @@ a.menu-item:hover {
   padding-top: 0;
 }
 
+/* A visible notice («Esta estadía ya terminó…») keeps the usual gap above the cover. */
+body:has(.banner:not([hidden])) .main-hero {
+  padding-top: 0.75rem;
+}
+
 .title {
   margin: 0.25rem 0 0.75rem;
   font-size: 2.125rem;

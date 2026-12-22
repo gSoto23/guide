@@ -790,7 +790,8 @@
     },
     "summary": {
       "link": {
-        "title": "Compartir la guía",
+        "title": "Enlace de la casa",
+        "body": "Muestra solo la casa y Emergencias. Los enlaces de cada reserva están en Más opciones.",
         "more": "Más opciones"
       },
       "today": {
@@ -1695,7 +1696,7 @@
       "viewAs": "Ver como",
       "views": {
         "stay": "Huésped durante su estadía",
-        "property": "Cualquiera con el QR de la casa",
+        "property": "Cualquiera con el enlace de la casa",
         "outside": "Huésped que ya se fue"
       },
       "content": "Contenido",

@@ -790,7 +790,8 @@
     },
     "summary": {
       "link": {
-        "title": "Share the guide",
+        "title": "House link",
+        "body": "Shows only the house and its Emergency page. Each booking's link is in More options.",
         "more": "More options"
       },
       "today": {
@@ -1695,7 +1696,7 @@
       "viewAs": "View as",
       "views": {
         "stay": "Guest during their stay",
-        "property": "Anyone with the house QR code",
+        "property": "Anyone with the house link",
         "outside": "Guest who has left"
       },
       "content": "Content",

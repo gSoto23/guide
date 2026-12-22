@@ -69,7 +69,10 @@ export function PropertySummaryCards({
   );
 }
 
-/** The guide's link with copy, once it is published (FR-017). */
+/**
+ * The house link with copy, once the guide is published (FR-017). Since spec 040 it opens only the
+ * house and Emergencias, so the card says so and sends the reservation links to Compartir.
+ */
 function ShareCard({
   locale,
   propertyId,
@@ -88,6 +91,7 @@ function ShareCard({
       <h2 id="summary-link">{s("title")}</h2>
       {link ? (
         <>
+          <p className="muted">{s("body")}</p>
           <p className="summary-link">
             <code title={shown}>{shown}</code>
           </p>

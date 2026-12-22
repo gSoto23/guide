@@ -46,7 +46,7 @@ test("Resumen: one notice, three cards and the house's data", async ({ page, bro
     "href",
     `${url}/guide`,
   );
-  const rest = ["Estadía de hoy", "Este mes", "Compartir la guía", "Datos de la casa"];
+  const rest = ["Estadía de hoy", "Este mes", "Enlace de la casa", "Datos de la casa"];
   expect((await titles(page))[0]).toMatch(/^Tu guía está publicada, pero va al \d+\s%$/);
   expect((await titles(page)).slice(1)).toEqual(rest);
   await expect(cards).toHaveCount(3);
