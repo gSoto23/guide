@@ -1,17 +1,20 @@
 // Lighthouse on the host's signed-in pages (spec 042), run by scripts/perf-signed-in.sh once the
 // API answers. It signs in synthetic accounts with the email code from Mailpit, makes the staff
 // one the master administrator, and runs the seed for the host. Lighthouse opens every page in a
-// fresh browser and cannot sign in, so it sends the host's session cookie with each page request
-// (the portal's server reads the page's data with it), and this script serves API_PROXY_URL as a
-// relay to the API that adds the cookie to the browser's own /api/* calls, which the portal was
-// built to send there. Exits with Lighthouse CI's code.
+// fresh browser and cannot sign in, so the browser sends the host's session cookie with every
+// request, as a signed-in browser does: the page itself (the portal's server reads the page's data
+// with it) and the page's own /api/* calls. Nothing in between adds or changes it. Lighthouse keeps
+// that header in each report, so the token is taken out of every report before they are uploaded.
+// Exits with Lighthouse CI's code.
 import { spawn, spawnSync } from "node:child_process";
-import http from "node:http";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-const { API_URL, API_PROXY_URL, MAILPIT_URL, PORTAL_URL } = process.env;
-for (const [name, value] of Object.entries({ API_URL, API_PROXY_URL, MAILPIT_URL, PORTAL_URL })) {
+const { API_URL, MAILPIT_URL, PORTAL_URL } = process.env;
+for (const [name, value] of Object.entries({ API_URL, MAILPIT_URL, PORTAL_URL })) {
   if (!value) throw new Error(`${name} is required`);
 }
+const REPORTS = [".lighthouseci", ".lighthouseci-signed-in"];
 // Synthetic addresses only; the seed refuses an account that already has other data.
 const STAFF = "perf-staff@example.com";
 const HOST = "perf-host@example.com";
@@ -96,34 +99,31 @@ for (let poll = 0, same = 0, last = ""; poll < 45 && same < 3; poll++) {
   if (same < 3) await new Promise((resolve) => setTimeout(resolve, 2000));
 }
 const house = items.find((item) => item.name === HOUSE) ?? items[0];
-const cookie = [...host].map(([name, value]) => `${name}=${value}`).join("; ");
-// Only the session cookie goes with the page requests, as a browser signed in on this machine sends it.
+// Only the session cookie, as a browser signed in on this machine sends it.
 const session = [...host].find(([name]) => name.endsWith("guidesk.session_token"));
 if (!session) throw new Error("The host's sign-in set no session cookie");
+const [, token] = session;
+// The account is synthetic and the database is gone after the run; still, the token never shows.
+if (process.env.GITHUB_ACTIONS) process.stdout.write(`::add-mask::${token}\n`);
 
-const api = new URL(API_URL);
-const relay = http
-  .createServer((request, response) => {
-    const upstream = http.request(
-      {
-        host: api.hostname,
-        port: api.port,
-        path: request.url,
-        method: request.method,
-        headers: { ...request.headers, host: api.host, cookie },
-      },
-      (answer) => {
-        response.writeHead(answer.statusCode ?? 502, answer.headers);
-        answer.pipe(response);
-      },
-    );
-    upstream.on("error", () => {
-      response.writeHead(502);
-      response.end();
-    });
-    request.pipe(upstream);
-  })
-  .listen(Number(new URL(API_PROXY_URL).port));
+/** Replaces the token in every file under the report folders, however the run ended. */
+function scrub(folder) {
+  let entries;
+  try {
+    entries = readdirSync(folder);
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    const path = join(folder, entry);
+    if (statSync(path).isDirectory()) {
+      scrub(path);
+      continue;
+    }
+    const text = readFileSync(path, "utf8");
+    if (text.includes(token)) writeFileSync(path, text.replaceAll(token, "[removed]"));
+  }
+}
 
 const pages = [
   "/es/home",
@@ -136,12 +136,12 @@ const lhci = spawn(
   [
     "autorun",
     "--config=./lighthouserc.signed-in.json",
-    `--collect.settings.extraHeaders=${JSON.stringify({ Cookie: `${session[0]}=${session[1]}` })}`,
+    `--collect.settings.extraHeaders=${JSON.stringify({ Cookie: `${session[0]}=${token}` })}`,
     ...pages.map((page) => `--collect.url=${new URL(page, PORTAL_URL)}`),
   ],
   { stdio: "inherit" },
 );
 lhci.on("exit", (code) => {
-  relay.close();
+  for (const folder of REPORTS) scrub(folder);
   process.exit(code ?? 1);
 });

@@ -216,8 +216,11 @@ them signed in:
 - seeds a synthetic host and waits until the seeded photos are ready;
 - runs Lighthouse CI with `lighthouserc.signed-in.json`.
 
-Lighthouse sends the host's session cookie with each page request, and a relay in the script adds
-it to the browser's own `/api/*` calls. Lighthouse and Lighthouse CI are fixed by the lockfile and
+Lighthouse's browser sends the host's session cookie with every request: the page itself, whose
+data the portal's server reads with it, and the page's own `/api/*` calls. Nothing in between adds
+or changes it, so the job measures the path a host's browser takes. Lighthouse keeps that header in
+each report, so the script takes the token out of every report before CI uploads them. Lighthouse
+and Lighthouse CI are fixed by the lockfile and
 Chrome by Playwright's Chrome for Testing, so a new runner image does not move the numbers. Each
 budget is checked on the median of three runs.
 

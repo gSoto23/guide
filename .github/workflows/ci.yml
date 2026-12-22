@@ -141,8 +141,9 @@ jobs:
       DATABASE_URL: postgres://guidesk:guidesk_ci_only@localhost:5432/guidesk
       PORTAL_URL: http://localhost:3000
       API_URL: http://localhost:4000
-      # The relay scripts/perf-signed-in.mjs serves; Next.js fixes this rewrite at build time.
-      API_PROXY_URL: http://localhost:4100
+      # Straight to the API, as in e2e: the browser's /api calls and the portal's server read carry
+      # the session cookie the browser sent. Next.js fixes this rewrite at build time.
+      API_PROXY_URL: http://localhost:4000
       MAILPIT_URL: http://localhost:8025
       EMAIL_TRANSPORT: smtp
       SMTP_HOST: localhost

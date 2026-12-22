@@ -3,14 +3,15 @@
 # on a freshly migrated and seeded database, with synthetic accounts only.
 #
 # Needs PostgreSQL and Mailpit running, and the API, the worker, the database package and the
-# portal built, the portal with API_PROXY_URL set to a free port: scripts/perf-signed-in.mjs serves
-# it as a relay to API_URL that adds the host's session cookie. The URLs, the seed and the relay
-# are in that script; the budgets are in lighthouserc.signed-in.json.
+# portal built, the portal with API_PROXY_URL set to API_URL: its /api rewrite and its server read
+# go straight to the API, as on staging they go to the portal's own address. The URLs, the seed and
+# the session cookie are in scripts/perf-signed-in.mjs; the budgets are in
+# lighthouserc.signed-in.json.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
-: "${DATABASE_URL:?}" "${PORTAL_URL:?}" "${API_URL:?}" "${API_PROXY_URL:?}" "${MAILPIT_URL:?}"
+: "${DATABASE_URL:?}" "${PORTAL_URL:?}" "${API_URL:?}" "${MAILPIT_URL:?}"
 logs="$root/.lighthouseci-signed-in/logs"
 mkdir -p "$logs"
 
@@ -20,7 +21,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-for url in "$API_URL/api/health" "$API_PROXY_URL/api/health" "$PORTAL_URL/api/health"; do
+for url in "$API_URL/api/health" "$PORTAL_URL/api/health"; do
   if curl -s -o /dev/null --max-time 2 "$url"; then
     echo "::error::Something already answers on $url; stop it or choose another port."
     exit 1
