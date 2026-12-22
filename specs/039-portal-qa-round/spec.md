@@ -418,11 +418,55 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
   filter and «Agregar a esta tienda»; Compras with the purchases to review, «Sin foto» among them as
   a label, and who registered each one; Cobros, Pagos and Cuentas as drawn; Usuarios (Part E); the
   phone layout of drawing 12.
-- **FR-081 (business panel, 13 to 16)**: Validar and the purchase form; Compras, Reservas and Estado
-  on phones; the purchase and Estado on computers; Estado tells the Dueño how the month's statement
-  stands.
-- **FR-082 (host Extras, 17 to 22)**: Pedidos with the approved requests still to do and the
-  history apart; «Lo que ofreces»; Historial; the extra's form; the phone layouts.
+- **FR-081 (business panel, 13 to 16)**:
+  - The code's validation page is the purchase form; there is no separate purchase page. It shows
+    what the guest pays and the points they earn before it is sent and, at a shop, which souvenirs
+    the guest's points already cover («Le alcanza para»). From 1024 px it has two columns.
+  - Validar offers «Escanear código», which reads the code from a photo taken with the phone camera
+    where the browser can read codes; the code can always be typed. It lists today's validations
+    with no purchase under «Falta registrar la compra», each with «Registrar».
+  - «Compra registrada» shows what to charge, the total before the discount, the points earned and
+    whether there is a photo, with «Corregir» while the correction window is open.
+  - Canjear has one stepper per souvenir (at most 1 each) and shows the points to use and the points
+    left before confirming.
+  - Compras has «Registradas» and «Canjes»; Canjes lists the day's redemptions for both roles,
+    without cost. A purchase without a photo shows «Sin foto». The Dueño also sees yesterday; the
+    Caja sees only today. One «Avísale a Guidesk» link, whose email subject names the business and
+    the day, replaces the per-row report links on Compras and Estado (changes 029 FR-037).
+  - Reservas lets the business confirm, propose another time or decline from the list.
+  - Estado (Dueño only) shows how the month's total comes out: sales, the commission and its rate,
+    souvenir credits and reversals, and each purchase's commission, never Guidesk's or the host's
+    share; a month picker, a CSV download of the month's purchases, and the last three months with
+    «Ver todos los meses». This reverses the 2026-12-10 rule «only the month's total» because the
+    founder approved drawing 16 on 2026-12-21 (to confirm).
+  - The side rail shows the logo and the signed-in person with their role; the phone header shows
+    the business's initials. A booking's service name is left out: it isn't stored.
+  - API: `GET /provider/me` adds the caller's own name and email; the day's purchases add the day's
+    redemptions; `GET /statement` adds the commission, its rate, credits and reversals. The
+    location permission moves to the code's page.
+- **FR-082 (host Extras, 17 to 22)**:
+  - Extras has three tabs, each its own page: Pedidos, Lo que ofreces and Historial. With two or
+    more active houses each tab has a house filter, kept in the address. «Nuevo extra» sits on the
+    title line, for owners and admins only.
+  - Pedidos lists «Por aprobar» with the extra's photo, the day and time asked, house · guest ·
+    stay, the note, the price and when it expires; then «Ya aprobados, por cumplir» from the house's
+    today on, soonest first, where an approved request is cancelled with a reason; then the month's
+    approved amount per currency, approved and declined counts; and a footer naming the channels
+    with «Cambiar». It no longer shows when it arrived, the channel per request or the intro text.
+  - Historial lists every answered or expired request by the Costa Rica month it was asked in,
+    newest first, with each month's approved amount; a table from 1024 px, a list on a phone. It no
+    longer shows who answered or when. Expired reads «Venció sin respuesta», also in the calendar.
+  - Lo que ofreces shows each house's extras as cards (rows on a phone) with a «Visible» switch
+    that replaces «Ocultar/Mostrar», «Editar» and «…» (move, copy, delete); «Agregar foto» for an
+    extra without one; an invitado sees a badge and nothing to change.
+  - An extra opens on its own page (new and edit) with «Qué ofreces», «Qué elige el huésped»,
+    «Reglas» and, from 1400 px, «Así lo ve el huésped»; the notice is picked from 0, 2, 4, 12, 24,
+    48 or 72 hours (a stored other value stays a choice); a new extra is written in the portal's
+    language; a new extra from the whole catalog picks its house.
+  - A request shows the extra's current photo; if the host changes or deletes it, old requests show
+    the new one or a gift tile.
+  - API (reads only): `status=upcoming`, `status=decided` by when the request was made, a request's
+    `image`, and `GET /service-requests/summary?propertyId=` checked within the workspace.
 - **FR-083 (Plan, 23 to 25)**: «Respuestas de IA, {mes}» with «Quedan N», used of the limit, a bar,
   and «Se renuevan el {fecha}. Las comparten todas tus casas.»; the chip neutral below 80 %, amber
   from 80 % or while extra replies answer, red when replies are paused, and hidden while extra
