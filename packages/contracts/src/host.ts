@@ -237,6 +237,8 @@ export const requestsSummaryQuerySchema = z.object({
     .string()
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
     .optional(),
+  /** Spec 039: one house's numbers, for the house filter of Extras. */
+  propertyId: z.uuid().optional(),
 });
 
 export interface RequestsMonthSummary {

@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import {
+  extra,
   property,
   serviceRequest,
   serviceRequestDaily,
@@ -24,6 +25,7 @@ import type {
 } from "@guidesk/contracts";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
+import { PhotosService, type MemberImage } from "../photos/photos.service.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
 
@@ -51,6 +53,16 @@ export async function countRequest(
     });
 }
 
+interface ListedRow {
+  request: typeof serviceRequest.$inferSelect;
+  propertyName: string;
+  checkInDate: string;
+  checkoutDate: string;
+  guestName: string | null;
+  answeredByName: string | null;
+  mediaId: string | null;
+}
+
 export interface RequestsCaller {
   userId: string;
   language: "es" | "en";
@@ -67,10 +79,38 @@ export class ServiceRequestsService {
     private readonly requestDb: RequestDb,
     private readonly crossTenant: CrossTenantService,
     private readonly securityLog: SecurityLogService,
+    private readonly photos: PhotosService,
   ) {}
 
   private get tx() {
     return this.requestDb.current();
+  }
+
+  /** The columns of one listed request, with its house, stay, answerer and extra's photo. */
+  private rowsQuery() {
+    const answerer = sql`(SELECT coalesce(nullif(u.name, ''), u.email) FROM "user" u WHERE u.id = ${serviceRequest.answeredBy})`;
+    return this.tx
+      .select({
+        request: serviceRequest,
+        propertyName: property.name,
+        checkInDate: stay.checkInDate,
+        checkoutDate: stay.checkoutDate,
+        guestName: stay.guestName,
+        answeredByName: sql<string | null>`${answerer}`,
+        mediaId: extra.mediaId,
+      })
+      .from(serviceRequest)
+      .innerJoin(property, eq(property.id, serviceRequest.propertyId))
+      .innerJoin(stay, eq(stay.id, serviceRequest.stayId))
+      .leftJoin(extra, eq(extra.id, serviceRequest.extraId));
+  }
+
+  /** Spec 039: each request with its extra's current photo, signed once per photo. */
+  private async items(rows: ListedRow[], language: "es" | "en"): Promise<MemberServiceRequest[]> {
+    const images = await this.photos.memberImages(rows.map((row) => row.mediaId));
+    return rows.map((row) =>
+      this.item(row, language, row.mediaId ? (images.get(row.mediaId) ?? null) : null),
+    );
   }
 
   async list(
@@ -85,39 +125,43 @@ export class ServiceRequestsService {
         ? ["waiting"]
         : status === "decided"
           ? ["confirmed", ...CLOSED]
-          : ["waiting", "confirmed", ...CLOSED];
-    // Spec 032a: waiting ones by arrival, the oldest first (FR-029); decided ones by the latest
-    // answer (FR-030); the whole list (a stay's view) waiting first, then the soonest date.
+          : status === "upcoming"
+            ? ["confirmed"]
+            : ["waiting", "confirmed", ...CLOSED];
+    // Spec 032a: waiting ones by arrival, the oldest first (FR-029); spec 039: decided ones by when
+    // the guest asked, the newest first, as «Historial» groups them by that month; the approved ones
+    // still to do and the whole list (a stay's view, waiting first) by the soonest date.
+    const soonest = [
+      asc(sql`coalesce(${serviceRequest.requestedDate}, ${stay.checkInDate})`),
+      asc(serviceRequest.requestedTime),
+    ];
     const order =
       status === "waiting"
         ? [asc(serviceRequest.createdAt)]
         : status === "decided"
-          ? [desc(sql`coalesce(${serviceRequest.answeredAt}, ${serviceRequest.createdAt})`)]
-          : [
-              sql`(${serviceRequest.status} = 'waiting') DESC`,
-              asc(sql`coalesce(${serviceRequest.requestedDate}, ${stay.checkInDate})`),
-              asc(serviceRequest.requestedTime),
-              desc(serviceRequest.createdAt),
-            ];
-    const answerer = sql`(SELECT coalesce(nullif(u.name, ''), u.email) FROM "user" u WHERE u.id = ${serviceRequest.answeredBy})`;
-    const rows = await this.tx
-      .select({
-        request: serviceRequest,
-        propertyName: property.name,
-        checkInDate: stay.checkInDate,
-        checkoutDate: stay.checkoutDate,
-        guestName: stay.guestName,
-        answeredByName: sql<string | null>`${answerer}`,
-      })
-      .from(serviceRequest)
-      .innerJoin(property, eq(property.id, serviceRequest.propertyId))
-      .innerJoin(stay, eq(stay.id, serviceRequest.stayId))
+          ? [desc(serviceRequest.createdAt)]
+          : status === "upcoming"
+            ? soonest
+            : [
+                sql`(${serviceRequest.status} = 'waiting') DESC`,
+                ...soonest,
+                desc(serviceRequest.createdAt),
+              ];
+    // Spec 039: still to do means its day, or the stay's last day when it has none, is today or
+    // later in the house's time zone.
+    const today = sql`(now() AT TIME ZONE coalesce(${property.timeZone}, 'UTC'))::date`;
+    const ahead =
+      status === "upcoming"
+        ? [sql`coalesce(${serviceRequest.requestedDate}, ${stay.checkoutDate}) >= ${today}`]
+        : [];
+    const rows = await this.rowsQuery()
       .where(
         and(
           eq(serviceRequest.workspaceId, workspaceId),
           inArray(serviceRequest.status, statuses),
           ...(query.propertyId ? [eq(serviceRequest.propertyId, query.propertyId)] : []),
           ...(query.stayId ? [eq(serviceRequest.stayId, query.stayId)] : []),
+          ...ahead,
         ),
       )
       .orderBy(...order, asc(serviceRequest.id))
@@ -130,7 +174,7 @@ export class ServiceRequestsService {
         and(eq(serviceRequest.workspaceId, workspaceId), eq(serviceRequest.status, "waiting")),
       );
     return {
-      items: rows.slice(0, PAGE).map((row) => this.item(row, caller.language)),
+      items: await this.items(rows.slice(0, PAGE), caller.language),
       next: rows.length > PAGE ? String(offset + PAGE) : null,
       waiting: waiting?.n ?? 0,
     };
@@ -140,7 +184,11 @@ export class ServiceRequestsService {
    * «Este mes» in Extras (spec 032a FR-032): requests made this Costa Rica month, how many were
    * approved and rejected, and the approved amounts per currency (price × quantity).
    */
-  async summary(workspaceId: string, month?: string): Promise<RequestsMonthSummary> {
+  async summary(
+    workspaceId: string,
+    month?: string,
+    propertyId?: string,
+  ): Promise<RequestsMonthSummary> {
     const theMonth = month ?? costaRicaDate(new Date()).slice(0, 7);
     const from = `${theMonth}-01T00:00:00-06:00`;
     const to = `${nextMonthOf(theMonth)}-01T00:00:00-06:00`;
@@ -157,6 +205,7 @@ export class ServiceRequestsService {
              sum(price * quantity) FILTER (WHERE status = 'confirmed')::text AS amount
         FROM service_request
        WHERE workspace_id = ${workspaceId}
+         AND (${propertyId ?? null}::uuid IS NULL OR property_id = ${propertyId ?? null}::uuid)
          AND created_at >= ${from}::timestamptz AND created_at < ${to}::timestamptz
        GROUP BY currency
        ORDER BY currency`);
@@ -172,15 +221,9 @@ export class ServiceRequestsService {
   }
 
   private item(
-    row: {
-      request: typeof serviceRequest.$inferSelect;
-      propertyName: string;
-      checkInDate: string;
-      checkoutDate: string;
-      guestName: string | null;
-      answeredByName: string | null;
-    },
+    row: ListedRow,
     language: "es" | "en",
+    image: MemberImage | null,
   ): MemberServiceRequest {
     const r = row.request;
     return {
@@ -197,6 +240,7 @@ export class ServiceRequestsService {
       reasonText: r.reasonText,
       channel: r.channel,
       createdAt: r.createdAt.toISOString(),
+      image,
       propertyId: r.propertyId,
       propertyName: row.propertyName,
       stay: {
@@ -268,23 +312,9 @@ export class ServiceRequestsService {
       targetId: requestId,
       metadata: { propertyId: current.propertyId, requestId, status: to },
     });
-    const page = await this.tx
-      .select({
-        request: serviceRequest,
-        propertyName: property.name,
-        checkInDate: stay.checkInDate,
-        checkoutDate: stay.checkoutDate,
-        guestName: stay.guestName,
-        answeredByName: sql<
-          string | null
-        >`(SELECT coalesce(nullif(u.name, ''), u.email) FROM "user" u WHERE u.id = ${serviceRequest.answeredBy})`,
-      })
-      .from(serviceRequest)
-      .innerJoin(property, eq(property.id, serviceRequest.propertyId))
-      .innerJoin(stay, eq(stay.id, serviceRequest.stayId))
-      .where(eq(serviceRequest.id, requestId))
-      .limit(1);
-    return this.item(page[0]!, caller.language);
+    const page = await this.rowsQuery().where(eq(serviceRequest.id, requestId)).limit(1);
+    const [answered] = await this.items(page, caller.language);
+    return answered!;
   }
 
   confirm(caller: RequestsCaller, workspaceId: string, requestId: string) {

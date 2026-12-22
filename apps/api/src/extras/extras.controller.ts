@@ -154,15 +154,19 @@ export class ServiceRequestsController {
     );
   }
 
-  /** «Este mes» in Extras (spec 032a FR-032): counts and approved amounts per currency. */
+  /**
+   * «Este mes» in Extras (spec 032a FR-032): counts and approved amounts per currency; spec 039:
+   * of one house with `propertyId`, and of any month for «Historial».
+   */
   @Get("summary")
   @WorkspaceAction()
   @Header("Cache-Control", "no-store")
   summary(
     @Param("workspaceId") workspaceId: string,
-    @Query(new ZodValidationPipe(requestsSummaryQuerySchema)) query: { month?: string },
+    @Query(new ZodValidationPipe(requestsSummaryQuerySchema))
+    query: { month?: string; propertyId?: string },
   ): Promise<RequestsMonthSummary> {
-    return this.requests.summary(workspaceId, query.month);
+    return this.requests.summary(workspaceId, query.month, query.propertyId);
   }
 
   @Post(":requestId/confirm")
