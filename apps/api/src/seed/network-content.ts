@@ -4,8 +4,8 @@ import { simulatorAddress } from "./addresses.js";
 /**
  * The seed's network (spec 031b FR-006, spec 039 FR-015, review finding 24): two real towns of
  * the drawings, Santa Teresa and La Fortuna, and seven fictional businesses in them. Names are
- * made up, addresses are generic lines from the town's plaza or church, and no business has a
- * WhatsApp number, a social account or a website.
+ * made up, addresses are generic lines from the town's plaza or church in the town's distrito, and
+ * no business has a WhatsApp number, a social account or a website.
  */
 export interface SeedZone {
   slug: string;
@@ -40,10 +40,22 @@ export const SEED_ZONES = {
 } as const satisfies Record<string, SeedZone>;
 
 /**
+ * The distritos the towns are in (spec 026 R11), as staff pick them in a business's address: Santa
+ * Teresa is in Cóbano (Puntarenas), La Fortuna in La Fortuna (San Carlos, Alajuela). Their postal
+ * code is the same five digits.
+ */
+export const SEED_DISTRICTS = { santaTeresa: "60111", laFortuna: "21007" } as const;
+
+/**
  * The business the business email owns (spec 039 research R6): open every day and taking bookings
  * with a time and a party size, so every booking state its owner answers can be seeded any day.
  */
 export const SEED_OWNED_BUSINESS = "Soda La Ceiba";
+/**
+ * The one business whose Dueño never accepted the invitation (spec 039 research R6): staff haven't
+ * finished it either (no offer), so it has no purchases, statements or reminders.
+ */
+export const SEED_UNCLAIMED_BUSINESS = "Volcán Aventura";
 /** Where today's guest of Casa Prueba Completa eats (spec 037 FR-004). */
 export const SEED_RESTAURANT = "Marisquería Brisa";
 /** The souvenir shop the current guest and last month's guests redeem at (spec 037 FR-004). */
@@ -82,6 +94,8 @@ export interface SeedBusiness {
    */
   near: "brisa" | "loft";
   pin: { latitude: number; longitude: number };
+  /** Its address as staff type it: the distrito (`SEED_DISTRICTS`), and the line of signs. */
+  districtCode: string;
   addressLine1: string;
   hours: BusinessHours;
   /** Its offer; none for the business staff haven't finished (drawing 02, «Falta la oferta»). */
@@ -99,10 +113,23 @@ export interface SeedBusiness {
   paidBy: "transfer" | "sinpe_movil";
   /**
    * Its accesses besides the history's former cashier: a Dueño, and a Caja where the drawings show
-   * one, at mailbox simulator addresses (`simulatorAddress`). They stay pending, so no money email
-   * goes to them; the business email's own business has its active owner instead.
+   * one. The business email's own business has its active owner instead.
    */
-  accesses: { email: string; role: "owner" | "cashier" }[];
+  accesses: SeedAccess[];
+}
+
+/**
+ * An access staff added, at a mailbox simulator address (`simulatorAddress`, one label per
+ * person). An accepted one is as the product leaves an invitation once the person signed in with
+ * the emailed code, which made their account, and opened the panel, which activated the access:
+ * an active owner gets the business's money emails, at the simulator. A pending one is an email
+ * nobody has signed in with yet.
+ */
+export interface SeedAccess {
+  label: string;
+  role: "owner" | "cashier";
+  /** The name on the person's account once they accepted; null while the access is pending. */
+  person: string | null;
 }
 
 const range = (open: string, close: string) => [{ open, close }];
@@ -120,14 +147,21 @@ function week(open: string, close: string, closedOn: readonly string[] = []): Bu
   };
 }
 
-const dueno = (slug: string) => ({
-  email: simulatorAddress(`dueno-${slug}`),
-  role: "owner" as const,
+/** A Dueño who accepted the invitation: an account and an active owner access. */
+const dueno = (label: string, name: string): SeedAccess => ({
+  label,
+  role: "owner",
+  person: `Dueño de prueba · ${name}`,
 });
-const caja = (slug: string) => ({
-  email: simulatorAddress(`caja-${slug}`),
-  role: "cashier" as const,
+/** An access nobody has signed in with yet. */
+const pending = (label: string, role: SeedAccess["role"]): SeedAccess => ({
+  label,
+  role,
+  person: null,
 });
+
+/** An access's address: the mailbox simulator's, with the access's label. */
+export const accessEmail = (access: SeedAccess): string => simulatorAddress(access.label);
 
 /** Santa Teresa's five, near Casa Brisa, and La Fortuna's two (admin drawing 02). */
 export const SEED_BUSINESSES: readonly SeedBusiness[] = [
@@ -136,6 +170,7 @@ export const SEED_BUSINESSES: readonly SeedBusiness[] = [
     near: "brisa",
     category: "food",
     pin: { latitude: 9.6481, longitude: -85.1652 },
+    districtCode: SEED_DISTRICTS.santaTeresa,
     addressLine1: "Frente a la plaza de Santa Teresa, local 4",
     // Every day from 11:00 to 21:30; Sunday until 18:00 (admin drawing 03).
     hours: { ...week("11:00", "21:30"), sun: range("11:00", "18:00") },
@@ -146,13 +181,14 @@ export const SEED_BUSINESSES: readonly SeedBusiness[] = [
     status: null,
     statements: { lastMonth: "paid", monthBefore: "paid" },
     paidBy: "sinpe_movil",
-    accesses: [dueno("marisqueria-brisa"), caja("marisqueria-brisa")],
+    accesses: [dueno("marisqueria", "Marisquería"), pending("marisqueria-caja", "cashier")],
   },
   {
     name: "Artesanía El Guayabo",
     near: "brisa",
     category: "souvenirs",
     pin: { latitude: 9.6398, longitude: -85.1712 },
+    districtCode: SEED_DISTRICTS.santaTeresa,
     addressLine1: "200 m norte de la plaza, Santa Teresa",
     hours: week("09:00", "18:00", ["sun"]),
     offer: { conditionEs: "En toda la tienda", conditionEn: "Across the shop" },
@@ -172,13 +208,14 @@ export const SEED_BUSINESSES: readonly SeedBusiness[] = [
     status: null,
     statements: { lastMonth: "credit", monthBefore: "paid" },
     paidBy: "transfer",
-    accesses: [dueno("artesania-el-guayabo")],
+    accesses: [dueno("guayabo", "El Guayabo")],
   },
   {
     name: "Café y Cacao La Loma",
     near: "brisa",
     category: "souvenirs",
     pin: { latitude: 9.6542, longitude: -85.1598 },
+    districtCode: SEED_DISTRICTS.santaTeresa,
     addressLine1: "300 m este de la plaza, Santa Teresa",
     hours: week("08:00", "17:00", ["mon"]),
     offer: {
@@ -199,13 +236,14 @@ export const SEED_BUSINESSES: readonly SeedBusiness[] = [
     status: null,
     statements: { lastMonth: "paid", monthBefore: "paid" },
     paidBy: "transfer",
-    accesses: [dueno("cafe-y-cacao-la-loma")],
+    accesses: [dueno("loma", "La Loma")],
   },
   {
     name: "Soda La Ceiba",
     near: "brisa",
     category: "food",
     pin: { latitude: 9.6455, longitude: -85.1679 },
+    districtCode: SEED_DISTRICTS.santaTeresa,
     addressLine1: "100 m sur de la escuela, Santa Teresa",
     hours: week("07:00", "20:00"),
     offer: { conditionEs: "En consumo en el local", conditionEn: "Dine-in only" },
@@ -222,6 +260,7 @@ export const SEED_BUSINESSES: readonly SeedBusiness[] = [
     near: "brisa",
     category: "food",
     pin: { latitude: 9.642, longitude: -85.169 },
+    districtCode: SEED_DISTRICTS.santaTeresa,
     addressLine1: "50 m oeste de la plaza, Santa Teresa",
     hours: week("12:00", "20:00", ["tue"]),
     offer: { conditionEs: "En helados y batidos", conditionEn: "On ice cream and shakes" },
@@ -231,13 +270,14 @@ export const SEED_BUSINESSES: readonly SeedBusiness[] = [
     status: { to: "out", reason: "Cerró el local; no sigue en la red." },
     statements: null,
     paidBy: "transfer",
-    accesses: [dueno("heladeria-las-garzas")],
+    accesses: [dueno("garzas", "Las Garzas")],
   },
   {
     name: "Bosque Nuboso Tours",
     near: "loft",
     category: "tours",
     pin: { latitude: 10.4718, longitude: -84.6441 },
+    districtCode: SEED_DISTRICTS.laFortuna,
     addressLine1: "Frente al parque central, La Fortuna, oficina 5",
     hours: week("06:30", "16:00"),
     offer: { conditionEs: "En tours de día completo", conditionEn: "On full-day tours" },
@@ -247,13 +287,14 @@ export const SEED_BUSINESSES: readonly SeedBusiness[] = [
     status: { to: "warned", reason: "No registró 3 compras" },
     statements: { lastMonth: "unpaid", monthBefore: "unpaid" },
     paidBy: "transfer",
-    accesses: [dueno("bosque-nuboso-tours")],
+    accesses: [dueno("nuboso", "Bosque Nuboso")],
   },
   {
     name: "Volcán Aventura",
     near: "loft",
     category: "tours",
     pin: { latitude: 10.4689, longitude: -84.6475 },
+    districtCode: SEED_DISTRICTS.laFortuna,
     addressLine1: "300 m oeste de la iglesia, La Fortuna",
     hours: week("07:00", "17:00"),
     offer: null,
@@ -263,6 +304,6 @@ export const SEED_BUSINESSES: readonly SeedBusiness[] = [
     status: null,
     statements: null,
     paidBy: "transfer",
-    accesses: [dueno("volcan-aventura")],
+    accesses: [pending("volcan", "owner")],
   },
 ];

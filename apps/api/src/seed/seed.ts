@@ -38,6 +38,7 @@ import {
 } from "@guidesk/db";
 import {
   buildSnapshot,
+  checkRequest,
   COSTA_RICA_TIME_ZONE,
   encodePropertyLinkId,
   encodeStayToken,
@@ -199,18 +200,20 @@ const SEED_NAME = "Casas de prueba";
 const CREATED_DAYS_AGO = 75;
 /**
  * Spec 039 FR-014: each house's plan from the day it was made, then staff's changes, oldest first.
- * The account ends with one house on each plan.
+ * The houses were added in order, so the first two were Free and the third the workspace's plan for
+ * extra houses (Pro). The account ends with one house on each plan: Casa Prueba Completa, the house
+ * the founder tests most, on Business, and Loft Escazú on Free.
  */
 const PLAN_HISTORY: Record<SeedProperty["key"], readonly { daysAgo: number; plan: Plan }[]> = {
   brisa: [
     { daysAgo: CREATED_DAYS_AGO, plan: "free" },
     { daysAgo: 40, plan: "pro" },
   ],
-  loft: [
+  loft: [{ daysAgo: CREATED_DAYS_AGO, plan: "free" }],
+  completa: [
     { daysAgo: CREATED_DAYS_AGO, plan: "pro" },
     { daysAgo: 20, plan: "business" },
   ],
-  completa: [{ daysAgo: CREATED_DAYS_AGO, plan: "free" }],
 };
 const planOf = (key: SeedProperty["key"]): Plan => PLAN_HISTORY[key].at(-1)!.plan;
 const nameOf = (key: SeedProperty["key"]): string =>
@@ -279,6 +282,37 @@ const OTHER_REQUESTS: readonly StayRequest[] = [
   { extra: 0, status: "host_cancelled" },
   { extra: 1, status: "expired" },
 ];
+/**
+ * Drawing 17 («Por aprobar»): what each house's current guest asked for and waits on, a different
+ * extra, day and message in each house. `inDays` is the day asked for, from today; an extra on the
+ * stay's own dates (late checkout) takes the stay's.
+ */
+const WAITING_REQUESTS: Record<
+  SeedProperty["key"],
+  { extra: string; inDays: number | null; quantity: number; note: string; hoursAgo: number }
+> = {
+  brisa: {
+    extra: "Surfboard rental",
+    inDays: 3,
+    quantity: 2,
+    note: "Salimos ese día a las 11. ¿Podemos surfear temprano y dejar las tablas antes de irnos?",
+    hoursAgo: 3,
+  },
+  loft: {
+    extra: "Extra cleaning",
+    inDays: 2,
+    quantity: 1,
+    note: "Por la mañana, si es posible.",
+    hoursAgo: 2,
+  },
+  completa: {
+    extra: "Late checkout",
+    inDays: null,
+    quantity: 1,
+    note: "Nuestro vuelo sale en la noche. ¿Podemos dejar la casa a la 1?",
+    hoursAgo: 1,
+  },
+};
 /** Days before today when the host added the items marked `addedLater`, in a second version. */
 const SECOND_VERSION_DAYS_AGO = 12;
 
@@ -511,7 +545,7 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
       workspaceId,
       whatsappNumber: SEED_PHONE,
       whatsappEnabled: true,
-      email: simulatorAddress("pedidos-casas-de-prueba"),
+      email: simulatorAddress("pedidos"),
       emailEnabled: false,
       updatedBy: host.id,
     });
@@ -1184,7 +1218,7 @@ async function buildProperty(
         updatedBy: ownerId,
       })),
     )
-    .returning({ id: extra.id });
+    .returning();
 
   if (input.example) {
     const exampleId = await addExampleStay(tx, store, vault, {
@@ -1335,26 +1369,53 @@ async function buildProperty(
       count(entry.checkIn, request.status);
     }
   });
-  const waitingSince = new Date(now.getTime() - 2 * 3_600_000);
-  const cleaning = content.extras.findIndex((entry) => entry.name.en === "Extra cleaning");
+  // The current guest's request, checked by the product's own rules when it was made, so its date,
+  // expiry and status are the ones the guest's form would store (`checkRequest`).
+  const waiting = WAITING_REQUESTS[content.key];
+  const waitingSince = new Date(now.getTime() - waiting.hoursAgo * 3_600_000);
+  const asked = extras.find((row) => row.name.en === waiting.extra)!;
+  const current = stays.find((entry) => entry.role === "current")!;
+  const checked = checkRequest(
+    asked,
+    {
+      date: waiting.inDays === null ? null : day(waiting.inDays),
+      time: null,
+      quantity: waiting.quantity,
+    },
+    {
+      stay: { checkInDate: current.checkIn, checkoutDate: current.checkout },
+      timeZone: content.timeZone,
+      now: waitingSince,
+      usedQuantity: 0,
+      otherStays: stays
+        .filter((entry) => entry !== current && entry.checkout >= current.checkIn)
+        .map((entry) => ({ checkInDate: entry.checkIn, checkoutDate: entry.checkout })),
+    },
+  );
+  if (!checked.ok || checked.status !== "waiting") {
+    throw new Error(`The seeded request at ${content.name} breaks its extra's rules.`);
+  }
   requestRows.push({
     workspaceId,
     propertyId,
     stayId: currentStayId,
-    extraId: extras[cleaning]!.id,
-    extraName: content.extras[cleaning]!.name,
-    sourceLanguage: "es",
-    price: content.extras[cleaning]!.price,
-    currency: "USD",
-    requestedDate: day(1),
+    extraId: asked.id,
+    extraName: asked.name,
+    sourceLanguage: asked.sourceLanguage,
+    price: asked.price,
+    currency: asked.currency,
+    requestedDate: checked.date,
+    requestedTime: checked.time,
+    quantity: waiting.quantity,
     status: "waiting",
-    note: "Por la mañana, si es posible.",
+    note: waiting.note,
+    // The workspace's contact takes WhatsApp only (its email is off).
     channel: "whatsapp",
-    expiresAt: new Date(now.getTime() + 2 * DAY_MS),
+    expiresAt: checked.expiresAt,
     createdAt: waitingSince,
     notifiedAt: waitingSince,
   });
-  count(day(0), "waiting");
+  count(localDate(waitingSince, content.timeZone, 0), "waiting");
   // Review finding 23 (drawing 17, «Ya aprobados, por cumplir»): the next guest's airport pickup,
   // asked and approved yesterday, for the day they arrive.
   const pickup = 0;
@@ -1550,14 +1611,14 @@ async function seedExample(
     workspaceId,
     ownerId,
     card: "approved",
-    email: simulatorAddress("tarjeta-guia-de-ejemplo"),
+    email: simulatorAddress("tarjeta"),
   });
   await tx.insert(assistantSettings).values({ workspaceId, updatedBy: ownerId });
   await tx.insert(workspaceContact).values({
     workspaceId,
     whatsappNumber: SEED_PHONE,
     whatsappEnabled: true,
-    email: simulatorAddress("pedidos-guia-de-ejemplo"),
+    email: simulatorAddress("ejemplo"),
     emailEnabled: false,
     updatedBy: ownerId,
   });
