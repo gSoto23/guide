@@ -3,7 +3,13 @@ import type { BusinessList, GuestBenefits, ProviderValidationView } from "@guide
 import { adminCall, staffAccount } from "./admin-helpers.js";
 import { insertBusiness, liveCode } from "./benefits-helpers.js";
 import { signIn, systemQuery, uniqueEmail } from "./helpers.js";
-import { addStay, guest, publishedGuide, type PublishedGuide } from "./guest-helpers.js";
+import {
+  addStay,
+  guest,
+  houseSession,
+  publishedGuide,
+  type PublishedGuide,
+} from "./guest-helpers.js";
 import { seedTeam, type TeamWorkspace } from "./property-helpers.js";
 import { addAccess, providerCall } from "./provider-helpers.js";
 import { createTestApp } from "./test-app.js";
@@ -23,11 +29,14 @@ const ids: Record<string, string> = {};
 const PARAMARIBO = { latitude: 5.85, longitude: -55.2 };
 const SURINAME = { country: "SR", timeZone: "America/Paramaribo", pin: PARAMARIBO };
 
-async function listed(house: PublishedGuide): Promise<string[]> {
+/** Benefits as a guest of `house` sees them; the list needs a stay session (spec 040 FR-H05). */
+async function listed(house: PublishedGuide, team: TeamWorkspace): Promise<string[]> {
+  const cookie = await houseSession(ctx, team, db, house.publicId);
   const response = await guest(
     ctx,
     "GET",
     `/api/v1/guest/guides/${house.publicId}/benefits?scope=country`,
+    { cookie },
   );
   expect(response.statusCode, response.body).toBe(200);
   return (response.json() as GuestBenefits).groups
@@ -80,7 +89,9 @@ describe("one network for every house (spec 039 FR-003)", () => {
       .map((item) => item.id)
       .sort();
     expect(adminSr).toEqual([ids.soda!, ids.tour!, ids.shop!].sort());
-    for (const house of houses) expect(await listed(house)).toEqual(adminSr);
+    for (const [index, house] of houses.entries()) {
+      expect(await listed(house, teams[index]!)).toEqual(adminSr);
+    }
   });
 
   it("validates a code from either account at the same business", async () => {

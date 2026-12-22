@@ -57,6 +57,7 @@ const STEP_UP_ROUTES = [
 /** Reads whose query has a required field (spec 033: the purchases list needs its tab). */
 const READ_QUERIES: Record<string, string> = {
   "/api/v1/admin/purchases": "?tab=invoices",
+  "/api/v1/admin/purchases/export": "?tab=invoices",
 };
 
 function adminRoutes(): Route[] {
