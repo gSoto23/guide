@@ -27,7 +27,8 @@ location stays required.
 |---|---|
 | Host email (created verified, without a password, when missing) | `membership` owner of the seeded workspace; the guides' versions, the answers, the extras' replies |
 | Business email (created the same way when missing) | active owner `business_access` of one business; its validations, purchases, redemptions, bookings |
-| Removed «Caja anterior» access per other business (`success+caja-anterior@simulator.amazonses.com`) | those businesses' validations, purchases, redemptions, bookings |
+| Removed «Caja anterior» access per other business (`success+excaja@simulator.amazonses.com`) | those businesses' validations, purchases, redemptions, bookings |
+| Each other business's Dueño (`success+<label>@simulator.amazonses.com`: `marisqueria`, `guayabo`, `loma`, `garzas`, `nuboso`), who accepted the invitation: a verified account with no password or workspace, and an active owner access | the business's money emails and staff's questions (research R6, R16); Volcán Aventura's Dueño (`volcan`) and Marisquería Brisa's Caja (`marisqueria-caja`) stay pending, with no account |
 | The master administrator (`user.is_master`) | zones, offers, reviews, statement actions, the paid payout, admin actions |
 
 ## «Usuarios» (added in `0072_staff_users`)
