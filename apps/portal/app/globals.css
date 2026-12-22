@@ -7027,6 +7027,12 @@ p.offer-pays.muted {
   font-weight: 400;
 }
 
+/* The address and the plans under the name and the count, smaller, as drawn. */
+.accounts-table .account-cell .muted {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
 .account-status .badge {
   white-space: nowrap;
 }
@@ -7129,6 +7135,23 @@ p.offer-pays.muted {
     margin: 0;
     overflow-y: auto;
   }
+}
+
+/* Beside the panel, the table's four columns fit from 1440 px, as drawn. Narrower, the accounts
+   stay whole as the stacked rows, with the open one marked (spec 039 review). */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .accounts-layout.has-panel .ledger-table {
+    display: none;
+  }
+
+  .accounts-layout.has-panel .ledger-rows {
+    display: grid;
+    margin-top: 0;
+  }
+}
+
+.account-row:has(.account-open[aria-current="true"]) {
+  background: var(--color-primary-tint);
 }
 
 /* «Cobros a comercios» (spec 031 US2, screen A5): a row's actions wrap under it on phones. */

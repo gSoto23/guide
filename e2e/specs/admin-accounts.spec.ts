@@ -42,6 +42,20 @@ test("staff look after a host account from «Cuentas»", async ({ page, browser 
 
   const panel = page.locator(".account-panel");
   await expect(row).toHaveClass(/is-selected/);
+  // Spec 039 review: beside the panel the table fits from 1440 px, as drawn, and is never cut;
+  // at 1280 px the accounts are the stacked rows, the open one marked.
+  const stacked = page.locator(".ledger-rows li").filter({ hasText: hostEmail });
+  await expect(page.locator(".ledger-table")).toBeHidden();
+  await expect(stacked).toBeVisible();
+  await expect(stacked.locator(".account-open")).toHaveAttribute("aria-current", "true");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(row).toBeVisible();
+  const table = page.locator(".ledger-table");
+  const cut = await table.evaluate((element) => element.scrollWidth - element.clientWidth);
+  expect(cut, "the table beside the panel at 1440 px").toBeLessThanOrEqual(0);
+  const [tableBox, panelBox] = [(await table.boundingBox())!, (await panel.boundingBox())!];
+  expect(tableBox.x + tableBox.width).toBeLessThanOrEqual(panelBox.x);
+  await page.setViewportSize({ width: 1280, height: 800 });
   const topUp = panel.locator("section").filter({ hasText: "Regalar respuestas" });
   await expect(topUp).toContainText("Para compensar un problema");
   await topUp.getByRole("button", { name: /^\+100/ }).click();
