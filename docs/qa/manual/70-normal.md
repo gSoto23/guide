@@ -6,15 +6,15 @@
 |---|---|
 | Un cambio no sale en la guía del huésped | La guía tarda 1 o 2 minutos. Además hay que publicar. Los extras son la excepción: salen sin publicar |
 | «Un momento. Inténtalo de nuevo en un momento.» | Hubo muchas visitas seguidas desde tu conexión. Espera un minuto |
-| «Este enlace ya se abrió en demasiados dispositivos» | Cada enlace de estadía sirve para 10 dispositivos. Cada ventana de incógnito nueva cuenta como otro |
-| «No encontramos lo que buscas» en una casa que existe | Estás en otro espacio de trabajo. Cambia a «Demo · Guidesk» |
-| «Este espacio de trabajo se va a eliminar» | Estás en una demo vieja que ya se eliminó. Toca su nombre, arriba, y elige la nueva: «Demo · Guidesk 2». No la restaures |
+| «Este enlace ya se abrió en demasiados dispositivos» | Cada estadía sirve para 30 dispositivos. Cada ventana de incógnito nueva cuenta como otro, y todos los socios abren las mismas estadías |
+| «No encontramos lo que buscas» en una casa que existe | Estás en otro espacio de trabajo. Cambia a «Casas de prueba» |
 | No pide «Confirma que eres tú» | Entraste o confirmaste hace menos de 10 minutos |
 | «Agrega un segundo factor para continuar» | Te falta la passkey |
-| «Reservar por WhatsApp» está apagado | Los comercios demo no reciben reservas nuevas. Solo traen las de ejemplo |
+| Un comercio no tiene «Reservar por WhatsApp» | Los comercios de prueba empiezan sin reservas. Solo el equipo Guidesk las activa. Las reservas viejas sí se ven |
+| «Sin tarjeta» en «Plan» de «Casas de prueba» | Es normal: el espacio de prueba no tiene tarjeta y no se le cobra |
 | «Lejos del comercio» en una compra | Registraste desde tu casa. Es correcto |
 | «Actualizaste hace poco…» en un calendario | Se puede actualizar cada 5 minutos. Solo, se lee cada 3 horas |
-| El chat deja de contestar | Se acabaron las respuestas del mes, o mandaste más de 25 mensajes en 10 minutos |
+| El chat deja de contestar | Se acabaron las respuestas del mes, o mandaste más de 25 mensajes en 10 minutos. Recuerda que todos los socios gastan las mismas |
 
 ## Correos que te van a llegar
 
@@ -34,8 +34,8 @@ El huésped no recibe correos. Ve las respuestas al volver a abrir su guía.
 
 | Dónde | Límite |
 |---|---|
-| Chat del huésped | 100 respuestas al mes por cada casa Pro. La demo tiene tres casas Pro |
-| «Probar el chat» | 30 pruebas al día |
+| Chat del huésped | Las respuestas del mes son de todo el espacio y las comparten sus casas. En «Casas de prueba» son 350. Cuando se acaban, responden las respuestas extra, si hay |
+| «Probar el chat» | 30 pruebas al día por cuenta. No gastan respuestas del chat |
 | «Entrevista», «Leer el anuncio» y «Borrador» | 30 ayudas al mes por casa |
 
 Lo que escribe la inteligencia artificial en la guía queda «Por revisar» y no se publica hasta que lo apruebes. Las traducciones sí salen al publicar, aunque nadie las revise.
@@ -48,7 +48,8 @@ Lo que escribe la inteligencia artificial en la guía queda «Por revisar» y no
 | Un espacio de trabajo | 30 días, en «Ajustes» → «Espacio de trabajo» |
 | Tu cuenta | 30 días: vuelve a entrar |
 | Un bloque propio, un extra, un código guardado o el nombre de un huésped | No |
-| El enlace de la propiedad, al crear uno nuevo | No. El QR impreso deja de servir |
+| El enlace de la propiedad, al crear uno nuevo | No. El enlace viejo deja de servir |
+| El enlace del televisor, con «Cambiar enlace» | No. Todas las pantallas se desconectan |
 
 # Posibles fallas
 
@@ -56,7 +57,6 @@ Lo que escribe la inteligencia artificial en la guía queda «Por revisar» y no
 
 | Dónde | Qué pasa |
 |---|---|
-| «Inicio», en una demo nueva | Las tres guías dicen «Guía completa» hasta que abres cada casa una vez. Después salen los valores reales: Casa Brisa y Loft Escazú no están completas |
 | Guía → «Versiones» | Después de la fecha falta el nombre de quien publicó, si entró con código y no con Google |
 
 ## Revísalas con atención
@@ -65,10 +65,7 @@ Salieron al leer el código, pero nadie las ha confirmado en pantalla. Si te pas
 
 | Dónde | Qué podría pasar |
 |---|---|
-| Guía, después de la salida | Si el anfitrión extendió el código de descuento, el huésped ya no lo vería |
 | Guía instalada en el teléfono | El ícono podría abrir la página general y no la casa |
 | Casa con «Pedir un código de confirmación» | Quien todavía no llega podría no lograr pedir un extra |
-| Estadía agregada a mano sin canal | Diría «Direct», en inglés, en «Inicio» y «Calendario» |
 | Filtro «Canal» del calendario | Al elegir uno, los demás desaparecen de la lista |
-| «Plan» | Dice que las pruebas del chat gastan respuestas, pero no las gastan |
 | Invitación aceptada como «Invitado» | «Ir al inicio» podría llevar a la página pública |
