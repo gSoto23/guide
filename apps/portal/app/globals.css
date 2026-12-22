@@ -899,10 +899,6 @@ input[type="radio"] {
   font-size: 0.85rem;
 }
 
-.plan-id {
-  overflow-wrap: anywhere;
-}
-
 .choice-list {
   list-style: none;
   border: 0;
@@ -3469,15 +3465,19 @@ input[type="checkbox"].switch {
   }
 }
 
-/* «Plan»: the month's total, the AI replies and the card. */
-.plan-figures > .card {
-  padding: var(--space-4);
-}
-
+/* «Plan» (spec 039, the founder's drawings 23 to 25): the month's AI replies with the packs and
+   the month's total with the card, side by side once the section is about 40rem wide; each
+   house's plan; the price list. The list of sections narrows the section from 1024 px, so those
+   widths are media queries: a container query would make the section hold the step-up dialog,
+   which is fixed to the window while a passkey prompt runs. */
 .plan-figures {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+}
+
+.plan-figures > .card {
+  margin: 0;
+  padding: var(--space-4);
 }
 
 .plan-figure {
@@ -3485,72 +3485,377 @@ input[type="checkbox"].switch {
   align-content: start;
   gap: var(--space-1);
   min-width: 0;
-  margin: 0;
 }
 
-.plan-figure > h2,
+.plan-figure-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.plan-figure h2,
 .plan-figure > .muted {
   margin: 0;
   color: var(--color-text-muted);
   font-size: 0.9375rem;
-  font-weight: 400;
+}
+
+.plan-figure h2 {
+  font-weight: 600;
 }
 
 .plan-value {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 2.125rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .plan-of {
   color: var(--color-text-muted);
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 
-.plan-payment > .plan-value {
-  font-size: 1.25rem;
+.plan-bar {
+  height: 10px;
+  margin: var(--space-1) 0;
 }
 
-.plan-payment > .actions {
-  margin: var(--space-2) 0 0;
+.plan-bar > .plan-bar-warning,
+.plan-bar > .plan-bar-topUp {
+  background: var(--color-warning);
 }
 
-.plan-payment > .actions > .button {
+.plan-bar > .plan-bar-paused {
+  background: var(--color-danger);
+}
+
+/* A line under a divider at the card's foot: what it is, then its action. */
+.plan-figure-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.plan-line {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+}
+
+.plan-figure-foot > .plan-line {
+  flex: 1 1 9rem;
+}
+
+.plan-line > .muted {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.plan-pack > .plan-line > strong {
+  font-size: 1.0625rem;
+}
+
+.plan-figure-foot .button {
   width: auto;
   min-height: var(--tap-min);
   margin: 0;
 }
 
-/* Under the two figures the card is one line: what it is, and its action at the end. */
-@media (max-width: 599px), (min-width: 1024px) and (max-width: 1199px) {
-  .plan-payment {
-    position: relative;
-    grid-column: 1 / -1;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--space-3);
-    align-items: center;
+.plan-pack > .button-link {
+  padding-inline: 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* On a phone «Comprar» takes the card's width under the offer. */
+.plan-pack > .button-primary {
+  flex: 1 0 100%;
+}
+
+.plan-pack > .bar-note {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.plan-payment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.plan-section > h2 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: 1.125rem;
+}
+
+.plan-empty {
+  margin: 0;
+  padding: var(--space-4);
+}
+
+.plan-house {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+}
+
+.plan-house + .plan-house {
+  border-top: 1px solid var(--color-border);
+}
+
+.plan-house-photo {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  background: var(--color-tile);
+}
+
+.plan-house-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.35;
+}
+
+.plan-house-text > .muted {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.plan-house > select {
+  width: auto;
+  min-height: var(--tap-min);
+  margin: 0;
+}
+
+/* A refused change reads under the whole row (HousePlanSelect). */
+.plan-house > .bar-note {
+  grid-column: 1 / -1;
+  text-align: right;
+}
+
+.plan-wide {
+  display: none;
+}
+
+.plan-prices {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.plan-prices > li {
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+.plan-prices > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.plan-price-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-1);
+  font-size: 1.0625rem;
+}
+
+.plan-price-head > :last-child {
+  white-space: nowrap;
+}
+
+.plan-prices .plan-line {
+  font-size: 0.9375rem;
+}
+
+/* «Comprar respuestas»: a sheet on a phone, a dialog from 600 px. */
+.plan-buy {
+  width: min(28rem, calc(100vw - 2 * var(--space-4)));
+}
+
+.plan-buy h2 {
+  font-size: 1.3125rem;
+}
+
+.plan-buy-close {
+  display: grid;
+  flex: none;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-height: 0;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-text);
+}
+
+.plan-buy-close:hover {
+  background: var(--color-fill);
+}
+
+.plan-buy-packs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.plan-stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.plan-stepper > button {
+  display: grid;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.plan-stepper > button:disabled {
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.plan-stepper > output {
+  min-width: 1.5ch;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-buy-sum {
+  margin: var(--space-3) 0 0;
+}
+
+.plan-buy-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.plan-buy-sum > div + div {
+  border-top: 1px solid var(--color-border);
+}
+
+.plan-buy-sum dt {
+  color: var(--color-text-muted);
+}
+
+.plan-buy-sum dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.plan-buy-note {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: 0.9375rem;
+}
+
+.plan-buy > .button-primary {
+  width: 100%;
+  margin: 0;
+}
+
+@media (max-width: 599px) {
+  .modal.plan-buy {
+    width: 100vw;
+    max-height: 85dvh;
+    margin: auto 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+}
+
+/* On the narrowest phones a house's list goes under its name. */
+@media (max-width: 359px) {
+  .plan-house > select,
+  .plan-house > .badge {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1023px), (min-width: 1200px) {
+  .plan-figures {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   }
 
-  .plan-payment > h2 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .plan-figures > .card {
+    padding: var(--space-5);
   }
 
-  .plan-payment > .plan-value {
-    font-size: 1rem;
+  .plan-pack > .button-primary {
+    flex: none;
   }
 
-  .plan-payment > .actions {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    justify-content: flex-end;
-    margin: 0;
+  .plan-house > select {
+    min-width: 8.25rem;
+  }
+
+  .plan-wide {
+    display: inline;
+  }
+
+  .plan-narrow {
+    display: none;
+  }
+
+  .plan-prices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .plan-prices > li + li {
+    border-top: 0;
+    border-left: 1px solid var(--color-border);
+  }
+}
+
+/* On wide screens «Plan» takes more of the width beside the list of sections (46rem elsewhere). */
+@media (min-width: 1200px) {
+  .settings-frame:has(.plan-page) {
+    grid-template-columns: 13rem minmax(0, 56rem);
   }
 }
 
@@ -3600,12 +3905,6 @@ input[type="checkbox"].switch {
 
   .setting-control > select {
     width: 100%;
-  }
-}
-
-@media (min-width: 600px) and (max-width: 1023px), (min-width: 1200px) {
-  .plan-figures {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.1fr);
   }
 }
 
