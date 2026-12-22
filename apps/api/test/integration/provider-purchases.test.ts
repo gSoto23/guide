@@ -579,6 +579,32 @@ describe("corrections and cancellations (FR-020, AC-SEC-007)", () => {
     expect(after.json<{ hasPhoto: boolean }>().hasPhoto).toBe(true);
   });
 
+  it("still refuses a rejected photo, when registering and in a correction (spec 039 AC-SEC-003)", async () => {
+    const caja = await access(picanteria, "cashier", "caja-foto-rechazada");
+    const validationId = await validated(caja);
+    const rejected = await photo(caja, validationId);
+    await db.query(
+      `UPDATE invoice_photo SET status = 'rejected', reject_reason = 'unreadable' WHERE id = $1`,
+      [rejected],
+    );
+
+    const refused = await call(caja, "POST", "/purchases", purchaseBody(validationId, rejected));
+    expect(refused.statusCode, refused.body).toBe(422);
+    expect(refused.json<{ code: string }>().code).toBe("validation_failed");
+
+    const { photoId: _photoId, ...noPhoto } = purchaseBody(validationId, "");
+    const created = await call(caja, "POST", "/purchases", noPhoto);
+    expect(created.statusCode, created.body).toBe(201);
+    const path = `/purchases/${created.json<ProviderPurchaseView>().purchaseId}`;
+    const corrected = await call(caja, "PATCH", path, { photoId: rejected });
+    expect(corrected.statusCode, corrected.body).toBe(422);
+    const stored = await db.query<{ photo: string | null }>(
+      `SELECT invoice_photo_id AS photo FROM purchase WHERE validation_id = $1`,
+      [validationId],
+    );
+    expect(stored.rows).toEqual([{ photo: null }]);
+  });
+
   it("lets the registering access and a Dueño correct and cancel for 30 minutes", async () => {
     const caja = await access(picanteria, "cashier", "caja-corrige");
     const otraCaja = await access(picanteria, "cashier", "caja-mira");
