@@ -18,6 +18,7 @@ import {
   invoiceUploadKey,
   JOB_QUEUES,
   pointsForPurchase,
+  previousMonthOf,
   todayIn,
   zonedTimeToInstant,
   type InvoicePhotoProcessJob,
@@ -28,6 +29,7 @@ import { SEED_GUEST_NAMES } from "./content.js";
 import { insertBooking, moveAsBusiness, slotOn } from "./bookings-history.js";
 import { generator } from "./history.js";
 import { invoiceJpeg } from "./invoice-image.js";
+import { SEED_RESTAURANT, SEED_SHOP } from "./network-content.js";
 import type { SeedNetwork, SeedNetworkBusiness } from "./network.js";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -50,8 +52,9 @@ const ODD_CLOCK = new Set([2, 7]);
 /**
  * Spec 031b T015 (FR-007, research R7): a Benefits code for every stay of the seeded workspace.
  * The database makes the codes of current and upcoming stays when they are inserted; past stays
- * get theirs here, drawn with the same prefix (the seed zone's `PRU`). A past stay's code reads as
- * expired, since a code's validity comes from its stay.
+ * get theirs here, drawn with the same prefix (their zone's, as Santa Teresa's `STE`, or the
+ * country's outside every zone). A past stay's code reads as expired, since a code's validity
+ * comes from its stay.
  */
 export async function seedStayCodes(tx: Tx, workspaceId: string): Promise<void> {
   for (let attempt = 0; attempt < DRAW_ATTEMPTS; attempt += 1) {
@@ -85,19 +88,25 @@ const PLAN_ORDER: readonly SeedShareState[] = [
   "scheduled",
   "thisMonth",
 ];
-/** The statement each state's month needs: paid settles a share, the others leave it waiting. */
-const STATEMENT_FOR: Record<SeedShareState, "paid" | "sent" | "overdue" | null> = {
+/**
+ * The statement each state's month needs: paid settles a share, unpaid leaves it waiting. `sent`
+ * is last month's unpaid statement and `overdue` the month before's; whether last month's still
+ * reads as sent depends on the run's day (`seedStatements`).
+ */
+const STATEMENT_FOR: Record<SeedShareState, "paid" | "unpaid" | null> = {
   paid: "paid",
   rollsOver: "paid",
   scheduled: "paid",
-  sent: "sent",
-  overdue: "overdue",
+  sent: "unpaid",
+  overdue: "unpaid",
   thisMonth: null,
 };
 
-interface SeedPurchase {
+export interface SeedPurchase {
   id: string;
   businessId: string;
+  /** The workspace whose guest bought: the host's, or a synthetic account's. */
+  workspaceId: string;
   state: SeedShareState;
   /** `YYYY-MM`, Costa Rica time. */
   month: string;
@@ -108,8 +117,6 @@ interface SeedPurchase {
 
 export interface SeedPurchaseHistory {
   purchases: SeedPurchase[];
-  /** The planned status of each seed statement this run touches, by `businessId|month`. */
-  statements: Map<string, "paid" | "sent" | "overdue">;
   paidPayoutOn: string;
   /** Older stays added so every purchase has a stay on its day. */
   addedStays: number;
@@ -134,10 +141,152 @@ const RANGES: Record<SeedShareState, readonly [number, number]> = {
 };
 
 /**
+ * The statement a business has for `month` (finding 23): the plan's for the last two months, paid
+ * before them, none this month. `today` is the run's Costa Rica day.
+ */
+export function statementPlanOf(
+  item: Pick<SeedNetworkBusiness, "statements">,
+  month: string,
+  today: string,
+): "paid" | "unpaid" | "credit" | null {
+  const lastMonth = previousMonthOf(today.slice(0, 7));
+  if (!item.statements || month >= today.slice(0, 7)) return null;
+  if (month === lastMonth) return item.statements.lastMonth;
+  if (month === previousMonthOf(lastMonth)) return item.statements.monthBefore;
+  return "paid";
+}
+
+/** A minute of a business's day, as an instant: within its hours, or around midday when closed. */
+export function timeAt(business: SeedNetworkBusiness, day: string, random: () => number): Date {
+  const [open, close] = openMinutes(business, day) ?? [11 * 60, 19 * 60];
+  const minute = open + 30 + Math.floor(random() * Math.max(1, close - open - 60));
+  return zonedTimeToInstant(day, clock(minute), COSTA_RICA_TIME_ZONE);
+}
+
+/**
+ * One purchase as a cashier registers it (spec 031b T017): the validation of the stay's code, a
+ * drawn invoice photo stored as an upload (or none), and the purchase, with the business's access
+ * as the cashier. `validatedAt` is never later than half an hour before the run.
+ */
+export async function registerPurchase(
+  tx: Tx,
+  input: {
+    workspaceId: string;
+    business: SeedNetworkBusiness;
+    code: { id: string; code: string };
+    validatedAt: Date;
+    totalCrc: number;
+    withPhoto: boolean;
+    /** The phone's clock read before the validation (spec 039 FR-015). */
+    oddClock: boolean;
+    bookingId?: string | null;
+    random: () => number;
+    storage: Pick<ObjectStoragePort, "put">;
+  },
+): Promise<{ id: string; invoicePhotoId: string | null }> {
+  const { business, code, validatedAt, totalCrc, random } = input;
+  const [offer] = await tx
+    .select()
+    .from(businessOffer)
+    .where(
+      and(eq(businessOffer.businessId, business.id), lte(businessOffer.validFrom, validatedAt)),
+    )
+    .orderBy(desc(businessOffer.validFrom))
+    .limit(1);
+  if (!offer) throw new Error(`The seeded business ${business.name} has no offer then.`);
+
+  const [validation] = await tx
+    .insert(codeValidation)
+    .values({
+      businessId: business.id,
+      businessAccessId: business.accessId,
+      benefitCodeId: code.id,
+      workspaceId: input.workspaceId,
+      code: code.code,
+      result: "valid",
+      offerId: offer.id,
+      // A validation on a booked day ties the booking; the purchase then marks it `came`.
+      bookingId: input.bookingId ?? null,
+      createdAt: validatedAt,
+    })
+    .returning({ id: codeValidation.id });
+
+  const photoId = input.withPhoto ? randomUUID() : null;
+  if (photoId) {
+    const time = new Intl.DateTimeFormat("en-GB", {
+      timeZone: COSTA_RICA_TIME_ZONE,
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(validatedAt);
+    const uploadKey = invoiceUploadKey(business.id, photoId);
+    const bytes = invoiceJpeg({
+      business: business.name,
+      issued: `${todayIn(COSTA_RICA_TIME_ZONE, validatedAt)} ${time}`,
+      reference: `PRUEBA-${photoId.slice(0, 8).toUpperCase()}`,
+      lines: invoiceLines(business.category, totalCrc),
+      totalCrc,
+    });
+    await input.storage.put(uploadKey, bytes, "image/jpeg");
+    await tx.insert(invoicePhoto).values({
+      id: photoId,
+      businessId: business.id,
+      validationId: validation!.id,
+      businessAccessId: business.accessId,
+      declaredType: "image/jpeg",
+      declaredSize: bytes.length,
+      uploadKey,
+      createdAt: new Date(validatedAt.getTime() + 2 * MINUTE_MS),
+    });
+  }
+
+  const [row] = await tx
+    .insert(purchase)
+    .values({
+      businessId: business.id,
+      validationId: validation!.id,
+      sendId: randomUUID(),
+      // The guard copies the code, the offer and its rates from the validation.
+      code: code.code,
+      offerId: offer.id,
+      guestDiscountBp: offer.guestDiscountBp,
+      guideskCommissionBp: offer.guideskCommissionBp,
+      hostCommissionBp: offer.hostCommissionBp,
+      totalCrc,
+      invoicePhotoId: photoId,
+      latitude: business.pin.latitude + (random() - 0.5) * 0.0004,
+      longitude: business.pin.longitude + (random() - 0.5) * 0.0004,
+      accuracyM: 8 + Math.floor(random() * 20),
+      deviceTime: new Date(validatedAt.getTime() + (input.oddClock ? -4 : 3) * MINUTE_MS),
+      registeredBy: business.accessId,
+    })
+    .returning({ id: purchase.id });
+  // The guard stamps the seed's own time as received; the screens that date a purchase by
+  // when it arrived (Analítica, the house's month, the panel) read its own day instead. The
+  // guard lets only the system change a purchase this way (migration 0058).
+  await tx
+    .update(purchase)
+    .set({ receivedAt: new Date(validatedAt.getTime() + 3 * MINUTE_MS + 20_000) })
+    .where(eq(purchase.id, row!.id));
+  return { id: row!.id, invoicePhotoId: photoId };
+}
+
+/** The live code of each stay of a workspace, by stay. */
+export async function stayCodes(
+  tx: Tx,
+  workspaceId: string,
+): Promise<Map<string, { id: string; code: string }>> {
+  const codes = await tx.execute<{ stay_id: string; id: string; code: string }>(sql`
+    SELECT stay_id, id, code FROM benefit_code
+    WHERE workspace_id = ${workspaceId} AND revoked_at IS NULL`);
+  return new Map(codes.rows.map((row) => [row.stay_id, { id: row.id, code: row.code }]));
+}
+
+/**
  * Spec 031b T017 (FR-007, research R7, R9): about two dozen purchases over four months at the
- * seed network, each with a validation of a stay's code, a drawn invoice photo stored as an upload
- * (some have none, spec 039 FR-015), and the business's access as the cashier. Each purchase's day
- * comes from `seedPurchaseDays`, and its business from the statement its month needs.
+ * seed network, registered as `registerPurchase` does, some without a photo (spec 039 FR-015).
+ * Each purchase's day comes from `seedPurchaseDays`, and its business from the statement its
+ * month needs (`statementPlanOf`). Review finding 23: the business email's business also sells
+ * yesterday and today, so its panel and the admin show both days.
  */
 export async function seedPurchases(
   tx: Tx,
@@ -151,53 +300,43 @@ export async function seedPurchases(
     properties: { id: string; key: SeedNetworkBusiness["near"] }[];
     /** The stay that buys today, so its guest has points to see (spec 037 FR-004). */
     currentStayId: string;
+    /** Casa Brisa's current stay, which buys at the business email's business. */
+    ownedStayId: string;
     storage: Pick<ObjectStoragePort, "put">;
   },
 ): Promise<SeedPurchaseHistory> {
   const { workspaceId, now, network } = input;
   const random = generator(`${workspaceId}:purchases`);
   const today = todayIn(COSTA_RICA_TIME_ZONE, now);
+  const thisMonth = today.slice(0, 7);
   const days = seedPurchaseDays(today);
-  const statements = new Map<string, "paid" | "sent" | "overdue">();
-  const statusOf = (businessId: string, month: string) => statements.get(`${businessId}|${month}`);
+  // The businesses with an offer and statements: not the unfinished one, nor the one taken out.
+  const selling = network.businesses.filter((item) => item.statements && item.offered);
+  const named = (name: string) => network.businesses.find((item) => item.name === name)!;
+  const owned = network.businesses.find((item) => item.owned)!;
 
   // Plan: the day, the business and the amount of each purchase.
   const planned: {
     day: string;
     state: SeedShareState;
     business: SeedNetworkBusiness;
-    /** Set for the current stay's purchase; the others take a stay that covers their day. */
+    /** Set for the current stays' purchases; the others take a stay that covers their day. */
     stayId?: string;
     totalCrc?: number;
   }[] = [];
   let turn = 0;
-  // The unpaid statements claim their business first, so a paid month can't take them all.
   for (const state of PLAN_ORDER) {
     const wanted = STATEMENT_FOR[state];
     for (const day of days[state]) {
-      for (let n = 0; n < PURCHASES_PER_DAY; n += 1) {
-        const month = day.slice(0, 7);
-        const rotated = network.businesses.map(
-          (_, index) => network.businesses[(index + turn) % network.businesses.length]!,
-        );
+      const month = day.slice(0, 7);
+      const fits = selling.filter(
+        (item) => !wanted || statementPlanOf(item, month, today) === wanted,
+      );
+      for (let n = 0; n < PURCHASES_PER_DAY && fits.length > 0; n += 1) {
+        const rotated = fits.map((_, index) => fits[(index + turn) % fits.length]!);
         turn += 1;
-        // A business already planned with the wanted status first, so one business per month
-        // carries the sent or overdue statement.
-        const fits = (business: SeedNetworkBusiness, strict: boolean) => {
-          if (!wanted) return true;
-          const status = statusOf(business.id, month);
-          return strict ? status === wanted : status === undefined || status === wanted;
-        };
         // A business open that day first, so the invoice's time is within its hours.
-        const open = (item: SeedNetworkBusiness) => openMinutes(item, day) !== null;
-        const business =
-          rotated.find((item) => wanted !== "paid" && open(item) && fits(item, true)) ??
-          rotated.find((item) => open(item) && fits(item, false)) ??
-          rotated.find((item) => fits(item, false)) ??
-          rotated[0]!;
-        if (wanted && statusOf(business.id, month) === undefined) {
-          statements.set(`${business.id}|${month}`, wanted);
-        }
+        const business = rotated.find((item) => openMinutes(item, day) !== null) ?? rotated[0]!;
         planned.push({ day, state, business });
       }
     }
@@ -206,10 +345,19 @@ export async function seedPurchases(
   planned.push({
     day: today,
     state: "thisMonth",
-    business: network.businesses.find((item) => item.near === "brisa" && item.category === "food")!,
+    business: named(SEED_RESTAURANT),
     stayId: input.currentStayId,
     totalCrc: CURRENT_STAY_PURCHASE_CRC,
   });
+  for (const day of [shiftDay(today, -1), today]) {
+    planned.push({
+      day,
+      // Yesterday was last month on the 1st: on its unpaid statement, as the plan says.
+      state: day.startsWith(thisMonth) ? "thisMonth" : "sent",
+      business: owned,
+      stayId: input.ownedStayId,
+    });
+  }
 
   // Each purchase needs a stay covering its day: the history's, or an older one added here.
   const stays = await tx
@@ -270,17 +418,17 @@ export async function seedPurchases(
     stayFor.set(index, row!.id);
   }
   await seedStayCodes(tx, workspaceId);
-  const codes = await tx.execute<{ stay_id: string; id: string; code: string }>(sql`
-    SELECT stay_id, id, code FROM benefit_code
-    WHERE workspace_id = ${workspaceId} AND revoked_at IS NULL`);
-  const codeOf = new Map(codes.rows.map((row) => [row.stay_id, row]));
+  const codeOf = await stayCodes(tx, workspaceId);
 
   // One purchase comes from a booking (T018): the latest before today at the business the business
   // email owns, which confirms it, so the booking reads `came`.
   const visit = planned
     .map((item, index) => ({
       index,
-      slot: item.day < today && item.business.owned ? slotOn(item.business, item.day) : null,
+      slot:
+        item.day < today && item.business.owned && !item.stayId
+          ? slotOn(item.business, item.day)
+          : null,
     }))
     .filter((entry) => entry.slot !== null)
     .sort((a, b) => planned[b.index]!.day.localeCompare(planned[a.index]!.day))[0];
@@ -293,25 +441,15 @@ export async function seedPurchases(
     const totalCrc = item.totalCrc ?? Math.round((low + random() * (high - low)) / 500) * 500;
     const slot = visit?.index === index ? visit.slot : null;
     // Within the business's hours; a booked visit pays after its time, or two hours after opening.
-    let at: Date;
-    if (slot) {
-      at = new Date(
-        slot.time
-          ? slot.overAt.getTime() + 40 * MINUTE_MS
-          : slot.answerBy.getTime() + 120 * MINUTE_MS,
-      );
-    } else {
-      const [open, close] = openMinutes(business, item.day) ?? [11 * 60, 19 * 60];
-      const minute = open + 30 + Math.floor(random() * Math.max(1, close - open - 60));
-      at = zonedTimeToInstant(item.day, clock(minute), COSTA_RICA_TIME_ZONE);
-    }
+    const at = slot
+      ? new Date(
+          slot.time
+            ? slot.overAt.getTime() + 40 * MINUTE_MS
+            : slot.answerBy.getTime() + 120 * MINUTE_MS,
+        )
+      : timeAt(business, item.day, random);
     // Never later than a few minutes ago: today's purchases happen before the seed runs.
     const validatedAt = new Date(Math.min(at.getTime(), now.getTime() - 30 * MINUTE_MS));
-    const time = new Intl.DateTimeFormat("en-GB", {
-      timeZone: COSTA_RICA_TIME_ZONE,
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(validatedAt);
     let bookingId: string | null = null;
     if (slot) {
       bookingId = await insertBooking(tx, {
@@ -326,100 +464,138 @@ export async function seedPurchases(
         status: "confirmed",
       });
     }
-    const [offer] = await tx
-      .select()
-      .from(businessOffer)
-      .where(
-        and(eq(businessOffer.businessId, business.id), lte(businessOffer.validFrom, validatedAt)),
-      )
-      .orderBy(desc(businessOffer.validFrom))
-      .limit(1);
-    if (!offer) throw new Error(`The seeded business ${business.name} has no offer then.`);
-
-    const [validation] = await tx
-      .insert(codeValidation)
-      .values({
-        businessId: business.id,
-        businessAccessId: business.accessId,
-        benefitCodeId: code.id,
-        workspaceId,
-        code: code.code,
-        result: "valid",
-        offerId: offer.id,
-        // A validation on a booked day ties the booking; the purchase then marks it `came`.
-        bookingId,
-        createdAt: validatedAt,
-      })
-      .returning({ id: codeValidation.id });
-
-    const withPhoto = item.stayId !== undefined || index % WITHOUT_PHOTO_EVERY !== 4;
-    const photoId = withPhoto ? randomUUID() : null;
-    if (photoId) {
-      const uploadKey = invoiceUploadKey(business.id, photoId);
-      const bytes = invoiceJpeg({
-        business: business.name,
-        issued: `${item.day} ${time}`,
-        reference: `PRUEBA-${photoId.slice(0, 8).toUpperCase()}`,
-        lines: invoiceLines(business.category, totalCrc),
-        totalCrc,
-      });
-      await input.storage.put(uploadKey, bytes, "image/jpeg");
-      await tx.insert(invoicePhoto).values({
-        id: photoId,
-        businessId: business.id,
-        validationId: validation!.id,
-        businessAccessId: business.accessId,
-        declaredType: "image/jpeg",
-        declaredSize: bytes.length,
-        uploadKey,
-        createdAt: new Date(validatedAt.getTime() + 2 * MINUTE_MS),
-      });
-    }
-
-    const [row] = await tx
-      .insert(purchase)
-      .values({
-        businessId: business.id,
-        validationId: validation!.id,
-        sendId: randomUUID(),
-        // The guard copies the code, the offer and its rates from the validation.
-        code: code.code,
-        offerId: offer.id,
-        guestDiscountBp: offer.guestDiscountBp,
-        guideskCommissionBp: offer.guideskCommissionBp,
-        hostCommissionBp: offer.hostCommissionBp,
-        totalCrc,
-        invoicePhotoId: photoId,
-        latitude: business.pin.latitude + (random() - 0.5) * 0.0004,
-        longitude: business.pin.longitude + (random() - 0.5) * 0.0004,
-        accuracyM: 8 + Math.floor(random() * 20),
-        deviceTime: new Date(validatedAt.getTime() + (ODD_CLOCK.has(index) ? -4 : 3) * MINUTE_MS),
-        registeredBy: business.accessId,
-      })
-      .returning({ id: purchase.id });
-    // The guard stamps the seed's own time as received; the screens that date a purchase by
-    // when it arrived (Analítica, the house's month, the panel) read its own day instead. The
-    // guard lets only the system change a purchase this way (migration 0058).
-    await tx
-      .update(purchase)
-      .set({ receivedAt: new Date(validatedAt.getTime() + 3 * MINUTE_MS + 20_000) })
-      .where(eq(purchase.id, row!.id));
+    const row = await registerPurchase(tx, {
+      workspaceId,
+      business,
+      code,
+      validatedAt,
+      totalCrc,
+      withPhoto: item.stayId !== undefined || index % WITHOUT_PHOTO_EVERY !== 4,
+      oddClock: ODD_CLOCK.has(index),
+      bookingId,
+      random,
+      storage: input.storage,
+    });
     purchases.push({
-      id: row!.id,
+      id: row.id,
       businessId: business.id,
+      workspaceId,
       state: item.state,
       month: item.day.slice(0, 7),
       totalCrc,
-      invoicePhotoId: photoId,
+      invoicePhotoId: row.invoicePhotoId,
     });
   }
   return {
     purchases,
-    statements,
     paidPayoutOn: days.paidPayoutOn,
     addedStays,
     bookings: visit ? 1 : 0,
   };
+}
+
+/**
+ * Review finding 5 and the provider drawings: two guests showed their codes at the business email's
+ * business in the last hours and the cashier has not registered their purchases yet, so «Falta
+ * registrar» lists two different codes. They leave the list a day after the run, as any does.
+ */
+export async function seedPendingValidations(
+  tx: Tx,
+  input: { workspaceId: string; network: SeedNetwork; stayIds: readonly string[]; now: Date },
+): Promise<void> {
+  const owned = input.network.businesses.find((item) => item.owned)!;
+  const codeOf = await stayCodes(tx, input.workspaceId);
+  const [offer] = await tx
+    .select({ id: businessOffer.id })
+    .from(businessOffer)
+    .where(and(eq(businessOffer.businessId, owned.id), lte(businessOffer.validFrom, input.now)))
+    .orderBy(desc(businessOffer.validFrom))
+    .limit(1);
+  if (!offer) return;
+  for (const [index, stayId] of input.stayIds.entries()) {
+    const code = codeOf.get(stayId);
+    if (!code) continue;
+    await tx.insert(codeValidation).values({
+      businessId: owned.id,
+      businessAccessId: owned.accessId,
+      benefitCodeId: code.id,
+      workspaceId: input.workspaceId,
+      code: code.code,
+      result: "valid",
+      offerId: offer.id,
+      createdAt: new Date(input.now.getTime() - (100 - 55 * index) * MINUTE_MS),
+    });
+  }
+}
+
+/**
+ * Admin drawing 06: last month a guest swapped points for souvenirs at the shop and bought nothing
+ * there, so its statement is a credit and Guidesk pays the shop. Each redemption follows its own
+ * validation, as a cashier's does; the database dates both now, so they are moved to `day`. The
+ * points come from the stay's own purchase that day.
+ */
+export async function seedCreditRedemptions(
+  tx: Tx,
+  input: {
+    workspaceId: string;
+    network: SeedNetwork;
+    code: { id: string; code: string };
+    day: string;
+    /** The souvenirs, by name, in order. */
+    souvenirs: readonly string[];
+  },
+): Promise<void> {
+  const shop = input.network.businesses.find((item) => item.name === SEED_SHOP)!;
+  const [offer] = await tx
+    .select({ id: businessOffer.id })
+    .from(businessOffer)
+    .where(eq(businessOffer.businessId, shop.id))
+    .orderBy(businessOffer.validFrom)
+    .limit(1);
+  for (const [index, name] of input.souvenirs.entries()) {
+    const gift = shop.souvenirs.find((item) => item.name === name)!;
+    const [validation] = await tx
+      .insert(codeValidation)
+      .values({
+        businessId: shop.id,
+        businessAccessId: shop.accessId,
+        benefitCodeId: input.code.id,
+        workspaceId: input.workspaceId,
+        code: input.code.code,
+        result: "valid",
+        offerId: offer!.id,
+        createdAt: sql`now() - interval '5 minutes'`,
+      })
+      .returning({ id: codeValidation.id });
+    const [cost] = await tx
+      .select({ points: souvenir.points, costCrc: souvenir.costCrc })
+      .from(souvenir)
+      .where(eq(souvenir.id, gift.id));
+    const [row] = await tx
+      .insert(redemption)
+      .values({
+        businessId: shop.id,
+        validationId: validation!.id,
+        businessAccessId: shop.accessId,
+        code: input.code.code,
+        points: cost!.points,
+        costCrc: cost!.costCrc,
+      })
+      .returning({ id: redemption.id });
+    await tx.insert(redemptionItem).values({
+      redemptionId: row!.id,
+      souvenirId: gift.id,
+      name: gift.name,
+      points: cost!.points,
+      costCrc: cost!.costCrc,
+    });
+    const at = zonedTimeToInstant(input.day, clock(15 * 60 + 20 * index), COSTA_RICA_TIME_ZONE);
+    await tx
+      .update(codeValidation)
+      .set({ createdAt: new Date(at.getTime() - 2 * MINUTE_MS) })
+      .where(eq(codeValidation.id, validation!.id));
+    await tx.update(redemption).set({ createdAt: at }).where(eq(redemption.id, row!.id));
+  }
 }
 
 /**
@@ -431,9 +607,7 @@ export async function seedRedemption(
   tx: Tx,
   input: { workspaceId: string; network: SeedNetwork; stayId: string },
 ): Promise<void> {
-  const shop = input.network.businesses.find(
-    (item) => item.near === "brisa" && item.category === "souvenirs",
-  )!;
+  const shop = input.network.businesses.find((item) => item.name === SEED_SHOP)!;
   const [code] = await tx
     .select({ id: benefitCode.id, code: benefitCode.code })
     .from(benefitCode)
