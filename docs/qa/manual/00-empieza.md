@@ -38,13 +38,13 @@ Todos los socios ven las mismas casas y el mismo comercio. Lo que cambies, lo ve
 | Loft Escazú | Free | 51 % | Recepción | 7395 |
 
 - **Guía** en español e inglés, con fotos, pasos numerados, un video, un PDF y versiones publicadas. Loft Escazú tiene cambios sin publicar.
-- **45 estadías** pasadas, en curso y próximas, de Airbnb, Booking.com, Vrbo y directas. La estadía en curso de Casa Prueba Completa termina el 31 de diciembre.
+- **45 estadías** pasadas, en curso y próximas, de Airbnb, Booking.com, Vrbo y directas.
 - **Extras:** traslado, limpieza, salida tardía, cuna gratis y uno escondido, con pedidos en todos los estados.
-- **Siete comercios** con fotos, descuento y horario, nueve reservas y souvenirs para canjear. Tu acceso de comercio es «Soda La Ceiba».
+- **Siete comercios** en dos zonas, Santa Teresa y La Fortuna, con fotos, descuento y horario, nueve reservas y souvenirs para canjear. Tu acceso de comercio es «Soda La Ceiba».
 - **27 compras**, cuatro sin foto, con puntos, ganancias, cobros y un pago a anfitriones.
 - **Guía de ejemplo:** la página pública enlaza a «Casa de ejemplo», en su propio espacio, para que cualquiera vea una guía.
 
-Para probar después del 31 de diciembre, agrega una estadía nueva: casa → «Calendario» → baja hasta «Próximas estadías» → «Agregar una estadía a mano».
+Muchas pruebas necesitan **una estadía en curso**: una que llegó antes de hoy y sale después. Búscala en «Calendario». Si no hay, agrega una: casa → «Calendario» → baja hasta «Próximas estadías» → «Agregar una estadía a mano», con llegada ayer o hoy.
 
 **Lo que no trae:** ningún calendario conectado. Puedes conectar uno tuyo para probarlo.
 

@@ -11,6 +11,7 @@
 | No pide «Confirma que eres tú» | Entraste o confirmaste hace menos de 10 minutos |
 | «Agrega un segundo factor para continuar» | Te falta la passkey |
 | Un comercio no tiene «Reservar por WhatsApp» | Los comercios de prueba empiezan sin reservas. Solo el equipo Guidesk las activa. Las reservas viejas sí se ven |
+| «Sin tarjeta» en «Plan» de «Casas de prueba» | Es normal: el espacio de prueba no tiene tarjeta y no se le cobra |
 | «Lejos del comercio» en una compra | Registraste desde tu casa. Es correcto |
 | «Actualizaste hace poco…» en un calendario | Se puede actualizar cada 5 minutos. Solo, se lee cada 3 horas |
 | El chat deja de contestar | Se acabaron las respuestas del mes, o mandaste más de 25 mensajes en 10 minutos. Recuerda que todos los socios gastan las mismas |

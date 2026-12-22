@@ -236,8 +236,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Estado → el comercio o el huésped al responder, o calculado por Guidesk al pasar la hora
 - Solo lectura: la lista. No se pueden crear reservas aquí.
 - Qué probar:
-  - Abre «Reservas» en «Soda La Ceiba» → hay reservas de prueba en varios estados, aunque las reservas nuevas estén apagadas. Según el día, puede que ya hayan pasado.
-  - Toca «Confirmar» en una tarjeta → sale de «Por responder» y baja el número del menú.
+  - Abre «Reservas» en «Soda La Ceiba» → salen las reservas de la soda, aunque las nuevas estén apagadas.
+  - Busca una reserva «Por responder» para hoy o después. Si no hay, pídele al equipo Guidesk que encienda las reservas de la soda y haz una desde la guía de una estadía en curso. Toca «Confirmar» → sale de «Por responder» y baja el número del menú.
   - Mira una reserva propuesta en computadora (1440 px) → «Propuesta: …» se lee en una sola línea.
   - Abre la página en computadora sin elegir reserva → «Elige una reserva de la lista.» en una tarjeta.
   - Comprueba que no salga el nombre del huésped → solo fecha, hora, personas, nota y código.
