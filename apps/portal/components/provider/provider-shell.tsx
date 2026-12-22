@@ -24,8 +24,9 @@ const ICONS: Record<ProviderDestinationId, ReactNode> = {
  * The provider panel's frame (spec 029 FR-001, FR-007, FR-045; UI plan §4.1; spec 039 mockups): the
  * business and the person's initials in the top bar and Validar · Compras · Reservas · Estado in a
  * bottom tab bar under 1024 px; from there a rail with the logo, the business, the places and the
- * person with their role at the bottom. «Estado» is the Dueño's only; «Reservas» shows only when the business takes
- * bookings, with the count still to answer (spec 030 FR-010). A business out of the network or
+ * person with their role at the bottom. «Estado» is the Dueño's only; «Reservas» shows when the business takes
+ * bookings or still has some to see (spec 039 review), with the count still to answer (spec 030
+ * FR-010). A business out of the network or
  * warned says so above every page, and so do the purchases
  * waiting on the phone (US4).
  */

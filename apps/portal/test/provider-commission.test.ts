@@ -42,6 +42,7 @@ const BUSINESS: ProviderBusiness = {
   timeZone: "America/Costa_Rica",
   takesBookings: false,
   bookingsToAnswer: 0,
+  hasBookings: false,
 };
 
 function context(role: "owner" | "cashier"): ProviderContextValue {
@@ -164,13 +165,13 @@ const statement = (data: ProviderStatement) =>
 
 describe("commission visibility (founder decisions, 2026-12-10 and 2026-12-21)", () => {
   it("gives Estado to the Dueño only", () => {
-    const owner = { role: "owner", takesBookings: false } as const;
+    const owner = { role: "owner", takesBookings: false, hasBookings: false } as const;
     expect(providerDestinations(owner).map((place) => place.id)).toEqual([
       "validate",
       "purchases",
       "statement",
     ]);
-    const cashier = { role: "cashier", takesBookings: false } as const;
+    const cashier = { role: "cashier", takesBookings: false, hasBookings: false } as const;
     expect(providerDestinations(cashier).map((place) => place.id)).toEqual([
       "validate",
       "purchases",

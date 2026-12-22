@@ -38,6 +38,7 @@ const BUSINESS: ProviderBusiness = {
   timeZone: TZ,
   takesBookings: false,
   bookingsToAnswer: 0,
+  hasBookings: false,
 };
 
 const ACCESS: ProviderAccess = {

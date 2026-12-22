@@ -68,6 +68,11 @@ export interface ProviderBusiness {
   takesBookings: boolean;
   /** Spec 030: pending bookings before their time, the count on the «Reservas» tab. */
   bookingsToAnswer: number;
+  /**
+   * Spec 039 review: «Reservas» lists a booking (to answer, upcoming or recently past), so the
+   * panel shows the tab even with bookings off.
+   */
+  hasBookings: boolean;
 }
 
 /**

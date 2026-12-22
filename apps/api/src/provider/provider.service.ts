@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, lte, sql } from "drizzle-orm";
+import { and, desc, eq, lte, or, sql } from "drizzle-orm";
 import type {
   ProviderAccess as ProviderAccessView,
   ProviderBusiness,
@@ -145,11 +145,12 @@ export class ProviderService {
       .where(eq(business.id, caller.businessId))
       .limit(1);
     if (!row) throw new ApiProblem(404, "not_found");
-    const [offer, isShop, lock, bookingsToAnswer] = await Promise.all([
+    const [offer, isShop, lock, bookingsToAnswer, hasBookings] = await Promise.all([
       this.currentOffer(caller.businessId),
       this.isShop(caller.businessId),
       this.limits.lockOf(caller),
       this.bookingsToAnswer(caller.businessId),
+      this.hasBookings(caller.businessId),
     ]);
     return {
       businessId: caller.businessId,
@@ -165,6 +166,7 @@ export class ProviderService {
       timeZone: businessTimeZone(row.country),
       takesBookings: row.takesBookings,
       bookingsToAnswer,
+      hasBookings,
     };
   }
 
@@ -175,6 +177,20 @@ export class ProviderService {
       .from(booking)
       .where(and(eq(booking.businessId, businessId), bookingListConditions(new Date()).answer));
     return row?.count ?? 0;
+  }
+
+  /**
+   * Spec 039 review: «Reservas» lists a booking (to answer, upcoming or recently past), so the
+   * panel keeps the tab after the business stops taking new bookings.
+   */
+  async hasBookings(businessId: string): Promise<boolean> {
+    const lists = bookingListConditions(new Date());
+    const [row] = await this.tx
+      .select({ id: booking.id })
+      .from(booking)
+      .where(and(eq(booking.businessId, businessId), or(lists.answer, lists.upcoming, lists.past)))
+      .limit(1);
+    return Boolean(row);
   }
 
   /** «Empezar a validar»: the welcome shows once per access (FR-004). */
