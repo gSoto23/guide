@@ -247,6 +247,76 @@ describe("admin businesses (T023)", () => {
     );
   });
 
+  it("gives each row its offer, reason, photo and month's sales, and the detail its money (spec 039)", async () => {
+    const shop = await insertBusiness(db, {
+      name: "AAA Cafetería Dibujo",
+      country: "CR",
+      latitude: 10.4713,
+      longitude: -84.6453,
+      discountBp: 1500,
+    });
+    await db.query(`UPDATE business SET status = 'warned', status_reason = $2 WHERE id = $1`, [
+      shop,
+      "No registró 3 compras",
+    ]);
+    const all = (await adminCall(ctx, staff, "GET", "/businesses")).json<BusinessList>();
+    expect(all.month).toMatch(/^\d{4}-\d{2}$/);
+    // The helper's offer: 15 % off, 5 % for Guidesk and 3 % for the host, so the business pays 8 %.
+    expect(all.items.find((item) => item.id === shop)).toMatchObject({
+      status: "warned",
+      statusReason: "No registró 3 compras",
+      offer: { guestDiscountBp: 1500, businessPaysBp: 800 },
+      photoUrl: null,
+      monthSalesCrc: 0,
+      missing: ["photo"],
+    });
+    const fresh = await create({ name: "AAA Cafetería Sin Oferta" });
+    const listed = (await adminCall(ctx, staff, "GET", "/businesses")).json<BusinessList>();
+    expect(listed.items.find((item) => item.id === fresh.id)).toMatchObject({
+      offer: null,
+      statusReason: null,
+    });
+
+    const before = (
+      await adminCall(ctx, staff, "GET", `/businesses/${shop}`)
+    ).json<BusinessDetail>();
+    expect(before.sales).toEqual({
+      month: all.month,
+      salesCrc: 0,
+      purchases: 0,
+      commissionCrc: 0,
+    });
+    expect(before.lastStatement).toBeNull();
+    for (const [month, status, paidOn] of [
+      ["2022-10", "paid", "2022-11-08"],
+      ["2022-11", "sent", null],
+    ] as const) {
+      await db.query(
+        `INSERT INTO business_statement (business_id, month, purchases_count, sales_crc,
+           commission_crc, credits_crc, total_crc, invoice_reference, status, due_on, paid_on,
+           paid_method)
+         VALUES ($1, $2, 1, 10000, 800, 0, 800, $3, $4, '2022-12-10', $5, $6)`,
+        [
+          shop,
+          month,
+          `SIM-${month}-${shop.slice(0, 8)}`,
+          status,
+          paidOn,
+          paidOn ? "transfer" : null,
+        ],
+      );
+    }
+    const after = (
+      await adminCall(ctx, staff, "GET", `/businesses/${shop}`)
+    ).json<BusinessDetail>();
+    expect(after.lastStatement).toEqual({
+      month: "2022-11",
+      totalCrc: 800,
+      status: "sent",
+      paidOn: null,
+    });
+  });
+
   it("follows the status rules, and asks for a fresh passkey to take a business out", async () => {
     const created = await create({ name: "Souvenirs El Volcán", category: "souvenirs" });
     const status = (body: Record<string, unknown>, cookie = staff) =>

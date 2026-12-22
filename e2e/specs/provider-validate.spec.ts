@@ -72,7 +72,7 @@ test("a business access signs in, sees the welcome once and is active in A2 (T02
   await signInAsStaff(page, "staff-provider");
   await openAdmin(page, `/businesses/${businessId}`);
   const access = page.locator(".access-list li", { hasText: email.toLowerCase() });
-  await expect(access).toContainText("Activa");
+  await expect(access.locator(".badge")).toHaveText("Activo");
 
   // An email with no access, which gets no host workspace either (FR-003). The form's submit sets
   // the mark, so a prefetch of the host sign-in page before the code is entered (the public pages'

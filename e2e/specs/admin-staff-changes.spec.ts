@@ -109,14 +109,17 @@ test("staff correct, cancel and reverse in «Todas las compras» (033b T025)", a
   await page.getByLabel("Código", { exact: true }).fill(code.toLowerCase());
   await page.getByRole("button", { name: "Buscar" }).click();
   await expect(page).toHaveURL(/\/all\?codeId=[0-9a-f-]{36}$/);
-  const rows = page.locator(".list-detail-list .business-row");
+  const rows = page.locator(".list-detail-list .purchase-row");
   await expect(rows).toHaveCount(2);
   const panel = page.locator(".invoice-panel");
 
   // «Corregir monto»: ₡48 000 → ₡4 800, with what changes before saving.
   await rows.filter({ hasText: /₡48\s000/ }).click();
-  await expect(panel).toContainText(/Monto registrado ₡48\s000/);
-  await panel.getByRole("button", { name: "Corregir monto" }).click();
+  await expect(panel).toContainText(/Monto registrado\s*₡48\s000/);
+  // Spec 039 (drawing 05): Guidesk's changes are in the purchase's «…».
+  const more = panel.getByRole("button", { name: "Más acciones de esta compra" });
+  await more.click();
+  await page.getByRole("menuitem", { name: "Corregir monto" }).click();
   const correct = page.getByRole("dialog", { name: `Corregir el monto de ${parrilla}` });
   await expect(correct).toContainText(/Monto registrado: ₡48\s000/);
   await correct.getByLabel("Monto nuevo (₡)").fill("4800");
@@ -127,7 +130,7 @@ test("staff correct, cancel and reverse in «Todas las compras» (033b T025)", a
   await expectNoViolations(page, "correct dialog at 1280 px");
   await correct.getByRole("button", { name: "Corregir monto" }).click();
   await expect(correct).toBeHidden();
-  await expect(panel).toContainText(/Monto registrado ₡4\s800/);
+  await expect(panel).toContainText(/Monto registrado\s*₡4\s800/);
   const changes = panel.locator(".staff-changes");
   await expect(changes).toContainText(/Corregida por Guidesk: ₡48\s000 → ₡4\s800/);
   await expect(changes).toContainText("Motivo: La factura dice ₡4 800.");
@@ -139,21 +142,21 @@ test("staff correct, cancel and reverse in «Todas las compras» (033b T025)", a
 
   // «Anular compra»: the ₡12 500 one.
   await rows.filter({ hasText: /₡12\s500/ }).click();
-  await expect(panel).toContainText(/Monto registrado ₡12\s500/);
-  await panel.getByRole("button", { name: "Anular compra" }).click();
+  await expect(panel).toContainText(/Monto registrado\s*₡12\s500/);
+  await more.click();
+  await page.getByRole("menuitem", { name: "Anular compra" }).click();
   const cancel = page.getByRole("dialog", { name: `Anular la compra de ${parrilla}` });
   await expect(cancel).toContainText("No se puede deshacer.");
   await cancel.getByLabel("Motivo").fill("Compra duplicada.");
   await cancel.getByRole("button", { name: "Anular compra" }).click();
   await expect(cancel).toBeHidden();
   await expect(changes).toContainText(/Anulada por Guidesk \(₡12\s500\)/);
-  await expect(panel.getByRole("button", { name: "Corregir monto" })).toHaveCount(0);
-  await expect(panel.getByRole("button", { name: "Anular compra" })).toHaveCount(0);
+  await expect(more).toHaveCount(0);
   await waitForSubject(owner, `${parrilla}: Guidesk anuló una compra`);
 
   // «Canjes»: the same code's redemption, reversed.
   await page
-    .getByRole("navigation", { name: "Ver compras o canjes" })
+    .getByRole("navigation", { name: "Secciones de compras" })
     .getByRole("link", { name: "Canjes" })
     .click();
   await expect(page).toHaveURL(/\/all\?codeId=[0-9a-f-]{36}&kind=redemptions$/);

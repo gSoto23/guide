@@ -30,6 +30,8 @@ export type StatementDisplay =
 export interface AdminStatementRow {
   id: string;
   business: { id: string; name: string };
+  /** The month's sales the commission was worked out from, as the close stored them (spec 039). */
+  salesCrc: number;
   commissionCrc: number;
   creditsCrc: number;
   /** Negative when Guidesk pays the shop. */
@@ -151,6 +153,8 @@ export interface AdminPayoutHost {
   waitingCrc: number;
   status: HostPayoutStatus;
   waitingFor: string | null;
+  /** Every business the host still waits for, once each (spec 039 drawing 07). */
+  waitingBusinesses: string[];
   /** «2027-01», the month a total under ₡5,000 passes to. */
   rollsTo: string | null;
   detailsRequestedAt: string | null;

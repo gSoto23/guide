@@ -26,6 +26,8 @@ export const auditPurchasesQuerySchema = z
     month: monthSchema.optional(),
     businessId: z.uuid().optional(),
     codeId: z.uuid().optional(),
+    /** Spec 039: `none` keeps the purchases registered without a receipt photo («Sin foto»). */
+    photo: z.enum(["none"]).optional(),
     page: pageSchema,
   })
   .strict();
@@ -131,20 +133,48 @@ export interface AdminSummary {
     commissionCrc: number;
     businessesActive: number;
     businessesInNetwork: number;
+    /** Spec 039 (drawing 01): «1 con aviso». */
+    businessesWarned: number;
+    /** Spec 039: active businesses with a pin, an offer or a photo missing («1 incompleto»). */
+    businessesIncomplete: number;
+    /** Spec 039: «Cuentas de anfitriones», active accounts and their active houses. */
+    hostAccounts: number;
+    hostProperties: number;
   };
   /** As of now, whatever the month chosen (FR-004). */
   pending: {
-    overdue: { count: number; totalCrc: number };
+    /** `businesses`: the first two by due day, then by name (spec 039). */
+    overdue: { count: number; totalCrc: number; businesses: string[] };
     warnings: number;
-    invoices: { count: number; flagged: number };
+    /** Spec 039: the newest open warning, for its sentence under the count. */
+    latestWarning: Pick<AuditWarningRow, "rule" | "detail"> | null;
+    /** `away`: of those, registered away from the business (spec 039). */
+    invoices: { count: number; flagged: number; away: number };
     missing: number;
+    /** Spec 039: the oldest pending report, for its business and amount under the count. */
+    oldestMissing: { business: string; approxAmountCrc: number } | null;
     notRegistering: number;
+    /** Spec 039: accounts whose card was declined, and the first by name with its next try. */
+    cardFailed: {
+      count: number;
+      first: { workspaceId: string; name: string; nextAttemptOn: string | null } | null;
+    };
   };
   sales: {
     top: { business: AuditBusinessRef; salesCrc: number }[];
     others: { count: number; salesCrc: number } | null;
   };
   split: { hostCrc: number; guideskCrc: number };
+}
+
+/** Spec 039: the menu's counts, as of now (drawings 01 to 08). */
+export interface AdminBadges {
+  /** Purchases to review, open warnings and pending reports together. */
+  purchases: number;
+  /** Overdue statements. */
+  collections: number;
+  /** Accounts whose card was declined. */
+  accounts: number;
 }
 
 // --- A4: warnings ---
@@ -226,6 +256,8 @@ export interface AuditPurchaseDetail extends AuditPurchaseRow {
   validatedAt: string;
   /** The business has an active owner to write to (FR-023). */
   businessContact: boolean;
+  /** Spec 039 (drawing 05, «Registrada por»): the role of the access that registered it. */
+  registeredBy: "owner" | "cashier" | null;
   reviewDetail: { by: string | null; at: string; question: string | null } | null;
   /**
    * Spec 033b: Guidesk's and the host's rates, in basis points, for the correction preview; each

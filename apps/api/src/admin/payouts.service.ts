@@ -137,6 +137,7 @@ export class PayoutsService {
       waitingCrc: host.waitingCrc,
       status: host.status,
       waitingFor: host.waitingFor,
+      waitingBusinesses: host.waitingBusinesses,
       rollsTo: host.status === "rolls_over" ? nextMonthOf(payoutOn.slice(0, 7)) : null,
       detailsRequestedAt: host.requestedAt ? new Date(host.requestedAt).toISOString() : null,
     }));

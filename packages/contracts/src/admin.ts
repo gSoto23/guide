@@ -268,13 +268,23 @@ export interface BusinessListItem {
   /** Spec 028 FR-008: the zone the pin gives, or null («Sin zona»). */
   zone: { id: string; name: string } | null;
   status: z.infer<typeof businessStatusSchema>;
+  /** Spec 039 (drawing 02): why it was warned or taken out, under its status. */
+  statusReason: string | null;
   missing: MissingBusinessItem[];
+  /** Spec 039: a small link to its first ready photo, or null. */
+  photoUrl: string | null;
+  /** Spec 039: the offer in force, or null («—»). */
+  offer: { guestDiscountBp: number; businessPaysBp: number } | null;
+  /** Spec 039: live purchases this month in Costa Rica («Ventas de diciembre»). */
+  monthSalesCrc: number;
 }
 
 /** The most rows an admin list returns (spec 027 review D-04); `truncated` says there are more. */
 export const ADMIN_LIST_MAX = 500;
 
 export interface BusinessList {
+  /** Spec 039: the month `monthSalesCrc` covers, `YYYY-MM` in Costa Rica. */
+  month: string;
   counts: { all: number; active: number; warned: number; out: number };
   items: BusinessListItem[];
   truncated: boolean;
@@ -342,6 +352,15 @@ export interface BusinessDetail extends Omit<BusinessInput, "booking"> {
   offers: OfferVersion[];
   accesses: BusinessAccess[];
   history: BusinessHistoryEntry[];
+  /** Spec 039 (drawing 03): this month's live purchases in Costa Rica and what the business pays. */
+  sales: { month: string; salesCrc: number; purchases: number; commissionCrc: number };
+  /** Spec 039: the newest statement, «Noviembre: ₡25 440, pagado el 8 dic»; null before any. */
+  lastStatement: {
+    month: string;
+    totalCrc: number;
+    status: "sent" | "overdue" | "paid";
+    paidOn: string | null;
+  } | null;
 }
 
 export interface NetworkImageUpload {
@@ -398,6 +417,8 @@ export interface AccountListItem {
 
 export interface AccountList {
   totals: { accounts: number; properties: number };
+  /** Spec 039: the filter chips' counts over the search, whatever filter is chosen. */
+  counts: { all: number; cardFailed: number; atCap: number };
   page: number;
   pageSize: number;
   items: AccountListItem[];

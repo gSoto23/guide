@@ -167,6 +167,9 @@ describe("admin accounts (T047)", () => {
     );
     expect(atCap.items.every((item) => item.status === "at_cap")).toBe(true);
     expect(atCap.totals.accounts).toBe(6);
+    // Spec 039: the «Al tope» chip counts what the filter lists (the cap's SQL and its status agree).
+    expect(atCap.counts.atCap).toBe(6);
+    expect(atCap.counts.all).toBeGreaterThanOrEqual(9);
     for (const id of [freeBelow, proBelow, toppedUp]) {
       expect((await account(id)).status).toBe("ok");
     }

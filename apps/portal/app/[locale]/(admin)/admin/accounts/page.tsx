@@ -1,9 +1,26 @@
 import { setRequestLocale } from "next-intl/server";
 import { AccountsPage } from "@/components/admin/accounts-page";
 
-/** «Cuentas y planes» (spec 027 US6, screen A7). */
-export default async function AccountsRoute({ params }: { params: Promise<{ locale: string }> }) {
+type Query = Record<string, string | string[] | undefined>;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * «Cuentas» (spec 027 US6, screen A7; spec 039 drawing 08). Resumen opens it on «Tarjeta falló»
+ * (`?status=card_failed`) or on one account (`?account=<workspace id>`).
+ */
+export default async function AccountsRoute({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Query>;
+}) {
   const { locale } = await params;
+  const query = await searchParams;
   setRequestLocale(locale);
-  return <AccountsPage locale={locale} />;
+  const status =
+    query.status === "card_failed" || query.status === "at_cap" ? query.status : undefined;
+  const account =
+    typeof query.account === "string" && UUID.test(query.account) ? query.account : undefined;
+  return <AccountsPage locale={locale} initialStatus={status} initialAccount={account} />;
 }

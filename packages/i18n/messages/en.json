@@ -2682,7 +2682,13 @@
         "users": "Users"
       },
       "linkTitle": "Guidesk Admin",
-      "linkBody": "The network's businesses, souvenirs and accounts."
+      "linkBody": "The network's businesses, souvenirs and accounts.",
+      "waiting": "{count, plural, one {# to look at} other {# to look at}}",
+      "groups": {
+        "network": "Network",
+        "money": "Money",
+        "people": "People"
+      }
     },
     "access": {
       "loading": "Loading…",
@@ -2695,73 +2701,106 @@
     },
     "summary": {
       "title": "Summary",
-      "subtitle": "The network · {month}",
-      "subtitleToday": "The network · {month}, as of day {day}",
+      "subtitle": "The network in {month}",
+      "subtitleToday": "The network in {month}, as of the {day, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
       "month": "Month",
       "loading": "Loading the summary…",
       "loadFailed": "We couldn't load the summary.",
       "tiles": {
         "label": "The month in numbers",
-        "purchases": "Purchases this month",
-        "sales": "Sales in the network",
+        "sales": "Network sales",
+        "purchases": "{count, plural, one {# purchase} other {# purchases}}",
         "commission": "Commissions",
-        "businesses": "Businesses in the network",
-        "businessesValue": "{active} of {total}"
+        "share": "{percent} of sales",
+        "businesses": "Active businesses",
+        "businessesValue": "{active} of {total}",
+        "warned": "{count} warned",
+        "incomplete": "{count} incomplete",
+        "accounts": "Host accounts",
+        "houses": "{count, plural, one {# house} other {# houses}}"
       },
       "pending": {
-        "title": "Waiting for you",
-        "help": "As of today, whatever the month.",
-        "none": "Nothing waiting",
-        "overdue": "Overdue statements",
-        "overdueDetail": "{count, plural, one {# business} other {# businesses}} · {total}",
-        "warnings": "Code warnings",
-        "warningsDetail": "{count, plural, one {# open warning} other {# open warnings}}",
-        "invoices": "Invoices to review",
-        "invoicesDetail": "{count, plural, one {# invoice} other {# invoices}}, {flagged, plural, =0 {none flagged} other {# flagged}}",
-        "missing": "Missing a purchase?",
-        "missingDetail": "{count, plural, one {# guest report} other {# guest reports}}",
-        "notRegistering": "Businesses that don't register",
-        "notRegisteringDetail": "{count, plural, one {# business this month} other {# businesses this month}}"
+        "title": "To look at",
+        "today": "Today",
+        "none": "Nothing to look at.",
+        "overdue": "{count, plural, one {# overdue statement} other {# overdue statements}}",
+        "overdueDetail": "{names} · {total}",
+        "namesMore": "{names} and {count} more",
+        "overdueAction": "See statements",
+        "invoices": "{count, plural, one {# purchase to review} other {# purchases to review}}",
+        "away": "{count} away from the business",
+        "odd": "{count} with something odd",
+        "invoicesAction": "Review",
+        "warnings": "{count, plural, one {# code warning} other {# code warnings}}",
+        "warningsAction": "See warnings",
+        "missing": "{count, plural, one {# guest says a purchase is missing} other {# guests say a purchase is missing}}",
+        "missingDetail": "{business} · about {amount}",
+        "missingAction": "{count, plural, one {See report} other {See reports}}",
+        "notRegistering": "{count, plural, one {# business doesn't register its purchases} other {# businesses don't register their purchases}}",
+        "notRegisteringDetail": "Codes validated or bookings with no purchase this month",
+        "cardFailed": "{count, plural, one {# account with a declined card} other {# accounts with a declined card}}",
+        "cardFailedNext": "{name} · next try on {day}",
+        "cardFailedAction": "{count, plural, one {See account} other {See accounts}}"
       },
       "sales": {
-        "title": "Sales by business · {month}",
+        "title": "Sales by business",
         "others": "{count, plural, one {One other business} other {# other businesses}}",
         "emptyCurrent": "No purchases this month yet.",
         "emptyPast": "There were no purchases this month."
       },
-      "split": "For hosts {host} · Guidesk {guidesk} before the cost of redemptions"
+      "split": {
+        "title": "How the commission is shared",
+        "guidesk": "Guidesk",
+        "hosts": "Hosts"
+      }
     },
     "businesses": {
-      "title": "Businesses and offers",
+      "title": "Businesses",
+      "inNetwork": "{count} in the network",
       "new": "New business",
+      "newShort": "New",
       "newTitle": "New business",
       "filterLabel": "Filter by status",
       "filters": {
-        "all": "All {count}",
-        "active": "Active {count}",
-        "warned": "Warned {count}",
-        "out": "Out {count}"
+        "all": "All",
+        "active": "Active",
+        "warned": "Warned",
+        "incomplete": "Incomplete",
+        "out": "Out"
+      },
+      "filtersShort": {
+        "warned": "Warned"
+      },
+      "zoneLabel": "Zone",
+      "allZones": "All zones",
+      "search": "Search businesses",
+      "columns": {
+        "business": "Business",
+        "discount": "Guest discount",
+        "commission": "Commission",
+        "sales": "{month} sales",
+        "state": "Status"
       },
       "loading": "Loading the businesses…",
       "loadFailed": "We couldn't load the businesses. Reload the page.",
       "empty": "No businesses yet. Add the first one.",
-      "emptyFilter": "No businesses with this status.",
-      "truncated": "Showing the first {count} businesses. Filter by status to see the rest.",
-      "choose": "Choose a business from the list or add a new one.",
-      "statuses": {
+      "emptyFilter": "No businesses match these filters.",
+      "truncated": "Showing the first {count} businesses.",
+      "states": {
         "active": "Active",
         "warned": "Warned",
+        "incomplete": "Incomplete",
         "out": "Out of the network"
       },
-      "missing": {
-        "title": "Missing details",
-        "pin": "map pin",
-        "offer": "offer",
-        "photo": "photo"
+      "missingLine": "Missing {items}",
+      "missingItems": {
+        "pin": "the map location",
+        "offer": "the offer",
+        "photo": "a photo"
       },
       "notFound": "We couldn't find this business.",
-      "backToList": "All businesses",
-      "contractOn": "contract signed on {date}",
+      "backToList": "Businesses",
+      "contractOn": "contract of {date}",
       "reasonLabel": {
         "warned": "Warning:",
         "out": "Out of the network:"
@@ -2769,6 +2808,7 @@
       "saved": "Changes saved.",
       "conflict": "Someone changed this business while you were editing. Here are the current details.",
       "edit": "Edit",
+      "moreActions": "More actions for {name}",
       "actions": {
         "active": "Make active again",
         "warned": "Send a warning",
@@ -2780,28 +2820,42 @@
         "out": "The business left the network."
       },
       "sections": {
-        "address": "Address",
-        "hours": "Hours",
-        "links": "Links and photos",
-        "booking": "Bookings",
+        "data": "Business details",
         "history": "History"
       },
       "noAddress": "No written address.",
-      "pinAt": "Pin at {latitude}, {longitude}",
-      "noPin": "No map pin.",
-      "noLinks": "No links.",
+      "pinSet": "Map location set",
+      "noPin": "No map location yet",
+      "noLinks": "No social media or website",
+      "linksShown": "Shown in the guide",
       "opensNewTab": "(opens in a new tab)",
-      "bookingOn": "WhatsApp {phone} · asks for {asks}",
+      "bookingOn": "WhatsApp bookings at {phone}",
+      "bookingAsks": "Asks for {asks}",
       "asks": {
         "time": "the time",
         "party": "the party size",
         "and": " and ",
         "nothing": "just the message"
       },
-      "bookingOff": "Takes no bookings.",
+      "bookingOff": "WhatsApp bookings off",
+      "bookingOffDetail": "Turn them on in «Edit», with the business's number",
       "bookingsWithoutPurchase": "{count, plural, =0 {No confirmed bookings without a purchase this month.} one {# confirmed booking without a purchase this month.} other {# confirmed bookings without a purchase this month.}}",
+      "month": {
+        "purchasesLink": "See purchases",
+        "purchases": "{count, plural, one {# purchase} other {# purchases}}",
+        "commission": "commission",
+        "last": "{month}: {total}, {state}",
+        "paidOn": "paid on {date}",
+        "statement": {
+          "sent": "to collect",
+          "overdue": "overdue",
+          "paid": "paid"
+        }
+      },
       "history": {
         "someone": "Someone on the team",
+        "all": "See all",
+        "fewer": "See fewer",
         "status": {
           "active": "Made it active again",
           "warned": "Sent a warning",
@@ -2817,7 +2871,7 @@
             "removed": "Removed a photo"
           },
           "offer": {
-            "version_created": "Saved an offer",
+            "version_created": "Saved a new offer",
             "version_cancelled": "Cancelled a scheduled offer"
           },
           "access": {
@@ -2910,7 +2964,10 @@
         }
       },
       "photos": {
-        "title": "Photos ({count} of {max})",
+        "title": "Photos",
+        "count": "{count} of {max}",
+        "manage": "Add or remove",
+        "done": "Done",
         "empty": "No photos yet.",
         "alt": "Photo {number}",
         "status": {
@@ -2968,10 +3025,14 @@
     "offers": {
       "title": "Offer",
       "none": "No offer yet. Without an offer, the business doesn't show in guides.",
+      "discountTile": "guest discount",
+      "guideskTile": "for Guidesk",
+      "hostTile": "for the host",
       "discount": "Offer: {value} guest discount",
       "guidesk": "Guidesk commission {value}",
       "host": "Host's share {value}",
       "pays": "The business pays {value}",
+      "paysSince": "The business pays {value} of each purchase. In force since {date}.",
       "paysPending": "The business pays: enter both commissions",
       "inEnglish": "In English:",
       "since": "In force since {date}",
@@ -3018,12 +3079,11 @@
       "savedLater": "Offer scheduled."
     },
     "accesses": {
-      "title": "Panel accesses",
-      "pendingHelp": "Each access signs in to the panel with its email, with a code or with Google. Guidesk sends no email.",
+      "title": "Who signs in to the panel",
+      "help": "They sign in with Google or a code sent to their email. No password.",
       "none": "No accesses yet.",
-      "pending": "Pending: hasn't opened the panel yet",
-      "blocked": "Blocked while the business is out of the network",
-      "roleOf": "Role of {email}",
+      "pending": "Pending",
+      "blocked": "Blocked",
       "roles": {
         "owner": "Owner",
         "cashier": "Cashier"
@@ -3032,12 +3092,15 @@
         "owner": "sees the whole panel",
         "cashier": "registers purchases"
       },
+      "roleLine": "{role} · {help}",
+      "moreActions": "More actions for {email}",
+      "makeRole": "Make {role}",
       "remove": "Remove",
       "removeTitle": "Remove {email}'s access?",
       "removeBody": "They can no longer sign in to this business's panel; their purchases stay recorded. You can add them again later.",
       "removeConfirm": "Remove access",
       "cancel": "Cancel",
-      "add": "+ Add",
+      "add": "Add a person",
       "addConfirm": "Add access",
       "email": "Email",
       "role": "Role",
@@ -3047,27 +3110,29 @@
       "roleChanged": "{email}'s role changed.",
       "removed": "{email}'s access removed.",
       "active": "Active",
-      "lastSeen": "Active · last seen {date}"
+      "lastSeen": "last seen {date}"
     },
     "souvenirs": {
-      "title": "Souvenir catalog",
-      "help": "What guests will trade points for at the network's shops. Redemptions and shop payments come later.",
+      "title": "Souvenirs",
+      "help": "What guests exchange for points",
       "new": "New souvenir",
+      "filterLabel": "Filter by status",
+      "filters": {
+        "all": "All",
+        "active": "Active",
+        "paused": "Paused"
+      },
+      "allShops": "All shops",
       "loading": "Loading the catalog…",
       "loadFailed": "We couldn't load the catalog. Reload the page.",
       "empty": "No souvenirs yet. Add the first one.",
+      "emptyFilter": "No souvenirs match these filters.",
       "truncated": "Showing the first {count} souvenirs.",
       "conflict": "Someone changed that souvenir while you were editing. Here are the current details.",
-      "columns": {
-        "souvenir": "Souvenir",
-        "shop": "Shop",
-        "points": "Points",
-        "cost": "Agreed cost",
-        "status": "Status",
-        "actions": "Actions"
-      },
       "pointsValue": "{value} points",
-      "costShort": "cost {value}",
+      "pays": "Guidesk pays {value}",
+      "count": "{count, plural, one {# souvenir} other {# souvenirs}}",
+      "addToShop": "Add to this shop",
       "statuses": {
         "active": "Active",
         "paused": "Paused"
@@ -3112,16 +3177,18 @@
       "saved": "Changes to {name} saved."
     },
     "audit": {
-      "title": "Purchases and audit",
+      "title": "Purchases",
+      "help": "Check what businesses register",
       "loading": "Loading…",
       "loadFailed": "We couldn't load this list.",
       "loadMore": "Load more",
       "tabs": {
-        "label": "Purchases and audit sections",
-        "warnings": "Warnings ({count})",
-        "invoices": "Invoices to review ({count})",
-        "missing": "Missing a purchase? ({count})",
-        "all": "All purchases"
+        "label": "Purchase sections",
+        "invoices": "To review",
+        "warnings": "Warnings",
+        "missing": "Missing",
+        "all": "All",
+        "redemptions": "Redemptions"
       },
       "filters": {
         "label": "Show",
@@ -3191,7 +3258,7 @@
       "location": {
         "label": "Location",
         "at_business": "At the business ✓",
-        "away": "Away from the business ({distance})",
+        "away": "Away from the business, {distance}",
         "no_business_pin": "The business has no location",
         "purged": "Location deleted (over 12 months)"
       },
@@ -3203,27 +3270,36 @@
       },
       "invoices": {
         "title": "Invoices to review",
-        "help": "Flagged ones first: away from the business, arrived late, odd time or a code with a warning.",
-        "empty": "No invoices to review."
+        "help": "Odd ones first",
+        "empty": "No invoices to review.",
+        "onlyNoPhoto": "Without a photo only"
       },
       "panel": {
-        "title": "Invoice to review",
         "back": "Back to the list",
         "select": "Choose a purchase to see its invoice.",
-        "amount": "Amount registered {amount}",
-        "compare": "Compare it with the amount in the photo.",
-        "commission": "Commission {amount}",
+        "when": "{when} · {index} of {total}",
+        "more": "More actions for this purchase",
+        "amountLabel": "Amount registered",
+        "away": "Registered {distance} from the business.",
+        "late": "Arrived late: made {made}, arrived {arrived}.",
+        "code": "Code",
+        "commission": "Commission",
         "photoAlt": "Photo of {name}'s invoice",
         "photoMissing": "The photo isn't available.",
-        "noPhoto": "No photo: it was registered without an invoice.",
+        "noPhoto": "Registered without the receipt photo.",
         "zoom": "See the photo full size",
         "zoomTitle": "{name}'s invoice",
         "close": "Close",
-        "times": "Made {made} · Arrived {arrived}",
-        "validated": "Code validated {time}",
+        "validated": "Validated",
+        "registeredBy": "Registered by",
+        "roles": {
+          "owner": "Owner",
+          "cashier": "Cashier"
+        },
         "oddTime": "The phone's time doesn't match the validation or the arrival.",
         "codeWarned": "The code has an open warning.",
-        "correct": "Invoice correct",
+        "correct": "The photo matches",
+        "reviewed": "Mark as reviewed",
         "clarify": "Ask for clarification",
         "byEmail": "The business gets it by email.",
         "noOwner": "This business has no one to write to.",
@@ -3259,8 +3335,7 @@
         "clearCode": "Clear the code",
         "codeNotFound": "We couldn't find that code.",
         "forCode": "Purchases with code {code}",
-        "empty": "No purchases with these filters.",
-        "commission": "Commission"
+        "empty": "No purchases with these filters."
       },
       "change": {
         "correct": "Correct amount",
@@ -3288,9 +3363,6 @@
         "cancel": "Keep it"
       },
       "redemptions": {
-        "switch": "Show purchases or redemptions",
-        "purchases": "Purchases",
-        "redemptions": "Redemptions",
         "title": "Redemptions",
         "forCode": "Redemptions with code {code}",
         "empty": "No redemptions match these filters.",
@@ -3314,10 +3386,10 @@
       }
     },
     "accounts": {
-      "title": "Accounts and plans",
-      "help": "Host accounts: their plan, this month's AI replies and top-ups.",
-      "totals": "{accounts, plural, one {# account} other {{accountsText} accounts}} · {properties, plural, one {# property} other {{propertiesText} properties}}",
+      "title": "Accounts",
+      "totals": "{accounts, plural, one {# host account} other {{accountsText} host accounts}} · {properties, plural, one {# house} other {{propertiesText} houses}}",
       "search": "Search account or email",
+      "filterLabel": "Show accounts",
       "loading": "Loading accounts…",
       "loadFailed": "We couldn't load the accounts. Reload the page.",
       "empty": "No accounts yet.",
@@ -3328,12 +3400,11 @@
       },
       "columns": {
         "account": "Account",
-        "properties": "Homes",
-        "plan": "Plan",
+        "properties": "Houses and plan",
         "replies": "Replies this month",
-        "status": "Status",
-        "actions": "Actions"
+        "status": "Status"
       },
+      "houses": "{count, plural, one {# house} other {# houses}}",
       "noOwner": "No owner",
       "plans": {
         "free": "Free",
@@ -3341,20 +3412,22 @@
         "business": "Business"
       },
       "repliesValue": "{used} of {limit}",
-      "rowSummary": "{properties, plural, one {# home} other {# homes}} · {plan} · {replies}",
+      "rowSummary": "{houses} · {plan}",
+      "repliesLine": "{replies} replies this month",
       "statuses": {
         "ok": "Up to date",
         "at_cap": "Reached the cap",
         "card_failed": "Card failed",
         "no_card": "No card"
       },
-      "open": "Open",
       "close": "Close",
+      "closeAccount": "Close {name}",
       "pagination": "Account pages",
       "previous": "Previous",
       "next": "Next",
       "pageOf": "Page {page} of {pages}",
-      "summary": "{mix} · {replies} replies a month · {total} a month",
+      "perMonth": "a month",
+      "repliesOf": "replies in {month}",
       "note": "Note (why)",
       "noteRule": "Write a note of 1 to 200 characters.",
       "fixErrors": "Check the marked fields.",
@@ -3368,7 +3441,14 @@
         "removedHouse": "{name} · archived",
         "extra": "New homes after the 2 Free ones",
         "extraNone": "None can be added",
-        "custom": "Own cap and prices",
+        "custom": "Own cap and price",
+        "listValues": "Uses the list's",
+        "ownCap": "Cap of {replies} replies",
+        "ownPrice": "{plan} at {price}",
+        "newHouses": "new houses on {plan}",
+        "noNewHouses": "no new houses",
+        "change": "Change",
+        "closeCustom": "Close",
         "customHelp": "Blank uses the plans' sum and the list prices: USD\u00a05 Pro and USD\u00a010 Business a home a month.",
         "replies": "AI replies a month",
         "planValue": "Plans'",
@@ -3382,15 +3462,16 @@
         "changed": "Someone changed this account's plans or their settings while you were editing them. We loaded the current values."
       },
       "topUps": {
-        "title": "Reply top-up",
-        "usage": "{name} has used {used} of {limit} replies this month.",
+        "title": "Give replies",
+        "help": "To make up for a problem",
+        "quick": "+100",
+        "quickFor": "replies to {name}",
         "amount": "Amount",
         "other": "Other amount",
         "otherLabel": "Replies (1 to 100,000)",
         "amountRule": "Write a whole number from 1 to 100,000.",
-        "add": "Add top-up",
+        "add": "Give",
         "added": "Top-up of {replies} replies added.",
-        "priceTbd": "The top-up price is still to be defined.",
         "open": "Open top-ups",
         "row": "{remaining} of {granted} left · expires {expires}",
         "correct": "Correct",
@@ -3400,7 +3481,8 @@
         "corrected": "Top-up corrected: {remaining} left."
       },
       "tools": {
-        "title": "Limits and tools",
+        "title": "Limits",
+        "open": "Billing and limits",
         "cap": "AI help per property (a month)",
         "capHelp": "Now: {cap} a month. Interviews and blocks drafted again count; a change applies at once and counts what was already used this month.",
         "capLoading": "Loading the current value…",
@@ -3412,10 +3494,12 @@
       "noActiveHouses": "no active homes",
       "allStatuses": "All",
       "billing": {
-        "title": "Card and charges",
-        "card": "Card •••• {last4} · {brand}",
+        "title": "Card",
+        "card": "{brand} •••• {last4}",
         "noCard": "No card",
         "none": "No charges yet.",
+        "show": "See charges",
+        "hide": "Hide charges",
         "row": "{month} · {amount}",
         "reference": "Receipt {reference}",
         "attempts": "{count, plural, =0 {No tries} one {1 try} other {# tries}}",
@@ -3442,58 +3526,88 @@
       }
     },
     "collections": {
-      "title": "Collections from businesses",
-      "help": "The month's statements: who paid, who owes and whom to call.",
+      "title": "Collections",
+      "help": "What each business pays Guidesk for {month}",
       "month": "Month",
-      "issued": "Statements sent on {date} · due on the 10th",
+      "export": "Export",
       "notIssued": "This month has no statements yet.",
       "loading": "Loading collections…",
       "loadFailed": "We couldn't load the collections.",
       "tiles": {
-        "commissions": "Commissions · {count, plural, one {# business} other {# businesses}}",
-        "collected": "Collected · {count, plural, one {# business} other {# businesses}}",
-        "overdue": "Overdue · {count, plural, one {# business} other {# businesses}}"
+        "owed": "To collect",
+        "owedDue": "{count, plural, one {# business} other {# businesses}}, due {date}",
+        "owedLate": "{count, plural, one {# business} other {# businesses}}, overdue since {date}",
+        "nothingOwed": "Nothing to collect",
+        "collected": "Collected",
+        "businesses": "{count, plural, one {# business} other {# businesses}}",
+        "guidesk": "Guidesk pays",
+        "shops": "{count, plural, one {# souvenir shop} other {# souvenir shops}}"
       },
+      "filterLabel": "Show collections",
+      "filters": {
+        "all": "All",
+        "owed": "To collect",
+        "paid": "Paid",
+        "guidesk": "Guidesk pays"
+      },
+      "emptyFilter": "No collections with this filter.",
+      "caption": "Collections for {month}",
       "columns": {
         "business": "Business",
+        "sales": "Sales",
         "commission": "Commission",
         "credits": "Redemptions",
         "total": "Total",
         "status": "Status",
         "actions": "Actions"
       },
+      "noCredits": "No redemptions",
       "display": {
-        "due": "To pay · due {date}",
+        "due": "To collect",
         "overdue": "Overdue",
-        "call": "Call",
-        "paid": "Paid on {date}",
+        "call": "Overdue",
+        "paid": "Paid",
         "guidesk_pays": "Guidesk pays them",
-        "guidesk_paid": "Guidesk paid them on {date}",
+        "guidesk_paid": "Guidesk paid them",
         "settled_zero": "Nothing due"
       },
-      "reminders": "{count, plural, =0 {No reminders} one {1 reminder sent} other {# reminders sent}}",
-      "called": "Called on {date} by {name}: {note}",
+      "dueOn": "Due {date}",
+      "reminders": "{count, plural, =0 {No reminders} one {1 reminder} other {# reminders}}",
+      "callNow": "{count, plural, one {1 reminder} other {# reminders}}, time to call",
+      "called": "Called on {date}: {note}",
+      "paidLine": "{date} · {method}",
+      "methods": {
+        "sinpe_movil": "SINPE Móvil",
+        "transfer": "bank transfer"
+      },
       "noOwner": "No owner with an email",
-      "rowSummary": "Commission {commission} · Redemptions {credits} · Total {total}",
-      "markPaid": "Mark paid",
-      "markGuideskPaid": "Record Guidesk's payment",
-      "undo": "Undo payment",
+      "rowSales": "Sales {amount}",
+      "rowCommission": "Commission {amount}",
+      "rowCredits": "Redemptions {amount}",
+      "recordPayment": "Record payment",
       "recordCall": "Record a call",
-      "export": "Export for accounting",
-      "remindersTitle": "Reminders",
-      "remindersBody": "An email on the 11th and the 15th; then a call.",
-      "invoiceTitle": "Electronic invoice",
-      "invoiceBody": "Waits for the legal entity. SIM- references are simulated.",
+      "view": "View",
+      "undo": "Undo payment",
+      "remindersNote": "Reminders go out on their own on the 11th and the 15th. After that, it's time to call.",
       "empty": "No statements this month.",
+      "viewDialog": {
+        "month": "Collection for {month}",
+        "payment": "Payment",
+        "reference": "Invoice",
+        "call": "Call",
+        "callLine": "{date}, {name}: {note}",
+        "simulated": "The electronic invoice waits for the legal entity: SIM- references are simulated.",
+        "close": "Close"
+      },
       "pay": {
-        "title": "Mark paid: {name}",
+        "title": "Record payment: {name}",
         "titleGuidesk": "Guidesk paid {name}",
         "body": "Total {amount}. It stays in the history with your name.",
         "date": "Payment date",
         "method": "Method",
         "transfer": "Bank transfer",
         "sinpe_movil": "SINPE Móvil",
-        "confirm": "Mark paid",
+        "confirm": "Record payment",
         "cancel": "Cancel"
       },
       "undoDialog": {
@@ -3532,16 +3646,24 @@
       }
     },
     "payouts": {
-      "title": "Host payouts",
-      "help": "What Guidesk pays each host on the month's last business day.",
-      "payoutOn": "Payout of {date}",
+      "title": "Payouts",
+      "help": "What Guidesk pays the hosts on {date}",
       "loading": "Loading payouts…",
       "loadFailed": "We couldn't load the payouts.",
-      "tiles": {
-        "ready": "Ready to pay · {count, plural, one {# host} other {# hosts}}",
-        "waiting": "Waiting for businesses · {count, plural, one {# host} other {# hosts}}",
-        "rollsOver": "Passes to next month · {count, plural, one {# host} other {# hosts}}"
+      "steps": {
+        "label": "Payout steps",
+        "download": "Download the list for the bank",
+        "pay": "Pay at the bank",
+        "mark": "Mark them paid",
+        "done": "(done)"
       },
+      "tiles": {
+        "ready": "Ready to pay",
+        "missing": "Details missing",
+        "waiting": "Waiting for businesses",
+        "hosts": "{count, plural, one {# host} other {# hosts}}"
+      },
+      "caption": "Payout of {date}",
       "columns": {
         "host": "Host",
         "details": "Payout details",
@@ -3553,30 +3675,32 @@
       "noDetails": "No payout details",
       "status": {
         "ready": "Ready",
-        "waiting": "Waiting for {business}",
+        "waiting": "Waiting for {count, plural, one {# business} other {# businesses}}",
         "rolls_over": "Passes to {month}",
         "missing_details": "Details missing"
       },
+      "notPaid": "{names} {count, plural, one {hasn't paid} other {haven't paid}}",
       "requestDetails": "Ask for details",
       "requested": "Details asked on {date}",
       "requestedNotice": "We asked {name} for payout details.",
       "rowSummary": "{details} · {purchases, plural, one {# purchase} other {# purchases}} · {amount}",
       "empty": "No host has a payout this month.",
-      "export": "Export the bank list",
+      "export": "Download the bank list",
       "exportHelp": "Freezes the ready payouts in a batch and downloads the list with the full details. Asks for your passkey.",
       "exported": "List downloaded.",
       "pending": {
         "title": "Batch of {date}",
         "summary": "{count, plural, one {# payout} other {# payouts}} · {amount} · {exports, plural, one {downloaded # time} other {downloaded # times}}",
+        "help": "Pay at the bank with the list, then mark them paid: each host gets an email. The ones you leave unchecked return to the next payout.",
         "markPaid": "Mark as paid",
         "download": "Download the list again",
         "detailsChanged": "Not in the list because their payout details changed after the batch was frozen: {names}. If you already paid them from an earlier list, mark them paid. If not, leave them unchecked and they move to the next payout with the new details.",
         "deletedHost": "Deleted account"
       },
       "batches": {
-        "title": "Earlier batches",
-        "row": "{date}: {count, plural, one {# payout} other {# payouts}} · {amount}",
-        "none": "No closed batches yet."
+        "title": "Earlier payouts",
+        "hosts": "{count, plural, one {# host} other {# hosts}}",
+        "none": "No earlier payouts yet."
       },
       "paidDialog": {
         "title": "Mark as paid",
@@ -3588,8 +3712,6 @@
         "cancel": "Cancel",
         "detailsChanged": "Their payout details changed: not in the list"
       },
-      "rulesTitle": "How it works",
-      "rulesBody": "Exporting freezes the ready payouts in a batch, and no purchase enters another one. Marking them paid emails the hosts; unchecked ones return to the next payout.",
       "problems": {
         "details_not_needed": "This host no longer needs payout details. Reload the list.",
         "details_requested_recently": "We already asked for the details in the last 7 days.",

@@ -86,6 +86,16 @@ export function OfferCard({
         timeZone: "America/Costa_Rica",
       }).format(new Date(value)),
     );
+  /** «1 dic 2026», the day an offer started, in Costa Rica. */
+  const day = (value: string) =>
+    new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "America/Costa_Rica",
+    })
+      .format(new Date(value))
+      .replace(".", "");
   const errorText = (code: string | undefined) =>
     code && errorsT.has(code) ? errorsT(code) : errorsT("internal_error");
   const closeForm = () => {
@@ -182,13 +192,59 @@ export function OfferCard({
       : {};
   const pays = form ? formBusinessPaysBp(form) : null;
 
+  const openForm = () => {
+    setForm(offerForm(current, locale));
+    setErrors({});
+    setMessage(null);
+    focusSoon(`${id}-first`);
+  };
+
   return (
-    <section className="card" aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`}>{t("title")}</h3>
+    <section className="card screen-card" aria-labelledby={`${id}-title`}>
+      <div className="screen-card-head">
+        <h2 id={`${id}-title`}>{t("title")}</h2>
+        {form ? null : (
+          <button
+            type="button"
+            className="button button-link"
+            data-focus={`${id}-open`}
+            onClick={openForm}
+          >
+            {current ? t("change") : t("add")}
+          </button>
+        )}
+      </div>
       {current ? (
         <>
-          <OfferValues offer={current} locale={locale} />
-          <p className="muted">{t("since", { date: when(current.validFrom) })}</p>
+          <ul className="offer-tiles">
+            {(
+              [
+                ["guestDiscountBp", "discountTile"],
+                ["guideskCommissionBp", "guideskTile"],
+                ["hostCommissionBp", "hostTile"],
+              ] as const
+            ).map(([field, label]) => (
+              <li key={field}>
+                <strong>{percent(current[field], locale)}</strong>
+                <span className="muted">{t(label)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="muted offer-pays">
+            {t("paysSince", {
+              value: percent(current.businessPaysBp, locale),
+              date: day(current.validFrom),
+            })}
+          </p>
+          <p className="muted">
+            {current.conditionEs}
+            {current.conditionEn ? (
+              <span className="offer-condition-en" lang="en">
+                {" "}
+                {t("inEnglish")} {current.conditionEn}
+              </span>
+            ) : null}
+          </p>
         </>
       ) : (
         <p className="muted">{t("none")}</p>
@@ -347,21 +403,7 @@ export function OfferCard({
             </button>
           </div>
         </form>
-      ) : (
-        <button
-          type="button"
-          className="button button-secondary"
-          data-focus={`${id}-open`}
-          onClick={() => {
-            setForm(offerForm(current, locale));
-            setErrors({});
-            setMessage(null);
-            focusSoon(`${id}-first`);
-          }}
-        >
-          {current ? t("change") : t("add")}
-        </button>
-      )}
+      ) : null}
     </section>
   );
 }

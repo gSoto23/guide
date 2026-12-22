@@ -115,6 +115,10 @@ describe("accounts with an unpaid month", () => {
       [failed.workspaceId, "card_failed"],
     ]);
     expect(listed.totals.accounts).toBe(1);
+    // Spec 039: the chips count the search's matches whatever filter is chosen.
+    expect(listed.counts).toEqual({ all: 3, cardFailed: 1, atCap: 0 });
+    const all = (await call("GET", `/accounts?q=${tag}`)).json<AccountList>();
+    expect(all.counts).toEqual(listed.counts);
     expect((await call("GET", "/accounts?status=ok")).statusCode).toBe(422);
   });
 });

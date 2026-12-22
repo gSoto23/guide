@@ -66,14 +66,17 @@ const FORM: OfferFormState = {
 
 /** The offer card and editor (spec 027 T036, FR-021 to FR-024). */
 describe("offer editor", () => {
-  it("reads the current offer with «El comercio paga» and a decimal comma", () => {
+  it("reads the current offer in three tiles and «El comercio paga», with a decimal comma", () => {
     const html = render([
       version({ hostCommissionBp: 250, businessPaysBp: 550, conditionEn: "Food and drinks only" }),
     ]);
-    expect(html).toContain("Oferta: 10 % de descuento al huésped");
-    expect(html).toContain("Comisión de Guidesk 3 %");
-    expect(html).toContain("Parte del anfitrión 2,5 %");
-    expect(html).toContain("El comercio paga 5,5 %");
+    const text = html.replaceAll(/<[^<>]*>/g, " ").replaceAll(/\s+/g, " ");
+    expect(text).toContain("10 % descuento al huésped");
+    expect(text).toContain("3 % para Guidesk");
+    expect(text).toContain("2,5 % para el anfitrión");
+    expect(text).toMatch(
+      /El comercio paga 5,5 % de cada compra\. Vigente desde el \d+ \w+ \d{4}\./,
+    );
     expect(html).toContain("En consumo de comida y bebida, no aplica a licores");
     expect(html).toContain('lang="en"');
     expect(html).toContain("Cambiar oferta");

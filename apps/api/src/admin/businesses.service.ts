@@ -14,6 +14,7 @@ import {
   business,
   businessAccess,
   businessOffer,
+  businessStatement,
   souvenir,
   user,
   zone,
@@ -22,6 +23,7 @@ import { accessView } from "./access-view.js";
 import {
   businessPaysBp,
   businessTimeZone,
+  costaRicaDate,
   canChangeBusinessStatus,
   hoursProblems,
   missingBusinessData,
@@ -37,6 +39,7 @@ import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
 import { AdminLogService } from "./admin-log.service.js";
 import { requireFreshPasskey } from "./admin.guard.js";
+import { monthBounds } from "./audit-reads.js";
 import { NetworkImagesService } from "./images.service.js";
 import { onlyRow } from "./rows.js";
 
@@ -98,26 +101,72 @@ export class BusinessesService {
       .limit(ADMIN_LIST_MAX + 1);
     const shown = rows.slice(0, ADMIN_LIST_MAX);
     const ids = shown.map(({ row }) => row.id);
-    const [ready, current] = await Promise.all([
-      this.images.readyCounts(ids),
-      this.withCurrentOffer(ids),
+    const month = costaRicaDate(new Date()).slice(0, 7);
+    const [ready, current, sales] = await Promise.all([
+      this.images.readyOf(ids),
+      this.currentOffers(ids),
+      this.monthSales(ids, month),
     ]);
     return {
+      month,
       counts,
-      items: shown.map(({ row, zoneId, zoneName }) => ({
-        id: row.id,
-        name: row.name,
-        category: row.category,
-        zone: zoneId && zoneName ? { id: zoneId, name: zoneName } : null,
-        status: row.status,
-        missing: missingBusinessData({
-          hasPin: row.latitude !== null,
-          hasCurrentOffer: current.has(row.id),
-          readyPhotos: ready.get(row.id) ?? 0,
-        }),
-      })),
+      items: shown.map(({ row, zoneId, zoneName }) => {
+        const offer = current.get(row.id);
+        return {
+          id: row.id,
+          name: row.name,
+          category: row.category,
+          zone: zoneId && zoneName ? { id: zoneId, name: zoneName } : null,
+          status: row.status,
+          statusReason: row.statusReason,
+          missing: missingBusinessData({
+            hasPin: row.latitude !== null,
+            hasCurrentOffer: offer !== undefined,
+            readyPhotos: ready.get(row.id)?.count ?? 0,
+          }),
+          photoUrl: ready.get(row.id)?.cover ?? null,
+          offer: offer
+            ? { guestDiscountBp: offer.guestDiscountBp, businessPaysBp: businessPaysBp(offer) }
+            : null,
+          monthSalesCrc: sales.get(row.id)?.salesCrc ?? 0,
+        };
+      }),
       truncated: rows.length > ADMIN_LIST_MAX,
     };
+  }
+
+  /** Live purchases of `month` in Costa Rica by the phone's time, per business (spec 039). */
+  private async monthSales(
+    ids: readonly string[],
+    month: string,
+  ): Promise<Map<string, { salesCrc: number; purchases: number; commissionCrc: number }>> {
+    const sales = new Map<string, { salesCrc: number; purchases: number; commissionCrc: number }>();
+    if (ids.length === 0) return sales;
+    const { from, to } = monthBounds(month);
+    const { rows } = await this.tx.execute<{
+      business_id: string;
+      sales: number;
+      purchases: number;
+      commission: number;
+    }>(sql`
+      SELECT p.business_id, sum(p.total_crc)::bigint AS sales, count(*)::integer AS purchases,
+             sum(p.guidesk_commission_crc + p.host_commission_crc)::bigint AS commission
+        FROM purchase p
+       WHERE p.business_id IN (${sql.join(
+         ids.map((id) => sql`${id}::uuid`),
+         sql`, `,
+       )})
+         AND p.cancelled_at IS NULL AND p.device_time >= ${from} AND p.device_time < ${to}
+       GROUP BY p.business_id
+    `);
+    for (const row of rows) {
+      sales.set(row.business_id, {
+        salesCrc: Number(row.sales),
+        purchases: row.purchases,
+        commissionCrc: Number(row.commission),
+      });
+    }
+    return sales;
   }
 
   async create(caller: StaffCaller, body: BusinessInput): Promise<BusinessDetail> {
@@ -266,18 +315,31 @@ export class BusinessesService {
       .limit(1);
     if (!found) throw new ApiProblem(404, "not_found");
     const { row, zoneId, zoneName } = found;
-    const [photos, offers, accesses, history, withoutPurchase] = await Promise.all([
-      this.images.photosOf(businessId),
-      this.offersOf(businessId),
-      this.tx
-        .select()
-        .from(businessAccess)
-        // Removed accesses stay for the purchases that name them (spec 029), unlisted.
-        .where(and(eq(businessAccess.businessId, businessId), ne(businessAccess.status, "removed")))
-        .orderBy(asc(businessAccess.createdAt), asc(businessAccess.email)),
-      this.historyOf(businessId),
-      this.confirmedWithoutPurchaseThisMonth(businessId, businessTimeZone(row.country)),
-    ]);
+    const month = costaRicaDate(new Date()).slice(0, 7);
+    const [photos, offers, accesses, history, withoutPurchase, sales, statement] =
+      await Promise.all([
+        this.images.photosOf(businessId),
+        this.offersOf(businessId),
+        this.tx
+          .select()
+          .from(businessAccess)
+          // Removed accesses stay for the purchases that name them (spec 029), unlisted.
+          .where(
+            and(eq(businessAccess.businessId, businessId), ne(businessAccess.status, "removed")),
+          )
+          .orderBy(asc(businessAccess.createdAt), asc(businessAccess.email)),
+        this.historyOf(businessId),
+        this.confirmedWithoutPurchaseThisMonth(businessId, businessTimeZone(row.country)),
+        this.monthSales([businessId], month),
+        this.tx
+          .select()
+          .from(businessStatement)
+          .where(eq(businessStatement.businessId, businessId))
+          .orderBy(desc(businessStatement.month))
+          .limit(1),
+      ]);
+    const sold = sales.get(businessId);
+    const last = statement[0];
     return {
       id: row.id,
       name: row.name,
@@ -314,6 +376,15 @@ export class BusinessesService {
       offers,
       accesses: accesses.map((access) => accessView(access, row.status === "out")),
       history,
+      sales: {
+        month,
+        salesCrc: sold?.salesCrc ?? 0,
+        purchases: sold?.purchases ?? 0,
+        commissionCrc: sold?.commissionCrc ?? 0,
+      },
+      lastStatement: last
+        ? { month: last.month, totalCrc: last.totalCrc, status: last.status, paidOn: last.paidOn }
+        : null,
     };
   }
 
@@ -392,19 +463,22 @@ export class BusinessesService {
     }));
   }
 
-  /** The businesses among `ids` with an offer in force now. */
-  private async withCurrentOffer(ids: readonly string[]): Promise<Set<string>> {
-    if (ids.length === 0) return new Set();
+  /** The offer in force now of each business among `ids` that has one: its newest started. */
+  private async currentOffers(
+    ids: readonly string[],
+  ): Promise<Map<string, typeof businessOffer.$inferSelect>> {
+    if (ids.length === 0) return new Map();
     const rows = await this.tx
-      .selectDistinct({ businessId: businessOffer.businessId })
+      .selectDistinctOn([businessOffer.businessId])
       .from(businessOffer)
       .where(
         and(
           inArray(businessOffer.businessId, [...ids]),
           lte(businessOffer.validFrom, sql`clock_timestamp()`),
         ),
-      );
-    return new Set(rows.map((row) => row.businessId));
+      )
+      .orderBy(businessOffer.businessId, desc(businessOffer.validFrom));
+    return new Map(rows.map((row) => [row.businessId, row]));
   }
 
   private async historyOf(businessId: string): Promise<BusinessHistoryEntry[]> {

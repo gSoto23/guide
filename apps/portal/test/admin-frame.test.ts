@@ -58,6 +58,33 @@ describe("admin frame", () => {
     expect(html).toContain('id="admin-more-menu"');
   });
 
+  it("groups the sidebar under «Red», «Dinero» and «Personas» after Resumen (spec 039)", () => {
+    const html = render();
+    const sidebar = html.slice(0, html.indexOf("bottom-bar"));
+    const order = [
+      ...sidebar.matchAll(/<p class="side-group-title"[^>]*>([^<]+)<\/p>|<span>([^<]+)<\/span>/g),
+    ]
+      .map((m) => m[1] ?? m[2])
+      .filter((text) => text !== "Admin");
+    expect(order.slice(0, 11)).toEqual([
+      "Resumen",
+      "Red",
+      ...["Comercios", "Souvenirs", "Compras"],
+      "Dinero",
+      ...["Cobros", "Pagos"],
+      "Personas",
+      "Cuentas",
+      "Portal de anfitrión",
+    ]);
+    expect(html).toContain('<ul aria-labelledby="admin-group-money">');
+  });
+
+  it("puts the link back under «Más» on a phone, before «Cerrar sesión»", () => {
+    const html = render();
+    const more = html.slice(html.indexOf('id="admin-more-menu"'));
+    expect(more).toMatch(/href="\/es\/start"[^>]*>.*Portal de anfitrión.*Cerrar sesión/);
+  });
+
   it("shows the «Admin» pill, the team line and the link back, with no workspace switcher", () => {
     const html = render();
     expect(html).toContain('<span class="admin-pill">Admin</span>');

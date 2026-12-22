@@ -40,6 +40,7 @@ import type { StaffCaller } from "./businesses.service.js";
 
 type DetailRecord = PurchaseRowRecord & {
   validated_at: Date | string;
+  registered_role: "owner" | "cashier" | null;
   photo_status: string | null;
   photo_key: string | null;
   guidesk_commission_bp: number;
@@ -65,6 +66,8 @@ export interface PurchasesQuery {
   month?: string;
   businessId?: string;
   codeId?: string;
+  /** Spec 039: only the purchases registered without a receipt photo. */
+  photo?: "none";
   page: number;
 }
 
@@ -93,7 +96,8 @@ export class PurchasesAuditService {
 
   /** `GET v1/admin/purchases` (FR-017, FR-027). */
   async list(query: PurchasesQuery): Promise<AuditPage<AuditPurchaseRow>> {
-    const business = query.businessId ? sql`AND p.business_id = ${query.businessId}` : sql``;
+    const business = sql`${query.businessId ? sql`AND p.business_id = ${query.businessId}` : sql``}
+      ${query.photo === "none" ? sql`AND p.invoice_photo_id IS NULL` : sql``}`;
     let where;
     let order;
     if (query.tab === "invoices") {
@@ -143,6 +147,7 @@ export class PurchasesAuditService {
       photo: photoUrl ? { url: photoUrl } : null,
       validatedAt: iso(row.validated_at),
       businessContact: (owners.get(row.business_id) ?? []).length > 0,
+      registeredBy: row.registered_role,
       reviewDetail:
         row.review_status && row.review_at
           ? {
@@ -267,10 +272,11 @@ export class PurchasesAuditService {
     const { rows } = await this.tx.execute<DetailRecord>(sql`
       SELECT ${PURCHASE_ROW_COLUMNS}, v.created_at AS validated_at,
              f.status AS photo_status, f.object_key AS photo_key,
-             p.guidesk_commission_bp, p.host_commission_bp
+             p.guidesk_commission_bp, p.host_commission_bp, ba.role AS registered_role
         ${FROM_PURCHASES}
         JOIN code_validation v ON v.id = p.validation_id
         LEFT JOIN invoice_photo f ON f.id = p.invoice_photo_id
+        LEFT JOIN business_access ba ON ba.id = p.registered_by
        WHERE p.id = ${purchaseId}
     `);
     if (!rows[0]) throw new ApiProblem(404, "not_found");

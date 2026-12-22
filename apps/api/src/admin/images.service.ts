@@ -186,19 +186,29 @@ export class NetworkImagesService {
   }
 
   /** How many ready photos each business has (for «Faltan datos»). */
-  async readyCounts(businessIds: readonly string[]): Promise<Map<string, number>> {
-    const counts = new Map<string, number>();
-    if (businessIds.length === 0) return counts;
+  /**
+   * Each business's ready photos: how many, and a small link to the first in its order, for the
+   * list's thumbnail (spec 039, drawing 02).
+   */
+  async readyOf(
+    businessIds: readonly string[],
+  ): Promise<Map<string, { count: number; cover: string | null }>> {
+    const ready = new Map<string, { count: number; cover: string | null }>();
+    if (businessIds.length === 0) return ready;
     const rows = await this.tx
-      .select({ businessId: networkImage.businessId })
+      .select()
       .from(networkImage)
       .where(
         and(inArray(networkImage.businessId, [...businessIds]), eq(networkImage.status, "ready")),
-      );
+      )
+      .orderBy(asc(networkImage.position), asc(networkImage.id));
     for (const row of rows) {
-      if (row.businessId) counts.set(row.businessId, (counts.get(row.businessId) ?? 0) + 1);
+      if (!row.businessId) continue;
+      const seen = ready.get(row.businessId);
+      if (seen) seen.count += 1;
+      else ready.set(row.businessId, { count: 1, cover: await this.urlOf(row, "small") });
     }
-    return counts;
+    return ready;
   }
 
   /** A signed URL for a ready image, or null. */

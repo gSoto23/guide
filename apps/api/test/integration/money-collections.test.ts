@@ -177,7 +177,12 @@ describe("GET /v1/admin/collections (FR-011)", () => {
       ["Café Asunción Pagado", "paid"],
     ]);
     expect(mine[1]).toMatchObject({ reminders: 1, hasOwnerEmail: true, totalCrc: 5_000 });
-    expect(mine[2]).toMatchObject({ commissionCrc: 1_000, creditsCrc: 4_000, totalCrc: -3_000 });
+    expect(mine[2]).toMatchObject({
+      salesCrc: 10_000,
+      commissionCrc: 1_000,
+      creditsCrc: 4_000,
+      totalCrc: -3_000,
+    });
     expect(mine[0]!.hasOwnerEmail).toBe(false);
     expect(body.issuedOn).toBe("2025-11-01");
     expect(body.tiles.collected).toEqual({ amountCrc: 12_000, count: 1 });

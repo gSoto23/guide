@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
@@ -18,6 +17,8 @@ export interface AllPurchasesQuery {
   codeId?: string;
   /** Spec 033b (FR-015): `redemptions` lists «Canjes» instead of purchases. */
   kind?: string;
+  /** Spec 039: «Por revisar» with only the purchases without a receipt photo. */
+  photo?: "none";
 }
 
 export interface AllTabProps {
@@ -52,23 +53,9 @@ export function allPath(base: string, query: AllPurchasesQuery, month: string): 
     : `${base}${separator}month=${month}${business}`;
 }
 
-/**
- * The switch and the filters both lists share (FR-027, FR-028; spec 033b FR-015): month, business
- * and a typed code, which is looked up by POST and kept as its id.
- */
-export function AllFilters({ locale, query }: { locale: string; query: AllPurchasesQuery }) {
-  const t = useTranslations("admin.audit");
-  const router = useRouter();
-  const monthId = useId();
-  const businessId = useId();
-  const codeId = useId();
-  const { months, month } = useAllMonths(query);
+/** The network's businesses, for «Todos los comercios»; none when they can't be read. */
+export function useAuditBusinesses() {
   const [businesses, setBusinesses] = useState<BusinessList["items"]>([]);
-  const [typed, setTyped] = useState("");
-  const [codeMessage, setCodeMessage] = useState<string | null>(null);
-  const filters = allFilters(query);
-  const redemptions = filters.kind === "redemptions";
-
   useEffect(() => {
     const controller = new AbortController();
     apiFetch<BusinessList>("/api/v1/admin/businesses?status=all", {
@@ -78,6 +65,24 @@ export function AllFilters({ locale, query }: { locale: string; query: AllPurcha
       .catch(() => setBusinesses([]));
     return () => controller.abort();
   }, []);
+  return businesses;
+}
+
+/**
+ * The filters both «Todas» and «Canjes» share (FR-027, FR-028; spec 033b FR-015): month,
+ * business and a typed code, which is looked up by POST and kept as its id.
+ */
+export function AllFilters({ locale, query }: { locale: string; query: AllPurchasesQuery }) {
+  const t = useTranslations("admin.audit");
+  const router = useRouter();
+  const monthId = useId();
+  const businessId = useId();
+  const codeId = useId();
+  const { months, month } = useAllMonths(query);
+  const businesses = useAuditBusinesses();
+  const [typed, setTyped] = useState("");
+  const [codeMessage, setCodeMessage] = useState<string | null>(null);
+  const filters = allFilters(query);
 
   const go = (next: AllPurchasesQuery) =>
     router.push(auditHref(locale, "all", { ...next, kind: filters.kind }));
@@ -100,24 +105,6 @@ export function AllFilters({ locale, query }: { locale: string; query: AllPurcha
 
   return (
     <>
-      <nav aria-label={t("redemptions.switch")}>
-        <div className="segmented audit-kinds">
-          <Link
-            href={auditHref(locale, "all", { ...filters, kind: undefined })}
-            className="button"
-            aria-current={redemptions ? undefined : "page"}
-          >
-            {t("redemptions.purchases")}
-          </Link>
-          <Link
-            href={auditHref(locale, "all", { ...filters, kind: "redemptions" })}
-            className="button"
-            aria-current={redemptions ? "page" : undefined}
-          >
-            {t("redemptions.redemptions")}
-          </Link>
-        </div>
-      </nav>
       <div className="filter-bar">
         {query.codeId ? (
           <button

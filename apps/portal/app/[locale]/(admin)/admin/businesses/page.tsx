@@ -1,9 +1,9 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
+import { BusinessesList } from "@/components/admin/businesses-list";
 
-/** The detail side before a business is chosen (shown from 1024 px; the list is the page). */
+/** «Comercios» (spec 027 US2, screen A2; spec 039 drawing 02): the network's businesses. */
 export default async function BusinessesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations({ locale, namespace: "admin.businesses" });
-  return <p className="list-detail-empty muted">{t("choose")}</p>;
+  return <BusinessesList locale={locale} />;
 }

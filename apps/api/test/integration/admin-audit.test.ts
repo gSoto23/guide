@@ -269,6 +269,30 @@ describe("invoices (US3)", () => {
     expect(detail.photo?.url).toEqual(expect.any(String));
     expect(detail.validatedAt).toEqual(expect.any(String));
     expect(detail.businessContact).toBe(false);
+    // Spec 039 (drawing 05, «Registrada por»): the till's access is a cashier.
+    expect(detail.registeredBy).toBe("cashier");
+  });
+
+  it("keeps only the purchases without a receipt photo with photo=none (spec 039)", async () => {
+    const code = await aCode(db, place);
+    const bare = await aPurchase(db, shopTwo, code, {
+      deviceTime: new Date("2026-04-09T19:30:00Z"),
+      ...AREQUIPA,
+      noPhoto: true,
+    });
+    const path = `/purchases?tab=invoices&businessId=${shopTwo.businessId}`;
+    const none = (await call("GET", `${path}&photo=none`)).json() as AuditPage<AuditPurchaseRow>;
+    expect(none.items.map((item) => item.id)).toEqual([bare]);
+    expect(none.items[0]).toMatchObject({ hasPhoto: false, review: "pending" });
+    const every = (await call("GET", path)).json() as AuditPage<AuditPurchaseRow>;
+    expect(every.items.map((item) => item.id)).toEqual(expect.arrayContaining([bare, near, far]));
+    expect((await call("GET", `${path}&photo=some`)).statusCode).toBe(422);
+    const detail = (await call("GET", `/purchases/${bare}`)).json() as AuditPurchaseDetail;
+    expect(detail).toMatchObject({ hasPhoto: false, photo: null, registeredBy: "cashier" });
+    // Reviewed like any other, so the next tests read the list they read before.
+    expect(
+      (await call("POST", `/purchases/${bare}/review`, { outcome: "correct" })).statusCode,
+    ).toBe(200);
   });
 
   it("«Factura correcta» closes it once, logged", async () => {

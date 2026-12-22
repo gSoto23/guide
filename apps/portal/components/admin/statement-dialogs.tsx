@@ -6,7 +6,7 @@ import type { AdminStatementRow } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { costaRicaToday } from "@/lib/money";
 import { problemOf } from "@/lib/properties-api";
-import { formatColones } from "@/lib/provider/format";
+import { formatColones, formatMonthChoice, formatShortDay } from "@/lib/provider/format";
 import { Modal } from "../modal";
 import { useAdminWrite } from "./admin-actions";
 
@@ -117,6 +117,85 @@ export function MarkPaidDialog({
           </button>
         </div>
       </form>
+    </Modal>
+  );
+}
+
+/**
+ * «Ver» (spec 039 drawing 06): a settled statement's figures, its payment, its simulated invoice
+ * reference and its call, with «Deshacer pago» when someone paid (FR-016).
+ */
+export function StatementDialog({
+  row,
+  month,
+  locale,
+  onUndo,
+  onClose,
+}: {
+  row: AdminStatementRow;
+  /** The statement's month, `YYYY-MM`. */
+  month: string;
+  locale: string;
+  onUndo: () => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations("admin.collections");
+  const money = (amount: number) =>
+    amount < 0 ? `−\u00a0${formatColones(locale, -amount)}` : formatColones(locale, amount);
+  const facts: [string, string][] = [
+    [t("columns.sales"), money(row.salesCrc)],
+    [t("columns.commission"), money(row.commissionCrc)],
+    [t("columns.credits"), money(-row.creditsCrc)],
+    [t("columns.total"), money(row.totalCrc)],
+  ];
+  if (row.paidOn) {
+    facts.push([
+      t("viewDialog.payment"),
+      row.paidMethod === "transfer" || row.paidMethod === "sinpe_movil"
+        ? t("paidLine", {
+            date: formatShortDay(locale, row.paidOn),
+            method: t(`methods.${row.paidMethod}`),
+          })
+        : formatShortDay(locale, row.paidOn),
+    ]);
+  }
+  facts.push([t("viewDialog.reference"), row.invoiceReference]);
+  if (row.call) {
+    facts.push([
+      t("viewDialog.call"),
+      t("viewDialog.callLine", {
+        date: formatShortDay(locale, costaRicaToday(new Date(row.call.at))),
+        name: row.call.by,
+        note: row.call.note,
+      }),
+    ]);
+  }
+
+  return (
+    <Modal titleId="statement-view-title" onClose={onClose}>
+      <h2 id="statement-view-title" tabIndex={-1}>
+        {row.business.name}
+      </h2>
+      <p className="muted">{t("viewDialog.month", { month: formatMonthChoice(locale, month) })}</p>
+      <dl className="invoice-rows">
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="muted">{t("viewDialog.simulated")}</p>
+      <div className="actions">
+        {row.status === "paid" && row.paidMethod !== "none" ? (
+          <button type="button" className="button button-secondary" onClick={onUndo}>
+            {t("undo")}
+          </button>
+        ) : null}
+        <button type="button" className="button button-secondary" onClick={onClose}>
+          {t("viewDialog.close")}
+        </button>
+      </div>
     </Modal>
   );
 }

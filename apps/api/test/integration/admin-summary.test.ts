@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type { AdminSummary } from "@guidesk/contracts";
+import type { AdminBadges, AdminSummary, BusinessDetail, BusinessList } from "@guidesk/contracts";
 import { costaRicaDate } from "@guidesk/domain";
 import { adminCall, staffAccount } from "./admin-helpers.js";
 import { aCode, aPurchase, aTill, type AuditPlace, type Till } from "./audit-helpers.js";
@@ -22,6 +22,12 @@ const tills: Till[] = [];
 
 const LIMA = { latitude: -12.0464, longitude: -77.0428 };
 const MONTH = "2022-02";
+
+const badges = async () => {
+  const response = await adminCall(ctx, staff.cookie, "GET", "/badges");
+  expect(response.statusCode).toBe(200);
+  return response.json() as AdminBadges;
+};
 
 const summary = async (query = "", cookie = staff.cookie) => {
   const response = await adminCall(ctx, cookie, "GET", `/summary${query}`);
@@ -86,6 +92,7 @@ describe("GET /v1/admin/summary (A1)", () => {
   it("answers staff only", async () => {
     const host = await signIn(ctx, uniqueEmail("no-staff"));
     expect((await adminCall(ctx, host, "GET", "/summary")).statusCode).toBe(404);
+    expect((await adminCall(ctx, host, "GET", "/badges")).statusCode).toBe(404);
     const bad = await adminCall(ctx, staff.cookie, "GET", "/summary?month=2022-13");
     expect(bad.statusCode).toBe(422);
   });
@@ -130,10 +137,65 @@ describe("GET /v1/admin/summary (A1)", () => {
     expect(result.asOfDay).toBe(Number(today.slice(8, 10)));
     expect(result.tiles.businessesActive).toBeGreaterThanOrEqual(5);
     expect(result.tiles.businessesInNetwork).toBeGreaterThanOrEqual(result.tiles.businessesActive);
+    expect(result.tiles.hostAccounts).toBeGreaterThanOrEqual(1);
+    expect(result.tiles.hostProperties).toBeGreaterThanOrEqual(1);
+  });
+
+  it("splits the network's businesses into active, warned and incomplete (spec 039)", async () => {
+    const before = await summary();
+    // The test businesses have no photo: incomplete while active, warned once warned.
+    const { rows } = await db.query<{ ready: number }>(
+      `SELECT count(*)::int AS ready FROM network_image WHERE business_id = $1 AND status = 'ready'`,
+      [tills[3]!.businessId],
+    );
+    expect(rows[0]!.ready).toBe(0);
+    await db.query(
+      `UPDATE business SET status = 'warned', status_reason = 'Prueba' WHERE id = $1`,
+      [tills[3]!.businessId],
+    );
+    const after = await summary();
+    expect(after.tiles.businessesWarned - before.tiles.businessesWarned).toBe(1);
+    expect(after.tiles.businessesIncomplete - before.tiles.businessesIncomplete).toBe(-1);
+    expect(after.tiles.businessesActive - before.tiles.businessesActive).toBe(-1);
+    expect(after.tiles.businessesIncomplete).toBeLessThanOrEqual(after.tiles.businessesActive);
+    await db.query(`UPDATE business SET status = 'active', status_reason = NULL WHERE id = $1`, [
+      tills[3]!.businessId,
+    ]);
+  });
+
+  it("counts the accounts whose card was declined, with the first and its next try (spec 039)", async () => {
+    const before = await summary();
+    const beforeBadges = await badges();
+    const team = await seedTeam(ctx, db, "resumen-tarjeta");
+    await db.query(`UPDATE workspace SET name = 'AAA Resumen Tarjeta' WHERE id = $1`, [
+      team.workspaceId,
+    ]);
+    const { rows } = await db.query<{ id: string }>(
+      `INSERT INTO plan_charge (workspace_id, month, currency, total_cents, status,
+         first_attempt_on, next_attempt_on)
+       VALUES ($1, '2026-01', 'USD', 823, 'declined', '2026-01-01', '2031-01-04') RETURNING id`,
+      [team.workspaceId],
+    );
+    await db.query(
+      `INSERT INTO plan_charge_attempt (charge_id, number, cause, order_number, result,
+         previous_status, confirmed_at)
+       VALUES ($1, 1, 'scheduled', $2, 'declined', 'scheduled', now())`,
+      [rows[0]!.id, `GD-TEST-${rows[0]!.id}`],
+    );
+    const after = await summary();
+    expect(after.pending.cardFailed.count - before.pending.cardFailed.count).toBe(1);
+    expect(after.pending.cardFailed.first).toEqual({
+      workspaceId: team.workspaceId,
+      name: "AAA Resumen Tarjeta",
+      nextAttemptOn: "2031-01-04",
+    });
+    expect(after.tiles.hostAccounts - before.tiles.hostAccounts).toBe(1);
+    expect((await badges()).accounts - beforeBadges.accounts).toBe(1);
   });
 
   it("counts what waits for staff now, whatever the month", async () => {
     const before = await summary(`?month=${MONTH}`);
+    const beforeBadges = await badges();
     const [b1, , , , b5] = tills;
     await db.query(
       `INSERT INTO audit_warning (rule, business_id, detail) VALUES ('business_paused', $1, '{}')`,
@@ -188,7 +250,39 @@ describe("GET /v1/admin/summary (A1)", () => {
     expect(result.pending.overdue.count - before.pending.overdue.count).toBe(1);
     expect(result.pending.overdue.totalCrc - before.pending.overdue.totalCrc).toBe(800);
     expect(result.pending.notRegistering - before.pending.notRegistering).toBe(room ? 1 : 0);
+    // Spec 039: what «Por atender» says under each count, and the menu's counts.
+    expect(result.pending.invoices.away - before.pending.invoices.away).toBe(1);
+    expect(result.pending.overdue.businesses).toHaveLength(
+      Math.min(2, result.pending.overdue.count),
+    );
+    expect(result.pending.latestWarning).not.toBeNull();
+    expect(result.pending.oldestMissing).not.toBeNull();
+    const after = await badges();
+    expect(after.purchases - beforeBadges.purchases).toBe(3);
+    expect(after.collections - beforeBadges.collections).toBe(1);
     // The month's own figures did not move.
     expect(result.tiles).toEqual(before.tiles);
+
+    // Spec 039: «Comercios» shows this month's live sales by business, and the detail its count.
+    const { rows: sold } = await db.query<{ sales: number; purchases: number }>(
+      `SELECT coalesce(sum(total_crc), 0)::int AS sales, count(*)::int AS purchases FROM purchase
+        WHERE business_id = $1 AND cancelled_at IS NULL
+          AND (device_time AT TIME ZONE 'America/Costa_Rica')::date
+              >= date_trunc('month', now() AT TIME ZONE 'America/Costa_Rica')::date`,
+      [b1!.businessId],
+    );
+    expect(sold[0]!.purchases).toBeGreaterThanOrEqual(1);
+    const list = (await adminCall(ctx, staff.cookie, "GET", "/businesses")).json<BusinessList>();
+    expect(list.items.find((item) => item.id === b1!.businessId)?.monthSalesCrc).toBe(
+      sold[0]!.sales,
+    );
+    const shop = (
+      await adminCall(ctx, staff.cookie, "GET", `/businesses/${b1!.businessId}`)
+    ).json<BusinessDetail>();
+    expect(shop.sales).toMatchObject({
+      salesCrc: sold[0]!.sales,
+      purchases: sold[0]!.purchases,
+    });
+    expect(shop.sales.commissionCrc).toBeGreaterThan(0);
   });
 });

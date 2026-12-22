@@ -5,9 +5,9 @@ import { businessIdOf, PROVIDER_PLACE } from "../helpers/provider";
 import { expectNoViolations, expectReachable, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
- * Spec 031 US2 (T021): «Cobros a comercios» lists last month's statements with what needs staff
- * first; staff record a call, mark a statement paid by SINPE Móvil, record that Guidesk paid a shop,
- * and undo a payment, with axe at 375 and 1280 px. The statements are inserted as the month close
+ * Spec 031 US2 (T021; spec 039 drawing 06): «Cobros» lists last month's statements with what needs
+ * staff first; staff record a call, record a payment by SINPE Móvil, record that Guidesk paid a
+ * shop, and undo a payment from «Ver», with axe at 375 and 1280 px. The statements are inserted as the month close
  * would; all data is fictional.
  */
 
@@ -36,7 +36,7 @@ function aStatement(businessId: string, commission: number, credits: number, ove
   );
 }
 
-test("staff collect last month's statements from «Cobros a comercios» (T021)", async ({ page }) => {
+test("staff collect last month's statements from «Cobros» (T021)", async ({ page }) => {
   test.setTimeout(240_000);
   const tag = `${Date.now() % 1_000_000}`;
   const soda = `Soda Cobro ${tag}`;
@@ -60,23 +60,31 @@ test("staff collect last month's statements from «Cobros a comercios» (T021)",
     await opened.getByRole("button", { name: "Cancelar" }).click();
     await expect(opened).toBeHidden();
   }
-  await expectDialogReachable(sodaCard, /^Marcar pagado/, "Marcar pagado");
+  await expectDialogReachable(sodaCard, /^Registrar pago/, "Registrar pago");
   await expectDialogReachable(sodaCard, /^Registrar llamada/, "Guardar llamada");
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await openAdmin(page, "/collections");
-  await expect(page.getByRole("heading", { name: "Cobros a comercios", level: 1 })).toBeVisible();
-  await expect(page.getByText(/^Estados de cuenta enviados el .+ · vencen el día 10$/)).toBeVisible();
-  await expect(page.getByText(/^Comisiones · \d+ comercios?$/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cobros", level: 1 })).toBeVisible();
+  await expect(page.getByText(/^Lo que cada comercio le paga a Guidesk por \p{L}+$/u)).toBeVisible();
+  await expect(page.getByText(/^\d+ comercios?, vencidos? el \d+ \p{L}+$/u)).toBeVisible();
+  await expect(page.getByText(/^\d+ tiendas? de souvenirs$/)).toBeVisible();
+  const chips = page.getByRole("group", { name: "Ver cobros" });
+  await expect(chips.getByRole("button", { name: /^Todos \d+$/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByText("Los recordatorios salen solos el día 11 y el 15.", { exact: false })).toBeVisible();
   await expectNoViolations(page, "collections at 1280 px");
 
   const sodaRow = page.locator(".ledger-table tbody tr").filter({ hasText: soda });
   const shopRow = page.locator(".ledger-table tbody tr").filter({ hasText: shop });
-  await expect(sodaRow).toContainText("Llamar");
-  await expect(sodaRow).toContainText("2 recordatorios enviados");
-  await expect(sodaRow).toContainText(/SIM-\d{6}-\d{6}/);
+  await expect(sodaRow).toContainText("Vencido");
+  await expect(sodaRow).toContainText("2 recordatorios, toca llamar");
+  await expect(sodaRow).toContainText(/₡40\s000/);
   await expect(shopRow).toContainText("Guidesk le paga");
-  await expect(shopRow).toContainText(/-₡3\s000/);
+  await expect(shopRow).toContainText(/−\s₡3\s500/);
+  await expect(shopRow).toContainText(/−\s₡3\s000/);
 
   // A call after the second reminder.
   await sodaRow.getByRole("button", { name: /^Registrar llamada/ }).click();
@@ -84,38 +92,47 @@ test("staff collect last month's statements from «Cobros a comercios» (T021)",
   await callDialog.getByLabel("Nota").fill("Paga el viernes por SINPE");
   await expectNoViolations(page, "call dialog");
   await callDialog.getByRole("button", { name: "Guardar llamada" }).click();
-  await expect(sodaRow).toContainText(/Llamado el .+: Paga el viernes por SINPE/);
+  await expect(sodaRow).toContainText(/Llamada el .+: Paga el viernes por SINPE/);
 
   // The business pays by SINPE Móvil; the passkey sign-in is recent, so no prompt.
-  await sodaRow.getByRole("button", { name: /^Marcar pagado/ }).click();
+  await sodaRow.getByRole("button", { name: /^Registrar pago/ }).click();
   const payDialog = page.getByRole("dialog");
-  await expect(payDialog.getByRole("heading", { name: `Marcar pagado: ${soda}` })).toBeVisible();
+  await expect(payDialog.getByRole("heading", { name: `Registrar pago: ${soda}` })).toBeVisible();
   await expect(payDialog.getByRole("radio", { name: "SINPE Móvil" })).toBeChecked();
   await expectNoViolations(page, "mark paid dialog");
-  await expectReachable(page, payDialog.getByRole("button", { name: "Marcar pagado" }));
-  await payDialog.getByRole("button", { name: "Marcar pagado" }).click();
-  await expect(sodaRow).toContainText(/Pagado el \d+ \w+/);
+  await expectReachable(page, payDialog.getByRole("button", { name: "Registrar pago" }));
+  await payDialog.getByRole("button", { name: "Registrar pago" }).click();
+  await expect(sodaRow).toContainText("Pagado");
+  await expect(sodaRow).toContainText(/\d{1,2} \p{L}{2,5} · SINPE Móvil/u);
 
   // Guidesk pays the shop its credits.
-  await shopRow.getByRole("button", { name: /^Registrar pago de Guidesk/ }).click();
+  await shopRow.getByRole("button", { name: /^Registrar pago/ }).click();
   await page.getByRole("dialog").getByRole("radio", { name: "Transferencia" }).check();
-  await page.getByRole("dialog").getByRole("button", { name: "Marcar pagado" }).click();
-  await expect(shopRow).toContainText(/Guidesk le pagó el \d+ \w+/);
+  await page.getByRole("dialog").getByRole("button", { name: "Registrar pago" }).click();
+  await expect(shopRow).toContainText("Guidesk le pagó");
+  await expect(shopRow).toContainText(/\d{1,2} \p{L}{2,5} · transferencia/u);
 
-  // A payment marked by mistake goes back to waiting for staff.
-  await sodaRow.getByRole("button", { name: /^Deshacer pago/ }).click();
+  // A payment marked by mistake goes back to waiting for staff, from «Ver».
+  await sodaRow.getByRole("button", { name: /^Ver/ }).click();
+  const view = page.getByRole("dialog", { name: soda });
+  await expect(view).toContainText(/SIM-\d{6}-\d{6}/);
+  await expectNoViolations(page, "statement dialog");
+  await view.getByRole("button", { name: "Deshacer pago" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Deshacer pago" }).click();
-  await expect(sodaRow).toContainText(/Llamar|Vencido|Por pagar/);
-  await expect(sodaRow.getByRole("button", { name: /^Marcar pagado/ })).toBeVisible();
+  await expect(sodaRow).toContainText("Vencido");
+  await expect(sodaRow.getByRole("button", { name: /^Registrar pago/ })).toBeVisible();
 
-  await expect(page.getByRole("link", { name: "Exportar para contabilidad" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Exportar" })).toHaveAttribute(
     "href",
     /\/api\/v1\/admin\/collections\/export\?month=\d{4}-\d{2}$/,
   );
 
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(sodaCard).toBeVisible();
-  await expectDialogReachable(shopCard, /^Deshacer pago/, "Deshacer pago");
+  await shopCard.getByRole("button", { name: /^Ver/ }).click();
+  await expectReachable(page, page.getByRole("dialog").getByRole("button", { name: "Deshacer pago" }));
+  await page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
   // From the top: axe measures controls that sit under the fixed bottom bar at that scroll.
   await page.evaluate(() => window.scrollTo(0, 0));
   await expectNoViolations(page, "collections at 375 px");
