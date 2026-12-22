@@ -2744,7 +2744,7 @@
       },
       "sales": {
         "title": "Ventas por comercio",
-        "others": "{count, plural, one {Otro comercio} other {Otros # comercios}}",
+        "others": "{count, plural, other {Otros # comercios}}",
         "emptyCurrent": "Todavía no hay compras este mes.",
         "emptyPast": "No hubo compras en este mes."
       },

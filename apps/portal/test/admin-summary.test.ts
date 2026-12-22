@@ -146,6 +146,7 @@ describe("SummaryFigures", () => {
     expect(html).toContain("Ventas por comercio");
     expect(html.indexOf("Artesanía El Guayabo")).toBeLessThan(html.indexOf("Marisquería Brisa"));
     expect(html).toContain("Otros 3 comercios");
+    expect(html).not.toContain("Otro comercio");
     expect(html).toContain("Cómo se reparte la comisión");
     expect(html).toMatch(/Guidesk <strong>₡23\s625<\/strong>/);
     expect(html).toMatch(/Anfitriones <strong>₡16\s875<\/strong>/);

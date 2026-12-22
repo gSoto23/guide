@@ -20,7 +20,10 @@ import {
   warningDetail,
 } from "./audit-reads.js";
 
-/** «Ventas por comercio» shows this many bars, then «Otros N comercios» (FR-005). */
+/**
+ * «Ventas por comercio» shows this many bars, then «Otros N comercios» (FR-005); five when the
+ * fifth is the only one left (spec 039 review).
+ */
 const TOP_BUSINESSES = 4;
 /** The month selector: this month and the previous 12 (FR-002). */
 const SELECTOR_MONTHS = 13;
@@ -135,8 +138,10 @@ export class SummaryService {
     const declined = await declinedAccounts(this.handle.db);
 
     const sum = totals[0]!;
-    const top = byBusiness.slice(0, TOP_BUSINESSES);
-    const rest = byBusiness.slice(TOP_BUSINESSES);
+    // Spec 039 review: one business left over is named, not grouped as «Otro comercio».
+    const named = byBusiness.length === TOP_BUSINESSES + 1 ? byBusiness.length : TOP_BUSINESSES;
+    const top = byBusiness.slice(0, named);
+    const rest = byBusiness.slice(named);
     return {
       month: theMonth,
       months,

@@ -2744,7 +2744,7 @@
       },
       "sales": {
         "title": "Sales by business",
-        "others": "{count, plural, one {One other business} other {# other businesses}}",
+        "others": "{count, plural, other {# other businesses}}",
         "emptyCurrent": "No purchases this month yet.",
         "emptyPast": "There were no purchases this month."
       },
