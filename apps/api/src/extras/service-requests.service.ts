@@ -10,6 +10,7 @@ import {
   type Transaction,
 } from "@guidesk/db";
 import {
+  COSTA_RICA_TIME_ZONE,
   costaRicaDate,
   localized,
   nextMonthOf,
@@ -56,6 +57,7 @@ export async function countRequest(
 interface ListedRow {
   request: typeof serviceRequest.$inferSelect;
   propertyName: string;
+  timeZone: string | null;
   checkInDate: string;
   checkoutDate: string;
   guestName: string | null;
@@ -93,6 +95,7 @@ export class ServiceRequestsService {
       .select({
         request: serviceRequest,
         propertyName: property.name,
+        timeZone: property.timeZone,
         checkInDate: stay.checkInDate,
         checkoutDate: stay.checkoutDate,
         guestName: stay.guestName,
@@ -243,6 +246,8 @@ export class ServiceRequestsService {
       image,
       propertyId: r.propertyId,
       propertyName: row.propertyName,
+      // Spec 039 review: Pedidos says when a request expires in its house's time zone, as Inicio.
+      timeZone: row.timeZone ?? COSTA_RICA_TIME_ZONE,
       stay: {
         checkInDate: row.checkInDate,
         checkoutDate: row.checkoutDate,

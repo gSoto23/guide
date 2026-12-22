@@ -382,6 +382,21 @@ describe("member answers (feature 008 US3)", () => {
       name: "Recogida en el aeropuerto",
     });
     expect(first.stay.checkInDate).toBe(crDate(5));
+    // Spec 039 review: the house's time zone, in which Pedidos says when it expires, as Inicio.
+    expect(first.timeZone).toBe("America/Costa_Rica");
+    await db.query(`UPDATE property SET time_zone = 'America/Lima' WHERE id = $1`, [
+      published.propertyId,
+    ]);
+    try {
+      const zoned = (
+        await wsApi(ctx, team.agent, "GET", team.workspaceId, "/service-requests?lang=es")
+      ).json() as ServiceRequestPage;
+      expect(zoned.items.find((item) => item.id === first.id)?.timeZone).toBe("America/Lima");
+    } finally {
+      await db.query(`UPDATE property SET time_zone = 'America/Costa_Rica' WHERE id = $1`, [
+        published.propertyId,
+      ]);
+    }
 
     const confirmed = await wsApi(
       ctx,
