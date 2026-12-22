@@ -1,45 +1,62 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { RequestsMonthSummary } from "@guidesk/contracts";
+import { costaRicaMonth, monthTitle } from "@/lib/extras";
 import { formatMoney } from "@/lib/provider/format";
 import type { CurrentWorkspace } from "@/lib/use-workspace";
 
-const strong = { b: (chunks: ReactNode) => <strong>{chunks}</strong> };
+/** The approved amounts of a month, one per currency: «USD 310 · ₡15 000». */
+export function approvedAmounts(locale: string, summary: RequestsMonthSummary): string {
+  return summary.approvedAmounts
+    .map((row) => formatMoney(locale, row.amount, row.currency))
+    .join(" · ");
+}
 
 /**
- * «Este mes» as one strip: the month's requests, approved and rejected, and the approved amounts in
- * every currency (FR-032). Its space stays while the numbers load, so the list below doesn't jump.
+ * The month's card beside «Ya aprobados, por cumplir» (spec 039, drawing 17; FR-032): the month's
+ * name, what was approved in every currency, and how many requests were approved and rejected.
+ * Its space stays while the numbers load, so nothing below jumps.
  */
 export function RequestsMonthView({
   locale,
+  month,
   summary,
 }: {
   locale: string;
+  month: string;
   summary: RequestsMonthSummary | null;
 }) {
   const t = useTranslations("requests.month");
+  const id = useId();
   return (
-    <section className="requests-month" aria-labelledby="requests-month">
-      <h2 id="requests-month">{t("title")}</h2>
-      {summary ? (
-        <ul className="list-plain">
-          <li>{t.rich("total", { ...strong, count: summary.total })}</li>
-          <li>{t.rich("approved", { ...strong, count: summary.approved })}</li>
-          <li>{t.rich("rejected", { ...strong, count: summary.rejected })}</li>
-          <li>
-            {summary.approvedAmounts.length === 0
-              ? t("noAmounts")
-              : t.rich("amounts", {
-                  ...strong,
-                  amounts: summary.approvedAmounts
-                    .map((row) => formatMoney(locale, row.amount, row.currency))
-                    .join(" · "),
-                })}
-          </li>
-        </ul>
-      ) : null}
+    <section className="requests-month" aria-labelledby={id}>
+      <h2 id={id}>{monthTitle(month, locale)}</h2>
+      <div className="requests-month-card">
+        {summary ? (
+          <>
+            <p className="requests-month-label">{t("approved")}</p>
+            <p className="requests-month-amount">
+              {summary.approvedAmounts.length === 0 ? (
+                <span className="muted">{t("noAmounts")}</span>
+              ) : (
+                approvedAmounts(locale, summary)
+              )}
+            </p>
+            <dl>
+              <div>
+                <dt>{t("approvedCount")}</dt>
+                <dd>{summary.approved}</dd>
+              </div>
+              <div>
+                <dt>{t("rejected")}</dt>
+                <dd>{summary.rejected}</dd>
+              </div>
+            </dl>
+          </>
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -47,10 +64,13 @@ export function RequestsMonthView({
 export function RequestsMonth({
   locale,
   workspace,
+  propertyId,
   version,
 }: {
   locale: string;
   workspace: CurrentWorkspace;
+  /** One house's numbers; empty for every house. */
+  propertyId: string;
   /** Bumped after each answer, so the counts follow. */
   version: number;
 }) {
@@ -58,13 +78,20 @@ export function RequestsMonth({
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
+    const query = propertyId ? `?propertyId=${encodeURIComponent(propertyId)}` : "";
     workspace.api
-      .get<RequestsMonthSummary>("/service-requests/summary", controller.signal)
+      .get<RequestsMonthSummary>(`/service-requests/summary${query}`, controller.signal)
       .then(setSummary)
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [workspace, version]);
-  return failed && !summary ? null : <RequestsMonthView locale={locale} summary={summary} />;
+  }, [workspace, propertyId, version]);
+  return failed && !summary ? null : (
+    <RequestsMonthView
+      locale={locale}
+      month={summary?.month ?? costaRicaMonth(new Date().toISOString())}
+      summary={summary}
+    />
+  );
 }
