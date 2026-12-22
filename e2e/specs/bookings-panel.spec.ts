@@ -66,7 +66,8 @@ test("the business answers its bookings in the panel (spec 030 T034)", async ({
   await signInAsAccess(caja, cajaEmail);
   await expect(caja).toHaveURL(new RegExp(`/es/provider/bookings/${toConfirm.id}$`));
   const booking = caja.locator(".booking-detail");
-  await expect(booking.getByRole("heading", { level: 1 })).toHaveText(/ · 7:00/);
+  // Spec 039 FR-105: the 24-hour clock, «19:00».
+  await expect(booking.getByRole("heading", { level: 1 })).toHaveText(/ · 19:00$/);
   await expect(booking.getByText("2 personas")).toBeVisible();
   await expect(booking.getByText("Sin el nombre del huésped")).toBeVisible();
   await expect(booking.locator(".provider-result-code")).toHaveText(/^EBQ-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
@@ -95,7 +96,7 @@ test("the business answers its bookings in the panel (spec 030 T034)", async ({
   await sheet.getByLabel("Hora").fill("20:00");
   await sheet.getByRole("button", { name: "Proponer" }).click();
   await expect(sheet).toBeHidden();
-  await expect(booking.getByText(/^Propuesta: 8:00/)).toBeVisible();
+  await expect(booking.getByText(/^Propuesta: 20:00/)).toBeVisible();
   expect(statusOf(toPropose.id)).toBe("proposed");
 
   // «No hay espacio».

@@ -145,16 +145,24 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
       const cells = [...card.querySelectorAll("th, td")].map((cell) => {
         const range = document.createRange();
         range.selectNodeContents(cell);
-        return range.getBoundingClientRect().right - (edge - 16);
+        return {
+          past: range.getBoundingClientRect().right - (edge - 16),
+          what: cell.outerHTML.slice(0, 160),
+        };
       });
+      const worst = cells.reduce((a, b) => (b.past > a.past ? b : a));
+      const scroller = card.querySelector(".table-scroll")!;
       return {
         card: edge - column.getBoundingClientRect().right,
-        cells: Math.max(...cells),
+        cells: worst.past,
+        worst: `${worst.what} (scroller ${scroller.scrollWidth}/${scroller.clientWidth})`,
         page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
     expect(overflow.card, `Estado's purchases at ${width} px`).toBeLessThanOrEqual(0.5);
-    expect(overflow.cells, `Estado's purchase cells at ${width} px`).toBeLessThanOrEqual(0.5);
+    expect(overflow.cells, `Estado's cells at ${width} px: ${overflow.worst}`).toBeLessThanOrEqual(
+      0.5,
+    );
     expect(overflow.page, `Estado's sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
   }
   await duenoPhone.setViewportSize({ width: 375, height: 812 });

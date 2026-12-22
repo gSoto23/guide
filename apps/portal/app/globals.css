@@ -7328,8 +7328,11 @@ p.offer-pays.muted {
   }
 }
 
+/* One column no wider than the panel: a wide child (a long line, a list) never stretches every row
+   past the panel's edge, as it did once the panel lost its own scroll (spec 039 FR-108). */
 .account-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   margin: 0;
   padding: var(--space-5);
@@ -8495,12 +8498,14 @@ p.offer-pays.muted {
   padding-right: var(--space-4);
 }
 
+/* On a phone «Sin foto» and «Factura» may take two lines, so the table fits the card (FR-106);
+   each stays whole. */
 .provider-statement-photo {
   text-align: right;
-  white-space: nowrap;
 }
 
-.provider-statement-photo a {
+/* Space only after «Sin foto»: alone, «Factura» keeps the table inside a 375 px card (FR-106). */
+.provider-statement-photo .badge + a {
   margin-left: var(--space-2);
 }
 
@@ -8518,6 +8523,10 @@ p.offer-pays.muted {
 @media (min-width: 1024px) {
   .provider-statement-sub {
     display: block;
+  }
+
+  .provider-statement-photo {
+    white-space: nowrap;
   }
 
   .provider-statement-tools {

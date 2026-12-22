@@ -33,7 +33,8 @@ test("quickstart 3 and 4: plans set by staff, «Plan» and the house pills", asy
   const replies = card.getByRole("region", { name: /^Respuestas de IA, / });
   const prices = card.getByRole("region", { name: "Precio al mes, por casa" });
   await expect(plan).toHaveValue("free");
-  await expect(row).toContainText("USD 0 al mes");
+  // Spec 039 FR-111: Free's replies are for all time, «50 respuestas en total · USD 0».
+  await expect(row).toContainText("50 respuestas en total · USD\u00a00");
   await expect(total).toContainText("USD 0");
   // Spec 034b B6: the pilot charges nothing, and the total says so.
   await expect(total).toContainText("Durante el piloto no se cobra.");

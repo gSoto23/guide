@@ -60,6 +60,20 @@ test("staff look after a host account from «Cuentas»", async ({ page, browser 
   // «Regalar respuestas» below the fold.
   const ownScroll = await panel.evaluate((element) => element.scrollHeight - element.clientHeight);
   expect(ownScroll, "the panel's own scroll at 1280 px").toBeLessThanOrEqual(0);
+  // Nothing in it runs past its right edge, nor widens the page.
+  const wide = await panel.evaluate((element) => {
+    const edge = element.getBoundingClientRect().right;
+    return [...element.querySelectorAll<HTMLElement>("*")]
+      .filter((child) => child.getClientRects().length > 0)
+      .filter((child) => child.getBoundingClientRect().right > edge + 0.5)
+      .map((child) => `${child.tagName.toLowerCase()}.${child.className}`)
+      .slice(0, 5);
+  });
+  expect(wide, "what runs past the panel at 1280 px").toEqual([]);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    "the page's sideways scroll at 1280 px",
+  ).toBeLessThanOrEqual(0);
   const topUp = panel.locator("section").filter({ hasText: "Regalar respuestas" });
   await expect(topUp).toContainText("Para compensar un problema");
   await topUp.getByRole("button", { name: /^\+100/ }).click();

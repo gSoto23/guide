@@ -11,7 +11,7 @@ import { expectNoViolationsAtBothSizes } from "../helpers/staff";
  * Spec 030 US4 (T050; FR-021 to FR-024): after a confirmed booking's time. «Vinieron: registrar»
  * opens 029's purchase form, the purchase is registered with a photo and the phone's location,
  * and the guest sees «Fuiste»; «No llegaron» asks first and the guest sees «Pasada»; a till
- * validation on the booking's day shows «Reserva aquí: hoy 7:00 p. m.» and its purchase ties the
+ * validation on the booking's day shows «Reserva aquí: hoy 19:00» and its purchase ties the
  * booking. All data is fictional.
  */
 const panamaDay = (offset: number) =>
@@ -126,7 +126,7 @@ test("after the time: they came, or they did not (spec 030 US4)", async ({ page,
   // At the till on the booking's day, the code's page shows the booking and the purchase ties it
   // (spec 039: the code and the purchase together).
   await caja.goto(`/es/provider/validate/${code}`);
-  await expect(caja.getByText(/Reserva aquí: hoy 7:00/)).toBeVisible();
+  await expect(caja.getByText("Reserva aquí: hoy 19:00")).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "a validation with a booking");
   await registerHere(caja, "9000");
   expect(statusOf(atTheTill.id)).toBe("came");

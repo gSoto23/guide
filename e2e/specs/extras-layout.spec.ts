@@ -15,7 +15,7 @@ import { drawnPhoto } from "../helpers/photo";
  * The tallest allowed row or card, by width: a long name, a time and a note included. The row as
  * drawn (spec 039 drawing 17: photo, details, price and two buttons) is about 362 px at 320 px
  * (the long English name takes three lines beside the photo) and 168 px from 1280 px, still one
- * row per request. From 375 px to 800 px the expiry with its hour («Vence mañana, 11:00 p. m.», as
+ * row per request. From 375 px to 800 px the expiry with its hour («Vence mañana, 23:00», as
  * Inicio says it) may go under a long price («₡45 000 c/u»): in CI's font the two need 347 px and
  * the row has 311 px at 375 px, so that row is about 320 px.
  */
@@ -48,7 +48,7 @@ test("Extras fits six widths in both languages, with one short row per request",
   runSql("UPDATE stay SET guest_name = 'Maximiliano Fernández' WHERE id = $1", [otherStay.id]);
   const cleaning = { es: "Limpieza extra", en: "Extra cleaning" };
   const note = "Por la mañana, si es posible.";
-  // Due today: «Vence hoy, 6:54 p. m.»; the other one, due in 24 hours, «Vence mañana, 6:54 p. m.»,
+  // Due today: «Vence hoy, 18:54»; the other one, due in 24 hours, «Vence mañana, 18:54»,
   // with the hour too, as Inicio says it.
   seedRequest(guide, stay.id, {
     name: cleaning,
@@ -62,7 +62,7 @@ test("Extras fits six widths in both languages, with one short row per request",
     price: 45_000,
     currency: "CRC",
     date: costaRicaDay(2),
-    // The widest time there is: «10:30 p. m.» stays whole in its column.
+    // A late time, «22:30», stays whole in its column.
     time: "22:30",
     quantity: 2,
     note,
