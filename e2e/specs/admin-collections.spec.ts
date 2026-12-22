@@ -103,14 +103,14 @@ test("staff collect last month's statements from «Cobros» (T021)", async ({ pa
   await expectReachable(page, payDialog.getByRole("button", { name: "Registrar pago" }));
   await payDialog.getByRole("button", { name: "Registrar pago" }).click();
   await expect(sodaRow).toContainText("Pagado");
-  await expect(sodaRow).toContainText(/\d+ \p{L}+ · SINPE Móvil/u);
+  await expect(sodaRow).toContainText(/\d{1,2} \p{L}{2,5} · SINPE Móvil/u);
 
   // Guidesk pays the shop its credits.
   await shopRow.getByRole("button", { name: /^Registrar pago/ }).click();
   await page.getByRole("dialog").getByRole("radio", { name: "Transferencia" }).check();
   await page.getByRole("dialog").getByRole("button", { name: "Registrar pago" }).click();
   await expect(shopRow).toContainText("Guidesk le pagó");
-  await expect(shopRow).toContainText(/\d+ \p{L}+ · transferencia/u);
+  await expect(shopRow).toContainText(/\d{1,2} \p{L}{2,5} · transferencia/u);
 
   // A payment marked by mistake goes back to waiting for staff, from «Ver».
   await sodaRow.getByRole("button", { name: /^Ver/ }).click();
