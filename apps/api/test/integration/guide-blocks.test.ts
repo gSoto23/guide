@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { GuestGuide, GuideView, SectionWriteResult } from "@guidesk/contracts";
 import { systemQuery } from "./helpers.js";
-import { guest, guideApi, publish, publishedGuide, type PublishedGuide } from "./guest-helpers.js";
+import {
+  guest,
+  guideApi,
+  houseSession,
+  publish,
+  publishedGuide,
+  type PublishedGuide,
+} from "./guest-helpers.js";
 import { seedTeam, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
@@ -186,7 +193,9 @@ describe("block steps and documents (spec 026 US4)", () => {
 
   it("publishes both kinds, links the card to the steps, and opens the PDF inline", async () => {
     await publish(ctx, team, house.propertyId);
-    const response = await guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}?lang=es`);
+    const response = await guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}?lang=es`, {
+      cookie: await houseSession(ctx, team, db, house.publicId),
+    });
     expect(response.statusCode, response.body).toBe(200);
     const guide = response.json() as GuestGuide;
     const block = guide.sections.find((section) => section.kind === "arrival")!;

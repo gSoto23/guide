@@ -149,7 +149,7 @@ describe("where the list sits (R5, FR-016)", () => {
     publicDir: "/tmp",
   };
   const benefits: GuestBenefits = {
-    propertyLinkCode: { state: "none" },
+    code: { state: "none" },
     scope: 10,
     category: null,
     groups: [],

@@ -33,8 +33,7 @@
     "address": "Address"
   },
   "home": {
-    "sections": "Your guide",
-    "outOfStay": "Blocks and the chat look the same as during the stay."
+    "sections": "Your guide"
   },
   "item": {
     "notTranslated": "Not translated yet.",
@@ -95,7 +94,7 @@
     "deviceTime": "Your phone's time: {time}"
   },
   "notice": {
-    "ended": "This stay link has ended. This is the house's public guide.",
+    "ended": "This stay has ended. The full guide opens only during the stay.",
     "deviceLimit": "This stay link has been opened on too many devices. Ask your host for a new one."
   },
   "offline": {
@@ -132,6 +131,14 @@
     "noscript": "Turn on JavaScript to open your guide. The essentials for your stay are in your booking messages.",
     "failed": "We couldn't open your guide. Check your connection and try again.",
     "retry": "Try again"
+  },
+  "house": {
+    "title": "Open the link your host sent you",
+    "body": "Your guide opens from your booking's message. Meanwhile, here is Emergency."
+  },
+  "reservation": {
+    "waiting": "We're looking for your booking…",
+    "notFound": "We haven't found your booking yet. Open the link again later, or ask your host for your personal link."
   },
   "rateLimited": {
     "title": "One moment",

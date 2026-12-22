@@ -14,7 +14,6 @@ import {
 } from "./components/content.js";
 import { BlockTiles, InstallCard } from "./components/home.js";
 import type { GuestLocale, Translate } from "./i18n.js";
-import { useGuestView } from "./view-state.js";
 
 export interface GuestPageProps {
   guide: GuestGuide;
@@ -22,6 +21,45 @@ export interface GuestPageProps {
   t: Translate;
   /** Spec 026: the stage's Google Maps key; null draws no map frame (FR-027). */
   mapsKey?: string | null | undefined;
+  /**
+   * Spec 040 FR-H01: the house link is opening a reservation, so «Abre el enlace…» starts hidden
+   * and the guide's script shows it again when the link has no valid code.
+   */
+  opening?: boolean | undefined;
+}
+
+/**
+ * Spec 040 FR-H05: the house link without a working stay session: what to do, and Emergencias.
+ * Nothing else of the guide.
+ */
+function HouseNotice({
+  guide,
+  locale,
+  t,
+  hidden,
+}: {
+  guide: GuestGuide;
+  locale: GuestLocale;
+  t: Translate;
+  hidden: boolean;
+}) {
+  return (
+    <div className="house-notice" data-house-notice="" hidden={hidden}>
+      <section className="card" aria-labelledby="house-notice-title">
+        <h2 className="card-title" id="house-notice-title">
+          {t("house.title")}
+        </h2>
+        <p>{t("house.body")}</p>
+      </section>
+      <ul className="group">
+        <Row
+          href={`/g/${guide.publicId}/${locale}/emergency`}
+          icon={sectionIcon("emergency")}
+          title={t("emergency.title")}
+        />
+      </ul>
+    </div>
+  );
 }
 
 /** Feature 023: a row in a rounded group, like iPhone Settings (icon, title, chevron). */
@@ -65,15 +103,9 @@ function HeroImage({
  * (side by side from 64rem), the tiles, the extras row and install. The guide renders it in its
  * document; the host's preview renders it in a frame (spec 032c R1).
  */
-export function GuestHome({ guide, locale, t, mapsKey }: GuestPageProps) {
-  const view = useGuestView();
-  const base = `/g/${guide.publicId}/${locale}`;
-  const href = (sectionId: string) => `${base}/${sectionId}`;
-  const stepsHref = guide.checkIn.stepsSectionId ? href(guide.checkIn.stepsSectionId) : null;
+export function GuestHome({ guide, locale, t, mapsKey, opening }: GuestPageProps) {
   // FR-001: the zone sits under the name, over the photo when there is one.
   const zone = guide.zone ? <p className="zone">{guide.zone}</p> : null;
-  // Spec 036b FR-015 (G-06): only the host's preview says blocks and chat work outside a stay.
-  const outOfStay = view ? view.state !== "inside" : false;
   return (
     <>
       {guide.cover ? (
@@ -95,12 +127,30 @@ export function GuestHome({ guide, locale, t, mapsKey }: GuestPageProps) {
           {zone}
         </hgroup>
       )}
-      {outOfStay ? <p className="muted out-of-stay">{t("home.outOfStay")}</p> : null}
+      {guide.access === "house" ? (
+        <HouseNotice guide={guide} locale={locale} t={t} hidden={Boolean(opening)} />
+      ) : (
+        <GuestHomeBody guide={guide} locale={locale} t={t} mapsKey={mapsKey} />
+      )}
+    </>
+  );
+}
+
+/**
+ * The home under the cover for a stay session (spec 036b GH-1). Spec 040 FR-H05: the preview's
+ * views outside a stay show the house, so the note that blocks work outside a stay is gone.
+ */
+function GuestHomeBody({ guide, locale, t, mapsKey }: GuestPageProps) {
+  const base = `/g/${guide.publicId}/${locale}`;
+  const href = (sectionId: string) => `${base}/${sectionId}`;
+  const stepsHref = guide.checkIn.stepsSectionId ? href(guide.checkIn.stepsSectionId) : null;
+  return (
+    <>
       <div className="home-top">
         <ArrivalBlock guide={guide} pageHref={`${base}/arrival`} t={t} />
         {guide.benefits ? (
           <BenefitsCodeCard
-            code={guide.benefits.propertyLinkCode}
+            code={guide.benefits.code}
             base={`${base}/benefits`}
             t={t}
             locale={locale}

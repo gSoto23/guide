@@ -41,7 +41,7 @@ export function BookingPage(
           {t("benefits.yourDiscount")}
         </h2>
         <p className="business-offer">{business.offer.text}</p>
-        <BenefitsCode code={business.propertyLinkCode} t={t} locale={locale} variant="compact" />
+        <BenefitsCode code={business.code} t={t} locale={locale} variant="compact" />
       </section>
       {business.booking.demo ? (
         <DemoBookingNote t={t} />

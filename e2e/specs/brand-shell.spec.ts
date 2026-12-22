@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { guestLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 
 /**
  * Feature 015: the responsive shell (US1), no cut-off text (US2), icons (US3), the branded sign-in
@@ -139,8 +139,8 @@ test("guide tiles keep every title whole at 320 and 360 px, with icons, light in
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("brand-guide"));
   const guide = await publishGuide(page);
-  await page.goto(`/es/properties/${guide.propertyId}/share`);
-  const link = (await page.locator(".share-url code").textContent()) ?? "";
+  // Spec 040 FR-H05: the tiles are a stay's.
+  const link = await guestLink(page, guide);
 
   // A phone in dark appearance still gets the light guide (feature 024).
   const context = await browser.newContext({
@@ -149,7 +149,8 @@ test("guide tiles keep every title whole at 320 and 360 px, with icons, light in
     viewport: { width: 320, height: 700 },
   });
   const guest = await context.newPage();
-  await guest.goto(`${link}/es`);
+  await guest.goto(link);
+  await expect(guest).toHaveURL(/\/es$/);
   await expect(guest.locator("body")).toHaveCSS("background-color", "rgb(242, 242, 247)");
   await expect(guest.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#F2F2F7");
   // Spec 026: the home lists the blocks as tiles, each with its icon (no photo in this guide).

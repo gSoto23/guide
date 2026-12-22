@@ -15,6 +15,7 @@ import {
   guest,
   HOST_EMAIL,
   HOST_WHATSAPP,
+  houseSession,
   publishedGuide,
   type PublishedGuide,
 } from "./guest-helpers.js";
@@ -42,7 +43,9 @@ const save = (body: object, member = team.owner, propertyId = house.propertyId) 
   wsApi(ctx, member, "PUT", team.workspaceId, path(propertyId), body);
 
 const guideOf = async (publicId: string) => {
-  const response = await guest(ctx, "GET", `/api/v1/guest/guides/${publicId}?lang=es`);
+  const response = await guest(ctx, "GET", `/api/v1/guest/guides/${publicId}?lang=es`, {
+    cookie: await houseSession(ctx, team, db, publicId),
+  });
   expect(response.statusCode, response.body).toBe(200);
   return response.json() as GuestGuide;
 };

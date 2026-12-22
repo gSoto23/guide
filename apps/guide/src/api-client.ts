@@ -13,18 +13,39 @@ import {
   fixtureGuide,
 } from "./fixtures/guide.js";
 
+/**
+ * What the guide server forwards for a guest's request (spec 040 FR-H07): the address, and the
+ * guest session cookie alone as `name=value`, never the browser's whole Cookie header.
+ */
+export interface GuestCaller {
+  forwardedFor?: string | undefined;
+  session?: string | undefined;
+}
+
+function guestHeaders(config: GuideConfig, caller: GuestCaller): Record<string, string> {
+  return {
+    accept: "application/json",
+    ...(caller.forwardedFor ? { "x-forwarded-for": caller.forwardedFor } : {}),
+    ...(caller.session ? { cookie: caller.session } : {}),
+    ...(config.edgeSecret ? { "x-guidesk-edge": config.edgeSecret } : {}),
+  };
+}
+
 export type GuideResult =
   | { kind: "ok"; guide: GuestGuide }
   | { kind: "unavailable" }
   | { kind: "rate_limited" }
   | { kind: "error" };
 
-/** Reads the public guide from the API's guest route (contracts/http-api.md). */
+/**
+ * Reads the guide from the API's guest route (contracts/http-api.md): the whole guide for this
+ * house's stay session, else the house alone (spec 040 FR-H05).
+ */
 export async function fetchGuide(
   config: GuideConfig,
   publicId: string,
   lang: "es" | "en",
-  forwardedFor?: string,
+  caller: GuestCaller = {},
 ): Promise<GuideResult> {
   if (config.fixtures) {
     const guide = fixtureGuide(publicId, lang);
@@ -32,11 +53,7 @@ export async function fetchGuide(
   }
   try {
     const response = await fetch(`${config.apiUrl}/api/v1/guest/guides/${publicId}?lang=${lang}`, {
-      headers: {
-        accept: "application/json",
-        ...(forwardedFor ? { "x-forwarded-for": forwardedFor } : {}),
-        ...(config.edgeSecret ? { "x-guidesk-edge": config.edgeSecret } : {}),
-      },
+      headers: guestHeaders(config, caller),
       signal: AbortSignal.timeout(5000),
     });
     if (response.status === 404) return { kind: "unavailable" };
@@ -51,19 +68,15 @@ export async function fetchGuide(
 type Fetched<T> =
   { kind: "ok"; data: T } | { kind: "unavailable" } | { kind: "rate_limited" } | { kind: "error" };
 
-/** A public guest route on the API, for server-side rendering. */
-async function getPublic<T>(
+/** A guest route on the API, for server-side rendering. */
+async function getGuest<T>(
   config: GuideConfig,
   path: string,
-  forwardedFor?: string,
+  caller: GuestCaller,
 ): Promise<Fetched<T>> {
   try {
     const response = await fetch(`${config.apiUrl}/api/v1/guest/${path}`, {
-      headers: {
-        accept: "application/json",
-        ...(forwardedFor ? { "x-forwarded-for": forwardedFor } : {}),
-        ...(config.edgeSecret ? { "x-guidesk-edge": config.edgeSecret } : {}),
-      },
+      headers: guestHeaders(config, caller),
       signal: AbortSignal.timeout(5000),
     });
     if (response.status === 404) return { kind: "unavailable" };
@@ -86,27 +99,27 @@ export async function fetchExtras(
   config: GuideConfig,
   publicId: string,
   lang: "es" | "en",
-  forwardedFor?: string,
+  caller: GuestCaller = {},
 ): Promise<ExtrasResult> {
   if (config.fixtures) {
     const extras = fixtureExtras(publicId, lang);
     return extras ? { kind: "ok", extras } : { kind: "unavailable" };
   }
-  const result = await getPublic<GuestExtras>(
+  const result = await getGuest<GuestExtras>(
     config,
     `guides/${publicId}/extras?lang=${lang}`,
-    forwardedFor,
+    caller,
   );
   return result.kind === "ok" ? { kind: "ok", extras: result.data } : result;
 }
 
-/** Spec 028: the zone's businesses and the property link's code (contracts/api.md). */
+/** Spec 028: the zone's businesses and the session stay's code (contracts/api.md). */
 export async function fetchBenefits(
   config: GuideConfig,
   publicId: string,
   lang: "es" | "en",
   view: { scope: BenefitsScope; category: "food" | "tours" | "souvenirs" | null; page: number },
-  forwardedFor?: string,
+  caller: GuestCaller = {},
 ): Promise<Fetched<GuestBenefits>> {
   if (config.fixtures) {
     const data = fixtureBenefits(publicId, lang, view);
@@ -115,7 +128,7 @@ export async function fetchBenefits(
   const query = new URLSearchParams({ lang, scope: String(view.scope) });
   if (view.category) query.set("category", view.category);
   if (view.page > 1) query.set("page", String(view.page));
-  return getPublic<GuestBenefits>(config, `guides/${publicId}/benefits?${query}`, forwardedFor);
+  return getGuest<GuestBenefits>(config, `guides/${publicId}/benefits?${query}`, caller);
 }
 
 /** Spec 028: one business of the zone, with its photos, hours and souvenirs. */
@@ -124,15 +137,15 @@ export async function fetchBenefitsBusiness(
   publicId: string,
   businessId: string,
   lang: "es" | "en",
-  forwardedFor?: string,
+  caller: GuestCaller = {},
 ): Promise<Fetched<GuestBenefitsBusiness>> {
   if (config.fixtures) {
     const data = fixtureBenefitsBusiness(publicId, businessId, lang);
     return data ? { kind: "ok", data } : { kind: "unavailable" };
   }
-  return getPublic<GuestBenefitsBusiness>(
+  return getGuest<GuestBenefitsBusiness>(
     config,
     `guides/${publicId}/benefits/businesses/${businessId}?lang=${lang}`,
-    forwardedFor,
+    caller,
   );
 }

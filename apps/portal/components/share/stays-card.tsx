@@ -14,10 +14,22 @@ import { RowMenu, type RowMenuItem } from "@/components/row-menu";
 import { SettingRow, Switch } from "@/components/settings/setting-rows";
 import { StayMessage } from "./stay-message";
 
-/** A link's state in one word, and since when and where a guest has it open (spec 038 FR-024). */
-function StayState({ locale, link }: { locale: string; link: ShareStay["link"] }) {
+/**
+ * A link's state in one word, and since when and where a guest has it open (spec 038 FR-024). An
+ * Airbnb booking no guest opened yet is ready: the automated message opens it (spec 040 FR-H11).
+ */
+function StayState({ locale, stay }: { locale: string; stay: ShareStay }) {
   const t = useTranslations("share.stays");
+  const link = stay.link;
   const opened = link.devices > 0;
+  if (stay.opensWithReservation && !opened && link.status !== "revoked") {
+    return (
+      <>
+        <span className="badge badge-success">{t("status.ready")}</span>
+        <span className="muted stay-row-detail">{t("withReservation")}</span>
+      </>
+    );
+  }
   const state =
     link.status === "revoked" || link.status === "ended" || link.status === "device_limit"
       ? link.status
@@ -55,10 +67,11 @@ function StayState({ locale, link }: { locale: string; link: ShareStay["link"] }
 }
 
 /**
- * «Enlaces por estadía» (feature 004 US2, FR-041, FR-042; spec 038 FR-024, FR-025): one row per
- * upcoming stay to copy its link (after a recent sign-in, because it shows codes), write its
- * message, or replace or revoke the link; and whether guests give a confirmation code. Owners and
- * admins only.
+ * «Reservas» (feature 004 US2, FR-041, FR-042; spec 038 FR-024, FR-025; spec 040 FR-H11): one row
+ * per upcoming stay to copy its link (after a recent sign-in, because it shows codes), write its
+ * message, or replace or revoke the link; and whether guests give a confirmation code. An Airbnb
+ * booking that opens with the automated message keeps those actions in its menu. Owners and admins
+ * only.
  */
 export function StaysCard({
   locale,
@@ -140,8 +153,19 @@ export function StaysCard({
           const usable = stay.link.status !== "ended";
           const dates = formatStay(stay.checkInDate, stay.checkoutDate, locale);
           const message = `stay-message-${stay.stayId}`;
-          // Spec 035 R1/R2: the rarer actions in the row's menu.
+          // Spec 035 R1/R2: the rarer actions in the row's menu; spec 040 FR-H11: all of them for a
+          // booking the automated message opens.
+          const inMenu = usable && stay.opensWithReservation;
           const more: RowMenuItem[] = [
+            ...(inMenu
+              ? [
+                  { label: t("stays.copy"), onSelect: () => act(stay, "copy") },
+                  {
+                    label: t("message.open"),
+                    onSelect: () => setWriting(writing === stay.stayId ? null : stay.stayId),
+                  },
+                ]
+              : []),
             ...(usable && stay.link.status !== "not_created"
               ? [{ label: t("stays.regenerate"), onSelect: () => act(stay, "regenerate") }]
               : []),
@@ -160,10 +184,10 @@ export function StaysCard({
                 </span>
               </p>
               <p className="stay-row-state">
-                <StayState locale={locale} link={stay.link} />
+                <StayState locale={locale} stay={stay} />
               </p>
               <div className="stay-row-actions">
-                {usable && (
+                {usable && !inMenu && (
                   <>
                     <button
                       type="button"

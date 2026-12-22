@@ -3,7 +3,14 @@ import { Inject, Injectable } from "@nestjs/common";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { ShareStay, StayLinkCopy } from "@guidesk/contracts";
 import { guideSession, securityEvent, stay, stayLink, type DbHandle } from "@guidesk/db";
-import { firstName, STAY_LINK_DEVICE_LIMIT, stayLinkWorking, stayWindow } from "@guidesk/domain";
+import {
+  airbnbReference,
+  firstName,
+  STAY_LINK_DEVICE_LIMIT,
+  stayLinkWorking,
+  stayWindow,
+} from "@guidesk/domain";
+import { isUniqueViolation } from "../common/db-errors.js";
 import { ApiProblem } from "../common/problem.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { DB_HANDLE } from "../database/database.module.js";
@@ -14,11 +21,6 @@ import { SecurityLogService } from "../security-log/security-log.service.js";
 import type { ShareTarget } from "./share.service.js";
 
 type StayRow = typeof stay.$inferSelect;
-
-function isUniqueViolation(error: unknown): boolean {
-  const cause = (error as { cause?: { code?: string }; code?: string }) ?? {};
-  return cause.code === "23505" || cause.cause?.code === "23505";
-}
 
 /**
  * Stay links on the Share screen (feature 004 US2, FR-020 to FR-022, FR-041, research R4). The
@@ -150,6 +152,12 @@ export class StayLinksService {
           guestName: firstName(row.guestName),
           channel: row.channel,
           mayBeBlock: row.mayBeBlock,
+          // The same stays the reservation exchange finds (GuestReservations).
+          opensWithReservation:
+            row.status === "active" &&
+            !row.mayBeBlock &&
+            row.duplicateOfId === null &&
+            airbnbReference(row.bookingReference ?? "") !== null,
           link: {
             status,
             devices: count,

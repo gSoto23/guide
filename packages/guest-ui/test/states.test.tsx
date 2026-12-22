@@ -115,7 +115,6 @@ describe("the guest page for each guest in the preview (spec 032c R2)", () => {
     expect(html).toContain('data-state="inside"');
     expect(html).toContain("••••");
     expect(html).toContain("Mostrar código");
-    expect(html).not.toContain("Los bloques y el chat");
     expect(block(INSIDE)).toContain("Mostrar código");
   });
 
@@ -124,8 +123,6 @@ describe("the guest page for each guest in the preview (spec 032c R2)", () => {
     expect(property).not.toContain(" → ");
     expect(property).toContain("El código se ve con tu enlace de estadía.");
     expect(property).not.toContain("Mostrar código");
-    // Spec 036b FR-015: the note is the host's, in the preview only.
-    expect(property).toContain('<p class="muted out-of-stay">Los bloques');
     const ended = block({ state: "ended" });
     expect(ended).toContain("Tu estadía terminó.");
     expect(ended).not.toContain("Mostrar código");

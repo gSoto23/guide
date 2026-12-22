@@ -1,6 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
-import type { GuestGuide, GuidePreview, PreviewQuery } from "@guidesk/contracts";
+import {
+  houseView,
+  type GuestGuide,
+  type GuidePreview,
+  type PreviewQuery,
+} from "@guidesk/contracts";
 import { guide, mediaObject, property } from "@guidesk/db";
 import { addDays, todayIn } from "@guidesk/domain";
 import { BenefitsReadService } from "../benefits/benefits-read.service.js";
@@ -57,14 +62,16 @@ export class GuidePreviewService {
         ? sampleBenefits(target.timeZone)
         : null,
     });
+    const view = query.view ?? "property";
     return {
       source: content.source,
       version: content.versionNumber,
       guidePublished: content.guidePublished,
       languages: content.languages,
       language: content.language,
-      view: query.view ?? "property",
-      guide: guestGuide,
+      view,
+      // Spec 040 FR-H05: the house link alone and an ended stay see the house only.
+      guide: view === "stay" ? guestGuide : houseView(guestGuide),
     };
   }
 
@@ -137,7 +144,7 @@ export class GuidePreviewService {
 /** The Benefits card's sample (spec 032c R2): valid for three days from the house's today. */
 function sampleBenefits(timeZone: string): NonNullable<GuestGuide["benefits"]> {
   return {
-    propertyLinkCode: {
+    code: {
       state: "active",
       code: SAMPLE_BENEFIT_CODE,
       validUntil: addDays(todayIn(timeZone), 3),

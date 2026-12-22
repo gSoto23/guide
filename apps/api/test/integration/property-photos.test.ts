@@ -9,7 +9,7 @@ import type {
   PropertyList,
 } from "@guidesk/contracts";
 import { systemQuery } from "./helpers.js";
-import { guest, publishedGuide, type PublishedGuide } from "./guest-helpers.js";
+import { guest, houseSession, publishedGuide, type PublishedGuide } from "./guest-helpers.js";
 import { seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
@@ -189,7 +189,9 @@ describe("extras photos (US2)", () => {
     expect(extra.media?.url).toBeTruthy();
 
     const guestList = (
-      await guest(ctx, "GET", `/api/v1/guest/guides/${published.publicId}/extras?lang=es`)
+      await guest(ctx, "GET", `/api/v1/guest/guides/${published.publicId}/extras?lang=es`, {
+        cookie: await houseSession(ctx, team, db, published.publicId),
+      })
     ).json() as GuestExtras;
     const shown = guestList.extras.find((item) => item.id === extra.id);
     expect(shown?.image).toMatchObject({

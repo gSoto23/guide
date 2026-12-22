@@ -197,7 +197,8 @@ describe("Inicio (spec 032a US1, T014; spec 038 US2)", () => {
     const html = render(OWNER);
     expect(html).toContain("Viernes 11 de diciembre");
     expect(html).toContain("Próxima: jue 24 dic");
-    expect(html).toMatch(/stat-tile-due">Vencen el \w+ \d+ \w+, /);
+    // Letters, not \w: «mié» and «sáb» have accents.
+    expect(html).toMatch(/stat-tile-due">Vencen el \p{L}+ \d+ \p{L}+, /u);
     expect(html).toContain("2 preguntas distintas");
     expect(html).toMatch(/3[\s.,]?200/);
     expect(html).toContain("4 compras en la red");

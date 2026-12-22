@@ -33,8 +33,7 @@
     "address": "Dirección"
   },
   "home": {
-    "sections": "Tu guía",
-    "outOfStay": "Los bloques y el chat se ven igual que durante la estadía."
+    "sections": "Tu guía"
   },
   "item": {
     "notTranslated": "Todavía no está traducido.",
@@ -95,7 +94,7 @@
     "deviceTime": "Hora de tu teléfono: {time}"
   },
   "notice": {
-    "ended": "Este enlace de estadía terminó. Esta es la guía pública de la casa.",
+    "ended": "Esta estadía ya terminó. La guía completa se abre solo durante la estadía.",
     "deviceLimit": "Este enlace ya se abrió en demasiados dispositivos. Pídele uno nuevo a tu anfitrión."
   },
   "offline": {
@@ -132,6 +131,14 @@
     "noscript": "Activa JavaScript para abrir tu guía. Lo esencial para tu estadía está en los mensajes de tu reserva.",
     "failed": "No pudimos abrir tu guía. Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Intentar de nuevo"
+  },
+  "house": {
+    "title": "Abre el enlace que te envió tu anfitrión",
+    "body": "Tu guía se abre desde el mensaje de tu reserva. Mientras tanto, aquí tienes Emergencias."
+  },
+  "reservation": {
+    "waiting": "Estamos buscando tu reserva…",
+    "notFound": "Todavía no encontramos tu reserva. Vuelve a abrir el enlace más tarde o pídele a tu anfitrión tu enlace personal."
   },
   "rateLimited": {
     "title": "Un momento",

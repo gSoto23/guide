@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   LOCKBOX,
   openChat,
-  propertyLink,
+  guestLink,
   publishGuide,
   sendChatMessage,
   signIn,
@@ -19,7 +19,7 @@ test("quickstart 1: ask the guide", async ({ page, browser }) => {
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("chat-us1"));
   const guide = await publishGuide(page);
-  const link = await propertyLink(page, guide);
+  const link = await guestLink(page, guide);
 
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
   const guest = await context.newPage();

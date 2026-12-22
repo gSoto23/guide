@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { addStay, propertyLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { addStay, guestLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { expectWholeWords } from "../helpers/text";
 
 /**
@@ -53,13 +53,20 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   });
   expect(saved.ok(), await saved.text()).toBe(true);
   await addStay(page, guide, 0);
+  // Spec 040 FR-H05: «Llegada» opens with a stay; an upcoming one keeps its codes for the stay.
+  const upcoming = await addStay(page, guide, 10);
+  const upcomingLink = (
+    (await (
+      await page.request.post(`${guide.base}/share/stays/${upcoming.id}/link`, { data: {} })
+    ).json()) as { url: string }
+  ).url;
 
   await page.goto(`/es/properties/${guide.propertyId}/share`);
   const link = (await page.locator(".share-url code").first().textContent()) ?? "";
   await page.getByRole("button", { name: "Copiar enlace de estadía" }).first().click();
   const stayLink = (await page.locator(".stay-row .share-url code").first().textContent()) ?? "";
 
-  // The property link: placeholders, no code anywhere in the page.
+  // The house link: the house, its bar and its language menu.
   const context = await browser.newContext({ locale: "es-CR", viewport: PHONE });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const guest = await context.newPage();
@@ -98,6 +105,11 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   await expect(language).toHaveAttribute("aria-expanded", "true");
   await guest.keyboard.press("Escape");
   await expect(language).toHaveAttribute("aria-expanded", "false");
+  await expect(guest.locator("details.arrival")).toHaveCount(0);
+
+  // An upcoming stay's link: «Llegada» with the stay's days, and no code anywhere in the page.
+  await guest.goto(upcomingLink);
+  await expect(guest).toHaveURL(/\/es$/);
 
   // Spec 036b GH-2: «Llegada», open, three one-line rows with their summaries (FR-032, FR-033).
   const arrival = guest.locator("details.arrival");
@@ -105,7 +117,7 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   const checkInRow = arrival.getByRole("link", { name: /^Check-in/ });
   const wifiRow = arrival.getByRole("link", { name: /^Wi-Fi/ });
   const directionsRow = arrival.getByRole("link", { name: /^Cómo llegar/ });
-  await expect(checkInRow).toContainText("Entrada 15:00 · Salida 11:00");
+  await expect(checkInRow).toContainText(/15:00 → .+, 11:00/);
   await expect(wifiRow).toContainText("Red CasaColibri");
   await expect(directionsRow).toContainText("Sámara, Nicoya");
   // SC-006: the block starts on the first screen.
@@ -113,7 +125,7 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   expect(top!.y, "«Llegada» starts on the first screen").toBeLessThan(PHONE.height);
   await expectWholeWords(guest, "main", "home at 390 px");
 
-  // Check-in opens in a sheet: times, the method, the note, the code as the property link's note.
+  // Check-in opens in a sheet: the day, the method, the note, and when the code shows.
   await checkInRow.click();
   const checkIn = guest.getByRole("dialog", { name: "Check-in" });
   await expect(checkIn).toBeVisible();
@@ -128,10 +140,10 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   expect(await checkInClose.evaluate((close) => getComputedStyle(close).borderRadius)).toBe(
     "999px",
   );
-  await expect(checkIn).toContainText("Entrada desde las 15:00");
+  await expect(checkIn).toContainText("Entrada, desde las 15:00");
   await expect(checkIn).toContainText("Acceso: caja de llaves");
   await expect(checkIn).toContainText("La caja está junto al portón verde.");
-  await expect(checkIn.getByText("El código se ve con tu enlace de estadía.")).toBeVisible();
+  await expect(checkIn.getByText(/^Disponible desde el /)).toBeVisible();
   expect(await guest.content()).not.toContain(CARD_CODE);
   await expectWholeWords(guest, "dialog[open]", "check-in sheet");
   await expectNoViolations(guest, "check-in sheet");
@@ -261,6 +273,8 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
     "Tu anfitrión puede ver cuándo se vio el código.",
   );
   await expectNoViolations(guest, "a block with a code chip");
+  // The stay session goes with the phone; the house link opens its guide.
+  const storageState = await context.storageState();
   await context.close();
 
   // Without the script, a row is a link to the «Llegada» page at its part (FR-036).
@@ -268,6 +282,7 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
     locale: "es-CR",
     viewport: PHONE,
     javaScriptEnabled: false,
+    storageState,
   });
   const noScript = await plain.newPage();
   await noScript.goto(link);
@@ -276,7 +291,7 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   await expect(noScript.getByRole("heading", { name: "Llegada", level: 1 })).toBeVisible();
   await expect(noScript.locator("#wifi")).toContainText("CasaColibri");
   await expect(noScript.locator("#checkin")).toContainText("Acceso: caja de llaves");
-  // FR-016: on the property link the chip keeps the sentence, and the note says how to see it.
+  // FR-016: without the script the chip keeps the sentence, masked, and the note says how to see it.
   await noScript.goto(link);
   await noScript.locator("a.tile", { hasText: "Bienvenida y check-in" }).click();
   const masked = noScript.locator("p", { hasText: "Abre la caja de llaves con" });
@@ -301,7 +316,7 @@ test("guide v2: the install card prompts where the browser can install, and show
   test.setTimeout(120_000);
   await signIn(page, uniqueEmail("guide-v2-install"));
   const guide = await publishGuide(page);
-  const link = await propertyLink(page, guide);
+  const link = await guestLink(page, guide);
 
   // A browser that can install fires beforeinstallprompt; «Instalar» opens its prompt, and an
   // accepted install hides the card.
@@ -408,12 +423,9 @@ test("guide v2: the emergency page with the address, health center and urgent co
   await expect(guest).toHaveURL(/\/es$/);
   await guest.goto(`${guest.url()}/emergency`);
   await expect(guest.getByRole("heading", { name: "Emergencias", level: 1 })).toBeVisible();
-
-  // FR-028: the address to read out, with Copiar and the map link.
+  // Spec 040 FR-H05: the house link alone gives Emergencias without the house's address.
   const address = guest.getByRole("region", { name: "Dirección de la casa" });
-  await expect(address).toContainText("Calle Ficticia 123");
-  await expect(address).toContainText("Sámara, Nicoya, Guanacaste, 50205");
-  await expect(address.getByRole("link", { name: "Abrir en el mapa" })).toBeVisible();
+  await expect(address).toHaveCount(0);
 
   // FR-029: the health center, its straight-line distance, directions and phone.
   const center = guest.getByRole("region", { name: "Centro de salud más cercano" });
@@ -446,5 +458,17 @@ test("guide v2: the emergency page with the address, health center and urgent co
     violations.map((v) => ({ rule: v.id, targets: v.nodes.slice(0, 5).map((n) => n.target) })),
     "axe violations on the emergency page",
   ).toEqual([]);
+
+  // FR-028: with a stay, the address to read out, with Copiar and the map link.
+  const stay = await addStay(page, guide, 0);
+  const copied = await page.request.post(`${guide.base}/share/stays/${stay.id}/link`, {
+    data: {},
+  });
+  await guest.goto(((await copied.json()) as { url: string }).url);
+  await expect(guest).toHaveURL(/\/es$/);
+  await guest.goto(`${guest.url()}/emergency`);
+  await expect(address).toContainText("Calle Ficticia 123");
+  await expect(address).toContainText("Sámara, Nicoya, Guanacaste, 50205");
+  await expect(address.getByRole("link", { name: "Abrir en el mapa" })).toBeVisible();
   await context.close();
 });

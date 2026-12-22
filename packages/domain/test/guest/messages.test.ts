@@ -3,22 +3,25 @@ import { asksOffPlatform } from "../../src/guides/publish-checks.js";
 import {
   documentText,
   lockedFieldPlaceholder,
+  AIRBNB_CODE_FIELD,
   scheduledMessageTemplate,
   stayMessage,
 } from "../../src/guest/messages.js";
 
 const link = "https://guide.example.com/g/aaaaaaaaaaaaaaaaaaaaaaaaaa";
 
-describe("scheduled-message template (feature 004 FR-038)", () => {
+describe("Airbnb's automated message (feature 004 FR-038, spec 040 FR-H11)", () => {
   for (const language of ["es", "en"] as const) {
-    it(`includes the property link and nothing else to unlock codes (${language})`, () => {
+    it(`ends the house link in Airbnb's code detail, and asks for nothing else (${language})`, () => {
       const text = scheduledMessageTemplate(language, {
         propertyName: "Casa Colibrí",
         propertyLink: link,
       });
-      expect(text).toContain(link);
+      expect(text).toContain(`${link}?r=${AIRBNB_CODE_FIELD[language]}\n`);
       expect(text).toContain("Casa Colibrí");
       expect(text).not.toMatch(/\/s\//);
+      // The guest never types a code (batch 3, approved 2026-12-21).
+      expect(text).not.toMatch(/escrib|type|enter/i);
       expect(asksOffPlatform(text)).toBe(false);
     });
   }

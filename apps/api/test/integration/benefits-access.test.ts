@@ -108,20 +108,21 @@ const asHost = (caller: Caller, method: "GET" | "PUT", path: string, payload?: o
       )
     : ctx.fastify.inject({ method, url: `/api/v1/workspaces/${team.workspaceId}${path}` });
 
-describe("public guide Benefits routes (200 for everyone)", () => {
-  it("serves the list, a business and a network photo to every caller", async () => {
-    for (const caller of Object.values(callers)) {
+describe("guide Benefits routes (spec 040 FR-H05: this house's stay session only)", () => {
+  it("serves the list and a business to the stay link only, and a network photo to everyone", async () => {
+    for (const [key, caller] of Object.entries(callers)) {
+      const status = key === "stayLink" ? 200 : 404;
       const list = await asGuest(caller, "GET", `/api/v1/guest/guides/${house.publicId}/benefits`);
-      expect(list.statusCode, caller.name).toBe(200);
+      expect(list.statusCode, caller.name).toBe(status);
       const business = await asGuest(
         caller,
         "GET",
         `/api/v1/guest/guides/${house.publicId}/benefits/businesses/${businessId}`,
       );
-      expect(business.statusCode, caller.name).toBe(200);
+      expect(business.statusCode, caller.name).toBe(status);
       const photo = await asGuest(caller, "GET", `/api/v1/guest/media/network/${imageId}/small`);
       expect(photo.statusCode, caller.name).toBe(302);
-      // Shared pages never carry one stay's data (SC-005).
+      // The list and a business never carry the stay's points or reports (SC-005).
       expect(`${list.body}${business.body}`).not.toMatch(/balance|canReport|entries/);
     }
   });

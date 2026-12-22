@@ -33,7 +33,7 @@ import { ApiProblem } from "../common/problem.js";
 import { countRequest } from "../extras/service-requests.service.js";
 import { RevealService } from "../locked-fields/reveal.service.js";
 import { extrasChannels } from "../workspace-contact/host-contact.js";
-import { GuestContext, type GuestTarget } from "./guest-context.js";
+import { GuestContext, unavailable, type GuestTarget } from "./guest-context.js";
 import { GuestSessions, type GuestDevice } from "./sessions.service.js";
 
 type ExtraRow = typeof extra.$inferSelect;
@@ -231,8 +231,14 @@ export class GuestExtrasService {
       .orderBy(asc(extra.position), asc(extra.createdAt));
   }
 
-  async list(publicId: string, lang: "es" | "en" | undefined): Promise<GuestExtras> {
+  /** A stay session's list only (spec 040 FR-H05): without one, the same 404 as an unknown house. */
+  async list(
+    publicId: string,
+    lang: "es" | "en" | undefined,
+    cookieHeader: string | undefined,
+  ): Promise<GuestExtras> {
     const target = await this.context.byPublicId(publicId);
+    if (!(await this.sessions.access(target, cookieHeader))) throw unavailable();
     const language = lang ?? target.languages[0] ?? "es";
     const rows = await this.visible(this.context.db, target);
     const images = await guestImages(

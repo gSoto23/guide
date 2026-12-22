@@ -83,6 +83,34 @@
 - [x] T026 `apps/worker/src/jobs/retention.ts`: each rule a step; `RetentionStepsFailed`; a test in
   `apps/worker/test/integration/retention.test.ts` (29 of 29)
 
+## Phase 4g: Part H, the house link with Airbnb's confirmation code (design D2, option A)
+
+- [x] T027 [US4] Migration `0068_reservation_lookup` (index on the stay's reference);
+  `airbnbReference()` and `STAY_LINK_DEVICE_LIMIT` (30) in `packages/domain/src/guest/links.ts`;
+  `houseView()`, `reservationExchangeSchema` and the guide's `access` in
+  `packages/contracts/src/guest.ts`
+- [x] T028 [US4] `GuestReservations` (`apps/api/src/guest/reservations.service.ts`): the lookup in
+  one house, the same «waiting» for every miss, the guest refresh of the Airbnb calendars (6 per
+  house per day), 30 lookups per address per hour; `GuestSessions.open` shared with the stay link
+- [x] T029 [US5] The API decides from the session row: the house view without a session; extras and
+  Benefits refuse; a chat message needs a session; `private, no-store` on every session route
+- [x] T030 [US5] The guide server forwards only the session cookie (`apps/guide/src/api-client.ts`),
+  serves the opening page for `?r=` before any redirect, sends every guide page `private, no-store`
+  and marks the offline copy (`x-guidesk-offline`); the service worker keeps only marked pages and
+  forgets the house on «ended»; `apps/guide/src/client/reservation.ts` runs the lookup
+- [x] T031 [US5] The house view's home (`HouseNotice`, the opening status) in
+  `packages/guest-ui/src/pages.tsx`; the open is counted once the page knows which guide it is; an
+  ended session shows «Esta estadía ya terminó» on the house
+- [x] T032 [US6] Compartir: «Mensaje automático» with the Airbnb, Booking.com and Vrbo tabs,
+  «Enlace de la casa», «Reservas» with «Lista · Abre con el código de reserva»
+  (`ShareStay.opensWithReservation`); the domain's message template ends in `?r=` and the field
+- [x] T033 API tests (`reservation-link.test.ts` and the guest suites with `houseSession`), guide
+  tests (`house-link.test.ts` lists every route both ways, `client-reservation.test.ts`), portal
+  tests (`share-screen.test.ts`), and the browser specs that opened the whole guide from the house
+  link now use a stay's link; `house-link-reservation.spec.ts` runs the whole path
+- [x] T034 Docs: the risk row in `docs/architecture/security.md` §6, SEC-01 and SEC-22 notes,
+  ADR-0016 (Proposed until the founder's written acceptance) and the ADR-0014 amendment
+
 ## Phase 5: Polish
 
 - [x] T008 Re-check in the iOS Simulator: no box around the ✕; the keyboard path in Chromium

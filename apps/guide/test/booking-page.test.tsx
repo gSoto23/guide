@@ -146,9 +146,7 @@ describe("G9 the booking page without script (FR-003 to FR-005, FR-009)", () => 
   it("posts a real form to the API with the guide and the business", async () => {
     const { response, html } = await page(`${base}/benefits/${SODA}/book`);
     expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe(
-      "public, max-age=0, s-maxage=60, stale-if-error=86400",
-    );
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(response.headers.get("content-security-policy")).toContain(WHATSAPP_FORM);
     expect(response.headers.get("referrer-policy")).toBe("same-origin");
     expect(html).toContain('<meta name="referrer" content="same-origin"/>');

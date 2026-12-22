@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   openChat,
-  propertyLink,
+  guestLink,
   publishGuide,
   sendChatMessage,
   signIn,
@@ -30,14 +30,14 @@ test("quickstart 1 and 2: AI replies and the Free houses follow the plans", asyn
     viewport: { width: 390, height: 844 },
   });
   const guest = await context.newPage();
-  await guest.goto(await propertyLink(page, casa));
+  await guest.goto(await guestLink(page, casa));
   await openChat(guest);
   const replies = guest.getByRole("dialog").locator(".chat-msg-assistant");
   await sendChatMessage(guest, "¿Cómo abro la caja de llaves?");
   await expect(replies.last()).toContainText("Abre la caja de llaves", { timeout: 15_000 });
   await sendChatMessage(guest, "¿Hay parqueo?");
   await expect(replies.last()).toContainText(
-    "Por ahora no puedo atender más preguntas. Escríbele a tu anfitrión por los mensajes de la plataforma de tu reserva.",
+    "Por ahora no puedo atender más preguntas. Escríbele a tu anfitrión.",
     { timeout: 15_000 },
   );
   await context.close();

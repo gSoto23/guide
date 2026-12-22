@@ -39,6 +39,8 @@ export interface GuideChrome {
   extrasHref: string | null;
   /** Spec 028 FR-010: null where the property's zone has no Benefits. */
   benefitsHref: string | null;
+  /** Spec 040 FR-H05: the chat only for a stay session; the house link alone has none. */
+  chat: boolean;
   /** Feature 016 FR-006: the cover, as an absolute URL, replaces the branded preview image. */
   previewImage?: string | null;
 }
@@ -62,6 +64,7 @@ export function guideChrome(
     })),
     extrasHref: guide.extras.visible ? `${base}/${locale}/extras` : null,
     benefitsHref: guide.benefits ? `${base}/${locale}/benefits` : null,
+    chat: guide.access === "stay",
     previewImage: coverPreview(guide.cover, input.guideUrl),
   };
 }
@@ -111,17 +114,19 @@ function Destinations({
         </a>
       ) : null}
       {/* Hidden until the page script runs: without scripts there is no chat (edge cases). */}
-      <button
-        type="button"
-        className={`${className} ${className}-ask`}
-        hidden={!view}
-        data-ask=""
-        data-chat-script={chatAssets?.script}
-        data-chat-style={chatAssets?.style}
-      >
-        <Icon data={chat} size={size} />
-        <span data-label={t("tabs.chat")}>{t("tabs.chat")}</span>
-      </button>
+      {guide.chat ? (
+        <button
+          type="button"
+          className={`${className} ${className}-ask`}
+          hidden={!view}
+          data-ask=""
+          data-chat-script={chatAssets?.script}
+          data-chat-style={chatAssets?.style}
+        >
+          <Icon data={chat} size={size} />
+          <span data-label={t("tabs.chat")}>{t("tabs.chat")}</span>
+        </button>
+      ) : null}
     </>
   );
 }

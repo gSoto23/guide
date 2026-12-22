@@ -218,7 +218,22 @@ export async function setAssistantSettings(
   );
 }
 
-/** The guide's property link, from the Share overview. */
+/**
+ * Spec 040 FR-H05: the whole guide opens only for a stay session. A guest's link: a stay from
+ * `startOffsetDays` (3 nights) and its personal link, which opens the guide in the browser.
+ */
+export async function guestLink(
+  page: Page,
+  guide: PublishedGuide,
+  startOffsetDays = 0,
+): Promise<string> {
+  const stay = await addStay(page, guide, startOffsetDays);
+  return json<{ url: string }>(
+    await page.request.post(`${guide.base}/share/stays/${stay.id}/link`, { data: {} }),
+  ).then((copied) => copied.url);
+}
+
+/** The guide's house link, from the Share overview: alone, it shows the house and Emergencias. */
 export async function propertyLink(page: Page, guide: PublishedGuide): Promise<string> {
   const share = await json<{ propertyLink: { url: string } | null }>(
     await page.request.get(`${guide.base}/share`),

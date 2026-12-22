@@ -1,14 +1,24 @@
 import { expect, test } from "@playwright/test";
 import { addMember } from "../helpers/benefits";
-import { GUIDE_URL, LOCKBOX, publishGuide, signIn, uniqueEmail, WIFI_PASSWORD } from "../helpers/guest";
+import {
+  GUIDE_URL,
+  guestLink,
+  LOCKBOX,
+  publishGuide,
+  signIn,
+  uniqueEmail,
+  WIFI_PASSWORD,
+} from "../helpers/guest";
 import { expectFitsEverywhere } from "../helpers/layout";
 import { PORTAL_URL } from "../helpers/urls";
 
 /**
- * Feature 004 US1 (quickstart scenario 1, T023): the owner shares the property link and QR code;
- * a guest whose phone is in English opens the guide, sees placeholders instead of codes, the
- * public Wi-Fi password, and the benefit disclosure, switches to Spanish, and keeps that choice.
- * After unpublishing, the link shows the unavailable page. All data is fictional.
+ * Feature 004 US1 (quickstart scenario 1, T023; spec 040 Part H): the owner shares the automated
+ * message, the house link and its QR code; a guest whose phone is in English opens the house link
+ * and gets the house and Emergencias, then their stay's link and the whole guide, with codes
+ * behind «Show code», the public Wi-Fi password and the benefit disclosure; they switch to Spanish
+ * and keep that choice. After unpublishing, the link shows the unavailable page. All data is
+ * fictional.
  */
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -19,11 +29,12 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
 
   await page.goto(`/es/properties/${guide.propertyId}/share`);
   await expect(page.getByRole("heading", { name: "Compartir", level: 1 })).toBeVisible();
-  // Spec 038 FR-022: the three cards in order, the house's QR in view.
+  // Spec 040 FR-H11: the automated message first, then the house's link and its QR in
+  // view, then the bookings.
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Mensaje automático",
     "Enlace de la casa",
-    "Enlaces por estadía",
-    "Mensaje para cada reserva",
+    "Reservas",
   ]);
   const qr = page.getByRole("img", { name: "Código QR de la guía de Casa Colibrí" });
   await expect(qr).toBeVisible();
@@ -44,22 +55,28 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
     expect(response.headers()["content-type"]).toContain(type);
   }
   await page.keyboard.press("Escape");
+  // FR-H11: Airbnb's message ends the house link in the code detail the host swaps for Airbnb's,
+  // in the guest's language, with four steps.
   const message = page.locator(".share-message");
-  await expect(message).toContainText(link);
-  // FR-026: the message in the guest's language, and one platform's numbered steps at a time.
+  await expect(message).toContainText(`${link}?r=Código de confirmación`);
   await page.getByRole("button", { name: "Inglés", exact: true }).click();
   await expect(message).toHaveAttribute("lang", "en");
-  await expect(message).toContainText(link);
+  await expect(message).toContainText(`${link}?r=Confirmation code`);
   const steps = page.locator("ol.share-steps > li");
-  for (const [platform, first] of [
-    ["Airbnb", /Mensajes programados/],
-    ["Booking.com", /Plantillas de mensajes/],
-    ["Vrbo", /Bandeja/],
-  ] as const) {
+  await expect(steps).toHaveCount(4);
+  await expect(steps.nth(2)).toHaveText(/^Borra «Confirmation code» al final del enlace/);
+  // Booking.com and Vrbo carry no code: their guests get their personal link.
+  for (const platform of ["Booking.com", "Vrbo"]) {
     await page.getByRole("button", { name: platform, exact: true }).click();
-    await expect(steps).toHaveCount(3);
-    await expect(steps.first()).toHaveText(first);
+    await expect(steps).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Usa el enlace personal de cada reserva", level: 3 }),
+    ).toBeVisible();
   }
+  await expect(page.getByText(`autoriza el dominio ${new URL(link).host}`)).toBeHidden();
+  await page.getByRole("button", { name: "Booking.com", exact: true }).click();
+  await expect(page.getByText(`autoriza el dominio ${new URL(link).host}`)).toBeVisible();
+  await page.getByRole("button", { name: "Airbnb", exact: true }).click();
   // FR-023: a new link is in the «…» menu and asks first; saying no keeps this one.
   await page.getByRole("button", { name: "Más acciones del enlace de la casa" }).click();
   await page.getByRole("menuitem", { name: "Crear un enlace nuevo" }).click();
@@ -86,7 +103,9 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
   }
   await page.setViewportSize(viewport);
   const share = `/properties/${guide.propertyId}/share`;
-  await expectFitsEverywhere(page, share, page.locator(".share-message"), { allowLong: [link] });
+  await expectFitsEverywhere(page, share, page.locator(".share-message"), {
+    allowLong: [link, `${link}?r=`],
+  });
 
   // FR-027: an invitado gets the house's link and the message, with no stays and no new link.
   const agentEmail = uniqueEmail("guest-us1-invitado");
@@ -96,8 +115,8 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
   addMember(guide.workspaceId, agentEmail, "agent");
   await agent.goto(`/es${share}`);
   await expect(agent.getByRole("heading", { level: 2 })).toHaveText([
+    "Mensaje automático",
     "Enlace de la casa",
-    "Mensaje para cada reserva",
   ]);
   await expect(agent.getByRole("button", { name: "Copiar enlace", exact: true })).toBeVisible();
   await expect(
@@ -110,12 +129,15 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
   await guest.goto(link);
   await expect(guest).toHaveURL(/\/en$/);
   await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
+  // Spec 040 FR-H05: the house link alone shows the house and Emergencias.
+  await expect(guest.getByText("Open the link your host sent you")).toBeVisible();
+  await expect(guest.getByRole("link", { name: "Welcome and check-in" })).toHaveCount(0);
+  // The stay's link opens the whole guide; after it, so does the house link on this phone.
+  await guest.goto(await guestLink(page, guide));
+  await expect(guest).toHaveURL(/\/en$/);
   await guest.getByRole("link", { name: "Welcome and check-in" }).click();
-  // The Spanish item shows untranslated next to the English one: both carry the placeholder.
-  await expect(guest.getByText("The code shows with your stay link.").first()).toBeVisible();
-  await expect(
-    guest.getByText("Your access details are also in your booking messages.").first(),
-  ).toBeVisible();
+  // The Spanish item shows untranslated next to the English one: both wait behind «Show code».
+  await expect(guest.getByRole("button", { name: "Show code" }).first()).toBeVisible();
   expect(await guest.content()).not.toContain(LOCKBOX);
   await guest.goto(link);
   // Spec 026: the Wi-Fi tile opens the Wi-Fi block.

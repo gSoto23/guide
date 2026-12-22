@@ -16,10 +16,20 @@ export function strategyFor(url: URL, mode: string, method: string, origin: stri
   return "ignore";
 }
 
-/** Only complete, shareable responses are saved for offline reading. */
-export function storable(status: number, type: string, cacheControl: string | null): boolean {
-  if (status !== 200 || (type !== "basic" && type !== "default")) return false;
-  return !/no-store|private/i.test(cacheControl ?? "");
+/**
+ * What happens to a guide page's saved copies (spec 040 FR-H06). Pages are never cached on the
+ * way, so the server says it: `keep` for a stay session's page, saved for offline reading;
+ * `forget` for the house alone (no session, or the stay ended), which drops every saved page and
+ * photo of that house. A missing guide (404) is forgotten too.
+ */
+export function offlineAction(
+  status: number,
+  type: string,
+  marker: string | null,
+): "keep" | "forget" | "none" {
+  if (status === 404) return "forget";
+  if (status !== 200 || (type !== "basic" && type !== "default")) return "none";
+  return marker === "keep" || marker === "forget" ? marker : "none";
 }
 
 /** Media responses may be opaque (cross-origin redirects to signed URLs). */

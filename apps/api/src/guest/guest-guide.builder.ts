@@ -209,6 +209,7 @@ export async function buildGuestGuide(
     }))
     .filter((section) => section.items.length > 0);
   return {
+    access: "stay",
     publicId: target.publicId,
     language: content.language as GuideLanguage,
     languages,

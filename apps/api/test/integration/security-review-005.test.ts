@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { systemQuery } from "./helpers.js";
-import { guest, publishedGuide, type PublishedGuide } from "./guest-helpers.js";
+import { guest, publishedGuide, staySession, type PublishedGuide } from "./guest-helpers.js";
 import { seedTeam, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 import { CHAT_DEVICE_LIMIT } from "../../src/chat/guest-chat.service.js";
@@ -17,12 +17,15 @@ let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
 let team: TeamWorkspace;
 let published: PublishedGuide;
+/** Spec 040 FR-H05: only a stay session posts to the chat. */
+let stayCookie: string;
 
 beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "secreview005");
   published = await publishedGuide(ctx, team);
+  stayCookie = (await staySession(ctx, team, published.propertyId, 0)).cookie;
 });
 
 afterAll(async () => {
@@ -33,6 +36,7 @@ afterAll(async () => {
 async function firstMessage(text: string) {
   const response = await guest(ctx, "POST", "/api/v1/guest/chat/messages", {
     payload: { publicId: published.publicId, text, language: "es", clientId: randomUUID() },
+    cookie: stayCookie,
   });
   expect(response.statusCode, response.body).toBe(202);
   const raw = response.headers["set-cookie"];
@@ -95,7 +99,7 @@ describe("feature 005 security review (API)", () => {
     // The first message plus these fill the device's 25 messages per 10 minutes (feature 019).
     for (let i = 0; i < CHAT_DEVICE_LIMIT - 1; i += 1) {
       await guest(ctx, "POST", "/api/v1/guest/chat/messages", {
-        cookie,
+        cookie: `${cookie}; ${stayCookie}`,
         headers: { "x-forwarded-for": ip },
         payload: {
           publicId: published.publicId,
@@ -109,7 +113,7 @@ describe("feature 005 security review (API)", () => {
       `SELECT count(*)::int AS n FROM pgboss.job WHERE name = 'chat.reply'`,
     );
     const paused = await guest(ctx, "POST", "/api/v1/guest/chat/messages", {
-      cookie,
+      cookie: `${cookie}; ${stayCookie}`,
       headers: { "x-forwarded-for": ip },
       payload: {
         publicId: published.publicId,

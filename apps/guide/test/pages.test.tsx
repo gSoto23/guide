@@ -165,11 +165,6 @@ describe("guide pages", () => {
     );
   });
 
-  it("has no out-of-stay note for a guest (spec 036b FR-015)", () => {
-    expect(render(base)).not.toContain("out-of-stay");
-    expect(render(fixtureGuide(FIXTURE_PUBLIC_ID, "en")!)).not.toContain("Blocks and the chat");
-  });
-
   it("puts the zone under the house's name, and leaves it out when unknown (FR-001)", () => {
     expect(render(base)).toContain(
       '<hgroup class="page-head"><h1 class="title" id="page-title">Casa Demo</h1><p class="zone">Sámara, Nicoya</p></hgroup>',

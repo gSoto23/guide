@@ -35,6 +35,19 @@ import { hashToken } from "./stay-link-secrets.js";
 const EXCHANGES_PER_HOUR = 20;
 const LAST_SEEN_EVERY_MS = 5 * 60 * 1000;
 
+/** A stay link ready to open a session: from its token (`/s/`) or from a reservation (spec 040). */
+export interface SessionLink {
+  linkId: string;
+  linkStatus: "active" | "revoked" | "replaced";
+  workspaceId: string;
+  propertyId: string;
+  stay: typeof stay.$inferSelect;
+  timeZone: string | null;
+  checkInTime: string | null;
+  checkoutTime: string | null;
+  publicId: string;
+}
+
 export interface GuestDevice {
   sessionId: string;
   stayLinkId: string;
@@ -131,6 +144,18 @@ export class GuestSessions {
       .where(eq(stayLink.tokenHash, hashToken(token)))
       .limit(1);
     if (!row) throw unavailable();
+    return this.open(row, cookieHeader);
+  }
+
+  /**
+   * Starts a device session on a stay link, or reuses this device's (research R5): the same cookie,
+   * device limit, window and «ended» notice for a stay link and a reservation (spec 040 FR-H02).
+   */
+  async open(
+    row: SessionLink,
+    cookieHeader: string | undefined,
+  ): Promise<{ body: StayExchangeResponse; setCookie?: string }> {
+    const db = this.context.db;
     const guideUrl = `/g/${row.publicId}`;
     const context: LockContext = {
       link: { status: row.linkStatus },
@@ -178,6 +203,17 @@ export class GuestSessions {
       .where(and(eq(stay.id, row.stay.id), isNull(stay.guideOpenedAt)));
     const maxAge = (state.window!.closesAt.getTime() - Date.now()) / 1000;
     return { body: { guideUrl, notice: null }, setCookie: this.cookie(value, maxAge) };
+  }
+
+  /**
+   * The device's session when it may see the guide (spec 040 FR-H05): this house, its stay link
+   * active and the stay's window not closed. Decided from the session row alone.
+   */
+  async access(target: GuestTarget, cookieHeader: string | undefined): Promise<GuestDevice | null> {
+    const device = await this.device(target, cookieHeader);
+    if (!device) return null;
+    const state = lockState(device.context, new Date()).state;
+    return state === "before" || state === "inside" ? device : null;
   }
 
   /** The device's session for this guide, or null (a session of another property counts as none). */

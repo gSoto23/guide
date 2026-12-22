@@ -6,9 +6,11 @@ import type { GuideConfig } from "./config.js";
  * works with HTML cached by the CDN.
  */
 export const CACHE = {
-  /** Public guide pages: a minute at the CDN, stale for a day if the origin fails (R9). */
-  guide: "public, max-age=0, s-maxage=60, stale-if-error=86400",
   unavailable: "public, max-age=0, s-maxage=60",
+  /**
+   * Every guide page and redirect: what it shows depends on the guest's session, so no shared
+   * cache may keep it (spec 040 FR-H06; it replaced R9's minute at the CDN).
+   */
   private: "private, no-store",
   noStore: "no-store",
   immutable: "public, max-age=31536000, immutable",

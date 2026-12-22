@@ -5,8 +5,8 @@ import { expectNoViolations } from "../helpers/staff";
 /**
  * Spec 032b US2 and 032c US3 (quickstart 6): the preview is the guest page itself, as each guest
  * sees it, and never a code's value. The stay link shows a sample stay and the codes masked behind
- * an inert «Mostrar código»; the property link says the codes need the stay link; outside a stay,
- * the guest learns the stay ended. Blocks open inside the preview, the guide's language follows
+ * an inert «Mostrar código»; the house's QR shows the house and Emergencias (spec 040 FR-H05);
+ * outside a stay, the house says the stay ended. Blocks open inside the preview, the guide's language follows
  * the «Idioma» choice, and the host's screen stays in Spanish. The test chat answers from the
  * published guide (its replies are covered by chat-us6 and settings-us5). Fake model; fictional
  * data.
@@ -86,9 +86,21 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   // 032c staging F1: a `srcdoc` document, so the map's request carries the portal's origin as
   // the referrer that the Maps key allows (a frame without `src` sends none).
   expect(page.frames().some((frame) => frame.url() === "about:srcdoc")).toBe(true);
-  // Spec 036b: «Llegada»'s rows open their sheets inside the preview, as for a guest.
+  // Spec 040 FR-H05: anyone with the house's QR gets the house and Emergencias, nothing else.
+  await expect(guest.getByText("Abre el enlace que te envió tu anfitrión")).toBeVisible();
+  await expect(guest.locator("details.arrival")).toHaveCount(0);
+
+  // The skip link stays inside the frame.
+  await guest.getByRole("link", { name: "Saltar al contenido" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(guest.locator("main")).toBeFocused();
+
+  // With the stay link: a sample stay in «Llegada», whose rows open their sheets inside the
+  // preview, as for a guest (spec 036b).
+  await views.selectOption({ label: "Huésped durante su estadía" });
+  await expect(page).toHaveURL(/view=stay/);
+  await expect(stayDays(guest)).toContainText("→");
   const arrival = guest.locator("details.arrival");
-  await expect(arrival.getByRole("link", { name: /^Check-in/ })).toContainText("Entrada 15:00");
   await arrival.getByRole("link", { name: /^Cómo llegar/ }).click();
   const directions = guest.getByRole("dialog", { name: "Cómo llegar" });
   await expect(directions.getByText("Calle Ficticia 123")).toBeVisible();
@@ -96,46 +108,29 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   await directions.getByRole("button", { name: "Cerrar" }).click();
   await expect(directions).toBeHidden();
   await expect(guest.getByRole("navigation", { name: "Secciones de la guía" })).toBeVisible();
-  await expect(
-    guest.getByText("Los bloques y el chat se ven igual que durante la estadía."),
-  ).toBeVisible();
-
-  // A tile opens the block inside the preview; the code is the property link's note.
+  // A tile opens the block inside the preview, the code masked behind an inert «Mostrar código».
   await guest.getByRole("link", { name: /Bienvenida y check-in/ }).click();
   await expect(guest.getByRole("heading", { name: "Bienvenida y check-in", level: 1 })).toBeVisible();
   await expect(guest.getByText(/Abre la caja de llaves con/)).toBeVisible();
-  await expect(guest.getByText("El código se ve con tu enlace de estadía.").first()).toBeVisible();
-  await guest.getByRole("banner").getByRole("link", { name: "Inicio" }).click();
-  await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
-
-  // The skip link stays inside the frame.
-  await guest.getByRole("link", { name: "Saltar al contenido" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(guest.locator("main")).toBeFocused();
-
-  // With the stay link: a sample stay, and the code masked behind an inert «Mostrar código».
-  await views.selectOption({ label: "Huésped durante su estadía" });
-  await expect(page).toHaveURL(/view=stay/);
-  await expect(stayDays(guest)).toContainText("→");
-  await guest.getByRole("link", { name: /Bienvenida y check-in/ }).click();
   await expect(guest.getByText("••••").first()).toBeVisible();
   await guest.getByRole("button", { name: "Mostrar código" }).first().click();
   await expect(guest.getByText("••••").first()).toBeVisible();
+  await guest.getByRole("banner").getByRole("link", { name: "Inicio" }).click();
+  await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
 
   await views.selectOption({ label: "Huésped que ya se fue" });
   await expect(page).toHaveURL(/view=outside/);
-  await expect(guest.getByText("Tu estadía terminó.").first()).toBeVisible();
-  // 032c staging F2: the banner a guest gets from an ended stay link, with or without codes.
+  // 032c staging F2: the house, with the banner a guest gets once their stay ended.
   await expect(
-    guest.getByRole("status").filter({ hasText: "Este enlace de estadía terminó." }),
+    guest.getByRole("status").filter({ hasText: "Esta estadía ya terminó." }),
   ).toBeVisible();
+  await expect(guest.locator("details.arrival")).toHaveCount(0);
 
   // In English the guest's labels are English; the host's screen stays in Spanish.
   await page.getByRole("group", { name: "Idioma" }).getByRole("link", { name: "Inglés" }).click();
   await expect(page).toHaveURL(/lang=en/);
   await expect(guest.locator("html")).toHaveAttribute("lang", "en");
-  await expect(guest.getByRole("navigation", { name: "Guide sections" })).toBeVisible();
-  await expect(guest.getByText("Bienvenida y check-in")).toHaveCount(0);
+  await expect(guest.getByText("Open the link your host sent you")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Casa Colibrí · Vista previa" })).toBeVisible();
 
   // No view ever shows a code's value.
@@ -177,7 +172,9 @@ test("on a desktop the guest page is a phone beside the controls", async ({ page
   const guests = page.getByRole("group", { name: "Ver como" });
   await guests.getByRole("radio", { name: "Cualquiera con el QR de la casa" }).check();
   await expect(page).toHaveURL(/view=property/);
-  await expect(stayDays(guest)).not.toContainText("→");
+  // Spec 040 FR-H05: the house's QR alone shows the house, with no «Llegada».
+  await expect(guest.getByText("Abre el enlace que te envió tu anfitrión")).toBeVisible();
+  await expect(guest.locator("details.arrival")).toHaveCount(0);
   await guests.getByRole("radio", { name: "Huésped durante su estadía" }).check();
   await expect(page).toHaveURL(/view=stay/);
   await expect(stayDays(guest)).toContainText("→");

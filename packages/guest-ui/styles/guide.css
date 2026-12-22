@@ -380,6 +380,25 @@ a {
     animation-range: 9rem 12rem;
   }
 
+  /* A page too short to scroll has no active timeline, so on a phone, where the cover runs under
+     the bar, the bar starts as the animation does (spec 040: the house link's home is one screen). */
+  @media (max-width: 47.99rem) {
+    .bar-hero {
+      --bar-tint: #ffffff;
+      --bar-ink: #ffffff;
+      --bar-fill: rgb(0 0 0 / 0.32);
+      background-color: transparent;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border-bottom-color: transparent;
+    }
+
+    .bar-hero .bar-name {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
   .bar-hero ~ .main-hero {
     /* A browser may draw the bar's hairline a whole pixel tall: the cover starts above it. */
     margin-top: calc(-1 * (var(--bar-height) + env(safe-area-inset-top) + 1px));
@@ -1032,10 +1051,6 @@ a.menu-item:hover {
 
 .tile:focus-visible {
   outline-offset: 2px;
-}
-
-.out-of-stay {
-  margin: 1.25rem 0.25rem 0;
 }
 
 /* Spec 036b GH-2 (FR-032 to FR-034): «Llegada», a heading that folds three one-line rows. The

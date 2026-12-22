@@ -88,7 +88,8 @@ export interface BenefitsGroup {
 
 /** `GET v1/guest/guides/:publicId/benefits`. */
 export interface GuestBenefits {
-  propertyLinkCode: CodeState;
+  /** Spec 040 FR-H09: the session stay's own code (only a stay session gets Benefits). */
+  code: CodeState;
   scope: BenefitsScope;
   /** Null for «Todos». */
   category: BusinessCategory | null;
@@ -124,7 +125,8 @@ export interface GuestBenefitsBusiness extends Omit<BenefitsBusinessCard, "photo
   };
   /** Souvenir shops only: their active souvenirs. */
   souvenirs: { id: string; name: string; points: number; photo: GuestPhoto | null }[] | null;
-  propertyLinkCode: CodeState;
+  /** Spec 040 FR-H09: the session stay's own code. */
+  code: CodeState;
   /**
    * Spec 030: what the booking form asks and the business's time zone for its days and times, or
    * null when the business takes no bookings. Never the WhatsApp number, which only the booking

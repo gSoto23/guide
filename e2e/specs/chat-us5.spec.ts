@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
   GUIDE_URL,
   openChat,
+  guestLink,
   propertyLink,
   publishGuide,
   sendChatMessage,
@@ -26,8 +27,9 @@ test("quickstart 5: device limit", async ({ page, browser }) => {
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("chat-us5"));
   const guide = await publishGuide(page);
-  const link = await propertyLink(page, guide);
-  const publicId = link.split("/g/")[1]!;
+  const publicId = (await propertyLink(page, guide)).split("/g/")[1]!;
+  // Spec 040 FR-H05: only a stay session posts to the chat.
+  const link = await guestLink(page, guide);
 
   const context = await browser.newContext({
     locale: "es-CR",

@@ -96,15 +96,13 @@ test("quickstart 2: guests request extras", async ({ page, browser }) => {
   await expect(guest.getByText("Cancelaste la solicitud.")).toBeVisible();
   await context.close();
 
-  // On the property link there is no stay session: no «Pedir», a note instead.
+  // Spec 040 FR-H05: the house link alone has no extras; their page goes home.
   const visitorContext = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
   const visitor = await visitorContext.newPage();
   await visitor.goto(await propertyLink(page, guide));
-  await visitor.getByRole("link", { name: "Servicios extra" }).click();
-  await expect(visitor.getByText("Podrás pedirlos durante tu estadía.")).toBeVisible();
-  await expect(visitor.getByRole("link", { name: "Pedir", exact: true })).toHaveCount(0);
-  await visitor.getByRole("link", { name: "Recogida en el aeropuerto" }).click();
-  await expect(visitor.getByText(/^Para pedirlo, abre la guía desde el enlace de tu estadía/)).toBeVisible();
-  await expect(visitor.getByRole("button", { name: "Pedir", exact: true })).toBeHidden();
+  const houseHome = visitor.url();
+  await expect(visitor.getByRole("link", { name: "Servicios extra" })).toHaveCount(0);
+  await visitor.goto(`${houseHome}/extras`);
+  await expect(visitor).toHaveURL(houseHome);
   await visitorContext.close();
 });

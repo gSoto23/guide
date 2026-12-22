@@ -1,8 +1,9 @@
-import { guideOf, markOffline, storable, storableMedia, strategyFor } from "./sw-rules.js";
+import { guideOf, markOffline, offlineAction, storableMedia, strategyFor } from "./sw-rules.js";
 
 /**
- * The guest guide's service worker (feature 004 US5, research R9): pages already viewed and their
- * images stay readable offline; personal responses and locked values are never stored (SEC-04).
+ * The guest guide's service worker (feature 004 US5, research R9): pages a stay session already
+ * viewed and their images stay readable offline; API responses and locked values are never stored
+ * (SEC-04), and a house's saved pages go once the device sees the house alone (spec 040 FR-H06).
  */
 interface ExtendableEvent extends Event {
   waitUntil(promise: Promise<unknown>): void;
@@ -75,14 +76,19 @@ async function page(request: Request): Promise<Response> {
         setTimeout(() => reject(new Error("timeout")), PAGE_TIMEOUT_MS),
       ),
     ]);
-    if (storable(response.status, response.type, response.headers.get("cache-control"))) {
+    const action = offlineAction(
+      response.status,
+      response.type,
+      response.headers.get("x-guidesk-offline"),
+    );
+    if (action === "keep") {
       const headers = new Headers(response.headers);
       headers.set(SAVED_AT, new Date().toISOString());
       await cache.put(
         request,
         new Response(await response.clone().blob(), { status: 200, headers }),
       );
-    } else if (response.status === 404) {
+    } else if (action === "forget") {
       const publicId = guideOf(new URL(request.url).pathname);
       if (publicId) await forget(publicId);
     }

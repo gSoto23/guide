@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   openChat,
-  propertyLink,
+  guestLink,
   publishGuide,
   sendChatMessage,
   signIn,
@@ -19,7 +19,7 @@ test("quickstart 6: why this reply", async ({ page, browser }) => {
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("chat-us6"));
   const guide = await publishGuide(page);
-  const link = await propertyLink(page, guide);
+  const link = await guestLink(page, guide);
 
   const context = await browser.newContext({
     locale: "es-CR",

@@ -21,6 +21,11 @@ export interface ShareStay {
   guestName: string | null;
   channel: string;
   mayBeBlock: boolean;
+  /**
+   * Spec 040 FR-H11: an Airbnb booking whose code the calendar carries, so the automated message
+   * opens its guide; the host sends no personal link.
+   */
+  opensWithReservation: boolean;
   link: {
     status: StayLinkStatus;
     devices: number;

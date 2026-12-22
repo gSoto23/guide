@@ -1917,12 +1917,11 @@
     "link": "Share",
     "title": "Share",
     "back": "Share",
-    "reminder": "Keep your check-in instructions on the platform too.",
     "notPublished": "Publish the guide to share it. Guests only see the published version.",
     "openGuide": "Go to the guide",
     "propertyLink": {
       "title": "House link",
-      "body": "The same for everyone. It shows the guide, never the codes.",
+      "body": "The same for every booking. Without a booking's code, it shows only the house and its Emergency page.",
       "copy": "Copy link",
       "copied": "Link copied",
       "open": "View as a guest",
@@ -1942,30 +1941,30 @@
       "done": "Done: the new link works and the old one stopped working."
     },
     "template": {
-      "title": "Message for every booking",
-      "body": "Schedule it on your platform and it sends itself when each booking is confirmed.",
+      "title": "Automated message",
+      "body": "You set it up once. On Airbnb, the platform puts each booking's code in the link.",
       "copy": "Copy message",
       "copied": "Message copied",
+      "language": "Message language",
       "spanish": "Spanish",
       "english": "English",
       "stepsTitle": "How to schedule it",
       "platform": "Platform",
       "steps": {
-        "airbnb": {
-          "open": "Open Messages and go to Scheduled messages.",
-          "paste": "Tap Create and paste the message.",
-          "send": "Under Send, choose “when the booking is confirmed”."
-        },
-        "booking": {
-          "open": "Open Messages and go to Message templates.",
-          "paste": "Paste the message into a template.",
-          "send": "Schedule it for after confirmation."
-        },
-        "vrbo": {
-          "open": "Open Inbox and go to Scheduled messages.",
-          "paste": "Paste the message into a new one.",
-          "send": "Schedule it for after booking."
-        }
+        "open": "On Airbnb, open Messages, then Settings and Quick replies. Tap Create.",
+        "paste": "Paste the message.",
+        "field": "Delete “{field}” at the end of the link and add it from Airbnb's details menu.",
+        "send": "Schedule it for when the booking is confirmed, and save."
+      },
+      "tryTitle": "Try it with a booking.",
+      "try": "Open the link the guest received: it should open their guide. If it shows only the house, check that the booking's code is at the end of the link.",
+      "personal": {
+        "title": "Use each booking's personal link",
+        "booking": "Booking.com's calendar doesn't carry the booking code, so a fixed message can't open the right guide.",
+        "bookingNote": "Once, before you start: on Booking.com, approve the domain {domain}. Without it, Booking.com removes the links from your messages.",
+        "vrbo": "Vrbo's calendar doesn't carry the booking code, so a fixed message can't open the right guide.",
+        "vrboNote": "On Vrbo the link may arrive as plain text. The guest copies it and opens it in their browser.",
+        "where": "Copy each booking's link or message under Bookings, below."
       }
     },
     "poster": {
@@ -1977,8 +1976,8 @@
       "hint": "Use Letter or A4. The network name is not saved."
     },
     "stays": {
-      "title": "Links for each stay",
-      "body": "One for each booking. It shows the codes from the check-in day until 2 hours after checkout.",
+      "title": "Bookings",
+      "body": "Airbnb bookings open with the automated message. Send the others their personal link, which shows the codes from the check-in day until 2 hours after checkout.",
       "empty": "No upcoming stays. Connect your calendar or add a stay by hand on the property.",
       "mayBeBlock": "May be a block",
       "copy": "Copy link",
@@ -1991,6 +1990,7 @@
       "code": "Confirmation code: {code}",
       "status": {
         "opened": "Opened",
+        "ready": "Ready",
         "unopened": "Not opened",
         "device_limit": "Device limit",
         "revoked": "Revoked",
@@ -2002,7 +2002,8 @@
       "locked": "Verification paused until {time} after failed tries.",
       "copyFor": "Copy link for the stay, {dates}",
       "copiedFor": "Link copied for the stay, {dates}",
-      "notCopied": "link not copied"
+      "notCopied": "link not copied",
+      "withReservation": "Opens with the booking code"
     },
     "confirmation": {
       "toggle": "Ask for a confirmation code",

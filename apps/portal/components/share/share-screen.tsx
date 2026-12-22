@@ -12,9 +12,9 @@ import { StaysCard } from "./stays-card";
 import { useConfirm } from "@/components/confirm-dialog";
 
 /**
- * Compartir (feature 004 H-16, FR-037 to FR-044; redesigned in spec 038 US3): the house's link with
- * its QR in view; for owners and admins, one link per stay and the confirmation code; and the
- * message to program in the booking platform.
+ * Compartir (feature 004 H-16, FR-037 to FR-044; redesigned in spec 038 US3 and spec 040 Part H):
+ * the automated message to program in the booking platform first, then the house's link with its
+ * QR, and for owners and admins the bookings with their personal links and the confirmation code.
  */
 export function ShareScreen({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("share");
@@ -105,6 +105,14 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
         </div>
       ) : (
         <>
+          {overview.templates && (
+            <MessageTemplate
+              locale={locale}
+              templates={overview.templates}
+              link={overview.propertyLink.url}
+              bookings={Boolean(workspace.canManage && overview.stays && overview.settings)}
+            />
+          )}
           <HouseLink
             locale={locale}
             propertyId={propertyId}
@@ -122,13 +130,6 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
               requireConfirmationCode={overview.settings.requireConfirmationCode}
               onConfirmationChange={setConfirmation}
               onChange={load}
-            />
-          )}
-          {overview.templates && (
-            <MessageTemplate
-              locale={locale}
-              templates={overview.templates}
-              link={overview.propertyLink.url}
             />
           )}
         </>

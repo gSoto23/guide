@@ -15,6 +15,7 @@ import {
   crDate,
   exchange,
   guest,
+  houseSession,
   publishedGuide,
   type PublishedGuide,
 } from "./guest-helpers.js";
@@ -167,6 +168,7 @@ describe("the business detail (T025)", () => {
         ctx,
         "GET",
         `/api/v1/guest/guides/${house.publicId}/benefits/businesses/${businessId}`,
+        { cookie: await houseSession(ctx, team, db, house.publicId) },
       );
       expect(response.statusCode, response.body).toBe(200);
       expect(response.body).not.toContain(NUMBER);

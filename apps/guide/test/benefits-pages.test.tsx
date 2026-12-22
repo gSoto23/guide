@@ -123,7 +123,7 @@ const card = (id: string, name: string, distanceMeters: number) => ({
 });
 
 const listed = (overrides: Partial<GuestBenefits>): GuestBenefits => ({
-  propertyLinkCode: ACTIVE,
+  code: ACTIVE,
   scope: 10,
   category: null,
   groups: [],
@@ -149,9 +149,7 @@ describe("G4 Benefits (FR-011 to FR-013)", () => {
   it("shows the code, the points, the filters, the businesses and then the steps (V1-09)", async () => {
     const { response, html } = await page(`${base}/benefits`);
     expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe(
-      "public, max-age=0, s-maxage=60, stale-if-error=86400",
-    );
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
     const order = [
       "Descuentos en comercios cerca de la casa",
       "SA-7Q4M-2HXP",

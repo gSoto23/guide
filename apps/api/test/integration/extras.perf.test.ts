@@ -116,7 +116,8 @@ describe("Extras timings (feature 008 plan)", () => {
     );
     expect(count.rows[0]!.n).toBeGreaterThanOrEqual(1000);
     const list = await time(
-      () => guest(ctx, "GET", `/api/v1/guest/guides/${published.publicId}/extras?lang=es`),
+      () =>
+        guest(ctx, "GET", `/api/v1/guest/guides/${published.publicId}/extras?lang=es`, { cookie }),
       200,
     );
     const create = await time(

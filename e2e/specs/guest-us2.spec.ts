@@ -15,7 +15,7 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await addStay(page, guide, 7);
 
   await page.goto(`/es/properties/${guide.propertyId}/share`);
-  await expect(page.getByRole("heading", { name: "Enlaces por estadía" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reservas" })).toBeVisible();
   await page.getByRole("button", { name: "Copiar enlace de estadía" }).first().click();
   const stayLink = (await page.locator(".stay-row .share-url code").first().textContent()) ?? "";
   expect(stayLink).toMatch(/\/s\/[A-Za-z0-9_-]{43}$/);
@@ -58,8 +58,11 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await page.getByRole("menuitem", { name: "Revocar" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Revocar" }).click();
   await expect(page.getByText("Revocado").first()).toBeVisible();
+  // Spec 040 FR-H05: the guide goes back to the house, saying the stay ended.
   await guest.reload();
-  await expect(guest.getByText("Your stay has ended.").first()).toBeVisible();
+  await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/en$/);
+  await expect(guest.getByText("This stay has ended.")).toBeVisible();
+  await expect(guest.getByRole("link", { name: "Welcome and check-in" })).toHaveCount(0);
   await expect(guest.getByRole("button", { name: "Show code" })).toHaveCount(0);
 
   await page.goto(`/es/properties/${guide.propertyId}/guide/locked-fields`);

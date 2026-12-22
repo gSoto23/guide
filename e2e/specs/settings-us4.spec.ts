@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   openChat,
-  propertyLink,
+  guestLink,
   publishGuide,
   sendChatMessage,
   signIn,
@@ -30,14 +30,14 @@ test("quickstart 5: tone and instructions", async ({ page, browser }) => {
   await expect(page.getByText("Ajustes guardados.")).toBeVisible();
   await expect(page.getByText(/^Actualizadas el/)).toBeVisible();
 
-  const link = await propertyLink(page, guide);
+  const link = await guestLink(page, guide);
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
   const guest = await context.newPage();
   await guest.goto(link);
   await openChat(guest);
   await sendChatMessage(guest, "¿Venden helados de mango?");
   await expect(guest.getByRole("dialog").locator(".chat-msg-assistant").last()).toContainText(
-    "Escríbale a su anfitrión por los mensajes de la plataforma de su reserva.",
+    "No encuentro esto en la guía. Escríbale a su anfitrión.",
     { timeout: 15_000 },
   );
   await context.close();

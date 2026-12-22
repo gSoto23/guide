@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   guideOf,
   markOffline,
-  storable,
+  offlineAction,
   storableMedia,
   strategyFor,
 } from "../src/client/sw-rules.js";
@@ -41,12 +41,17 @@ describe("service worker rules", () => {
     );
   });
 
-  it("stores only complete, shareable responses", () => {
-    expect(storable(200, "basic", "public, max-age=0, s-maxage=60")).toBe(true);
-    expect(storable(200, "basic", "no-store")).toBe(false);
-    expect(storable(200, "basic", "private, no-store")).toBe(false);
-    expect(storable(302, "basic", null)).toBe(false);
-    expect(storable(200, "opaqueredirect", null)).toBe(false);
+  it("keeps a stay session's pages and forgets the house's once it shows alone (spec 040 FR-H06)", () => {
+    expect(offlineAction(200, "basic", "keep")).toBe("keep");
+    expect(offlineAction(200, "default", "keep")).toBe("keep");
+    expect(offlineAction(200, "basic", "forget")).toBe("forget");
+    expect(offlineAction(404, "basic", null)).toBe("forget");
+    // Only what the guide server marks: no marker, a redirect or an error page changes nothing.
+    expect(offlineAction(200, "basic", null)).toBe("none");
+    expect(offlineAction(200, "basic", "yes")).toBe("none");
+    expect(offlineAction(302, "basic", "keep")).toBe("none");
+    expect(offlineAction(200, "opaqueredirect", "keep")).toBe("none");
+    expect(offlineAction(429, "basic", "forget")).toBe("none");
     expect(storableMedia(0, "opaque")).toBe(true);
     expect(storableMedia(404, "basic")).toBe(false);
   });

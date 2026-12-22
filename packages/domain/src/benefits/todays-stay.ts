@@ -1,26 +1,27 @@
 import { zonedTimeToInstant } from "../guest/window.js";
 
 /**
- * Which stay's code the property link shows (spec 028 Edge Cases, research R9): a stay counts from
- * 00:00 on its check-in day until its checkout time (the stay's, the property's, or 23:59). When
- * several count, the one that started first wins, so on a changeover day the departing stay shows
- * until it leaves. Extensions extend the code, not the stay, so they never keep a stay here.
+ * The house's stay of today, for the host's «Hoy» card (spec 028 Edge Cases, research R9): a stay
+ * counts from 00:00 on its check-in day until its checkout time (the stay's, the property's, or
+ * 23:59). When several count, the one that started first wins, so on a changeover day the departing
+ * stay shows until it leaves. Extensions extend the code, not the stay, so they never keep a stay
+ * here. Since spec 040 (FR-H09) no guest route uses it: a guest sees only their own stay's code.
  */
-export interface PropertyLinkStay {
+export interface TodaysStay {
   id: string;
   checkInDate: string;
   checkoutDate: string;
   checkoutTime: string | null;
 }
 
-export interface PropertyLinkProperty {
+export interface TodaysStayProperty {
   timeZone: string;
   checkoutTime: string | null;
 }
 
-export function stayForPropertyLink<T extends PropertyLinkStay>(
+export function todaysStay<T extends TodaysStay>(
   stays: readonly T[],
-  property: PropertyLinkProperty,
+  property: TodaysStayProperty,
   now: Date,
 ): T | null {
   const time = now.getTime();

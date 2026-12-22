@@ -6,6 +6,7 @@ import type {
   PublishCheck,
   ShareOverview,
 } from "@guidesk/contracts";
+import type { systemQuery } from "./helpers.js";
 import { READY_FACTS, wsApi, type Member, type TeamWorkspace } from "./property-helpers.js";
 import { GUIDE_URL, type createTestApp } from "./test-app.js";
 
@@ -272,6 +273,53 @@ export async function exchange(ctx: Ctx, token: string, cookie?: string) {
     cookie: raw ? raw.split(";")[0]! : (cookie ?? null),
     body: response.json() as { guideUrl: string; notice: string | null },
   };
+}
+
+/**
+ * Spec 040 FR-H05: a stay from `startOffset` days and a device session on its link, for the routes
+ * that need one (the guide data, extras, Benefits and the chat).
+ */
+export async function staySession(
+  ctx: Ctx,
+  team: TeamWorkspace,
+  propertyId: string,
+  startOffset = 0,
+  nights = 3,
+): Promise<{ stayId: string; cookie: string }> {
+  const stayId = await addStay(ctx, team, propertyId, startOffset, nights);
+  const { token } = await copyStayLink(ctx, team, propertyId, stayId);
+  const { cookie } = await exchange(ctx, token);
+  expect(cookie).toBeTruthy();
+  return { stayId, cookie: cookie! };
+}
+
+const houseSessions = new Map<string, Promise<string>>();
+
+/**
+ * Spec 040 FR-H05: one stay session per house, from a stay 30 days ahead, for tests that read the
+ * whole guide, its extras or Benefits and don't care which stay. Made once per house and test file;
+ * empty (no session) for an unknown link or a house of another workspace.
+ */
+export function houseSession(
+  ctx: Ctx,
+  team: TeamWorkspace,
+  db: Pick<ReturnType<typeof systemQuery>, "query">,
+  publicId: string,
+): Promise<string> {
+  const key = `${team.workspaceId}:${publicId}`;
+  let session = houseSessions.get(key);
+  if (!session) {
+    session = (async () => {
+      const { rows } = await db.query<{ property_id: string }>(
+        `SELECT property_id FROM guide_link WHERE public_id = $1 AND workspace_id = $2`,
+        [publicId, team.workspaceId],
+      );
+      const propertyId = rows[0]?.property_id;
+      return propertyId ? (await staySession(ctx, team, propertyId, 30)).cookie : "";
+    })();
+    houseSessions.set(key, session);
+  }
+  return session;
 }
 
 /** The host's WhatsApp number and email for extras requests (spec 026 FR-024), both turned on. */

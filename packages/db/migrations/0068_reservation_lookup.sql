@@ -1,0 +1,1 @@
+CREATE INDEX "stay_property_reference_idx" ON "stay" USING btree ("property_id","booking_reference") WHERE "stay"."booking_reference" IS NOT NULL;

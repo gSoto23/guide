@@ -4008,11 +4008,11 @@ html:has(.save-bar) {
   }
 
   /* The three platforms fit without scrolling their track: each as wide as its name. */
-  .share-template-columns .segmented {
+  .share-template .segmented {
     grid-auto-columns: auto;
   }
 
-  .share-template-columns .segmented > .button {
+  .share-template .segmented > .button {
     padding-inline: 8px;
   }
 }
@@ -4032,19 +4032,41 @@ html:has(.save-bar) {
   border-top: 1px solid var(--color-border);
 }
 
-.share-template-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
 .share-template-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.share-template-columns .segmented {
+  margin-bottom: var(--space-3);
+}
+
+/* Spec 040 FR-H11: Airbnb's code detail, which the host swaps for the one in Airbnb's menu. */
+.share-field {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.share-try,
+.share-personal > .alert {
+  margin: 0;
+}
+
+.share-personal {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.share-personal > h3,
+.share-personal > p {
+  margin: 0;
 }
 
 /* As a chat shows it. */
@@ -4087,13 +4109,6 @@ html:has(.save-bar) {
   content: counter(share-step);
   font-size: 0.8125rem;
   font-weight: 700;
-}
-
-.share .share-reminder {
-  margin: 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
-  font-size: 0.9375rem;
 }
 
 @media (min-width: 600px) {

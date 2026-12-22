@@ -290,7 +290,7 @@ test("guest guide and Share screens have no WCAG A/AA violations (feature 004 T0
   browser,
 }) => {
   test.setTimeout(180_000);
-  const { addStay, publishGuide, signIn } = await import("../helpers/guest");
+  const { addStay, propertyLink, publishGuide, signIn } = await import("../helpers/guest");
   const host = await newPage(browser);
   await signIn(host, uniqueEmail("a11y-guest"));
   const guide = await publishGuide(host);
@@ -314,9 +314,18 @@ test("guest guide and Share screens have no WCAG A/AA violations (feature 004 T0
 
   const copied = await host.request.post(`${guide.base}/share/stays/${stay.id}/link`, { data: {} });
   const { url } = (await copied.json()) as { url: string };
+  const houseLink = await propertyLink(host, guide);
   for (const locale of ["es-CR", "en-US"]) {
     const context = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
     const guest = await context.newPage();
+    // Spec 040 FR-H05, FR-H03: the house link alone, and while it looks for a booking's code.
+    await guest.goto(houseLink);
+    await expect(guest.locator("[data-house-notice]")).toBeVisible();
+    await expectNoViolations(guest, `house link (${locale})`);
+    await guest.goto(`${houseLink}?r=HM2A4B6C8D`);
+    await expect(guest.locator("#reservation")).toBeVisible();
+    await expect(guest.locator("[data-house-notice]")).toBeHidden();
+    await expectNoViolations(guest, `house link looking for a booking (${locale})`);
     await guest.goto(url);
     await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/(es|en)$/);
     await expect(guest.getByRole("heading", { level: 1 })).toBeVisible();
@@ -344,12 +353,12 @@ test("guide chat and the property's summary have no WCAG A/AA violations (featur
   browser,
 }) => {
   test.setTimeout(180_000);
-  const { openChat, propertyLink, publishGuide, sendChatMessage, signIn } =
+  const { openChat, guestLink, publishGuide, sendChatMessage, signIn } =
     await import("../helpers/guest");
   const host = await newPage(browser);
   await signIn(host, uniqueEmail("a11y-chat"));
   const guide = await publishGuide(host);
-  const link = await propertyLink(host, guide);
+  const link = await guestLink(host, guide);
 
   for (const locale of ["es-CR", "en-US"]) {
     const context = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
@@ -499,7 +508,7 @@ test("Analytics for a property and the workspace have no WCAG A/AA violations (f
   browser,
 }) => {
   test.setTimeout(240_000);
-  const { openChat, propertyLink, publishGuide, sendChatMessage, signIn } =
+  const { openChat, guestLink, publishGuide, sendChatMessage, signIn } =
     await import("../helpers/guest");
   const host = await newPage(browser);
   await signIn(host, uniqueEmail("a11y-analytics"));
@@ -509,7 +518,7 @@ test("Analytics for a property and the workspace have no WCAG A/AA violations (f
     viewport: { width: 390, height: 844 },
   });
   const guest = await context.newPage();
-  await guest.goto(await propertyLink(host, guide));
+  await guest.goto(await guestLink(host, guide));
   await openChat(guest);
   await sendChatMessage(guest, "¿Venden helados de mango?");
   await expect(guest.getByRole("dialog").locator(".chat-msg-assistant").last()).toBeVisible({
@@ -537,7 +546,7 @@ test("the Plan card and the AI usage banner have no WCAG A/AA violations (featur
   browser,
 }) => {
   test.setTimeout(240_000);
-  const { openChat, propertyLink, publishGuide, sendChatMessage, signIn } =
+  const { openChat, guestLink, publishGuide, sendChatMessage, signIn } =
     await import("../helpers/guest");
   const { setPlans, workspaceIdOf } = await import("../helpers/db");
   const host = await newPage(browser);
@@ -549,7 +558,7 @@ test("the Plan card and the AI usage banner have no WCAG A/AA violations (featur
     viewport: { width: 390, height: 844 },
   });
   const guest = await context.newPage();
-  await guest.goto(await propertyLink(host, guide));
+  await guest.goto(await guestLink(host, guide));
   await openChat(guest);
   await sendChatMessage(guest, "¿Cómo abro la caja de llaves?");
   await expect(guest.getByRole("dialog").locator(".chat-msg-assistant").last()).toBeVisible({

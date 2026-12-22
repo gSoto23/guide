@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { systemQuery } from "./helpers.js";
-import { guest, publishedGuide, type PublishedGuide } from "./guest-helpers.js";
+import { guest, publishedGuide, staySession, type PublishedGuide } from "./guest-helpers.js";
 import { seedTeam, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
@@ -16,17 +16,21 @@ let db: ReturnType<typeof systemQuery>;
 let team: TeamWorkspace;
 let published: PublishedGuide;
 let cookie: string;
+/** Spec 040 FR-H05: only a stay session posts. */
+let stay: string;
 
 beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "chat-perf");
   published = await publishedGuide(ctx, team);
+  stay = (await staySession(ctx, team, published.propertyId, 0)).cookie;
   const first = await guest(ctx, "POST", "/api/v1/guest/chat/messages", {
     payload: { publicId: published.publicId, text: "Hola", language: "es", clientId: randomUUID() },
+    cookie: stay,
   });
   const raw = first.headers["set-cookie"];
-  cookie = (Array.isArray(raw) ? raw[0] : raw)!.split(";")[0]!;
+  cookie = `${(Array.isArray(raw) ? raw[0] : raw)!.split(";")[0]!}; ${stay}`;
   await db.query(
     `INSERT INTO chat_message (workspace_id, conversation_id, seq, author, kind, body)
      SELECT c.workspace_id, c.id, 1 + n, CASE WHEN n % 2 = 0 THEN 'assistant' ELSE 'guest' END, 'text',
@@ -72,7 +76,7 @@ describe("guest chat timings (feature 005 plan)", () => {
   it("sends a message (stored and queued) with p95 ≤ 300 ms", async () => {
     const times: number[] = [];
     for (let i = 0; i < RUNS; i += 1) {
-      // A fresh device each time, so the device limit never interferes.
+      // A fresh chat device each time, so the device limit never interferes.
       times.push(
         await timed(
           () =>
@@ -83,6 +87,7 @@ describe("guest chat timings (feature 005 plan)", () => {
                 language: "es",
                 clientId: randomUUID(),
               },
+              cookie: stay,
             }),
           202,
         ),

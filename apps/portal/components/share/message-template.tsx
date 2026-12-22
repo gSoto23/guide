@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { ShareOverview } from "@guidesk/contracts";
+import { AIRBNB_CODE_FIELD } from "@guidesk/domain";
 import { Segmented } from "@/components/segmented";
 import { CopyButton } from "./copy-button";
 
@@ -12,74 +13,109 @@ const PLATFORMS = [
   { key: "vrbo", name: "Vrbo" },
 ] as const;
 
-const STEPS = ["open", "paste", "send"] as const;
+const STEPS = ["open", "paste", "field", "send"] as const;
+
+/** A hyphenated word («Wi-Fi») stays on one line in the bubble; the copied text is unchanged. */
+function whole(text: string): ReactNode[] {
+  return text.split(/(\p{L}+-\p{L}+)/u).map((part, index) =>
+    index % 2 === 1 ? (
+      <span key={index} className="nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
 
 /**
- * «Mensaje para cada reserva» (feature 004 FR-038; spec 038 FR-026): the full text in the guest's
- * language, as a chat shows it, and the steps to program it in each platform.
+ * «Mensaje automático» (feature 004 FR-038; spec 038 FR-026; spec 040 FR-H11): on Airbnb, one
+ * message for every booking, its link ending in Airbnb's code detail, with the steps to program it;
+ * Booking.com and Vrbo calendars carry no code, so their guests get their personal link.
  */
 export function MessageTemplate({
   locale,
   templates,
   link,
+  bookings,
 }: {
   locale: string;
   templates: NonNullable<ShareOverview["templates"]>;
   link: string;
+  /** Whether «Reservas» is below, with each stay's link: an invitado has none. */
+  bookings: boolean;
 }) {
-  const t = useTranslations("share");
+  const t = useTranslations("share.template");
   const [language, setLanguage] = useState<"es" | "en">(locale === "en" ? "en" : "es");
   const [platform, setPlatform] = useState<(typeof PLATFORMS)[number]["key"]>("airbnb");
   const text = templates[language];
-  const [before, ...after] = text.split(link);
+  const field = AIRBNB_CODE_FIELD[language];
+  const linked = `${link}?r=`;
+  const at = text.indexOf(`${linked}${field}`);
 
   return (
     <div className="card share-template">
-      <div className="share-template-head">
-        <div>
-          <h2>{t("template.title")}</h2>
-          <p className="muted">{t("template.body")}</p>
+      <h2>{t("title")}</h2>
+      <p className="muted">{t("body")}</p>
+      <Segmented
+        label={t("platform")}
+        options={PLATFORMS}
+        value={platform}
+        onChange={setPlatform}
+      />
+      {platform === "airbnb" ? (
+        <div className="share-template-columns">
+          <div>
+            <Segmented
+              label={t("language")}
+              options={[
+                { key: "es", name: t("spanish") },
+                { key: "en", name: t("english") },
+              ]}
+              value={language}
+              onChange={setLanguage}
+            />
+            <p className="share-message share-bubble" lang={language}>
+              {at < 0 ? (
+                whole(text)
+              ) : (
+                <>
+                  {whole(text.slice(0, at))}
+                  <span className="share-bubble-link">{linked}</span>
+                  <span className="share-field">{field}</span>
+                  {whole(text.slice(at + linked.length + field.length))}
+                </>
+              )}
+            </p>
+            <CopyButton
+              className="button button-tint"
+              text={text}
+              label={t("copy")}
+              copiedLabel={t("copied")}
+            />
+          </div>
+          <div>
+            <h3>{t("stepsTitle")}</h3>
+            <ol className="share-steps">
+              {STEPS.map((step) => (
+                <li key={step}>{t(`steps.${step}`, { field })}</li>
+              ))}
+            </ol>
+            <p className="alert alert-warning share-try">
+              <strong>{t("tryTitle")}</strong> {t("try")}
+            </p>
+          </div>
         </div>
-        <Segmented
-          label={t("message.language")}
-          options={[
-            { key: "es", name: t("template.spanish") },
-            { key: "en", name: t("template.english") },
-          ]}
-          value={language}
-          onChange={setLanguage}
-        />
-      </div>
-      <div className="share-template-columns">
-        <div>
-          <p className="share-message share-bubble" lang={language}>
-            {before}
-            {after.length > 0 && <span className="share-bubble-link">{link}</span>}
-            {after.join(link)}
+      ) : (
+        <div className="share-personal">
+          <h3>{t("personal.title")}</h3>
+          <p className="muted">{t(`personal.${platform}`)}</p>
+          <p className="alert alert-warning">
+            {t(`personal.${platform}Note`, { domain: new URL(link).host })}
           </p>
-          <CopyButton
-            className="button button-tint"
-            text={text}
-            label={t("template.copy")}
-            copiedLabel={t("template.copied")}
-          />
+          {bookings ? <p className="muted">{t("personal.where")}</p> : null}
         </div>
-        <div>
-          <h3>{t("template.stepsTitle")}</h3>
-          <Segmented
-            label={t("template.platform")}
-            options={PLATFORMS}
-            value={platform}
-            onChange={setPlatform}
-          />
-          <ol className="share-steps">
-            {STEPS.map((step) => (
-              <li key={step}>{t(`template.steps.${platform}.${step}`)}</li>
-            ))}
-          </ol>
-          <p className="muted share-reminder">{t("reminder")}</p>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

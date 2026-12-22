@@ -12,6 +12,7 @@ import { GuestBenefitsController } from "./benefits.controller.js";
 import { GuestController } from "./guest.controller.js";
 import { GuestInterceptor } from "./guest.interceptor.js";
 import { GuestOpens } from "./opens.service.js";
+import { GuestReservations } from "./reservations.service.js";
 import { GuestReveals } from "./reveals.service.js";
 import { GuestSessions } from "./sessions.service.js";
 import { GuestStays } from "./stays.service.js";
@@ -27,6 +28,7 @@ import { GuestVerification } from "./verification.service.js";
     GuestGuideService,
     GuidePreviewService,
     GuestInterceptor,
+    GuestReservations,
     GuestReveals,
     GuestSessions,
     GuestStays,

@@ -21,6 +21,8 @@ says go, so the round has two reviews in all.
 | D | 17 | The stay's days move into the Check-in row and its sheet; «Tu estadía» goes | 032c preview; 036b GH-1 |
 | E | 16 | The host's calendar shows each stay's platform as an icon, and one house's month as one bar per week | 018 FR-004; 036a FR-005, FR-012 |
 | F | 2-bloques | A block's page groups its steps, videos and documents, ends with the assistant and «Más de la guía», and the Wi-Fi block shows its rows with copy buttons | 026 R14, US4; 032b R2; 036b GH-1 |
+| G | audit finding | The media sweep can list and delete its files on every stage | 003 R9; 027 retention |
+| H | 3-codigo-reserva, 4-compartir (design D2) | One fixed link per house: an Airbnb reservation opens it; without a reservation it shows only the house's name, photo, area and Emergencias; Compartir gets one automatic message and a «Reservas» list | 004 FR-019 to FR-044, SEC-01; 028 R9 (the property link's code); 038 FR-022 to FR-026 |
 
 ## Part A: sheets on a phone
 
@@ -213,6 +215,107 @@ photo's files stayed after its removal.
 - **FR-G02**: Each rule of the daily retention job MUST run on its own: one that fails does not
   stop the others, and the run then fails naming the failed rules, so it is retried and seen.
 
+## Part H: one fixed link per house, opened by the reservation (design D2)
+
+The founder approved the drawings `3-codigo-reserva` (without its code form) and `4-compartir`
+(without «Si te pide un código…») on 2026-12-21, and option A of design D2. The auditor approved
+D2 with conditions (`design-batch-3-review.md`), and C4 (30 devices per stay link) in its addendum.
+
+### User Story 4: An Airbnb guest opens the guide from the automatic message (Priority: P1)
+
+The host programs one message in Airbnb with the house link and Airbnb's «Código de confirmación»
+detail after `?r=`. The guest taps it and the guide opens, with nothing to type.
+
+**Acceptance Scenarios**:
+
+1. **Given** an Airbnb stay in the calendar with reference `HM12345678`, **When** a guest opens
+   `/g/<house>?r=HM12345678` (any case), **Then** the address bar loses `r`, the guide opens with
+   its codes as the stay link would show them, and the device counts against the stay's 30.
+2. **Given** a reference that isn't in the calendar yet, **When** the guest opens the link, **Then**
+   the page says «Estamos buscando tu reserva…», queues one refresh of the house's calendars, tries
+   again after 30 s, 1, 2 and 4 minutes, and then says to open the link later or ask the host for
+   the personal link.
+3. **Given** a reference of another house, a reference that doesn't exist, or a house without an
+   Airbnb calendar, **When** the guest opens the link, **Then** the answer is the same as in 2.
+4. **Given** a stay whose link the host revoked, **When** the guest opens the link with its
+   reference, **Then** the page is the one of User Story 5.
+
+### User Story 5: The house link alone shows only the house (Priority: P1)
+
+**Acceptance Scenarios**:
+
+1. **Given** a browser without a working session of this house (none, another house's, or an ended
+   stay's), **When** it opens the house link or any guide page, **Then** it sees «Abre el enlace que
+   te envió tu anfitrión» with the house's name, photo, area, the language menu and Emergencias, and
+   nothing else of the guide; every other page sends it there.
+2. **Given** the same browser, **When** it asks the API for the guide, its extras or its Benefits,
+   or posts a chat message, **Then** it gets none of the guide's content.
+
+### User Story 6: The host programs one message and follows each stay (Priority: P2)
+
+**Acceptance Scenarios**:
+
+1. **Given** a published house, **When** the host opens Compartir, **Then** «Mensaje automático»
+   shows the Airbnb message with the house link and `?r=` followed by the «Código de confirmación»
+   placeholder, the four steps to program it and how to test it; the Booking.com and Vrbo tabs say
+   to send each stay its personal link, which «Reservas» below gives with «Copiar enlace» and
+   «Mensaje» (as built: the tab points there rather than repeating the rows).
+2. **Given** the house's upcoming stays, **When** the host reads «Reservas», **Then** an Airbnb
+   stay with a reference says «Lista · Abre con el código de reserva» until it opens, and then when
+   it opened, on how many devices and how many codes were seen; every other stay keeps «Copiar
+   enlace» and «Mensaje».
+
+### Requirements
+
+- **FR-H01**: `/g/<publicId>?r=<code>` and `/g/<publicId>/<lang>?r=<code>` MUST serve the house's
+  opening page before any redirect, with `no-store`, `no-referrer` and no third-party request. On
+  the guide's other pages `r` stays the Benefits distance. The page's script removes `r` from the
+  address bar, keeps the code in the tab's storage while it waits, and posts it to
+  `POST guest/stay-sessions/reservation`. The code is never in an API path, a job, a rate-limit key,
+  a security event, the admin log or the guide's logs.
+- **FR-H02**: The API MUST uppercase the code and check `^HM[A-Z0-9]{8}$` before any lookup, then
+  look only in that house for an active stay that isn't a duplicate or a possible block, with that
+  reference and a window not yet closed; with several, the earliest check-in. A found stay opens a
+  session exactly as its stay link would (same cookie, device limit, window, «ended» notice,
+  confirmation-code switch, revoke and retention), creating the stay's link without an actor if it
+  has none. A stay whose link was revoked or replaced gets «Abre el enlace…».
+- **FR-H03**: A well-formed code not found MUST answer `waiting` with the same status, shape and
+  work for every case in User Story 4 scenario 3. It queues a refresh of the house's Airbnb
+  calendars through the host's «Actualizar» path (priority 10, the same 5-minute gate per house,
+  shared with the host), at most 6 per house per day; the job carries only the calendar's ids.
+- **FR-H04**: Reservation lookups MUST be limited to 30 per hour per network address, apart from the
+  stay link exchange's 20, on top of the guest routes' 120 per minute. There is no per-house lookup
+  limit, so nobody can lock a house's guests out.
+- **FR-H05**: The API MUST decide from the session row alone (this house, stay window open, stay
+  link active) whether a request gets the guide. The guide data, extras and Benefits routes answer a
+  request without such a session with the house's name, photo, area, languages and Emergencias
+  (with the host's urgent phone and WhatsApp) only (the guide data) or not at all (the others); a
+  chat message needs such a session.
+- **FR-H06**: Every guide page and sub-page, the guide data, extras and Benefits routes, the opening
+  page and the «Abre el enlace…» page MUST send `private, no-store`, with or without a session. A
+  test lists each route and checks both ways.
+- **FR-H07**: The guide server MUST forward only the guest session cookie, and only to its own API
+  origin.
+- **FR-H08**: The service worker MUST keep a full guide page for offline reading only when the guide
+  marks it so, never an API response, and MUST drop a house's saved pages and photos when the house
+  answers with «Abre el enlace…» (an ended stay included).
+- **FR-H09**: The house link MUST no longer show a Benefits code without a session. The guide's and
+  Benefits' code is the session stay's own. The rule that picked the house's current stay stays only
+  for the host's «Hoy» card.
+- **FR-H10**: A stay link MUST allow at most 30 devices (one constant, which the host's status also
+  reads). A TV's own cookie takes none; a phone that scans the TV's QR takes one.
+- **FR-H11**: Compartir MUST show «Mensaje automático» (Airbnb, Booking.com and Vrbo tabs), «Enlace
+  de la casa» and «Reservas» as in `4-compartir`, without «Si te pide un código…». The Booking.com
+  tab says to approve the guide's domain in Booking.com's extranet first.
+- **FR-H12**: Door codes for Airbnb stays are protected by the house link plus the Airbnb
+  confirmation code. This is an accepted risk (`docs/architecture/security.md` §6, ADR-0016), and
+  this PR does not merge until the coordinator confirms the founder's written acceptance, which says
+  30 devices.
+
+**Not in this PR.** The public demo stay and what closes it (a low AI cap, no messages to a business
+or the host, no real requests, a device limit the public can't use up) come with the seed in PR B,
+which creates that stay. Until then no stay link is public.
+
 ## Edge Cases
 
 - A sheet without a title: none exists today. The helper focuses nothing extra then, and the
@@ -241,5 +344,7 @@ photo's files stayed after its removal.
 
 - Item 9 is fixed by FR-A01 and FR-A02 unless the founder's answer shows another cause. If it does,
   the cause gets its own requirement here before the review.
-- No dependency, migration, permission or guest-data change. FR-B01 removes a field from a guest
-  response; the guide deployed with this PR doesn't read it.
+- No new dependency. Migration 0068 adds an index for the reservation lookup. Part G and Part C
+  change permissions (the media list everywhere; the reset's list and versioning off production).
+  Guest data changes: FR-B01 removes a field the deployed guide doesn't read; Part H gates the guide
+  data, extras, Benefits and the chat behind a stay session, and renames the Benefits code field.

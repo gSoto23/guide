@@ -1,21 +1,29 @@
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHandler } from "../src/handler.js";
-import { FIXTURE_PUBLIC_ID } from "../src/fixtures/guide.js";
+import { FIXTURE_HOUSE_ID, FIXTURE_PUBLIC_ID } from "../src/fixtures/guide.js";
 import { FIXED_ICONS } from "../src/assets.js";
 
-export { FIXTURE_PUBLIC_ID };
+export { FIXTURE_HOUSE_ID, FIXTURE_PUBLIC_ID };
 
-/** A handler over the fixture guide, with no built assets needed. */
+/**
+ * A handler over the fixture guide, with no built assets needed; `fixtures: false` sends its API
+ * calls to `http://api.invalid` (for a stubbed `fetch`).
+ */
 export function fixtureHandler(
-  overrides: { secure?: boolean; mapsKey?: string | null; mediaOrigins?: string[] } = {},
+  overrides: {
+    secure?: boolean;
+    mapsKey?: string | null;
+    mediaOrigins?: string[];
+    fixtures?: boolean;
+  } = {},
 ) {
   return createHandler({
     config: {
       apiUrl: "http://api.invalid",
       mediaOrigins: overrides.mediaOrigins ?? ["https://media.example.com"],
       secure: overrides.secure ?? false,
-      fixtures: true,
+      fixtures: overrides.fixtures ?? true,
       edgeSecret: null,
       portalUrl: "http://localhost:3000",
       guideUrl: "http://127.0.0.1:3001",

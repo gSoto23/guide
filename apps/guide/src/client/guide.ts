@@ -10,6 +10,7 @@ import { wireFilters } from "./benefits-filters.js";
 import { createBookings } from "./bookings.js";
 import { createMyBookings } from "./my-bookings.js";
 import { channelTarget, pendingLabel, requestCard, type ExtraRequest } from "./requests.js";
+import { openReservation } from "./reservation.js";
 
 type Texts = Record<string, string>;
 
@@ -728,6 +729,17 @@ function showNotice(): void {
   box.hidden = false;
 }
 
+/**
+ * Spec 040 FR-H05: once this phone's stay ended, or the host revoked its link, the house link shows
+ * the house again; the notice says why.
+ */
+function endedNotice(): void {
+  const box = document.getElementById("notice");
+  if (!box || !box.hidden || session?.state !== "ended") return;
+  box.textContent = text("notice.ended");
+  box.hidden = false;
+}
+
 function offlineBanner(): void {
   const at = root.dataset.offlineAt;
   const box = document.getElementById("offline-banner");
@@ -1018,6 +1030,13 @@ function start(): void {
   });
   showNotice();
   offlineBanner();
+  // Spec 040 FR-H01: the house link with the reservation's code opens the stay's guide.
+  // While it looks, the page is neither the house's nor the stay's yet: no open, no notice.
+  const settled = () => {
+    countOpen();
+    endedNotice();
+  };
+  const opening = openReservation({ publicId, lang, text, api, onHouse: settled });
   wireSheets();
   wireAsk();
   wireGallery();
@@ -1055,7 +1074,7 @@ function start(): void {
   const benefits = createBenefits({ publicId, lang, text, api, storage, wireSheet, showSheet });
   const bookings = createBookings({ lang, text, api });
   void loadSession().then(async () => {
-    countOpen();
+    if (!opening) settled();
     extraDates();
     // Spec 028: the stay link's own code and points; the property link keeps the page's view.
     const stayLink = Boolean(session && session.state !== "public");

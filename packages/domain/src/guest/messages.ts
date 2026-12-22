@@ -12,26 +12,40 @@ export interface TemplateInput {
   propertyLink: string;
 }
 
+/**
+ * Spec 040 FR-H11: the name of Airbnb's «Confirmation code» detail, as the message carries it right
+ * after `?r=`. The host replaces it with the detail from Airbnb's menu, which puts the booking's
+ * code (HM + 8) in the link of every message it sends.
+ */
+export const AIRBNB_CODE_FIELD: Record<MessageLanguage, string> = {
+  es: "Código de confirmación",
+  en: "Confirmation code",
+};
+
+/** The house link as the Airbnb message carries it, ending in Airbnb's code detail. */
+function reservationLink(language: MessageLanguage, propertyLink: string): string {
+  return `${propertyLink}?r=${AIRBNB_CODE_FIELD[language]}`;
+}
+
 const TEMPLATE: Record<MessageLanguage, (input: TemplateInput) => string> = {
   es: ({ propertyName, propertyLink }) =>
     [
       `¡Hola! Gracias por reservar ${propertyName}.`,
-      `Aquí está la guía de la casa, con la llegada, el wifi, las normas y recomendaciones: ${propertyLink}`,
-      "Se abre en el navegador, sin descargar nada ni crear una cuenta.",
-      "Te enviaremos por este chat los datos de acceso antes de tu llegada.",
-      "Si tienes cualquier pregunta, escríbenos aquí.",
+      `Esta es tu guía, con la llegada, el Wi-Fi y todo lo de la casa: ${reservationLink("es", propertyLink)}`,
+      "Se abre en el navegador, sin descargar nada.",
     ].join("\n\n"),
   en: ({ propertyName, propertyLink }) =>
     [
       `Hi! Thanks for booking ${propertyName}.`,
-      `Here is the house guide, with arrival, Wi-Fi, house rules, and tips: ${propertyLink}`,
-      "It opens in your browser, with nothing to download and no account to create.",
-      "We'll send your access details in this chat before you arrive.",
-      "If you have any questions, message us here.",
+      `Here is your guide, with arrival, Wi-Fi and everything about the house: ${reservationLink("en", propertyLink)}`,
+      "It opens in your browser, with nothing to download.",
     ].join("\n\n"),
 };
 
-/** For OTA scheduled messages sent after the booking is confirmed (PC-05): property link only. */
+/**
+ * Spec 040 FR-H11: Airbnb's automated message, the same for every booking: the house link with the
+ * booking's code opens that stay's guide.
+ */
 export function scheduledMessageTemplate(language: MessageLanguage, input: TemplateInput): string {
   return TEMPLATE[language](input);
 }
