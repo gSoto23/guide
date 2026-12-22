@@ -10,7 +10,7 @@ export { formatUsd };
 
 const tag = (locale: string) => (locale === "en" ? "en-US" : "es-CR");
 
-/** "₡18 000" (es), "₡18,000" (en). */
+/** "₡18 000" (es), "₡18,000" (en); zero is "₡0", never "-₡0" (a negated empty sum is −0). */
 export function formatColones(locale: string, amount: number): string {
   return new Intl.NumberFormat(tag(locale), {
     style: "currency",
@@ -19,7 +19,7 @@ export function formatColones(locale: string, amount: number): string {
     currencyDisplay: "narrowSymbol",
     maximumFractionDigits: 0,
     minimumFractionDigits: 0,
-  }).format(amount);
+  }).format(amount === 0 ? 0 : amount);
 }
 
 /** An amount in its currency's major unit (extras prices): colones or dollars as above. */

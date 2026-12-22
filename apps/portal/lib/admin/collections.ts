@@ -51,6 +51,7 @@ export function collectionTiles(rows: readonly AdminStatementRow[]): CollectionT
       dueOn: owed[0]?.dueOn ?? null,
     },
     collected: { amountCrc: sum(collected), count: collected.length },
-    guidesk: { amountCrc: -sum(guidesk), count: guidesk.length },
+    // `0 -`, not `-`: with no shop to pay, «Guidesk paga» is ₡0, not -₡0 (spec 039 review).
+    guidesk: { amountCrc: 0 - sum(guidesk), count: guidesk.length },
   };
 }

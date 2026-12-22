@@ -110,6 +110,9 @@ describe("offers in basis points (FR-021 to FR-024)", () => {
     expect(formatColones(1_000_000, "es")).toBe("₡1\u00a0000\u00a0000");
     expect(formatColones(2500, "en")).toBe("₡2,500");
     expect(formatColones(800, "es")).toBe("₡800");
+    // Spec 039 review: a negated empty sum is −0, and it still reads «₡0».
+    expect(formatColones(-0, "es")).toBe("₡0");
+    expect(formatColones(-0, "en")).toBe("₡0");
   });
 
   it("derives each version's end and state from the start times", () => {

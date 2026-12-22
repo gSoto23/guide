@@ -136,12 +136,15 @@ export function formatPercentBp(bp: number, locale: "es" | "en"): string {
   return locale === "es" ? `${value} %` : `${value}%`;
 }
 
-/** Whole colones with the locale's grouping, always grouped: «₡2 500» (es), "₡2,500" (en). */
+/**
+ * Whole colones with the locale's grouping, always grouped: «₡2 500» (es), "₡2,500" (en). Zero is
+ * «₡0», never «₡-0» (spec 039 review: a negated empty sum is −0).
+ */
 export function formatColones(crc: number, locale: "es" | "en"): string {
   const value = new Intl.NumberFormat(locale === "es" ? "es-CR" : "en-US", {
     maximumFractionDigits: 0,
     useGrouping: "always",
-  }).format(crc);
+  }).format(crc === 0 ? 0 : crc);
   return `₡${value}`;
 }
 
