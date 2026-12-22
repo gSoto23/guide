@@ -182,7 +182,9 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
   await expect(
     duenoPhone.getByRole("heading", { name: "Meses anteriores", level: 1 }),
   ).toBeVisible();
-  await expect(duenoPhone.locator(".provider-list-row").first()).toContainText("Pendiente");
+  await expect(duenoPhone.locator(".provider-list-row").first()).toContainText(
+    overdue ? "Vencido" : "Pendiente",
+  );
   await expectNoViolationsAtBothSizes(duenoPhone, "provider statement history");
   await duenoPhone.context().close();
 });
