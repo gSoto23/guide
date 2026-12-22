@@ -9465,6 +9465,17 @@ div + .home-next {
   color: var(--color-tint);
 }
 
+.extra-hidden-tag {
+  margin-left: 4px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  vertical-align: 2px;
+}
+
+.extra-card.is-hidden .extra-photo {
+  opacity: 0.55;
+}
+
 .extra-rules {
   margin: 2px 0 0;
   color: var(--color-text-muted);

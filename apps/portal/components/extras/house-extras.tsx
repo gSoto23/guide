@@ -139,6 +139,14 @@ export function ExtraCard({
             ) : (
               name
             )}
+            {/* The switch keeps its name; a hidden extra also says so by its title (coordinator,
+                2026-12-22). An «invitado» reads it on the badge below instead. */}
+            {canEdit && !extra.visible ? (
+              <>
+                {" "}
+                <span className="badge badge-neutral extra-hidden-tag">{t("hidden")}</span>
+              </>
+            ) : null}
           </Title>
           <strong className="extra-price">{price}</strong>
         </div>

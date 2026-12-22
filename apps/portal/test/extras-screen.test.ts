@@ -396,6 +396,8 @@ describe("Extras › Lo que ofreces (spec 039, drawings 18 and 21)", () => {
   it("names its switch and «Editar» after the extra, starting with the words shown", () => {
     const html = card({ visible: false });
     expect(html).toContain('class="extra-card is-hidden"');
+    expect(html).toContain('<span class="badge badge-neutral extra-hidden-tag">Oculto</span>');
+    expect(card({ visible: true })).not.toContain("extra-hidden-tag");
     expect(html).toMatch(/<input type="checkbox" role="switch" class="switch"/);
     expect(html).toContain(
       'Visible<span class="visually-hidden"> “Traslado al aeropuerto”</span></span></label>',
