@@ -55,6 +55,7 @@
     "/es/admin/businesses/00000000-0000-4000-8000-000000000000",
     "/es/admin/souvenirs",
     "/es/admin/accounts",
+    "/es/admin/users",
     "/es/admin/collections",
     "/es/admin/payouts",
     "/es/admin/purchases",
