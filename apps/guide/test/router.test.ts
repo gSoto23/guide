@@ -29,13 +29,25 @@ describe("guest app routes", () => {
       }),
     );
     expect(asked.headers.get("location")).toBe(`/g/${FIXTURE_PUBLIC_ID}/en`);
-    for (const lang of ["fr", "EN", "en/../x", "//evil.example"]) {
-      const ignored = await handle(
-        get(`/g/${FIXTURE_PUBLIC_ID}?lang=${encodeURIComponent(lang)}`, {
-          "accept-language": "es",
-        }),
-      );
-      expect(ignored.headers.get("location"), lang).toBe(`/g/${FIXTURE_PUBLIC_ID}/es`);
+    // The link wins only when it's opened: the guest's own choice is never overwritten.
+    expect(asked.headers.get("set-cookie")).toBeNull();
+    const later = await handle(get(`/g/${FIXTURE_PUBLIC_ID}`, { cookie: "guidesk_lang=es" }));
+    expect(later.headers.get("location")).toBe(`/g/${FIXTURE_PUBLIC_ID}/es`);
+    // Anything else behaves exactly like no value, by cookie and by browser alike.
+    const variants: Record<string, string>[] = [
+      { cookie: "guidesk_lang=en" },
+      { "accept-language": "en" },
+      {},
+    ];
+    for (const headers of variants) {
+      const none = await handle(get(`/g/${FIXTURE_PUBLIC_ID}`, headers));
+      for (const lang of ["", "fr", "EN", "en/../x", "//evil.example"]) {
+        const ignored = await handle(
+          get(`/g/${FIXTURE_PUBLIC_ID}?lang=${encodeURIComponent(lang)}`, headers),
+        );
+        expect(ignored.status, lang).toBe(none.status);
+        expect([...ignored.headers], lang).toEqual([...none.headers]);
+      }
     }
   });
 

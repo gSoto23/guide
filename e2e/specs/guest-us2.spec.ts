@@ -44,7 +44,17 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await guest.goBack();
   expect(guest.url()).not.toContain("/s/");
   // Spec 042 FR-011: a link may ask for the guide's language, as the public home's example does.
-  await guest.goto(`${stayLink}?lang=es`);
+  // An unknown value acts like none (this browser is in English); the link wins only when it's
+  // opened, so a language the guest picked stays theirs afterwards.
+  await guest.goto(`${stayLink}?lang=fr`);
+  await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/en$/);
+  const house = guest.url().replace(/\/en$/, "");
+  // The guide's own language menu: its Spanish entry saves the guest's choice and opens it.
+  await guest.locator("a[data-switch-locale='es']").evaluate((link) => (link as HTMLElement).click());
+  await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/es$/);
+  await guest.goto(`${stayLink}?lang=en`);
+  await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/en$/);
+  await guest.goto(house);
   await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/es$/);
   await guest.goto(arrival);
 
