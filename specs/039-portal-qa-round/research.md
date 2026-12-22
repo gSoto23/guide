@@ -60,9 +60,16 @@
 - **The other businesses**: validations, photos, purchases, redemptions and bookings need a business
   access (the columns are NOT NULL). Each other business gets one *removed* access, «Caja anterior»,
   with a mailbox simulator address (R16). A removed access can't sign in and gets no mail (only
-  active owners do, `businessOwnerAddresses`), so the history is complete and nothing sent for a
-  made-up person can bounce. Those businesses have no active member, as a business
-  that staff added and nobody claimed yet.
+  active owners do, `businessOwnerAddresses`), so the history is complete.
+- **Their Dueños (review item 15, 2026-12-22)**: no seeded business is in a state the product can't
+  reach. Each other business has a Dueño at a simulator address (R16) who accepted the invitation
+  a few days after staff made the business, as the product leaves it: a verified account with no
+  password, passkey, session or workspace (the account the emailed code made), and an active owner
+  access, activated and welcomed before any purchase or statement of the business. So
+  «Pedir aclaración», a purchase's correction and the statement emails have an owner to write to,
+  and every one of those emails goes to the simulator. One business, Volcán Aventura, keeps only a
+  pending Dueño, to show that state: staff haven't given it an offer, so it has no purchases,
+  statements or reminders. Marisquería Brisa also has a pending Caja.
 - **Staff**: the master administrator (`user.is_master`) authors zones, offers, reviews,
   statements' actions and the paid payout. A stage with no master is refused, so the founder's
   account is set as master (`staff master`) before the first seed.
@@ -165,36 +172,45 @@ Moved to spec 040 Part C, so the coordinator can empty staging before this PR me
 - **Decision**: every address the seed writes, other than the `--host` and `--business` accounts,
   is an Amazon SES mailbox simulator address, `success+<label>@simulator.amazonses.com`, so nothing
   the seeded data makes staging send can bounce. SES takes those messages as delivered, outside the
-  sending quota and the reputation metrics. The labels are lowercase letters, digits and hyphens,
-  one per person: `anfitrion-<slug>` (the five synthetic owners), `dueno-<business>`,
-  `caja-<business>`, `caja-anterior` (the removed cashier), and `pedidos-casas-de-prueba` and
-  `pedidos-guia-de-ejemplo` (the two workspace contacts, email off). `z.email()` and
-  `normalizeEmail` keep the `+label`; nothing in the API or the worker strips it. The seed test
-  scans every text and JSON column the seed's run wrote and fails on any other address. The card
-  envelopes' emails, sealed by the vault, are simulator addresses too: each synthetic owner's, and
-  `tarjeta-guia-de-ejemplo` for the public example's card.
+  sending quota and the reputation metrics. The labels are short words of lowercase letters,
+  digits and hyphens, one per person (review item 16): `bosque`, `colibri`, `tucan`, `tope` and
+  `sol` (the five synthetic owners); `marisqueria`, `guayabo`, `loma`, `garzas` and `nuboso` (the
+  Dueños who accepted), `volcan` (Volcán Aventura's pending Dueño), `marisqueria-caja` (the pending
+  Caja) and `excaja` (the removed cashier); and `pedidos` and `ejemplo` (the workspace contacts of
+  «Casas de prueba» and «Guía de ejemplo», email off). `z.email()` and `normalizeEmail` keep the
+  `+label`; nothing in the API or the worker strips it. The seed test scans every text and JSON
+  column the seed's run wrote and fails on any other address, or on a person without an address
+  of their own. The card envelopes' emails, sealed by the vault, are simulator addresses too: each
+  synthetic owner's, and `tarjeta` for the public example's card.
 - **From a click**:
   - «Marcar como pagados» on a payout batch → `payout.paid` to each paid host's owners: the
     synthetic owners (simulator), and the `--host` account only once its own shares reach ₡5 000.
   - «Pedir datos» on «Pagos» → `payout.details_request` to that host's owners (the synthetic
     «Cabaña al tope» owner, or the `--host` account).
   - Saving payout details → `payout_details.changed` to the workspace's owners.
-  - «Pedir aclaración» on a purchase, and staff correcting or cancelling a purchase or reversing a
-    redemption → the business's active owner accesses only. On the seed that is only Soda La
-    Ceiba's (the `--business` account). The other businesses' owners are pending, so «Pedir
-    aclaración» answers `no_recipients` there, and the changes send nothing.
+  - «Pedir aclaración» on a purchase (`network.purchase_clarification`), and staff correcting or
+    cancelling a purchase (`network.purchase_corrected`, `network.purchase_cancelled`) or
+    reversing a redemption (`network.redemption_reversed`) → the business's active owner accesses
+    only: the `--business` account at Soda La Ceiba, and the Dueño (simulator) at every other
+    business with purchases or redemptions. Volcán Aventura's Dueño is pending, so «Pedir
+    aclaración» would answer `no_recipients` there, but it has no purchases.
   - A staff, team, or workspace invitation, and a sign-in code → the address someone types. A
     synthetic address typed there reaches the simulator, and nobody can read the code.
   - Changes to a member, an owner or a workspace (role, removal, ownership, deletion and
     restore), an email change, a new device, a lockout, or a changed factor → that account or the
-    workspace's members: the `--host` account, or a synthetic owner (simulator).
+    workspace's members: the `--host` account, or a synthetic owner (simulator). A sign-in code,
+    a lockout or an account deletion for a Dueño's address → that Dueño (simulator); nobody can
+    sign in to those accounts, which have no password or passkey and whose code nobody reads.
 - **From a scheduled job, with nobody pressing anything**:
   - Collections tick (hourly): `statement.reminder`, the first after the 10th and the second from
-    the 15th → active owner accesses only, so on the seed only Soda La Ceiba's (the `--business`
-    account). The seeded statements already carry the reminders the tick would have sent.
+    the 15th → the business's active owner accesses: the `--business` account for Soda La Ceiba,
+    and each other business's Dueño (simulator). The seeded statements already carry the reminders
+    the tick would have sent (Soda La Ceiba's and Bosque Nuboso Tours's unpaid months), so the tick
+    sends one only for a statement issued after the run that stays unpaid past its due day.
   - Monthly close (hourly, from the 1st) → `statement.issued` to each business's active owners:
-    the `--business` account for Soda La Ceiba. The other businesses have none, and the seed
-    already wrote last month's statements, so the close finds nothing to issue for it.
+    the `--business` account for Soda La Ceiba, and each other business's Dueño (simulator). The
+    seed already wrote last month's statements, so the close finds nothing to issue for it; the
+    next month's close issues this month's, to the same owners.
   - Plan usage tick (every 5 min): `plan.ai_usage` at 80% and 100% of the month's replies, and
     `plan.top_up_used_up` → the workspace's owners. «Cabaña al tope» has both notices claimed. The other synthetic
     accounts have no guests, so their usage doesn't grow. The `--host` account if its own houses

@@ -152,9 +152,9 @@ export const SYNTHETIC_ACCOUNTS: readonly SyntheticAccount[] = [
   },
 ];
 
-/** The owner's address of a synthetic account. */
+/** The owner's address of a synthetic account: the simulator's, labeled with the account's slug. */
 export function syntheticEmail(slug: string): string {
-  return simulatorAddress(`anfitrion-${slug}`);
+  return simulatorAddress(slug);
 }
 
 /** Last month's points that become the souvenir shop's credit (admin drawing 06). */
