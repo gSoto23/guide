@@ -17,7 +17,8 @@ const STEPS = ["open", "paste", "field", "send"] as const;
 
 /** A hyphenated word («Wi-Fi») stays on one line in the bubble; the copied text is unchanged. */
 function whole(text: string): ReactNode[] {
-  return text.split(/(\p{L}+-\p{L}+)/u).map((part, index) =>
+  // The match starts only at a word's first letter, so a long word is read once (regex lint).
+  return text.split(/(?<!\p{L})(\p{L}+-\p{L}+)/u).map((part, index) =>
     index % 2 === 1 ? (
       <span key={index} className="nowrap">
         {part}
