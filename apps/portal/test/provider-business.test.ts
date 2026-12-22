@@ -54,7 +54,6 @@ describe("the return path after the provider sign-in", () => {
       "/es/provider/purchases",
       "/es/provider/statement/history",
       "/es/provider/validate/LF-7K3Q-M9P2",
-      "/es/provider/validate/LF-7K3Q-M9P2/purchase",
       "/en/provider/validate/LF-7K3Q-M9P2/redeem",
     ]) {
       rememberReturnTo(path);
@@ -66,6 +65,8 @@ describe("the return path after the provider sign-in", () => {
       "/es/provider/validate/<script>",
       "/fr/provider",
       "//example.com",
+      // The purchase form is the code's page since spec 039; its old address is gone.
+      "/es/provider/validate/LF-7K3Q-M9P2/purchase",
     ]) {
       sessionStorage.removeItem("guidesk.returnTo");
       rememberReturnTo(path);
@@ -83,7 +84,17 @@ describe("the return path to the admin (spec 039)", () => {
       rememberReturnTo(path);
       expect(readReturnTo()).toBe(path);
     }
-    for (const path of ["/es/admin/../properties", "/es/admin/users/x", "/es/administrator"]) {
+    for (const path of [
+      "/es/admin/../properties",
+      "/es/admin/users/x",
+      "/es/administrator",
+      "//evil.example",
+      "//evil.example/es/admin",
+      "https://evil.example",
+      "https://evil.example/es/admin",
+      "/\\evil.example/es/admin",
+      "/es/admin?next=//evil.example",
+    ]) {
       sessionStorage.removeItem("guidesk.returnTo");
       rememberReturnTo(path);
       expect(readReturnTo()).toBeNull();
@@ -94,7 +105,7 @@ describe("the return path to the admin (spec 039)", () => {
 describe("the panel's places", () => {
   it("puts the result and its forms under Validar", () => {
     expect(currentProviderDestination("/es/provider")).toBe("validate");
-    expect(currentProviderDestination("/es/provider/validate/LF-1/purchase")).toBe("validate");
+    expect(currentProviderDestination("/es/provider/validate/LF-1/redeem")).toBe("validate");
     expect(currentProviderDestination("/en/provider/purchases")).toBe("purchases");
     expect(currentProviderDestination("/es/provider/statement/history")).toBe("statement");
     expect(currentProviderDestination("/es/provider/welcome")).toBeNull();

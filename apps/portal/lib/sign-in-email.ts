@@ -36,7 +36,7 @@ const RETURN_KEY = "guidesk.returnTo";
  * the result page): never an arbitrary URL, so no open redirect.
  */
 const RETURN_PATH =
-  /^\/(es|en)\/(invite\/[A-Za-z0-9_-]{43}|admin(\/[a-z]+)?|provider(\/(welcome|purchases|statement(\/history)?|validate\/[A-Za-z0-9-]{1,40}(\/(purchase|redeem))?|bookings(\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|link\/[A-Za-z0-9_-]{43}))?))?)$/;
+  /^\/(es|en)\/(invite\/[A-Za-z0-9_-]{43}|admin(\/[a-z]+)?|provider(\/(welcome|purchases|statement(\/history)?|validate\/[A-Za-z0-9-]{1,40}(\/redeem)?|bookings(\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|link\/[A-Za-z0-9_-]{43}))?))?)$/;
 
 /**
  * Where to go after signing in: an invitation link (FR-020), an admin page, where an invited
