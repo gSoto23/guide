@@ -31,6 +31,7 @@ No piden cuenta. Sirven para conocer Guidesk, entrar y crear la cuenta.
   - Ábrela en un teléfono → cada plan sale en su propia tarjeta y nada se desliza hacia los lados.
   - Toca «Para comercios» en el pie → abre la entrada de los comercios.
   - Toca «Ver una guía de ejemplo» → se abre otra pestaña con «Abriendo tu guía…» y luego la guía de «Casa de ejemplo».
+  - Con la página en «English», toca «See an example guide» → la guía de ejemplo abre en inglés.
 - Cuidado: si «Ver una guía de ejemplo» no aparece, el enlace de ejemplo no está configurado en staging. Repórtalo.
 
 ### Política de privacidad

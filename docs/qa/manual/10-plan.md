@@ -27,7 +27,7 @@
 - Los mensajes de error dicen qué hacer.
 - En inglés no queda texto en español, y al revés. Lo que escribió el anfitrión puede quedar en su idioma.
 - Las fotos cargan y no salen estiradas.
-- El botón «Atrás» del navegador regresa a donde estabas.
+- El botón «Atrás» del navegador regresa a donde estabas. Después de «Cerrar sesión», «Atrás» se queda en la página de entrada y no muestra nada de la cuenta.
 
 ## Ruta 1. Visitante
 

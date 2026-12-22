@@ -68,9 +68,9 @@
 
 - [x] T022 Spec 041's T018 checked and its follow-ups moved here
 - [x] T023 Lint, types, knip, Prettier and the portal's route budgets
-- [ ] T024 The manual's text from `claude/qa-manual-batch-3` merged into this branch; any text this
-  work changes is reported to the coordinator
-- [ ] T025 Screenshots of everything a person sees change, to the coordinator before the PR
+- [x] T024 The manual's text from `claude/qa-manual-batch-3` merged into this branch; any text this
+  work changes is reported to the coordinator, and the five changes it approved are applied
+- [x] T025 Screenshots of everything a person sees change, to the coordinator before the PR
 - [x] T026 The auditor's design review: signing in by code or passkey is a full page load; the
   server's data is kept for the same user in the same workspace; the cookie is read only under the
   name the API uses there, with a token's characters and length; nothing fully prefetches a page

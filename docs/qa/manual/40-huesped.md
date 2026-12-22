@@ -503,6 +503,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Cierra y abre `/g/<link>` → abre en el último idioma que elegiste.
   - Cambia `/es` por `/en` en una casa solo en español → vuelve a español.
   - En la casa sola, cambia a «English» → la casa sola sale en inglés.
+  - Un enlace que termina en `?lang=en` o `?lang=es` abre en ese idioma, si la casa lo publicó. Cualquier otro valor se ignora, como si no estuviera.
 
 ### Instalar la guía
 - URL: es una tarjeta al final del inicio.
@@ -597,6 +598,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Cómo se llega: en la página pública de Guidesk, toca «Ver una guía de ejemplo». Se abre en otra pestaña.
 - Cómo funciona:
   - Verás «Abriendo tu guía…» y después la guía de «Casa de ejemplo».
+  - Abre en el idioma de la página pública: en español desde la página en español, en inglés desde «English». Si cambias el idioma dentro de la guía, se queda el que elegiste; al tocar otra vez el enlace de la página pública, abre de nuevo en el idioma de esa página.
   - Es una estadía que dura un año desde que se cargaron los datos de prueba: se ve todo, como en «durante». La salida es del año que viene, aunque la guía no muestra el año.
   - El contenido es el de Casa Prueba Completa con otro nombre. El código de la puerta y el Wi-Fi son de mentira.
   - Pedir un extra, reservar en un comercio, responder a una reserva o avisar de una compra no se envía. Sale «En la guía de ejemplo no se envían pedidos.»
@@ -609,6 +611,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Solo lectura: todo. Nada de lo que hagas aquí le llega a nadie.
 - Qué probar:
   - Toca «Ver una guía de ejemplo» en la página pública → se abre la guía de «Casa de ejemplo» en otra pestaña.
+  - Desde la página pública en «English», abre la guía de ejemplo → sale en inglés. Cámbiala a «Español», ciérrala y abre `/g/<link>` → sigue en español.
   - Toca «Check-in» y «Mostrar código» → sale un código de mentira.
   - Pide un extra → sale «En la guía de ejemplo no se envían pedidos.» y no se guarda nada.
   - En «Mis puntos», avisa de una compra que falta → sale el mismo aviso.
