@@ -612,6 +612,33 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
   rows show them), and one published block of the main house MUST hold steps, a video and a
   document together.
 
+#### J. Fixes from the coordinator's screenshot review (shots-039-review.md, 2026-12-21)
+
+- **FR-095**: A statement MUST read overdue on every screen (Cobros, Resumen, the menu badge, a
+  business's page and the business's Estado) when it is unpaid, its total is above zero and its
+  due day is before today's Costa Rica date, whether or not the worker's tick has run. The stored
+  status and the reminders don't change. «Ver cobros» opens the oldest overdue month.
+- **FR-096**: Pagos' tiles MUST each equal the sum of their rows; a host waiting for businesses shows
+  every share due by the payout, settled and waiting, with its purchase count. The batch, its export
+  and «Marcar pagado» still use the payable amounts only.
+- **FR-097**: Resumen's sales MUST name every business when grouping would leave only one in «Otros».
+- **FR-098**: The business's Compras MUST list each code still to register once, as its latest
+  validation; a code whose latest validation is used leaves the list.
+- **FR-099**: A request's expiry MUST read the same in Pedidos and Inicio, from one rule in the
+  house's time zone.
+- **FR-100**: The host menu's «Extras» MUST show the count of requests waiting for an answer, to
+  everyone who sees Extras.
+- **FR-101**: The business panel MUST show «Reservas» while it has bookings to see, even with new
+  bookings turned off.
+- **FR-102**: Staff MUST be able to export «Por revisar» and «Todas» in Compras as a CSV with the
+  list's filters and order, codes masked, no coordinates, at most 10 000 rows, each export written
+  to the admin log (`purchases.exported`). On a desktop, «Por revisar» opens on its first purchase.
+- **FR-103**: Money MUST never read «-₡0»; percents read «12 %» (es) and "12%" (en); a month reads
+  «Diciembre 2026» as a title and «diciembre 2026» in a sentence, across the portal.
+- **FR-104**: Secondary buttons MUST be white with a border and «…» a circle, on every page; tables,
+  phone lists and cards keep their alignment and padding at 320 to 1440 px (the review's layout
+  findings 7 to 16).
+
 ### Key Entities *(include if feature involves data)*
 
 - **Purchase**: its receipt photo becomes optional; everything else stays.
