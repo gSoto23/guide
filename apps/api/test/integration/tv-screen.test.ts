@@ -127,11 +127,23 @@ const ticketFor = (deviceId: string, stayId: string, minutes = 10) =>
     TICKET_KEY,
   );
 
-const exchange = (ticket: string, cookie?: string) =>
+const exchange = (ticket: string, options: { cookie?: string; ip?: string } = {}) =>
   guest(ctx, "POST", "/api/v1/guest/tv-tickets", {
     payload: { ticket },
-    ...(cookie ? { cookie } : {}),
+    ...(options.cookie ? { cookie: options.cookie } : {}),
+    ...(options.ip ? { headers: { "x-forwarded-for": options.ip } } : {}),
   });
+
+/** Sets this hour's count of an address's bucket, keyed as the guest routes key the address. */
+async function spent(bucket: string, ip: string, count: number) {
+  const key = createHash("sha256").update(`guest-ip:${ip}`).digest("hex");
+  await db.query(
+    `INSERT INTO rate_limit_bucket (key, window_start, count)
+     VALUES ($1, to_timestamp(floor(extract(epoch FROM now()) / 3600) * 3600), $2)
+     ON CONFLICT (key, window_start) DO UPDATE SET count = EXCLUDED.count`,
+    [`${bucket}:ip:${key}`, count],
+  );
+}
 
 beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"), {}, { propertyCount: 1 });
@@ -402,6 +414,23 @@ describe("what the TV shows and its QR (FR-I05, FR-I06, C4)", () => {
     }
     expect((await exchange(ticketFor(deviceId, later))).statusCode).toBe(404);
     expect((await exchange(ticketFor(randomUUID(), stayId))).statusCode).toBe(404);
+  });
+
+  it("counts QR tickets and stay links apart, 60 an hour each per address", async () => {
+    const ip = randomIp();
+    const token = () =>
+      guest(ctx, "POST", "/api/v1/guest/stay-sessions", {
+        payload: { token: randomBytes(32).toString("base64url") },
+        headers: { "x-forwarded-for": ip },
+      });
+    await spent("guest-exchange", ip, 59);
+    expect((await token()).statusCode).toBe(404);
+    expect((await token()).statusCode).toBe(429);
+    // The stay links' bucket is full; the TV's QR keeps its own.
+    expect((await exchange(ticketFor(deviceId, stayId), { ip })).statusCode).toBe(200);
+    await spent("guest-tv-ticket", ip, 59);
+    expect((await exchange(ticketFor(deviceId, stayId), { ip })).statusCode).toBe(200);
+    expect((await exchange(ticketFor(deviceId, stayId), { ip })).statusCode).toBe(429);
   });
 
   it("hides the QR once the stay's link is revoked, and refuses its tickets", async () => {

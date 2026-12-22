@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { GuestGuide, ReservationExchangeResponse, ShareOverview } from "@guidesk/contracts";
 import { systemQuery } from "./helpers.js";
@@ -329,14 +329,21 @@ describe("the house link with Airbnb's confirmation code (FR-H01 to FR-H04)", ()
     expect(await refreshJobs(house.propertyId)).toHaveLength(0);
   });
 
-  it("limits lookups to 30 per hour per network address, in their own bucket", async () => {
+  it("limits lookups to 60 per hour per network address, in their own bucket", async () => {
     const ip = "203.0.113.77";
-    for (let attempt = 0; attempt < 30; attempt++) {
+    // 55 lookups already this hour, keyed as the guest routes key the address.
+    const key = createHash("sha256").update(`guest-ip:${ip}`).digest("hex");
+    await db.query(
+      `INSERT INTO rate_limit_bucket (key, window_start, count)
+       VALUES ($1, to_timestamp(floor(extract(epoch FROM now()) / 3600) * 3600), 55)`,
+      [`guest-reservation:ip:${key}`],
+    );
+    for (let attempt = 55; attempt < 60; attempt++) {
       expect((await lookup(house.publicId, "HM123", { ip })).statusCode).toBe(200);
     }
     const over = await lookup(house.publicId, "HM123", { ip });
     expect(over.statusCode).toBe(429);
-    // The stay link exchange from the same address keeps its own 20.
+    // The stay link exchange from the same address keeps its own bucket.
     const stayId = await addStay(ctx, team, house.propertyId, 3);
     const { token } = await copyStayLink(ctx, team, house.propertyId, stayId);
     const exchanged = await guest(ctx, "POST", "/api/v1/guest/stay-sessions", {

@@ -448,7 +448,7 @@ export class GuestTv {
     ipKey: string,
     cookieHeader: string | undefined,
   ): Promise<{ body: StayExchangeResponse; setCookie?: string }> {
-    await this.sessions.countExchange(ipKey);
+    await this.sessions.countExchange("tv", ipKey);
     const now = new Date();
     const read = readTvTicket(ticket, this.ticketKey, now);
     if (!read) throw unavailable();

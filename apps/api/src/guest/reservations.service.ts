@@ -17,10 +17,11 @@ import { GuestContext, type GuestTarget } from "./guest-context.js";
 import { GuestSessions } from "./sessions.service.js";
 
 /**
- * Reservation lookups per network address per hour (spec 040 FR-H04), in their own bucket so a
- * family on one Wi-Fi isn't blocked by the stay link exchange's 20.
+ * Reservation lookups per network address per hour (spec 040 FR-H04), in their own bucket. A phone
+ * waiting for the calendar uses up to 5 (the first try and 4 retries), so 10 phones on the house's
+ * Wi-Fi fit; with 36^8 codes per house, 60 an hour still can't find one by guessing.
  */
-const LOOKUPS_PER_HOUR = 30;
+const LOOKUPS_PER_HOUR = 60;
 /** Calendar refreshes that guests' lookups may queue per house per day (FR-H03). */
 const GUEST_REFRESHES_PER_DAY = 6;
 

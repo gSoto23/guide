@@ -54,7 +54,9 @@ as a stay link that the same guest could forward.
   confirmation-code switch, revoke). Otherwise the answer is «waiting», the same for every case,
   and the house's Airbnb calendars refresh (at most 6 per house per day); the page retries after
   30 s, 1, 2 and 4 minutes.
-- Limits: 30 lookups per network address per hour in their own bucket; at most 30 devices per stay.
+- Limits: 60 lookups per network address per hour in their own bucket (30 until the review of PR
+  150: a waiting phone uses up to 5, and 36^8 codes per house can't be guessed at either rate); at
+  most 30 devices per stay.
 - The printed QR keeps opening the house; the TV screen (design D3) replaces it for guests in the
   house.
 

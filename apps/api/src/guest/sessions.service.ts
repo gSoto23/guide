@@ -33,8 +33,13 @@ import {
 } from "./guest-context.js";
 import { hashToken, StayLinkSecrets } from "./stay-link-secrets.js";
 
-/** Token exchanges per network address per hour (research R17). */
-const EXCHANGES_PER_HOUR = 20;
+/**
+ * Exchanges per network address per hour (research R17), for stay tokens and TV tickets each in its
+ * own bucket (spec 040 FR-I05): a group of 10 on the house's Wi-Fi, each with the Airbnb app and a
+ * browser, must fit. Neither secret can be guessed, so a higher count exposes nothing.
+ */
+const EXCHANGES_PER_HOUR = 60;
+const EXCHANGE_BUCKETS = { token: "guest-exchange", tv: "guest-tv-ticket" } as const;
 const LAST_SEEN_EVERY_MS = 5 * 60 * 1000;
 
 /** A stay link ready to open a session: from its token (`/s/`) or from a reservation (spec 040). */
@@ -101,7 +106,7 @@ export class GuestSessions {
     ipKey: string,
     cookieHeader: string | undefined,
   ): Promise<{ body: StayExchangeResponse; setCookie?: string }> {
-    await this.countExchange(ipKey);
+    await this.countExchange("token", ipKey);
     if (!isStayToken(token)) throw unavailable();
     const db = this.context.db;
     const [row] = await db
@@ -141,10 +146,10 @@ export class GuestSessions {
     return this.open(row, cookieHeader);
   }
 
-  /** One token exchange of this address: a stay link, or a TV's QR (spec 040 FR-I05). */
-  async countExchange(ipKey: string): Promise<void> {
+  /** One exchange of this address: a stay link's token, or a TV QR's ticket (spec 040 FR-I05). */
+  async countExchange(kind: keyof typeof EXCHANGE_BUCKETS, ipKey: string): Promise<void> {
     const limit = await this.rateLimit.consume(
-      `guest-exchange:ip:${ipKey}`,
+      `${EXCHANGE_BUCKETS[kind]}:ip:${ipKey}`,
       EXCHANGES_PER_HOUR,
       3600,
     );
@@ -197,7 +202,13 @@ export class GuestSessions {
       const [raced] = await db
         .select({ id: stayLink.id })
         .from(stayLink)
-        .where(and(eq(stayLink.stayId, stayId), eq(stayLink.status, "active")))
+        .where(
+          and(
+            eq(stayLink.workspaceId, target.workspaceId),
+            eq(stayLink.stayId, stayId),
+            eq(stayLink.status, "active"),
+          ),
+        )
         .limit(1);
       return raced?.id ?? null;
     }

@@ -286,8 +286,8 @@ detail after `?r=`. The guest taps it and the guide opens, with nothing to type.
   work for every case in User Story 4 scenario 3. It queues a refresh of the house's Airbnb
   calendars through the host's «Actualizar» path (priority 10, the same 5-minute gate per house,
   shared with the host), at most 6 per house per day; the job carries only the calendar's ids.
-- **FR-H04**: Reservation lookups MUST be limited to 30 per hour per network address, apart from the
-  stay link exchange's 20, on top of the guest routes' 120 per minute. There is no per-house lookup
+- **FR-H04**: Reservation lookups MUST be limited to 60 per hour per network address, apart from the
+  stay link exchange's 60, on top of the guest routes' 120 per minute. There is no per-house lookup
   limit, so nobody can lock a house's guests out.
 - **FR-H05**: The API MUST decide from the session row alone (this house, stay window open, stay
   link active) whether a request gets the guide. The guide data, extras and Benefits routes answer a
@@ -385,7 +385,9 @@ never paired.
   as `/s/`: `no-store`, `no-referrer`, the ticket out of the address bar before any request and
   posted in a body. It opens a session on the stay's link (created without an actor if missing)
   when the screen and its link are still active and the stay is still the TV's, and counts in the
-  30 devices and in the token exchange's 20 per hour.
+  30 devices and in its own 60 per hour per network address, apart from the stay link exchange's 60
+  (the review of PR 150: a group of 10 on the house's Wi-Fi, each with the Airbnb app and a browser,
+  must fit, and neither secret can be guessed).
 - **FR-I06**: The TV MUST show the stay from its check-in time on its check-in day until its
   checkout time (the stay's times over the house's), in the house's time zone, for an active stay
   that is not a possible block or a duplicate, with the guide published; when two overlap, the

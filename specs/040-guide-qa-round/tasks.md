@@ -91,7 +91,7 @@
   `packages/contracts/src/guest.ts`
 - [x] T028 [US4] `GuestReservations` (`apps/api/src/guest/reservations.service.ts`): the lookup in
   one house, the same «waiting» for every miss, the guest refresh of the Airbnb calendars (6 per
-  house per day), 30 lookups per address per hour; `GuestSessions.open` shared with the stay link
+  house per day), 60 lookups per address per hour (30 until the review of PR 150); `GuestSessions.open` shared with the stay link
 - [x] T029 [US5] The API decides from the session row: the house view without a session; extras and
   Benefits refuse; a chat message needs a session; `private, no-store` on every session route
 - [x] T030 [US5] The guide server forwards only the session cookie (`apps/guide/src/api-client.ts`),
@@ -129,6 +129,9 @@
   «Cambiar enlace», never on a GET), the ticket, the limits and the image (API); the page and routes
   (guide); the card (portal); `tv-screen.spec.ts` in Linux Chromium
 - [X] T041 Docs: SEC-01 note and the TV row in `docs/architecture/security.md`
+- [X] T042 The review of PR 150: TV QR tickets in their own bucket (`guest-tv-ticket`), both
+  exchanges and the reservation lookups at 60 per address per hour, and the workspace filter in
+  `linkFor`'s lost-race query
 
 ## Phase 5: Polish
 
