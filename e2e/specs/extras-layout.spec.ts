@@ -121,6 +121,12 @@ test("Extras fits six widths in both languages, with one short row per request",
       const cards = page.locator(".extra-card");
       await expect(cards).toHaveCount(2);
       await expect(page.locator(".tab-count")).toHaveText("2");
+      if (wide) {
+        // Spec 039 review: the menu's «Extras» counts them too, as drawn.
+        await expect(page.locator(".side-item.is-current .nav-count > [aria-hidden]")).toHaveText(
+          "2",
+        );
+      }
       await expectFits(page, where("/extras/catalog"));
       // The extra without a photo shows a tile as big as the photo, so the names stay in line.
       await expect(cards.nth(1).locator("img")).toHaveCount(0);

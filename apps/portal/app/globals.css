@@ -8766,6 +8766,8 @@ p.offer-pays.muted {
   left: calc(50% + 10px);
 }
 
+/* The host's «Extras» count sits in the «Más» list too (spec 039 review). */
+.more-item .nav-count,
 .side-item .nav-count {
   margin-left: auto;
   background: var(--color-warning-bg);

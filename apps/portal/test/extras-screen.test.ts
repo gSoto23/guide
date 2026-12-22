@@ -13,6 +13,7 @@ import { RequestRow, UpcomingRow } from "../components/extras/request-row";
 import { RequestsMonthView } from "../components/extras/requests-month";
 import { RequestsRoute } from "../components/extras/requests-route";
 import { HomeTodos } from "../components/home/home-todos";
+import { WaitingCount } from "../components/shell/extras-count";
 import { formatStay } from "../lib/dates";
 import {
   askedDay,
@@ -280,6 +281,17 @@ describe("Extras › Pedidos (spec 039, drawings 17 and 21)", () => {
     expect(house).toContain('href="/es/extras/catalog/new?propertyId=p1&amp;from=house"');
     // An «invitado» doesn't change the catalog.
     expect(header("requests", 2, { canAdd: false })).not.toContain("Nuevo extra");
+  });
+
+  it("counts the requests to approve next to «Extras» in the menu, as the tab says it", () => {
+    expect(render(createElement(WaitingCount, { count: 2 }))).toBe(
+      '<span class="nav-count"><span aria-hidden="true">2</span>' +
+        '<span class="visually-hidden">2 por aprobar</span></span>',
+    );
+    expect(render(createElement(WaitingCount, { count: 1 }), "en")).toContain(
+      '<span class="visually-hidden">1 to approve</span>',
+    );
+    expect(render(createElement(WaitingCount, { count: 0 }))).toBe("");
   });
 
   it("says where requests arrive, with «Cambiar» going to Ajustes", () => {
