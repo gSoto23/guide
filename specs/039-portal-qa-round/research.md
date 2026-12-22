@@ -171,7 +171,8 @@ Moved to spec 040 Part C, so the coordinator can empty staging before this PR me
   `pedidos-guia-de-ejemplo` (the two workspace contacts, email off). `z.email()` and
   `normalizeEmail` keep the `+label`; nothing in the API or the worker strips it. The seed test
   scans every text and JSON column the seed's run wrote and fails on any other address. The card
-  envelope's email, sealed by the vault, is the owner's simulator address too.
+  envelopes' emails, sealed by the vault, are simulator addresses too: each synthetic owner's, and
+  `tarjeta-guia-de-ejemplo` for the public example's card.
 - **From a click**:
   - «Marcar como pagados» on a payout batch → `payout.paid` to each paid host's owners: the
     synthetic owners (simulator), and the `--host` account only once its own shares reach ₡5 000.
@@ -203,10 +204,11 @@ Moved to spec 040 Part C, so the coordinator can empty staging before this PR me
       both of its workspaces, and the Bosque, Colibrí, Tucán and Sol owners (simulator).
     - Then each month, the receipt or the declined message, and each retry → the same owners.
       Sol's Mastercard 0002 can only reach the simulated provider, which declines it again.
-      The host's two workspaces have no card, so their charge is declined as `no_card` and
-      mailed to the `--host` account. A month that ends failed lowers the example's reply limit
-      below 200, by the product's rule: the auditor's condition (a) holds only while no billing
-      start is set.
+      «Guía de ejemplo» has the simulated gateway's approved card (Visa 4242, its token's email a
+      simulator address), so its charge is paid and the receipt goes to the `--host` account; its
+      replies stay at the 200 ceiling. The host's main workspace has no card, so its charge is
+      declined as `no_card` and mailed to the `--host` account. The seed runs only where
+      `PAYMENTS_MODE` is `simulated` (staging sets none, so it is).
   - Extras tick (every minute): a new request → the workspace's contact members. Seeded requests
     are all marked notified, and the public example refuses new ones. A guest's request on the
     host's other houses mails the `--host` account.
