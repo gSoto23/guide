@@ -53,6 +53,8 @@ export function ExtrasHeader({
         <Link
           className="button button-primary extras-new"
           href={extraHref(locale, { propertyId, from: propertyId ? "house" : "catalog" })}
+          // A phone shows «Nuevo»; the name stays «Nuevo extra» at every width.
+          aria-label={t("newExtra")}
         >
           <Icon data={plus} size={18} />
           <span className="extras-new-long">{t("newExtra")}</span>
