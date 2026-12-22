@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import {
+  adminAction,
   businessStatement,
   businessStatementLine,
   hostEarning,
@@ -9,6 +10,7 @@ import {
   payoutDetails,
   payoutLine,
   purchase,
+  redemption,
   type Database,
 } from "@guidesk/db";
 import {
@@ -21,7 +23,12 @@ import {
   zonedTimeToInstant,
 } from "@guidesk/domain";
 import { createDataKeyStore, type Vault } from "@guidesk/vault";
-import type { SeedPurchaseHistory } from "./benefits-history.js";
+import {
+  statementPlanOf,
+  type SeedPurchase,
+  type SeedPurchaseHistory,
+} from "./benefits-history.js";
+import type { SeedNetwork } from "./network.js";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -48,38 +55,122 @@ function seedReference(businessId: string, month: string): string {
   return `PRUEBA-${month.replace("-", "")}-${String(digits % 1_000_000).padStart(6, "0")}`;
 }
 
+/** The collections tick runs at minute 15 of every hour (`COLLECTIONS_TICK_CRON`). */
+const TICK_TIME = "00:15";
+/** Its second reminder goes out from this many days after the due date (the 15th). */
+const SECOND_REMINDER_AFTER_DAYS = 5;
+const HOUR_MS = 3_600_000;
+
 /**
- * Spec 031b T019 (FR-009, research R9): each seed business's month as the monthly close would
- * issue it, with the status the purchases' states need: paid, sent or overdue.
+ * Review finding 2: an unpaid statement as the worker's hourly collections tick leaves it at `now`.
+ * Its first tick after the due day makes it overdue with the first reminder; the first tick from
+ * five days after the due day, at least a day later, stamps the second. Before that it is sent.
+ */
+export function collectionStateAt(
+  dueOn: string,
+  now: Date,
+): { status: "sent" | "overdue"; reminder1At: Date | null; reminder2At: Date | null } {
+  const first = zonedTimeToInstant(shiftDay(dueOn, 1), TICK_TIME, COSTA_RICA_TIME_ZONE);
+  if (first.getTime() > now.getTime()) {
+    return { status: "sent", reminder1At: null, reminder2At: null };
+  }
+  const second = new Date(
+    Math.max(
+      first.getTime() + 24 * HOUR_MS,
+      zonedTimeToInstant(
+        shiftDay(dueOn, SECOND_REMINDER_AFTER_DAYS),
+        TICK_TIME,
+        COSTA_RICA_TIME_ZONE,
+      ).getTime(),
+    ),
+  );
+  return {
+    status: "overdue",
+    reminder1At: first,
+    reminder2At: second.getTime() <= now.getTime() ? second : null,
+  };
+}
+
+/** Staff's call to the business email's business two days after its second reminder (drawing 06). */
+const CALL_NOTE = "Dice que paga esta semana por transferencia.";
+
+/**
+ * Spec 031b T019 (FR-009, research R9) and review findings 2 and 23: each seed business's month
+ * as the monthly close issues it, from every seeded purchase (the host's and the synthetic
+ * accounts') and last month's redemptions, in the state its plan gives (`statementPlanOf`): paid,
+ * unpaid (sent, or overdue with the collections tick's reminders, `collectionStateAt`), or a
+ * credit, which Guidesk owes the shop. Staff called the business email's business once it had
+ * both reminders.
  */
 export async function seedStatements(
   tx: Tx,
-  input: { history: SeedPurchaseHistory; now: Date; staffUserId: string },
+  input: {
+    purchases: readonly SeedPurchase[];
+    network: SeedNetwork;
+    now: Date;
+    staffUserId: string;
+  },
 ): Promise<void> {
-  const { history, now } = input;
+  const { network, now } = input;
   const today = todayIn(COSTA_RICA_TIME_ZONE, now);
   const thisMonth = today.slice(0, 7);
-  const groups = new Map<string, SeedPurchaseHistory["purchases"]>();
-  for (const item of history.purchases) {
+  const monthStart = zonedTimeToInstant(`${thisMonth}-01`, "00:00", COSTA_RICA_TIME_ZONE);
+  const groups = new Map<
+    string,
+    { purchases: SeedPurchase[]; redemptions: { id: string; costCrc: number }[] }
+  >();
+  const groupOf = (businessId: string, month: string) => {
+    const key = `${businessId}|${month}`;
+    const group = groups.get(key) ?? { purchases: [], redemptions: [] };
+    groups.set(key, group);
+    return group;
+  };
+  for (const item of input.purchases) {
     if (item.month >= thisMonth) continue;
-    const key = `${item.businessId}|${item.month}`;
-    groups.set(key, [...(groups.get(key) ?? []), item]);
+    groupOf(item.businessId, item.month).purchases.push(item);
   }
-  for (const [key, items] of groups) {
-    const [businessId, month] = key.split("|") as [string, string];
-    const commissions = await tx
-      .select({
-        id: purchase.id,
-        totalCrc: purchase.totalCrc,
-        commissionCrc: sql<number>`${purchase.guideskCommissionCrc} + ${purchase.hostCommissionCrc}`,
-      })
-      .from(purchase)
-      .where(
+  // Redemptions before this month: the credit month's (today's is next month's statement).
+  const redeemed = await tx
+    .select({
+      id: redemption.id,
+      businessId: redemption.businessId,
+      costCrc: redemption.costCrc,
+      createdAt: redemption.createdAt,
+    })
+    .from(redemption)
+    .where(
+      and(
         inArray(
-          purchase.id,
-          items.map((item) => item.id),
+          redemption.businessId,
+          network.businesses.map((item) => item.id),
         ),
-      );
+        lt(redemption.createdAt, monthStart),
+      ),
+    );
+  for (const row of redeemed) {
+    const month = todayIn(COSTA_RICA_TIME_ZONE, row.createdAt).slice(0, 7);
+    groupOf(row.businessId, month).redemptions.push({ id: row.id, costCrc: row.costCrc });
+  }
+
+  for (const [key, group] of groups) {
+    const [businessId, month] = key.split("|") as [string, string];
+    const seller = network.businesses.find((item) => item.id === businessId)!;
+    const commissions =
+      group.purchases.length === 0
+        ? []
+        : await tx
+            .select({
+              id: purchase.id,
+              totalCrc: purchase.totalCrc,
+              commissionCrc: sql<number>`${purchase.guideskCommissionCrc} + ${purchase.hostCommissionCrc}`,
+            })
+            .from(purchase)
+            .where(
+              inArray(
+                purchase.id,
+                group.purchases.map((item) => item.id),
+              ),
+            );
     const draft = statementLines(
       month,
       commissions.map((row) => ({
@@ -91,9 +182,9 @@ export async function seedStatements(
         billedCrc: 0,
         hasLine: false,
       })),
-      [],
+      group.redemptions.map((row) => ({ redemptionId: row.id, costCrc: row.costCrc })),
     );
-    const status = history.statements.get(key) ?? "paid";
+    if (draft.lines.length === 0) continue;
     const dueOn = statementDueOn(month);
     const issuedAt = new Date(
       Math.min(
@@ -106,6 +197,24 @@ export async function seedStatements(
     const due = shiftDay(dueOn, -3);
     const earliest = due < today ? due : today;
     const paidOn = earliest < issuedOn ? issuedOn : earliest;
+    const plan = statementPlanOf(seller, month, today) ?? "paid";
+    // A zero month is paid when issued (`none`); a credit waits for Guidesk to pay the shop.
+    const zero = draft.totalCrc === 0;
+    const unpaid = !zero && (draft.totalCrc < 0 || plan !== "paid");
+    const collection =
+      unpaid && draft.totalCrc > 0
+        ? collectionStateAt(dueOn, now)
+        : { status: "sent" as const, reminder1At: null, reminder2At: null };
+    const called =
+      seller.owned && collection.reminder2At
+        ? new Date(
+            Math.min(
+              collection.reminder2At.getTime() + 2 * 24 * HOUR_MS + 10 * HOUR_MS,
+              now.getTime() - HOUR_MS,
+            ),
+          )
+        : null;
+    const call = called && called > collection.reminder2At! ? called : null;
     const [row] = await tx
       .insert(businessStatement)
       .values({
@@ -117,12 +226,17 @@ export async function seedStatements(
         creditsCrc: draft.creditsCrc,
         totalCrc: draft.totalCrc,
         invoiceReference: seedReference(businessId, month),
-        status,
+        status: unpaid ? collection.status : "paid",
         dueOn,
         issuedAt,
-        paidOn: status === "paid" ? paidOn : null,
-        paidMethod: status === "paid" ? "transfer" : null,
-        paidBy: status === "paid" ? input.staffUserId : null,
+        paidOn: unpaid ? null : paidOn,
+        paidMethod: unpaid ? null : zero ? "none" : seller.paidBy,
+        paidBy: unpaid ? null : input.staffUserId,
+        reminder1At: collection.reminder1At,
+        reminder2At: collection.reminder2At,
+        calledAt: call,
+        calledBy: call ? input.staffUserId : null,
+        callNote: call ? CALL_NOTE : null,
       })
       .returning({ id: businessStatement.id });
     await tx.insert(businessStatementLine).values(
@@ -131,8 +245,21 @@ export async function seedStatements(
         kind: line.kind,
         amountCrc: line.amountCrc,
         purchaseId: line.kind === "purchase" || line.kind === "adjustment" ? line.purchaseId : null,
+        redemptionId: line.kind === "credit" ? line.redemptionId : null,
       })),
     );
+    if (call) {
+      await tx.insert(adminAction).values({
+        staffUserId: input.staffUserId,
+        action: "statement.called",
+        targetKind: "statement",
+        targetId: row!.id,
+        businessId,
+        before: { callNote: null },
+        after: { callNote: CALL_NOTE },
+        createdAt: call,
+      });
+    }
   }
 }
 

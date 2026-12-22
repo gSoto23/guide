@@ -6,7 +6,7 @@
  */
 export type SeedLanguage = "es" | "en";
 
-/** A text block: a paragraph, or a bulleted list. `{door}` and `{wifi}` mark the locked fields. */
+/** A text block: a paragraph, or a bulleted list. `{door}` marks the locked code. */
 export type SeedBlock = string | { list: string[] };
 
 export interface SeedItem {
@@ -197,14 +197,10 @@ export const SEED_PROPERTIES: readonly SeedProperty[] = [
           topics: ["wifi"],
           texts: {
             es: [
-              "Red: CasaBrisa-5G",
-              "Contraseña: {wifi}",
-              "El router está en la sala, junto al televisor. Si la señal se cae, desconéctalo 30 segundos.",
+              "El router del wifi está en la sala, junto al televisor. Si la señal se cae, desconéctalo 30 segundos.",
             ],
             en: [
-              "Network: CasaBrisa-5G",
-              "Password: {wifi}",
-              "The router is in the living room, next to the TV. If the signal drops, unplug it for 30 seconds.",
+              "The Wi-Fi router is in the living room, next to the TV. If the signal drops, unplug it for 30 seconds.",
             ],
           },
         },
@@ -429,8 +425,12 @@ export const SEED_PROPERTIES: readonly SeedProperty[] = [
         {
           topics: ["wifi"],
           texts: {
-            es: ["Red: LoftEscazu", "Contraseña: {wifi}"],
-            en: ["Network: LoftEscazu", "Password: {wifi}"],
+            es: [
+              "El router del wifi está en el mueble de la entrada. Si la señal se cae, desconéctalo 30 segundos.",
+            ],
+            en: [
+              "The Wi-Fi router is on the cabinet by the door. If the signal drops, unplug it for 30 seconds.",
+            ],
           },
         },
       ],
@@ -631,6 +631,14 @@ export const SEED_PROPERTIES: readonly SeedProperty[] = [
             en: ["How to open the keybox, in six seconds."],
           },
         },
+        // The steps, the video and the PDF in one block, so one page shows all three.
+        {
+          file: "document",
+          texts: {
+            es: ["Reglas de la casa para imprimir, para leer al llegar"],
+            en: ["House rules to print, to read when you arrive"],
+          },
+        },
         {
           texts: {
             es: [
@@ -646,14 +654,10 @@ export const SEED_PROPERTIES: readonly SeedProperty[] = [
         {
           texts: {
             es: [
-              "Red: CasaPruebaCompleta",
-              "Contraseña: {wifi}",
-              "El router está en el pasillo. Si la señal se cae, desconéctalo 30 segundos y vuelve a conectarlo.",
+              "El router del wifi está en el pasillo. Si la señal se cae, desconéctalo 30 segundos y vuelve a conectarlo.",
             ],
             en: [
-              "Network: CasaPruebaCompleta",
-              "Password: {wifi}",
-              "The router is in the hallway. If the signal drops, unplug it for 30 seconds and plug it back in.",
+              "The Wi-Fi router is in the hallway. If the signal drops, unplug it for 30 seconds and plug it back in.",
             ],
           },
         },
@@ -684,10 +688,6 @@ export const SEED_PROPERTIES: readonly SeedProperty[] = [
               },
             ],
           },
-        },
-        {
-          file: "document",
-          texts: { es: ["Reglas de la casa para imprimir"], en: ["House rules to print"] },
         },
       ],
       appliances: [

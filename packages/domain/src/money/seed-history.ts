@@ -9,9 +9,11 @@ import { previousMonthOf } from "./statement-lines.js";
  * `planHostShares` computes them. Every day is a Costa Rica date at or before `today`.
  *
  * The seed places the purchases: `rollsOver`, `scheduled` and `paid` at businesses whose
- * statements for those months are paid; `sent` at the business whose last-month statement is
- * sent; `overdue` at the one whose statement of two months back is overdue. It keeps the
- * `rollsOver` shares under ₡5,000 in all.
+ * statements for those months are paid; `sent` at the businesses whose last-month statement is
+ * unpaid; `overdue` at the one whose statement of two months back is unpaid. It keeps the
+ * `rollsOver` shares under ₡5,000 in all. An unpaid statement reads as the collections tick leaves
+ * it on the run's day: last month's is still sent until its due day (the 10th) has passed, and
+ * overdue with its reminders after.
  */
 export interface SeedPurchaseDays {
   /** Shares in the paid payout of `paidPayoutOn`: three and four months back. */
@@ -20,9 +22,9 @@ export interface SeedPurchaseDays {
   rollsOver: string[];
   /** Shares due on a later payout. */
   scheduled: string[];
-  /** Last month, on a statement still sent. */
+  /** Last month, on an unpaid statement: sent through the 10th, overdue after. */
   sent: string[];
-  /** Two months back, on an overdue statement. */
+  /** Two months back, on an unpaid statement, overdue by then. */
   overdue: string[];
   /** This month: no statement yet. */
   thisMonth: string[];

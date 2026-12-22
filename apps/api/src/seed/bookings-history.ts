@@ -115,8 +115,17 @@ function shiftDay(day: string, days: number): string {
 
 type Wanted =
   "pending" | "confirmed" | "proposed" | "declined" | "cancelled" | "unconfirmed" | "no_show";
-/** The states the business itself answers into: only at the business the business email owns. */
-const ANSWERED: ReadonlySet<Wanted> = new Set(["confirmed", "proposed", "declined", "no_show"]);
+/**
+ * The states the business itself answers into, and the requests waiting for its answer: only at
+ * the business the business email owns.
+ */
+const ANSWERED: ReadonlySet<Wanted> = new Set([
+  "pending",
+  "confirmed",
+  "proposed",
+  "declined",
+  "no_show",
+]);
 
 /**
  * Spec 031b T018 (FR-008, research R8): the current stays' bookings at the seed network, one in
@@ -156,10 +165,15 @@ export async function seedBookings(
     const propertyId = input.properties.find((item) => item.key === near)?.id;
     return codes.find((row) => row.propertyId === propertyId)?.id;
   };
-  const bookable = input.network.businesses.filter((item) => item.bookings && codeNear(item.near));
+  // Not at the business without an offer, nor at the one out of the network.
+  const bookable = input.network.businesses.filter(
+    (item) => item.bookings && item.offered && item.status?.to !== "out" && codeNear(item.near),
+  );
 
+  // Review finding 23: two requests wait for the business email's answer (provider drawing 14).
   const plan: { status: Wanted; days: string[]; category: "food" | "tours" }[] = [
     { status: "pending", days: [later[1]!, later[0]!], category: "food" },
+    { status: "pending", days: [later[0]!, later[1]!], category: "food" },
     { status: "confirmed", days: [later[0]!, later[1]!], category: "tours" },
     { status: "proposed", days: [later[0]!, later[1]!], category: "food" },
     { status: "declined", days: [later[0]!, later[1]!], category: "food" },

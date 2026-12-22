@@ -68,17 +68,18 @@ import {
 import { publishBlockDraft } from "../guides/block-drafts.js";
 import {
   queueInvoicePhotos,
+  seedPendingValidations,
   seedPurchases,
   seedRedemption,
   seedStayCodes,
   type PhotoQueue,
 } from "./benefits-history.js";
+import { seedSyntheticAccounts, syntheticAccountsExist } from "./accounts-history.js";
 import { aiReplies, planHistory, type PlannedQuestion, type PropertyHistory } from "./history.js";
 import { seedBookings } from "./bookings-history.js";
 import { seedAudit } from "./audit-history.js";
 import { seedPaidPayout, seedStatements } from "./money.js";
-import { SEED_ZONE } from "./network-content.js";
-import { seedNetwork } from "./network.js";
+import { seedNetwork, settleNetwork } from "./network.js";
 import {
   addNetworkPhotos,
   guideFiles,
@@ -94,7 +95,8 @@ import {
  * no password and no workspace; staff's part is done as the master administrator (R4). It never
  * calls the AI model or a notification channel, and it never returns or logs a code, a stay link or
  * an email. It also makes the stage's public example (design D5): a second workspace of the host's
- * with one house and the stay whose link the public home opens.
+ * with one house and the stay whose link the public home opens; and five synthetic host accounts
+ * (review finding 23) for the states of «Pagos» and «Cuentas» that never touch those two.
  */
 export type SeedErrorCode =
   | "production_refused"
@@ -152,6 +154,8 @@ export interface SeedResult {
     purchases: number;
     purchasesWithoutPhoto: number;
     bookings: number;
+    /** The synthetic host accounts (review finding 23). */
+    syntheticAccounts: number;
   };
 }
 
@@ -179,6 +183,8 @@ export interface SeedInput {
 }
 
 const DAY_MS = 86_400_000;
+/** The one zone of the seed before review finding 24: a stage that has it was seeded already. */
+const LEGACY_SEED_ZONE = { slug: "prueba", prefix: "PRU" } as const;
 const CHANNELS = ["Airbnb", "Booking.com", "Vrbo", "Directo"] as const;
 const LANGUAGES: readonly SeedLanguage[] = ["es", "en"];
 const SEED_NAME = "Casas de prueba";
@@ -303,14 +309,17 @@ function sha256(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-/** A block of content as a segment document; `{door}` and `{wifi}` become locked fields. */
+/**
+ * A block of content as a segment document; `{door}` becomes the locked code. The Wi-Fi network
+ * and password are the block's copy rows, from the house data, so no text repeats them.
+ */
 function toDocument(blocks: readonly SeedBlock[], fields: Record<string, string>): SegDocument {
   const inline = (text: string) =>
     text
-      .split(/(\{door\}|\{wifi\})/)
+      .split(/(\{door\})/)
       .filter((part) => part !== "")
       .map((part) => {
-        const field = part === "{door}" ? fields.door : part === "{wifi}" ? fields.wifi : null;
+        const field = part === "{door}" ? fields.door : null;
         return field
           ? { type: "lockedField" as const, attrs: { fieldId: field } }
           : { type: "text" as const, text: part };
@@ -441,12 +450,13 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
         "The business email already has access to a business: run the reset first, or use another.",
       );
     }
-    const [seeded] = await tx
+    // A synthetic account, or the zone of a seed made before them (spec 039's «Zona de prueba»).
+    const [earlier] = await tx
       .select({ id: zone.id })
       .from(zone)
-      .where(or(eq(zone.slug, SEED_ZONE.slug), eq(zone.codePrefix, SEED_ZONE.codePrefix)))
+      .where(or(eq(zone.slug, LEGACY_SEED_ZONE.slug), eq(zone.codePrefix, LEGACY_SEED_ZONE.prefix)))
       .limit(1);
-    if (seeded) {
+    if (earlier || (await syntheticAccountsExist(tx))) {
       throw new SeedError(
         "already_seeded",
         "This stage already has the seed's data: run the reset first.",
@@ -491,8 +501,8 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
       updatedBy: host.id,
     });
 
-    // Spec 031b: the network first, so the houses fall in the seed zone and their codes get its
-    // prefix.
+    // Spec 031b: the network first, so the houses fall in its zones and their codes get their
+    // prefixes (Santa Teresa's; the loft, outside both, the country's).
     const network = await seedNetwork(tx, { businessEmail, staffUserId: staff.id, now });
     await addNetworkPhotos(tx, deps.storage, photos, { network, staffUserId: staff.id });
     const owner = { workspaceId, ownerId: host.id };
@@ -504,6 +514,7 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
     // today's purchase and redemption on its current stay (spec 037 FR-004).
     const houses: { id: string; key: "brisa" | "loft" }[] = [];
     let currentStayId = "";
+    const currentStays = new Map<SeedProperty["key"], string>();
     let stayCount = 0;
 
     // Spec 031b FR-010: «Parqueo y transporte», published before the houses that inherit it.
@@ -521,6 +532,7 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
         plan: planOf(content.key),
       });
       stayCount += house.stays;
+      currentStays.set(content.key, house.currentStayId);
       if (content.key === "completa") currentStayId = house.currentStayId;
       else houses.push({ id: house.propertyId, key: content.key });
       built.push({ propertyId: house.propertyId, key: content.key, publicId: house.publicId });
@@ -546,6 +558,7 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
       network,
       properties: houses,
       currentStayId,
+      ownedStayId: currentStays.get("brisa")!,
       storage: deps.storage,
     });
     await seedRedemption(tx, { workspaceId, network, stayId: currentStayId });
@@ -557,7 +570,20 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
       network,
       properties: houses,
     });
-    await seedStatements(tx, { history, now, staffUserId: staff.id });
+    // Review finding 23: the synthetic accounts' shares, cards, charges and replies; their
+    // purchases share the businesses' statements with the host's.
+    const synthetic = await seedSyntheticAccounts(tx, deps.vault, {
+      network,
+      now,
+      staffUserId: staff.id,
+      storage: deps.storage,
+    });
+    await seedStatements(tx, {
+      purchases: [...history.purchases, ...synthetic.purchases],
+      network,
+      now,
+      staffUserId: staff.id,
+    });
     await seedPaidPayout(tx, deps.vault, {
       workspaceId,
       history,
@@ -572,7 +598,18 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
       now,
       staffUserId: staff.id,
     });
-    invoicePhotoIds.push(...history.purchases.flatMap((item) => item.invoicePhotoId ?? []));
+    await seedPendingValidations(tx, {
+      workspaceId,
+      network,
+      stayIds: [currentStays.get("loft")!, currentStayId],
+      now,
+    });
+    await settleNetwork(tx, { network, staffUserId: staff.id, now });
+    invoicePhotoIds.push(
+      ...[...history.purchases, ...synthetic.purchases].flatMap(
+        (item) => item.invoicePhotoId ?? [],
+      ),
+    );
 
     // Spec 039 (design D5): the public example, in a workspace of its own.
     const example = await seedExample(tx, deps, {
@@ -633,6 +670,7 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
         purchases: history.purchases.length,
         purchasesWithoutPhoto: history.purchases.filter((item) => !item.invoicePhotoId).length,
         bookings: Object.values(bookings).reduce((sum, n) => sum + n, 0) + history.bookings,
+        syntheticAccounts: synthetic.workspaceIds.length,
       },
     };
   });
@@ -1004,7 +1042,7 @@ async function buildProperty(
       // A local tip is its name, address and category, with no text of its own.
       const docs = entry.recommendation
         ? null
-        : await writeItemTexts(tx, workspaceId, itemId, entry, { door: doorId, wifi: wifiId });
+        : await writeItemTexts(tx, workspaceId, itemId, entry, { door: doorId });
       if (entry.addedLater) later.set(itemId, section.id);
       if (entry.unpublished) draftOnly.add(itemId);
       items.push({
@@ -1302,6 +1340,31 @@ async function buildProperty(
     notifiedAt: waitingSince,
   });
   count(day(0), "waiting");
+  // Review finding 23 (drawing 17, «Ya aprobados, por cumplir»): the next guest's airport pickup,
+  // asked and approved yesterday, for the day they arrive.
+  const pickup = 0;
+  const askedAt = new Date(now.getTime() - DAY_MS);
+  requestRows.push({
+    workspaceId,
+    propertyId,
+    stayId: idOf("upcoming"),
+    extraId: extras[pickup]!.id,
+    extraName: content.extras[pickup]!.name,
+    sourceLanguage: "es",
+    price: content.extras[pickup]!.price,
+    currency: "USD",
+    requestedDate: day(10),
+    requestedTime: content.extras[pickup]!.needsTime ? "14:00" : null,
+    status: "confirmed",
+    channel: "email",
+    answeredBy: ownerId,
+    answeredAt: new Date(askedAt.getTime() + 2 * 3_600_000),
+    expiresAt: new Date(askedAt.getTime() + DAY_MS),
+    createdAt: askedAt,
+    notifiedAt: askedAt,
+  });
+  count(day(-1), "waiting");
+  count(day(-1), "confirmed");
   if (requestRows.length > 0) await tx.insert(serviceRequest).values(requestRows);
   if (requestCounts.size > 0) {
     await tx.insert(serviceRequestDaily).values(

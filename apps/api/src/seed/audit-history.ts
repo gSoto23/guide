@@ -43,20 +43,19 @@ export async function seedAudit(
 ): Promise<void> {
   const { workspaceId, network, now, staffUserId } = input;
   const today = todayIn(COSTA_RICA_TIME_ZONE, now);
-  const nearBrisa = network.businesses.find(
-    (item) => item.near === "brisa" && item.category === "tours",
-  )!;
-  const brisa = input.properties.find((item) => item.key === "brisa")!.id;
+  const named = (name: string) => network.businesses.find((item) => item.name === name)!;
+  const houseOf = (key: SeedNetworkBusiness["near"]) =>
+    input.properties.find((item) => item.key === key)!.id;
 
-  // The codes of Casa Brisa's current stay and of its last ended one.
-  const codeOf = async (current: boolean) => {
+  // The codes of a house's current stay and of its last stay that ended a week ago or more.
+  const codeOf = async (propertyId: string, current: boolean) => {
     const [row] = await tx
       .select({ id: benefitCode.id })
       .from(benefitCode)
       .innerJoin(stay, eq(stay.id, benefitCode.stayId))
       .where(
         and(
-          eq(stay.propertyId, brisa),
+          eq(stay.propertyId, propertyId),
           isNull(benefitCode.revokedAt),
           current
             ? and(lte(stay.checkInDate, today), gt(stay.checkoutDate, today))
@@ -67,23 +66,25 @@ export async function seedAudit(
       .limit(1);
     return row!.id;
   };
+  // Admin drawing 01: Casa Brisa's guest says the coffee shop didn't register a purchase of about
+  // ₡12 000; the tour company's missing purchase from Loft Escazú's guest was closed earlier.
   await tx.insert(missingPurchaseReport).values([
     {
       workspaceId,
-      benefitCodeId: await codeOf(true),
-      businessId: nearBrisa.id,
+      benefitCodeId: await codeOf(houseOf("brisa"), true),
+      businessId: named("Café y Cacao La Loma").id,
       purchaseDate: shiftDay(today, -1),
-      approxAmountCrc: 24_000,
-      note: "Pagamos el tour en efectivo y no nos pidieron el código.",
+      approxAmountCrc: 12_000,
+      note: "Compramos café y chocolate, y no nos pidieron el código.",
       createdAt: new Date(now.getTime() - 5 * 3_600_000),
     },
     {
       workspaceId,
-      benefitCodeId: await codeOf(false),
-      businessId: nearBrisa.id,
+      benefitCodeId: await codeOf(houseOf("loft"), false),
+      businessId: named("Bosque Nuboso Tours").id,
       purchaseDate: shiftDay(today, -12),
       approxAmountCrc: 18_500,
-      note: "Hicimos el tour del volcán y la compra no aparece.",
+      note: "Hicimos el tour del bosque y la compra no aparece.",
       status: "reviewed",
       reviewedBy: staffUserId,
       reviewedAt: new Date(now.getTime() - 9 * DAY_MS),
