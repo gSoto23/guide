@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-22
 
-**Status**: Draft (Part A's fix waits on the coordinator's answer to the speed note of 2026-12-22)
+**Status**: In progress (the coordinator chose Part A's fix on 2026-12-22: option B for the four
+pages, and only the needed messages per area)
 
 **Input**: The coordinator's brief of 2026-12-22, after #152 passed on staging: first a signed-in
 Lighthouse measurement of the four host pages spec 041 waived (implementation plan §2.5;
@@ -102,12 +103,40 @@ bottom is above the foot's fade.
   accessibility ≥ 0.95.
 - **FR-002**: The check MUST sign in by the email code (Mailpit), never with a stored session or
   real account, and wait until the seed's photos are ready before measuring.
-- **FR-003**: Once the four pages pass, `lighthouserc.json` MUST check every assertion on them
-  again, and performance.md §6.2 and spec 041's waiver MUST record that the exception ended.
-- **FR-004**: The fix for the four pages is chosen by the coordinator from the speed note of
-  2026-12-22 (pending). It MUST NOT redesign the pages, lower the limit, or cache one account's
-  data where another could read it. If a page cannot reach 2.5 s, the numbers go to the founder,
-  who alone changes the target.
+- **FR-003**: The four URLs MUST move from `lighthouserc.json` to the signed-in check, page by page
+  as each passes, and that job MUST check every assertion on them. `lighthouserc.json` MUST then
+  check every assertion on every URL it keeps. performance.md §6.2 and spec 041's waiver MUST
+  record that the exception ended. The job MUST use fixed Lighthouse versions and the median of at
+  least three runs, and its real duration is reported.
+- **FR-004**: The fix MUST NOT redesign the pages, lower the limit, or cache one account's data
+  where another could read it. Only changes that make a page faster for a person count: nothing may
+  hide, delay or shrink a page's photo so that Lighthouse picks another element. Propiedades gets
+  at most three such ideas, each measured. If a page cannot reach 2.5 s, its numbers go to the
+  coordinator, including the page on a throttled connection before and after FR-006; only the
+  founder changes the target or the method, or keeps the exception.
+- **FR-005**: Each area of the portal (host, admin, business, the sign-in pages, onboarding and the
+  public pages) MUST send the browser only the message namespaces its pages use. A test MUST fail
+  when a page uses a namespace its area does not send, or a message that is missing in Spanish or
+  English.
+- **FR-006**: The four pages MUST arrive drawn with the host's data, read on the server for that
+  request:
+  - the API's address comes from configuration, never from the request's `Host` or forwarded
+    headers;
+  - only GET, on a fixed list of paths, with ids that must be UUIDs, never following a redirect;
+  - only the session cookie is forwarded, and it is never logged or put in an error;
+  - one time limit of 1 s for the whole request; past it, or on any answer but a 200 with JSON,
+    the page loads in the browser as before;
+  - the page carries only what the browser receives today for that page and role: no protected
+    codes, stay links or other hidden values, checked as «Invitado» too;
+  - nothing is cached between requests or accounts.
+- **FR-007**: The browser MUST use the server's data once, and only while it shows the workspace the
+  data was read for; any later load fetches as before.
+- **FR-008**: After signing out, a lapsed session, another account signing in or a workspace switch,
+  neither the browser's Back button, the client router's cache nor the installed app may show
+  another account's or workspace's page: signing out leaves by a full page load, a workspace switch
+  refreshes the router, and a host page restored from the browser's history loads again.
+- **FR-009**: The server's read MUST NOT sign anyone out or shorten a session, including when the API
+  renews the session on that read.
 
 **Part B: the example guide's language**
 

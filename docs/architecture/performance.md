@@ -27,7 +27,7 @@ leave with them (§6.1).
 | Guest guide | Initial page weight with above-the-fold images | ≤ 500 KB, excluding lazy-loaded media and the map frame |
 | Host portal, provider panel, admin portal | LCP and INP | ≤ 2.5 s and ≤ 200 ms at p75 on mobile |
 | Host portal, provider panel, admin portal | Initial JavaScript | ≤ 175 KB gzip per route (`bundle:check`); editor routes 130 KB. Raised from 150 KB on 2026-11-23 because React and Next.js alone take about 133 KB |
-| Every app in Lighthouse CI | Lab thresholds, median of 3 runs | LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, accessibility ≥ 0.95. Four signed-in portal pages are not checked for LCP until a signed-in run exists (§6.2) |
+| Every app in Lighthouse CI | Lab thresholds, median of 3 runs | LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, accessibility ≥ 0.95. Four host pages are measured signed in (§6.2); Propiedades' LCP is not checked until the founder decides (§6.2) |
 | API (excluding LLM calls) | Latency | p95 ≤ 300 ms, p99 ≤ 1 s |
 | API | Code validation (P2) | p95 ≤ 300 ms |
 | API | Purchase registration (P3), without the photo upload | p95 ≤ 500 ms |
@@ -169,7 +169,8 @@ measured on 4G. API targets are measured at p95 in staging with the `perf/` scri
   (`lighthouserc.json` for the portal, `lighthouserc.guide.json` for the guide). It loads each
   page three times with Lighthouse's simulated mobile throttling and checks each budget against
   the median of the three runs, so one noisy run on a shared CI machine does not decide the
-  result. A regression fails the pull request. One exception is recorded in §6.2.
+  result. A regression fails the pull request. A second job, `performance-signed-in`, measures four
+  host pages signed in against a seeded API (§6.2); one exception is recorded there.
 - **A bundle-size check** runs in CI for the portal (`bundle:check`) and the guide
   (`pnpm --filter @guidesk/guide size:check`).
 - **SLO dashboards and alerts** (error-budget burn) cover:
@@ -199,53 +200,64 @@ in step with its routes, in the same pull request.
   provider panel's routes, and each admin route; Lighthouse adds the host home, the provider
   sign-in and Validar, and the guide's `/benefits` and business pages.
 
-### 6.2 Exception: four signed-in pages are not checked for LCP
+### 6.2 The signed-in check, and Propiedades' exception
 
-The founder approved this exception on 2026-12-22, through the coordinator. Asked «¿Publico
-ahora con la excepción temporal de velocidad para esas cuatro páginas, o prefieres arreglar primero
-la velocidad?», the founder answered «Sí, publica». The founder had been told four things:
-- the exception is temporary;
-- it covers only Inicio, Propiedades, Nueva propiedad and the guide editor;
-- those pages take 3.0–3.5 s signed in, on `main` too;
-- the 2.5 s target does not change, and the next work is to measure them signed in and make them
-  faster.
+The host's own pages need an account and its data, so the portal's Lighthouse job, which runs no
+API, cannot measure them. Since spec 042 a second job, `performance-signed-in`, measures four of
+them signed in:
+- `/es/home` (Inicio);
+- `/es/properties` (Propiedades);
+- `/es/properties/new` («Agregar propiedad»);
+- the guide editor of the seed's fullest house.
 
-The portal's Lighthouse job runs only the portal, with no API, so `/api/v1/me` fails on every
-signed-in page. Four of the eleven URLs in `lighthouserc.json` have nothing on screen but the shell
-until the account loads:
-- `/es/home`;
-- `/es/properties`;
-- `/es/properties/new`;
-- a house's `/guide`.
+`scripts/perf-signed-in.sh` migrates a fresh database and starts the API and the worker.
+`scripts/perf-signed-in.mjs` then:
+- signs in synthetic accounts by their emailed code;
+- seeds a synthetic host and waits until the seeded photos are ready;
+- runs Lighthouse CI with `lighthouserc.signed-in.json`.
 
-Before spec 041 these pages stayed on their skeleton for good. What the job measured as their LCP
-was the shell's first paint, about 1.2 s; the element was a label in the bottom tab bar. No page
-content ever arrived. Spec 041 FR-015 shows a failed account load with a retry, and that message is
-now the largest element, at about 3.0–3.5 s.
+Lighthouse sends the host's session cookie with each page request, and a relay in the script adds
+it to the browser's own `/api/*` calls. Lighthouse and Lighthouse CI are fixed by the lockfile and
+Chrome by Playwright's Chrome for Testing, so a new runner image does not move the numbers. Each
+budget is checked on the median of three runs.
 
-On those four pages the job checks CLS, TBT and accessibility, but not LCP. The other seven pages
-keep every check. `lighthouserc.json` does this with two `assertMatrix` patterns that match
-opposite sets of URLs. A URL added to the list gets every check unless it is added to the
-signed-in pattern.
+The pages draw their first data on the server with the request's own session (spec 042 FR-006),
+so the content arrives with the page. Measured locally on 2026-12-22, signed in, with Lighthouse's
+simulated throttling (LCP, median of 3 runs):
 
-**The 2.5 s target in §1 still applies to these pages, and they miss it in the lab.** Measured
-locally on 2026-12-22, signed in, with the API and one house (Lighthouse 13.6, its default mobile
-emulation, median of 3 runs):
-
-| Page | `main` at b96fbdcf | Spec 041 |
+| Page | `main` at 2ca2fce1 | Spec 042 |
 |---|---|---|
-| `/es/home` | 3.44 s | 3.28 s |
-| `/es/properties` | 3.43 s | 3.46 s |
-| `/es/properties/new` | 3.26 s | 3.05 s |
-| A house's `/guide` | 3.35 s | 3.38 s |
+| Inicio | 3.58 s | 0.97 s |
+| Propiedades | 3.70 s | 2.99 s |
+| «Agregar propiedad» | 3.32 s | 0.95 s |
+| The guide editor | 5.35 s | 1.14 s |
 
-Their largest text appears only after the account and the page's data load, so Lighthouse's
-simulation counts every script that loaded before it (§9). The follow-up is in the implementation
-plan, §2.5:
-- a Lighthouse run in CI, signed in against a seeded API, with LCP checked against the §1 target;
-- the work that brings these pages under 2.5 s.
+The same pages with DevTools throttling, which measures real time on the machine. "Before" is the
+same build with the page request sent without the session, so the page loads as on `main`:
 
-Until then, nothing in CI checks these four pages' LCP.
+| Page | Before | Spec 042 |
+|---|---|---|
+| Inicio | 4.23 s | 1.95 s |
+| Propiedades | 4.66 s | 1.88–1.97 s |
+| «Agregar propiedad» | 3.85 s | 1.87 s |
+| The guide editor | 4.58 s | 2.29 s |
+
+**Propiedades' exception.** The founder approved a temporary exception for these four pages on
+2026-12-22, through the coordinator. Asked «¿Publico ahora con la excepción temporal de velocidad
+para esas cuatro páginas, o prefieres arreglar primero la velocidad?», the founder answered «Sí,
+publica». Spec 042 ends it for Inicio, «Agregar propiedad» and the guide editor, which pass every
+check signed in.
+
+Propiedades still misses 2.5 s in the simulation, so `lighthouserc.signed-in.json` does not check
+its LCP until the founder decides. It keeps CLS, TBT and accessibility. Its largest element is the
+first house photo. That photo paints one frame after the first paint, once the scripts have run,
+so the simulation counts all of them (§9). Of those 167 KB of scripts, 115 KB is React and Next.js.
+
+Two changes were measured and dropped, since neither made the page faster:
+- on-screen photos loaded at once, the first at high priority: 3.16–3.31 s;
+- the same, decoded in the first frame: 3.09–3.23 s.
+
+The 2.5 s target in §1 still applies to Propiedades.
 
 ## 7. Resilience and degraded modes
 
@@ -294,3 +306,5 @@ later. Adopting it requires an ADR.
 - 2026-12-08: updated for the commission network.
 - 2026-12-22: §6.2 records that four signed-in portal pages are not checked for LCP until a
   signed-in Lighthouse run exists, with their measured numbers (spec 041).
+- 2026-12-22: §6.2 describes the signed-in check (spec 042); the exception ends for three of the
+  four pages, and Propiedades' waits on the founder.

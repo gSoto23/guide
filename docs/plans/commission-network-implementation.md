@@ -122,18 +122,16 @@ The UI plan §8.2 budgets apply to every spec:
 - portal JS ≤ 175 KB gzip per route;
 - guide script ≤ 15 KB and page ≤ 150 KB;
 - Lighthouse LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms and accessibility ≥ 0.95, with the LCP painted as text.
-- **Follow-up (2026-12-22, spec 041):** the portal's Lighthouse job runs with no API, so it cannot
-  measure LCP on `/es/home`, `/es/properties`, `/es/properties/new` or a house's guide. Those four
-  pages keep CLS, TBT and accessibility there, and nothing in CI checks their LCP for now
-  ([performance §6.2](../architecture/performance.md#62-exception-four-signed-in-pages-are-not-checked-for-lcp)).
-  Two things are left to do:
-  - a Lighthouse run in CI, signed in against a seeded API, with LCP checked at 2.5 s;
-  - bringing those pages under 2.5 s. Measured locally signed in, they are at 3.0–3.5 s on `main`
-    and on spec 041 alike.
-
-  Owner: the implementer, scheduled by the coordinator. The target is not lowered; any change to it
-  is the founder's decision. The founder's waiver is in spec 041's Complexity Tracking, and §13's
-  definition of done waits on this follow-up.
+- **Signed-in pages (spec 041's follow-up, done in spec 042):** the portal's Lighthouse job runs
+  with no API, so `/es/home`, `/es/properties`, `/es/properties/new` and a house's guide editor
+  are measured by their own job, `performance-signed-in`, signed in against a seeded API
+  ([performance §6.2](../architecture/performance.md#62-the-signed-in-check-and-propiedades-exception)).
+  The pages now draw their first data on the server. Inicio, «Agregar propiedad» and the guide
+  editor pass every check, LCP included.
+  - **Open:** Propiedades is at 2.99 s in Lighthouse's simulation and 1.9–2.0 s on a throttled
+    connection. Its LCP stays unchecked, under the founder's waiver in spec 041's Complexity
+    Tracking, until the founder decides. The target is not lowered; any change to it or to the
+    method is the founder's decision. §13's definition of done waits on that decision.
 
 API targets, measured at p95 in staging with the `perf/` scripts:
 - code validation ≤ 300 ms;
