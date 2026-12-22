@@ -162,7 +162,8 @@ describe("feature 003 security review (T121)", () => {
     });
     expect(published.statusCode, published.body).toBe(201);
     for (const source of ["draft", "published"]) {
-      const preview = await call(team.owner, "GET", `/preview?source=${source}`);
+      // Spec 040 FR-H05: the stay view shows the blocks, with their references.
+      const preview = await call(team.owner, "GET", `/preview?source=${source}&view=stay`);
       expect(preview.statusCode).toBe(200);
       expect(preview.body).toContain(fieldId);
     }
@@ -264,7 +265,7 @@ describe("feature 003 security review (T121)", () => {
       },
     });
     expect(safe.statusCode, safe.body).toBe(201);
-    const preview = await call(team.owner, "GET", "/preview?source=draft");
+    const preview = await call(team.owner, "GET", "/preview?source=draft&view=stay");
     expect(preview.body).toContain("https://example.com/reglamento");
   });
 

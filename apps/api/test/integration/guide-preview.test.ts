@@ -93,14 +93,15 @@ function arrivalOf(result: GuidePreview) {
 
 describe("the guide preview (US3)", () => {
   it("shows the draft as the guest page, locked fields as references, facts from the property (FR-054)", async () => {
-    const draft = await preview("source=draft&lang=es");
+    // Spec 040 FR-H05: only the stay view shows the guide's blocks; the house view shows the house.
+    const draft = await preview("source=draft&lang=es&view=stay");
     expect(draft).toMatchObject({
       source: "draft",
       version: null,
       guidePublished: false,
       language: "es",
       languages: ["es", "en"],
-      view: "property",
+      view: "stay",
     });
     expect(draft.guide).toMatchObject({ propertyName: "Casa Vista", language: "es" });
     const arrival = arrivalOf(draft);
@@ -121,7 +122,7 @@ describe("the guide preview (US3)", () => {
   });
 
   it("falls back to the source text for a language without a translation", async () => {
-    const english = await preview("source=draft&lang=en");
+    const english = await preview("source=draft&lang=en&view=stay");
     expect(english.language).toBe("en");
     expect(english.guide.language).toBe("en");
     const text = arrivalOf(english).items.find((item) => item.kind === "text")!;
@@ -138,7 +139,7 @@ describe("the guide preview (US3)", () => {
     expect(published.statusCode, published.body).toBe(201);
 
     await db.query(`UPDATE property SET check_in_time = '16:00' WHERE id = $1`, [propertyId]);
-    const live = await preview("source=published", team.agent);
+    const live = await preview("source=published&view=stay", team.agent);
     expect(live).toMatchObject({
       source: "published",
       version: 1,
