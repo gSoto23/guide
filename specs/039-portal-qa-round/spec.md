@@ -507,7 +507,8 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
     that replaces «Ocultar/Mostrar», «Editar» and «…» (move, copy, delete); «Agregar foto» for an
     extra without one; an invitado sees a badge and nothing to change.
   - An extra opens on its own page (new and edit) with «Qué ofreces», «Qué elige el huésped»,
-    «Reglas» and, from 1400 px, «Así lo ve el huésped»; the notice is picked from 0, 2, 4, 12, 24,
+    «Reglas» and «Así lo ve el huésped» (from 1024 px under «Qué ofreces», from 1400 px as a third
+    column; phones leave it out); the notice is picked from 0, 2, 4, 12, 24,
     48 or 72 hours (a stored other value stays a choice); a new extra is written in the portal's
     language; a new extra from the whole catalog picks its house.
   - A request shows the extra's current photo; if the host changes or deletes it, old requests show
