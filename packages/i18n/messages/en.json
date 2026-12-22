@@ -3455,7 +3455,7 @@
         "ownCap": "Cap of {replies} replies",
         "ownPrice": "{plan} at {price}",
         "newHouses": "new houses on {plan}",
-        "noNewHouses": "only 2 Free homes",
+        "noNewHouses": "new homes on Free, up to 2",
         "change": "Change",
         "closeCustom": "Close",
         "customHelp": "Blank uses the plans' sum and the list prices: USD\u00a05 Pro and USD\u00a010 Business a home a month.",

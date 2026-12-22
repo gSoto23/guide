@@ -662,7 +662,7 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
   reminders are still to go out; a history entry with no staff name names its email; an approved
   extra in another month shows that month under its day («VIE 1 ENE»); «Comprar respuestas» has a
   dialog's black title; a booking's day starts with a capital («Jueves 24»); an account's plan line
-  reads «Límite y precios de lista · solo 2 casas Free» and its houses go by name; a Free house reads
+  reads «Límite y precios de lista · casas nuevas en Free, hasta 2» and its houses go by name; a Free house reads
   «50 respuestas en total · USD 0», never «al mes»; and «Estado» lists the month's purchases newest
   first, as «Compras» does.
 

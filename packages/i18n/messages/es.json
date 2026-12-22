@@ -3455,7 +3455,7 @@
         "ownCap": "Tope de {replies} respuestas",
         "ownPrice": "{plan} a {price}",
         "newHouses": "casas nuevas en {plan}",
-        "noNewHouses": "solo 2 casas Free",
+        "noNewHouses": "casas nuevas en Free, hasta 2",
         "change": "Cambiar",
         "closeCustom": "Cerrar",
         "customHelp": "Vacío usa la suma de los planes y los precios de lista: USD\u00a05 Pro y USD\u00a010 Business por casa al mes.",
