@@ -12,6 +12,7 @@ import {
 import { Public } from "../auth/public.decorator.js";
 import { ApiProblem } from "../common/problem.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
+import { ExampleStayAllowed } from "./example-stay.js";
 import { guestIpKey, GuestInterceptor } from "./guest.interceptor.js";
 import { GuestTv } from "./tv.service.js";
 
@@ -79,6 +80,7 @@ export class GuestTvController {
   /** The TV's QR (FR-I05): JSON only, like the stay link's exchange. */
   @Post("tv-tickets")
   @HttpCode(200)
+  @ExampleStayAllowed()
   async exchange(
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,

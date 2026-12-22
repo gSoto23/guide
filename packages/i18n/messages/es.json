@@ -80,7 +80,8 @@
     "payments_unavailable": "No pudimos abrir la página de la tarjeta. Inténtalo en unos minutos.",
     "charge_not_open": "Este cobro ya está pagado, condonado o en camino. Vuelve a cargar la cuenta.",
     "month_too_soon": "Elige un mes que empiece dentro de 30 días o más.",
-    "packs_unavailable": "Por ahora no se pueden comprar respuestas."
+    "packs_unavailable": "Por ahora no se pueden comprar respuestas.",
+    "example_stay": "Es la estadía de ejemplo público: solo se puede cambiar su enlace."
   },
   "auth": {
     "signInCta": "Entrar o crear cuenta",

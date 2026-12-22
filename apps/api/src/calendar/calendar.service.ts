@@ -188,14 +188,16 @@ export class CalendarService {
           setAt: raw.guestDetailsAt ? raw.guestDetailsAt.toISOString() : null,
           setBy: setBy?.name ?? null,
         },
+        publicExample: raw.publicExample,
       },
       property: prop as CalendarProperty,
       link: await this.linkState(workspaceId, raw),
       requests: page.items,
       totals: totalsOf(page.items),
       canManage,
-      // Spec 028 (FR-025): the stay's Benefits code; «Extender» for those who manage stays.
-      benefitCode: await this.benefits.stayCode(raw, canManage),
+      // Spec 028 (FR-025): the stay's Benefits code; «Extender» for those who manage stays, never
+      // on the public example stay (spec 039), which is not changed from the portal.
+      benefitCode: await this.benefits.stayCode(raw, canManage && !raw.publicExample),
     };
   }
 
@@ -241,7 +243,9 @@ export class CalendarService {
       if (raw.status !== "active") status = "ended";
       else if (link.status === "revoked") status = "revoked";
       else if (link.status === "active") {
-        status = devices >= STAY_LINK_DEVICE_LIMIT ? "device_limit" : "active";
+        // Spec 039: the public example stay has no device limit.
+        status =
+          devices >= STAY_LINK_DEVICE_LIMIT && !raw.publicExample ? "device_limit" : "active";
       } else status = "ended";
     } else if (raw.status !== "active") status = "ended";
     return {

@@ -483,6 +483,7 @@ export class GuestTv {
         publicId: target.publicId,
       },
       cookieHeader,
+      ipKey,
     );
   }
 }

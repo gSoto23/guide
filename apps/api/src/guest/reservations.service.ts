@@ -80,6 +80,7 @@ export class GuestReservations {
         publicId: target.publicId,
       },
       cookieHeader,
+      ipKey,
     );
     return {
       body: { result: "open", ...opened.body },

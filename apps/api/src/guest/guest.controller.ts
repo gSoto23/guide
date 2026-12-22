@@ -43,6 +43,7 @@ import {
 import { Public } from "../auth/public.decorator.js";
 import { assertUuid } from "../common/ids.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
+import { ExampleStayAllowed } from "./example-stay.js";
 import { GuestExtrasService } from "./extras.service.js";
 import { GUEST_MEDIA_VARIANTS } from "./guest-guide.builder.js";
 import { GuestGuideService } from "./guest-guide.service.js";
@@ -171,6 +172,7 @@ export class GuestController {
   /** Exchanges a stay token for a device session (research R5). JSON only: no form posts. */
   @Post("stay-sessions")
   @HttpCode(200)
+  @ExampleStayAllowed()
   async exchange(
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
@@ -191,6 +193,7 @@ export class GuestController {
    */
   @Post("stay-sessions/reservation")
   @HttpCode(200)
+  @ExampleStayAllowed()
   async reservation(
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
@@ -217,6 +220,7 @@ export class GuestController {
 
   @Post("reveals")
   @HttpCode(200)
+  @ExampleStayAllowed()
   async reveal(
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
@@ -229,6 +233,7 @@ export class GuestController {
 
   @Post("verify")
   @HttpCode(204)
+  @ExampleStayAllowed()
   async verify(
     @Req() request: FastifyRequest,
     @Body(new ZodValidationPipe(guestVerifySchema)) body: GuestVerifyBody,
@@ -243,6 +248,7 @@ export class GuestController {
 
   @Post("opens")
   @HttpCode(204)
+  @ExampleStayAllowed()
   async open(
     @Req() request: FastifyRequest,
     @Body(new ZodValidationPipe(guestOpenSchema)) body: GuestOpenBody,

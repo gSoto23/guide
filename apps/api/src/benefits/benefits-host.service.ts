@@ -73,11 +73,14 @@ export class BenefitsHostService {
         checkoutDate: stay.checkoutDate,
         mayBeBlock: stay.mayBeBlock,
         duplicateOfId: stay.duplicateOfId,
+        publicExample: stay.publicExample,
       })
       .from(stay)
       .where(and(eq(stay.id, stayId), eq(stay.workspaceId, workspaceId)))
       .limit(1);
     if (!row) throw await this.crossTenant.notFoundInRequest(this.tx, workspaceId, "stay", stayId);
+    // Spec 039: the public example stay is not changed from the portal.
+    if (row.publicExample) throw new ApiProblem(409, "example_stay");
     if (
       extendedUntil !== null &&
       (extendedUntil <= row.checkoutDate || extendedUntil > maxExtensionDate(row.checkoutDate))
