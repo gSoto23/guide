@@ -12,6 +12,7 @@ import {
   type ProviderContextValue,
 } from "../components/provider/provider-context";
 import { SumRows } from "../components/provider/sum-rows";
+import { ProviderWelcome } from "../components/provider/welcome";
 import { formatAgo, formatMonthTitle, formatWeekdayShort } from "../lib/provider/format";
 import { codeFromQr } from "../lib/provider/scan";
 
@@ -20,6 +21,8 @@ vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) =>
     createElement("a", { href, ...rest }, children),
 }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined }) }));
 
 const TZ = "America/Costa_Rica";
 const NOW = new Date("2026-12-21T20:00:00Z"); // 2:00 p. m. in Costa Rica
@@ -81,6 +84,16 @@ const t = (namespace: string) =>
     key: string,
     values?: Record<string, string>,
   ) => string;
+
+describe("the business's welcome (spec 039, drawing 13)", () => {
+  it("says the receipt photo is optional, as registering a purchase is (FR-030)", () => {
+    const html = render(createElement(ProviderWelcome));
+    expect(html).toContain(
+      "<li>Aplicas tu descuento y registras la compra; la foto del recibo es opcional.</li>",
+    );
+    expect(html).not.toContain("con la foto de la factura");
+  });
+});
 
 describe("«Escanear código» (spec 039)", () => {
   it("reads the guest's link, the result page's address or a bare code, and nothing else", () => {

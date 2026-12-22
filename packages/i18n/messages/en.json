@@ -3933,7 +3933,7 @@
       "stepsTitle": "At the till, this is how it works",
       "step1": "The guest shows you their code or QR.",
       "step2": "You validate it with the phone's camera or type it here.",
-      "step3": "You apply your discount and register the purchase with a photo of the invoice.",
+      "step3": "You apply your discount and register the purchase; the receipt photo is optional.",
       "noticeTitle": "Register every purchase",
       "noticeBody": "If you don't, the first time you get a warning and the second time you leave the network.",
       "installTitle": "Put it on your home screen",

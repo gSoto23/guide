@@ -60,6 +60,10 @@ test("a business access signs in, sees the welcome once and is active in A2 (T02
   // The guest's offer only: no commission (founder decision, 2026-12-10).
   await expect(caja.getByText(/Comisión/)).toHaveCount(0);
   await expect(caja.getByText("Registra cada compra")).toBeVisible();
+  // Spec 039 FR-030: the receipt photo is optional.
+  await expect(
+    caja.getByText("Aplicas tu descuento y registras la compra; la foto del recibo es opcional."),
+  ).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "provider welcome");
   await caja.getByRole("button", { name: "Empezar a validar" }).click();
   await expect(caja).toHaveURL(/\/es\/provider$/);
