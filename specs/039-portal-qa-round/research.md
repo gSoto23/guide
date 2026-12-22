@@ -35,8 +35,12 @@
 - **Decision**: `apps/api/src/cli/seed.ts` boots `NestFactory.createApplicationContext` on a small
   module with the config, database, vault, storage and job queue, runs the seed in one transaction,
   queues the photo, video and PDF processing after the commit, and closes the context.
-- **On AWS**: `scripts/aws-task.sh <stage> seed --host … --business … --staff …` runs
+- **On AWS**: `scripts/aws-task.sh <stage> seed --host … --business …` runs
   `node dist/cli/seed.js` in the API image, like `migrate` and `staff`.
+- **Accounts (coordinator's R4, 2026-12-21)**: the seed creates the host and business accounts if
+  they're missing, on non-production only, takes both emails as parameters, never prints them,
+  and refuses existing accounts that are busy. It gives neither one staff access. Staff's part of
+  the seed (the network, plan changes, reviews, statements) is the master administrator's.
 
 ## R5. The seed's video and PDF
 

@@ -70,12 +70,11 @@ async function account(tag: string): Promise<{ email: string; userId: string }> 
 }
 
 const inputFor = (
-  accounts: { host: string; business: string; staff?: string },
+  accounts: { host: string; business: string },
   extra: Partial<SeedInput> = {},
 ): SeedInput => ({
   hostEmail: accounts.host,
   businessEmail: accounts.business,
-  staffEmail: accounts.staff ?? staff.email,
   guideUrl: GUIDE_URL,
   ...extra,
 });
@@ -85,6 +84,7 @@ const count = async (sql: string, values: unknown[] = []) =>
 
 /** What a refused or failed run must leave untouched. */
 const footprint = async () => ({
+  users: await count(`SELECT count(*)::int AS n FROM "user"`),
   workspaces: await count(`SELECT count(*)::int AS n FROM workspace`),
   zones: await count(`SELECT count(*)::int AS n FROM zone`),
   businesses: await count(`SELECT count(*)::int AS n FROM business`),
@@ -105,11 +105,14 @@ beforeAll(async () => {
     score: (tx, workspaceId, propertyId) =>
       requestDb.run(tx, () => views.liveCompleteness(workspaceId, propertyId)),
   };
-  const hostAccount = await account("seed-host");
+  // R4: the host's account doesn't exist yet, so the seed makes it; the business one does.
+  const hostEmail = uniqueEmail("seed-host");
   const shopAccount = await account("seed-shop");
-  const staffMember = await staffAccount(ctx, db, { passkey: false });
+  // Staff's part is the master administrator's (R4).
+  const staffMember = await staffAccount(ctx, db, { passkey: true });
+  await db.query(`UPDATE "user" SET is_master = true WHERE id = $1`, [staffMember.userId]);
   staff = { email: staffMember.email, userId: staffMember.userId };
-  const accounts = { host: hostAccount.email.toUpperCase(), business: shopAccount.email };
+  const accounts = { host: hostEmail.toUpperCase(), business: shopAccount.email };
 
   // FR-018: a run that fails midway leaves nothing, so the same accounts can be seeded next.
   const before = await footprint();
@@ -124,7 +127,11 @@ beforeAll(async () => {
   // Plan Performance Budget: the local run stays within 60 seconds.
   expect(Date.now() - started).toBeLessThan(60_000);
   emailsAfter = ctx.email.sent.length;
-  host = { ...hostAccount, cookie: await signIn(ctx, hostAccount.email) };
+  const { rows: created } = await db.query<{ id: string }>(
+    `SELECT id FROM "user" WHERE email = $1`,
+    [hostEmail],
+  );
+  host = { email: hostEmail, userId: created[0]!.id, cookie: await signIn(ctx, hostEmail) };
   seller = { ...shopAccount, cookie: await signIn(ctx, shopAccount.email) };
 }, 300_000);
 
@@ -147,6 +154,38 @@ const properties = async () =>
 const house = async (name: string) => (await properties()).find((row) => row.name === name)!;
 
 describe("the seeded stage (spec 039 US2)", () => {
+  it("makes a missing account verified, with no password, staff role or workspace of its own (R4)", async () => {
+    expect(result.created).toEqual({ host: true, business: false });
+    const { rows } = await db.query<{
+      email: string;
+      name: string;
+      email_verified: boolean;
+      is_staff: boolean | null;
+      is_master: boolean;
+      credentials: number;
+      workspaces: number;
+    }>(
+      `SELECT email, name, email_verified, is_staff, is_master,
+              (SELECT count(*)::int FROM account a WHERE a.user_id = u.id) AS credentials,
+              (SELECT count(*)::int FROM membership m WHERE m.user_id = u.id) AS workspaces
+         FROM "user" u WHERE id = ANY($1) ORDER BY email`,
+      [[host.userId, seller.userId]],
+    );
+    expect(rows).toHaveLength(2);
+    const made = rows.find((row) => row.email === host.email)!;
+    expect(made).toMatchObject({
+      name: "Anfitrión de prueba",
+      email_verified: true,
+      is_master: false,
+      credentials: 0,
+      workspaces: 1,
+    });
+    expect(rows.every((row) => row.is_staff !== true && !row.is_master)).toBe(true);
+    // The master is still the only one, and the seed's staff work is theirs.
+    const masters = await db.query<{ id: string }>(`SELECT id FROM "user" WHERE is_master`);
+    expect(masters.rows).toEqual([{ id: staff.userId }]);
+  });
+
   it("gives the host one workspace of three houses, one on each plan", async () => {
     expect(result.workspaceName).toBe("Casas de prueba");
     const { rows } = await db.query<{ extra: string; age: number; note: string }>(
@@ -1128,8 +1167,7 @@ describe("seed refusals (FR-010 to FR-012, AC-SEC-001)", () => {
     expect(() => assertSeedAllowed({ NODE_ENV: "test" })).not.toThrow();
   });
 
-  it("names which account is unknown, unverified or not staff, and writes nothing", async () => {
-    const before = await footprint();
+  it("names which account is unverified, deleted or the master's, and writes nothing", async () => {
     const free = await account("seed-free");
     const shop = await account("seed-free-shop");
     const unverified = uniqueEmail("seed-unverified");
@@ -1137,15 +1175,23 @@ describe("seed refusals (FR-010 to FR-012, AC-SEC-001)", () => {
       `INSERT INTO "user" (id, name, email, email_verified) VALUES ($1, 'Sin verificar', $2, false)`,
       [`seed-unverified-${randomUUID()}`, unverified],
     );
+    const leaving = await account("seed-leaving");
+    await db.query(`UPDATE "user" SET deleted_at = now() WHERE id = $1`, [leaving.userId]);
+    const before = await footprint();
     const cases: [SeedInput, string, string][] = [
-      [inputFor({ host: uniqueEmail("nobody"), business: shop.email }), "unknown_account", "host"],
-      [inputFor({ host: free.email, business: unverified }), "unverified_account", "business"],
+      // A new host email would be created, then the whole run rolls back on the business.
       [
-        inputFor({ host: free.email, business: shop.email, staff: seller.email }),
-        "not_staff",
-        "staff",
+        inputFor({ host: uniqueEmail("nobody"), business: unverified }),
+        "unverified_account",
+        "business",
       ],
-      [inputFor({ host: free.email, business: free.email }), "same_account", "three accounts"],
+      [inputFor({ host: leaving.email, business: shop.email }), "deleted_account", "host"],
+      [inputFor({ host: staff.email, business: shop.email }), "same_account", "master"],
+      [
+        inputFor({ host: free.email, business: free.email.toUpperCase() }),
+        "same_account",
+        "two accounts",
+      ],
     ];
     for (const [input, code, words] of cases) {
       const error = await seedStage(deps, input).catch((caught: unknown) => caught);
@@ -1154,6 +1200,19 @@ describe("seed refusals (FR-010 to FR-012, AC-SEC-001)", () => {
       expect((error as SeedError).message).toContain(words);
       // A refusal names the role, never the address.
       expect((error as SeedError).message).not.toContain("@");
+    }
+    expect(await footprint()).toEqual(before);
+  });
+
+  it("refuses a stage with no master administrator", async () => {
+    const before = await footprint();
+    await db.query(`UPDATE "user" SET is_master = false WHERE id = $1`, [staff.userId]);
+    try {
+      await expect(
+        seedStage(deps, inputFor({ host: uniqueEmail("no-master"), business: uniqueEmail("x") })),
+      ).rejects.toMatchObject({ code: "no_master" });
+    } finally {
+      await db.query(`UPDATE "user" SET is_master = true WHERE id = $1`, [staff.userId]);
     }
     expect(await footprint()).toEqual(before);
   });
@@ -1172,7 +1231,11 @@ describe("seed refusals (FR-010 to FR-012, AC-SEC-001)", () => {
     await expect(
       seedStage(deps, inputFor({ host: free.email, business: shop.email })),
     ).rejects.toMatchObject({ code: "already_seeded" });
-    // Only the busy owner's own sign-up workspace is new.
-    expect(await footprint()).toEqual({ ...before, workspaces: before.workspaces + 1 });
+    // Only the three accounts made here and the busy owner's own sign-up workspace are new.
+    expect(await footprint()).toEqual({
+      ...before,
+      users: before.users + 3,
+      workspaces: before.workspaces + 1,
+    });
   });
 });

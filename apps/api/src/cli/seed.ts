@@ -19,11 +19,13 @@ import { UploadsModule } from "../uploads/uploads.module.js";
 
 /**
  * The seed command (spec 039 US2, research R4):
- * `pnpm --filter @guidesk/api seed -- --host <address> --business <address> --staff <address>`
- * Fills a test stage with synthetic data for three existing accounts, in one transaction, then
- * queues the files' processing. On AWS: `scripts/aws-task.sh <stage> seed …`. It prints the stage,
- * the houses with their plans and scores, and counts: never a code, a link or a secret.
- * Exit 1: wrong arguments; exit 3: refused (production, an account, or a stage already seeded).
+ * `pnpm --filter @guidesk/api seed -- --host <address> --business <address>`
+ * Fills a test stage with synthetic data for a host and a business email, creating either account
+ * when missing, in one transaction, then queues the files' processing; staff's part is the master
+ * administrator's. On AWS: `scripts/aws-task.sh <stage> seed …`. It prints the stage, the houses
+ * with their plans and scores, and counts: never an email, a code, a link or a secret.
+ * Exit 1: wrong arguments; exit 3: refused (production, no master, a busy account, or a stage
+ * already seeded).
  */
 @Module({
   imports: [ConfigModule, DatabaseModule, IntegrationsModule, UploadsModule],
@@ -31,16 +33,16 @@ import { UploadsModule } from "../uploads/uploads.module.js";
 })
 class SeedModule {}
 
-const USAGE = "Usage:\n  seed -- --host <address> --business <address> --staff <address>";
-const args = process.argv.slice(2);
+const USAGE = "Usage:\n  seed -- --host <address> --business <address>";
+const args = process.argv.slice(2).filter((arg) => arg !== "--");
 const option = (name: string): string | undefined => {
   const index = args.indexOf(`--${name}`);
   return index >= 0 ? args[index + 1] : undefined;
 };
 
 async function main(): Promise<void> {
-  const [hostEmail, businessEmail, staffEmail] = ["host", "business", "staff"].map(option);
-  if (!hostEmail || !businessEmail || !staffEmail) {
+  const [hostEmail, businessEmail] = ["host", "business"].map(option);
+  if (!hostEmail || !businessEmail || args.length !== 4) {
     console.error(USAGE);
     process.exitCode = 1;
     return;
@@ -71,12 +73,15 @@ async function main(): Promise<void> {
         score: (tx, workspaceId, propertyId) =>
           requestDb.run(tx, () => views.liveCompleteness(workspaceId, propertyId)),
       },
-      { hostEmail, businessEmail, staffEmail, guideUrl: config.GUIDE_URL },
+      { hostEmail, businessEmail, guideUrl: config.GUIDE_URL },
     );
     const { counts } = result;
     console.warn(
       [
         `Seeded ${config.STAGE ?? "local"}: «${result.workspaceName}».`,
+        ...(["host", "business"] as const)
+          .filter((role) => result.created[role])
+          .map((role) => `  Created the ${role} account, verified, with no password.`),
         ...result.properties.map(
           (house) => `  ${house.name}: ${house.plan}, guide score ${house.score}`,
         ),

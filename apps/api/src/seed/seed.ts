@@ -89,22 +89,24 @@ import {
 
 /**
  * The seed command (spec 039 US2, from feature 014 US3 and spec 031b): one transaction that fills
- * a test stage from synthetic content for three existing accounts, encrypting the door codes and
- * stay links with the vault like the product does. It never calls the AI model or a notification
- * channel, and it never returns or logs a code or a stay link.
+ * a test stage from synthetic content for a host and a business email, encrypting the door codes
+ * and stay links with the vault like the product does. A missing account is created verified, with
+ * no password and no workspace; staff's part is done as the master administrator (R4). It never
+ * calls the AI model or a notification channel, and it never returns or logs a code, a stay link or
+ * an email.
  */
 export type SeedErrorCode =
   | "production_refused"
-  | "unknown_account"
   | "unverified_account"
-  | "not_staff"
+  | "deleted_account"
+  | "no_master"
   | "same_account"
   | "host_busy"
   | "business_busy"
   | "already_seeded";
 
-/** The three accounts the seed takes; messages name the role, never the address. */
-type SeedRole = "host" | "business" | "staff";
+/** The two emails the seed takes; messages name the role, never the address. */
+type SeedRole = "host" | "business";
 
 export class SeedError extends Error {
   constructor(
@@ -131,6 +133,8 @@ export function assertSeedAllowed(env: { NODE_ENV?: string; STAGE?: string }): v
 export interface SeedResult {
   workspaceId: string;
   workspaceName: string;
+  /** Which of the two accounts the seed made (R4); never their emails. */
+  created: Record<SeedRole, boolean>;
   properties: { name: string; guideUrl: string; plan: Plan; score: number }[];
   counts: {
     stays: number;
@@ -155,10 +159,9 @@ export interface SeedDeps {
 }
 
 export interface SeedInput {
+  /** Created if missing (R4); the seed grants neither one a staff role. */
   hostEmail: string;
   businessEmail: string;
-  /** Already staff (FR-010): the seed grants no role. */
-  staffEmail: string;
   guideUrl: string;
   now?: Date;
   /** Tests only: fails after the first inserts, to prove the run is all or nothing. */
@@ -282,31 +285,69 @@ function plainLength(blocks: readonly SeedBlock[]): number {
     .reduce((sum, text) => sum + text.length, 0);
 }
 
-/** An account the seed was given, by role: it must exist with a verified email. */
-async function account(
-  db: Database,
+/** The names a created account gets; the person can change theirs after signing in. */
+const CREATED_NAMES: Record<SeedRole, string> = {
+  host: "Anfitrión de prueba",
+  business: "Comercio de prueba",
+};
+
+/**
+ * The account an email belongs to, created when missing (R4): verified, with no password, no
+ * workspace and no staff role, as if its owner had signed in once with an emailed code but without
+ * the host workspace a sign-up makes. An existing account must be verified and not being deleted.
+ */
+async function ensureAccount(
+  tx: Tx,
   role: SeedRole,
   email: string,
-): Promise<{ id: string; isStaff: boolean }> {
-  const [row] = await db
-    .select({ id: user.id, emailVerified: user.emailVerified, isStaff: user.isStaff })
+  now: Date,
+): Promise<{ id: string; created: boolean }> {
+  const [row] = await tx
+    .select({ id: user.id, emailVerified: user.emailVerified, deletedAt: user.deletedAt })
     .from(user)
-    .where(sql`lower(${user.email}) = ${email.trim().toLowerCase()}`);
-  if (!row) throw new SeedError("unknown_account", `No account uses the ${role} email.`);
-  if (!row.emailVerified) {
-    throw new SeedError("unverified_account", `The ${role} account's email is not verified.`);
+    .where(sql`lower(${user.email}) = ${email}`);
+  if (row) {
+    if (!row.emailVerified) {
+      throw new SeedError("unverified_account", `The ${role} account's email is not verified.`);
+    }
+    if (row.deletedAt) {
+      throw new SeedError("deleted_account", `The ${role} account is being deleted.`);
+    }
+    return { id: row.id, created: false };
   }
-  return { id: row.id, isStaff: row.isStaff === true };
+  const id = randomBytes(24).toString("base64url");
+  await tx.insert(user).values({
+    id,
+    name: CREATED_NAMES[role],
+    email,
+    emailVerified: true,
+    createdAt: now,
+    updatedAt: now,
+  });
+  return { id, created: true };
+}
+
+/** Staff's part of the seed is done as the master administrator (R4), who must exist. */
+async function masterOf(tx: Tx): Promise<{ id: string }> {
+  const [row] = await tx
+    .select({ id: user.id })
+    .from(user)
+    .where(and(eq(user.isMaster, true), eq(user.isStaff, true)))
+    .limit(1);
+  if (!row) {
+    throw new SeedError(
+      "no_master",
+      "This stage has no master administrator: set one with `staff master` first.",
+    );
+  }
+  return row;
 }
 
 export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedResult> {
-  const host = await account(deps.db, "host", input.hostEmail);
+  const hostEmail = input.hostEmail.trim().toLowerCase();
   const businessEmail = input.businessEmail.trim().toLowerCase();
-  const seller = await account(deps.db, "business", businessEmail);
-  const staff = await account(deps.db, "staff", input.staffEmail);
-  if (!staff.isStaff) throw new SeedError("not_staff", "The staff account is not staff.");
-  if (new Set([host.id, seller.id, staff.id]).size !== 3) {
-    throw new SeedError("same_account", "The host, business and staff must be three accounts.");
+  if (hostEmail === businessEmail) {
+    throw new SeedError("same_account", "The host and business emails must be two accounts.");
   }
 
   const now = input.now ?? new Date();
@@ -316,6 +357,15 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
   const photos: SeedPhotos = { media: [], network: [] };
 
   const result = await deps.db.transaction(async (tx) => {
+    const staff = await masterOf(tx);
+    const host = await ensureAccount(tx, "host", hostEmail, now);
+    const seller = await ensureAccount(tx, "business", businessEmail, now);
+    if (host.id === staff.id || seller.id === staff.id) {
+      throw new SeedError(
+        "same_account",
+        "The host and business accounts can't be the master administrator's.",
+      );
+    }
     // FR-012: test data never mixes with other data, and one seed per stage.
     const [member] = await tx
       .select({ id: membership.workspaceId })
@@ -492,6 +542,7 @@ export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedR
     return {
       workspaceId,
       workspaceName: SEED_NAME,
+      created: { host: host.created, business: seller.created },
       properties,
       counts: {
         stays: stayCount,
