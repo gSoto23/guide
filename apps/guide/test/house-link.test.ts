@@ -22,8 +22,8 @@ describe("no guide response is cached on the way (FR-H06, audit condition 1)", (
   // Every guide page and redirect, with a stay session and with the house link alone.
   const routes: [string, number][] = [
     [`${stay}`, 302],
-    [`${stay}?r=${CODE}`, 302],
-    [`${stay}/es?r=${CODE}`, 302],
+    [`${stay}?r=${CODE}`, 200],
+    [`${stay}/es?r=${CODE}`, 200],
     [`${stay}/es`, 200],
     [`${stay}/es/emergency`, 200],
     [`${stay}/es/arrival`, 200],
@@ -91,6 +91,10 @@ describe("the house link alone (FR-H05)", () => {
 });
 
 describe("the reservation's code in the address (FR-H01, audit condition 5)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("opens the look before the bare link's redirect, and never writes the code back", async () => {
     const response = await handle(get(`${house}?r=${CODE}`, { "accept-language": "en" }));
     expect(response.status).toBe(200);
@@ -106,9 +110,30 @@ describe("the reservation's code in the address (FR-H01, audit condition 5)", ()
     expect(html).not.toContain("<iframe");
   });
 
-  it("sends a device that already holds the house's stay session to its guide", async () => {
-    const response = await handle(get(`${stay}/en?r=${CODE}`));
-    expect(response.headers.get("location")).toBe(`${stay}/en`);
+  it("looks the code up from the house's view when the device holds a stay session", async () => {
+    // The code wins over the session the device has (FR-H02): the page asks the API for the house
+    // without the cookie, and keeps the way back to that session's guide for a code that isn't one.
+    const token = "A".repeat(42) + "b";
+    const held = fixtureGuide(FIXTURE_PUBLIC_ID, "en")!;
+    const houseView = { ...fixtureGuide(FIXTURE_HOUSE_ID, "en")!, publicId: FIXTURE_PUBLIC_ID };
+    const cookies: (string | undefined)[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      const cookie = (init.headers as Record<string, string>).cookie;
+      cookies.push(cookie);
+      return Response.json(cookie ? held : houseView);
+    });
+    const response = await fixtureHandler({ fixtures: false, secure: false })(
+      get(`${stay}/en?r=${CODE}`, { cookie: `guidesk_guest=${token}` }),
+    );
+    expect(response.status).toBe(200);
+    expect(cookies).toEqual([`guidesk_guest=${token}`, undefined]);
+    const html = await response.text();
+    expect(html).not.toContain(CODE);
+    expect(hiddenOf(html, "reservation")).toBe(false);
+    expect(html).toContain(`data-stay-guide="${stay}/en"`);
+    // The house's view, not the held stay's guide.
+    expect(html).toContain("data-house-notice");
+    expect(html).not.toContain(`${stay}/en/extras`);
   });
 
   it("keeps `r` as the Benefits distance on sub-pages", async () => {

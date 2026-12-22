@@ -1,7 +1,8 @@
 /**
  * Spec 040 FR-H01 to FR-H04: the house link with Airbnb's reservation code (`?r=`). The script
  * takes the code out of the address at once, keeps it in this tab while it looks, asks the API for
- * a stay session, and opens the guide. A reservation not in the calendar yet is looked for again
+ * a stay session, and opens the guide. A stay session the device already had gives way to the
+ * code's; a code that isn't one takes the device back to that session's guide. A reservation not in the calendar yet is looked for again
  * after 30 s, 1 min, 2 min and 4 min, then the page says to come back later. The code goes in the
  * request's body only, never in an address the API sees.
  */
@@ -125,6 +126,10 @@ export function openReservation({ publicId, lang, text, api, onHouse }: Deps): b
       keep(null);
       store("guidesk_notice", step.notice);
       location.replace(step.guideUrl);
+    } else if (step.kind === "house" && status.dataset.stayGuide) {
+      // Not a code: the device keeps the stay it already had (FR-H02).
+      keep(null);
+      location.replace(status.dataset.stayGuide);
     } else if (step.kind === "retry") {
       show(text("reservation.waiting"), false);
       const next = { ...current, waited: current.waited + 1 };

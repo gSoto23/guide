@@ -212,6 +212,32 @@ describe("the house link with Airbnb's confirmation code (FR-H01 to FR-H04)", ()
     expect(cookieOf(again)).toBeNull();
   });
 
+  it("gives a device that held another stay of the house the code's stay, and keeps it for a code not found", async () => {
+    const ip = "203.0.113.41";
+    const first = await airbnbStay(house, "HMFIRST001", 0);
+    const second = await airbnbStay(house, "HMSECOND01", 1);
+    const held = cookieOf(await lookup(house.publicId, "HMFIRST001", { ip }))!;
+    const stayOf = async (cookie: string) =>
+      (
+        await db.query<{ stay_id: string }>(
+          `SELECT l.stay_id FROM guide_session s JOIN stay_link l ON l.id = s.stay_link_id
+            WHERE s.cookie_hash = encode(sha256(convert_to($1, 'UTF8')), 'hex')`,
+          [cookie.split("=")[1]],
+        )
+      ).rows.map((row) => row.stay_id);
+    // A code the calendar doesn't have, or one that isn't a code, leaves the session alone.
+    for (const code of ["HMUNKNOWN9", "nope"]) {
+      expect(cookieOf(await lookup(house.publicId, code, { cookie: held, ip })), code).toBeNull();
+    }
+    // The last code the guest opens wins, as with a personal link.
+    const opened = await lookup(house.publicId, "HMSECOND01", { cookie: held, ip });
+    expect(opened.json()).toMatchObject({ result: "open", notice: null });
+    const replaced = cookieOf(opened)!;
+    expect(replaced).not.toBe(held);
+    expect(await stayOf(replaced)).toEqual([second]);
+    expect(await stayOf(held)).toEqual([first]);
+  });
+
   it("answers «waiting» alike for another house's code, an unknown code and a house without an Airbnb calendar", async () => {
     await airbnbStay(neighbour, "HMNEIGH001");
     const answers = [

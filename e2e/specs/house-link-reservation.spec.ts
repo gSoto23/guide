@@ -1,18 +1,20 @@
 import { expect, test } from "@playwright/test";
 import { costaRicaDay } from "../helpers/extras";
-import { propertyLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { GUIDE_URL, propertyLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { CERTIFICATE_DIR, startIcalServer, type IcalServer } from "../helpers/ical-server";
 
 /**
  * Spec 040 Part H (US4 to US6): the house link with Airbnb's confirmation code. Compartir shows the
  * Airbnb booking as ready; the link in the automated message opens its guide with no code form and
- * drops the code from the address; the phone keeps its guide on the plain house link; a code the
+ * drops the code from the address; the phone keeps its guide on the plain house link, and the next
+ * booking's code takes it over; a code the
  * calendar doesn't have yet says the guide is looking, and a malformed one shows the house. Needs
  * the API started with SANDBOX_TEST_ALLOW_HOST and SANDBOX_TEST_CA_FILE (see
  * e2e/helpers/ical-server.ts), like the calendar spec. Fictional data.
  */
 const FEED = "reservation-airbnb";
 const CODE = "HM4K7P2Q9X";
+const NEXT = "HM8T3W6Y2R";
 const PHONE = { width: 390, height: 844 };
 let server: IcalServer;
 
@@ -25,6 +27,13 @@ test.beforeAll(async () => {
       end: costaRicaDay(3),
       summary: "Reserved",
       description: `Reservation URL: https://www.airbnb.com/hosting/reservations/details/${CODE}`,
+    },
+    {
+      uid: "res-next@fixture.test",
+      start: costaRicaDay(3),
+      end: costaRicaDay(5),
+      summary: "Reserved",
+      description: `Reservation URL: https://www.airbnb.com/hosting/reservations/details/${NEXT}`,
     },
   ]);
 });
@@ -68,6 +77,23 @@ test("the automated message's link opens the booking's guide (spec 040 US4 to US
   await guest.goto(link);
   await expect(guest).toHaveURL(/\/es$/);
   await expect(guest.locator("details.arrival")).toBeVisible();
+  // FR-H02: the last code the guest opens wins over the session the phone holds, as a personal
+  // link would; a code that isn't one leaves it.
+  const publicId = link.split("/g/")[1]!;
+  const checkIn = async () =>
+    (
+      (await (
+        await guest.request.get(`${GUIDE_URL}/api/v1/guest/session?publicId=${publicId}`)
+      ).json()) as { stay?: { checkInDate: string } }
+    ).stay?.checkInDate;
+  expect(await checkIn()).toBe(costaRicaDay(0));
+  await guest.goto(`${link}?r=${NEXT}`);
+  await expect(guest.locator("details.arrival")).toBeVisible();
+  await expect.poll(checkIn).toBe(costaRicaDay(3));
+  await guest.goto(`${link}?r=nope`);
+  await expect(guest).toHaveURL(/\/es$/);
+  await expect(guest.locator("details.arrival")).toBeVisible();
+  expect(await checkIn()).toBe(costaRicaDay(3));
   await context.close();
 
   // Once a guest opens it, the host sees where, as for any stay link.

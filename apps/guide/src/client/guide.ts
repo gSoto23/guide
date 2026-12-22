@@ -16,6 +16,7 @@ type Texts = Record<string, string>;
 
 interface Session {
   state: "public" | "before" | "inside" | "ended";
+  inactive?: true;
   stay?: {
     checkInDate: string;
     checkoutDate: string;
@@ -725,7 +726,11 @@ function showNotice(): void {
     return;
   }
   if (!box || !notice) return;
-  box.textContent = text(notice === "device_limit" ? "notice.deviceLimit" : "notice.ended");
+  const keys: Record<string, string> = {
+    device_limit: "notice.deviceLimit",
+    inactive: "notice.inactive",
+  };
+  box.textContent = text(keys[notice] ?? "notice.ended");
   box.hidden = false;
 }
 
@@ -736,7 +741,7 @@ function showNotice(): void {
 function endedNotice(): void {
   const box = document.getElementById("notice");
   if (!box || !box.hidden || session?.state !== "ended") return;
-  box.textContent = text("notice.ended");
+  box.textContent = text(session.inactive ? "notice.inactive" : "notice.ended");
   box.hidden = false;
 }
 

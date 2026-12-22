@@ -14,6 +14,7 @@ import {
 } from "@guidesk/db";
 import {
   handoffChannelOf,
+  endedBy,
   isStayToken,
   lockState,
   STAY_LINK_DEVICE_LIMIT,
@@ -222,7 +223,10 @@ export class GuestSessions {
       },
     };
     const state = lockState(context, new Date());
-    if (state.state === "ended") return { body: { guideUrl, notice: "ended" } };
+    if (state.state === "ended") {
+      const notice = endedBy(context, new Date()) === "stay" ? "ended" : "inactive";
+      return { body: { guideUrl, notice } };
+    }
     const existing = this.cookieValue(cookieHeader);
     if (existing) {
       const [reused] = await db
@@ -325,9 +329,13 @@ export class GuestSessions {
   async session(publicId: string, cookieHeader: string | undefined): Promise<GuestSession> {
     const target = await this.context.byPublicId(publicId);
     const device = await this.device(target, cookieHeader);
-    const state = lockState(device?.context ?? null, new Date());
+    const now = new Date();
+    const state = lockState(device?.context ?? null, now);
+    const inactive =
+      state.state === "ended" && device !== null && endedBy(device.context, now) === "link";
     const base: GuestSession = {
       state: state.state,
+      ...(inactive ? { inactive: true as const } : {}),
       codeRequired: target.requireConfirmationCode,
       verified: device?.verified ?? false,
       lockedUntil:

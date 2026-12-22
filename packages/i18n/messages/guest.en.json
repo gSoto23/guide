@@ -95,6 +95,7 @@
   },
   "notice": {
     "ended": "This stay has ended. The full guide opens only during the stay.",
+    "inactive": "This link is no longer active. Ask your host for a new one.",
     "deviceLimit": "This stay link has been opened on too many devices. Ask your host for a new one."
   },
   "offline": {

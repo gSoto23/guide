@@ -5,6 +5,7 @@ import {
   addStay,
   copyStayLink,
   exchange,
+  guest,
   guideApi,
   publishedGuide,
   type PublishedGuide,
@@ -101,11 +102,21 @@ describe("stay links (feature 004 US2)", () => {
     const second = (regenerated.json() as { url: string }).url.split("/s/")[1]!;
     tokens.push(first.token, second);
     expect(second).not.toBe(first.token);
-    expect((await exchange(ctx, first.token)).body.notice).toBe("ended");
+    // Spec 040 FR-H05: a link the host replaced or revoked says so, not that the stay ended.
+    expect((await exchange(ctx, first.token)).body.notice).toBe("inactive");
+    const session = await guest(
+      ctx,
+      "GET",
+      `/api/v1/guest/session?publicId=${published.publicId}`,
+      {
+        cookie: device.cookie!,
+      },
+    );
+    expect(session.json()).toMatchObject({ state: "ended", inactive: true });
     expect((await exchange(ctx, second)).body.notice).toBeNull();
     const revoked = await share(team.admin, `/stays/${stayId}/link/revoke`, "POST");
     expect(revoked.statusCode).toBe(204);
-    expect((await exchange(ctx, second)).body.notice).toBe("ended");
+    expect((await exchange(ctx, second)).body.notice).toBe("inactive");
     expect(await events("guide.stay_link_regenerated")).toBe(1);
     expect(await events("guide.stay_link_revoked")).toBe(1);
   });

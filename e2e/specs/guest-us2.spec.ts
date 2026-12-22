@@ -58,10 +58,12 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await page.getByRole("menuitem", { name: "Revocar" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Revocar" }).click();
   await expect(page.getByText("Revocado").first()).toBeVisible();
-  // Spec 040 FR-H05: the guide goes back to the house, saying the stay ended.
+  // Spec 040 FR-H05: the guide goes back to the house, saying the link was turned off.
   await guest.reload();
   await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/en$/);
-  await expect(guest.getByText("This stay has ended.")).toBeVisible();
+  await expect(
+    guest.getByText("This link is no longer active. Ask your host for a new one."),
+  ).toBeVisible();
   await expect(guest.getByRole("link", { name: "Welcome and check-in" })).toHaveCount(0);
   await expect(guest.getByRole("button", { name: "Show code" })).toHaveCount(0);
 

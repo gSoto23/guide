@@ -2023,7 +2023,7 @@
     },
     "confirmation": {
       "toggle": "Pedir un código de confirmación",
-      "body": "El huésped escribe 6 caracteres antes de ver los códigos. Va en el mensaje de su estadía."
+      "body": "El huésped escribe 6 caracteres antes de ver los códigos. Va en el mensaje de su estadía. El mensaje automático de Airbnb no puede llevar esos 6 caracteres: envíalos tú en el chat de cada reserva."
     },
     "message": {
       "open": "Mensaje",

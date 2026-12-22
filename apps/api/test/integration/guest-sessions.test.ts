@@ -150,6 +150,7 @@ describe("guest sessions (feature 004 US2)", () => {
     ]);
     const ended = await sessionOf(early.cookie);
     expect(ended.state).toBe("ended");
+    expect(ended.inactive).toBeUndefined();
     expect(ended.stay).toBeUndefined();
     expect(ended.channel).toBeUndefined();
     expect((await exchange(ctx, futureLink.token)).body.notice).toBe("ended");

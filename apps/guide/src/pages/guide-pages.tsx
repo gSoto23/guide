@@ -101,6 +101,7 @@ export function clientTexts(
     "stay.outBy",
     "stay.deviceTime",
     "notice.ended",
+    "notice.inactive",
     "notice.deviceLimit",
     "offline.banner",
     "copy.copy",
@@ -199,8 +200,10 @@ const RESERVATION_KEYS = [
  * house link alone it carries the reservation look's status (spec 040 FR-H01), shown at once when
  * the address had the reservation's code (`opening`), else only if the tab was still looking.
  */
-export function HomePage(input: GuidePageInput & { opening?: boolean }) {
-  const { guide, t, opening = false } = input;
+export function HomePage(
+  input: GuidePageInput & { opening?: boolean; stayGuide?: string | undefined },
+) {
+  const { guide, t, opening = false, stayGuide } = input;
   const house = guide.access === "house";
   return (
     <Layout
@@ -221,7 +224,13 @@ export function HomePage(input: GuidePageInput & { opening?: boolean }) {
         opening={opening}
       />
       {house ? (
-        <section className="card" id="reservation" role="status" hidden={!opening}>
+        <section
+          className="card"
+          id="reservation"
+          role="status"
+          hidden={!opening}
+          data-stay-guide={stayGuide}
+        >
           <p className="lead" data-reservation-line="">
             {t("exchange.opening")}
           </p>

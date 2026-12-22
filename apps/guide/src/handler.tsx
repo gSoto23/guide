@@ -419,16 +419,28 @@ export function createHandler({ config, assets }: HandlerDeps) {
   /**
    * Spec 040 FR-H01: the house link with Airbnb's reservation code (`?r=`). The page shows the
    * house and its script opens the reservation (the code never reaches this server's logic: the
-   * script reads it from the address). A device that already holds this house's stay session goes
-   * straight to its guide.
+   * script reads it from the address). The code wins over a stay session this device already holds
+   * (FR-H02): the page looks it up from the house's view and the API replaces that session when the
+   * code opens a stay; a code that isn't one takes the device back to its guide.
    */
   async function openingPage(request: Request, publicId: string, lang: GuestLocale) {
-    const result = await fetchGuide(config, publicId, lang, callerOf(request));
+    const caller = callerOf(request);
+    const held = await fetchGuide(config, publicId, lang, caller);
+    if (held.kind !== "ok") return failed(lang, held.kind);
+    const stayGuide =
+      held.guide.access === "stay" ? `/g/${publicId}/${held.guide.language}` : undefined;
+    const result = stayGuide
+      ? await fetchGuide(config, publicId, lang, { forwardedFor: caller.forwardedFor })
+      : held;
     if (result.kind !== "ok") return failed(lang, result.kind);
     const guide = result.guide;
-    if (guide.access === "stay") return redirect(`/g/${publicId}/${guide.language}`);
     const input = { ...chrome(guide.language), guide, mapsKey: config.mapsKey };
-    return html(<HomePage {...input} opening />, 200, CACHE.private, offlineOf(guide));
+    return html(
+      <HomePage {...input} opening stayGuide={stayGuide} />,
+      200,
+      CACHE.private,
+      offlineOf(guide),
+    );
   }
 
   /**

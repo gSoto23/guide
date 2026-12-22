@@ -1937,10 +1937,10 @@
       "previewAlt": "How it looks on the TV",
       "previewScan": "Scan to open your guide",
       "copy": "Copy link",
-      "copyLabel": "Copy the TV link",
+      "copyLabel": "Copy link for the TV",
       "copied": "Link copied",
       "replace": "Change link",
-      "replaceLabel": "Change the TV link",
+      "replaceLabel": "Change link for the TV",
       "replaceConfirm": "The current link will stop working and connected TVs will stop showing the QR. Change the link?",
       "replaced": "Done: copy the new link and open it on the TV.",
       "stepOpen": "Open the link in the TV's browser.",
@@ -2023,7 +2023,7 @@
     },
     "confirmation": {
       "toggle": "Ask for a confirmation code",
-      "body": "The guest types 6 characters before seeing the codes. It goes in their stay's message."
+      "body": "The guest types 6 characters before seeing the codes. It goes in their stay's message. Airbnb's automated message can't carry those 6 characters: send them yourself in each booking's chat."
     },
     "message": {
       "open": "Message",

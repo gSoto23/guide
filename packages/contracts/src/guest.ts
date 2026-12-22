@@ -224,9 +224,15 @@ export function houseView(full: GuestGuide): GuestGuide {
 export const stayExchangeSchema = z.object({ token: stayTokenSchema }).strict();
 export type StayExchangeBody = z.infer<typeof stayExchangeSchema>;
 
+/**
+ * `ended`: the stay is over. `inactive`: the host turned the link off, or the stay was cancelled,
+ * before its end (spec 040 FR-H05). `device_limit`: 30 devices already opened it.
+ */
+export type StayNotice = null | "ended" | "inactive" | "device_limit";
+
 export interface StayExchangeResponse {
   guideUrl: string;
-  notice: null | "ended" | "device_limit";
+  notice: StayNotice;
 }
 
 /**
@@ -239,7 +245,7 @@ export const reservationExchangeSchema = z
 export type ReservationExchangeBody = z.infer<typeof reservationExchangeSchema>;
 
 export type ReservationExchangeResponse =
-  | { result: "open"; guideUrl: string; notice: null | "ended" | "device_limit" }
+  | { result: "open"; guideUrl: string; notice: StayNotice }
   /** Not in the calendar yet (FR-H03): the page tries again on its own schedule. */
   | { result: "waiting" }
   /** No valid code, or the stay's link was revoked: «Abre el enlace…». */
@@ -280,6 +286,8 @@ export const guestSessionQuerySchema = z.object({ publicId: publicIdSchema }).st
 
 export interface GuestSession {
   state: "public" | "before" | "inside" | "ended";
+  /** In `ended` only: the link was turned off before the stay's end (spec 040 FR-H05). */
+  inactive?: true;
   stay?: {
     checkInDate: string;
     checkoutDate: string;

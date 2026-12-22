@@ -95,6 +95,7 @@
   },
   "notice": {
     "ended": "Esta estadía ya terminó. La guía completa se abre solo durante la estadía.",
+    "inactive": "Este enlace ya no está activo. Pídele uno nuevo a tu anfitrión.",
     "deviceLimit": "Este enlace ya se abrió en demasiados dispositivos. Pídele uno nuevo a tu anfitrión."
   },
   "offline": {

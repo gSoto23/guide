@@ -23,6 +23,15 @@ export function stayLinkWorking(context: LockContext, now: Date): boolean {
   return now.getTime() < stayWindow(context.stay, context.property).closesAt.getTime();
 }
 
+/**
+ * Why a stay link stopped working (spec 040 FR-H05): `stay` once its window closed, `link` when the
+ * host turned the link off or the stay was cancelled before that. The guest's notice says which.
+ */
+export function endedBy(context: LockContext, now: Date): "stay" | "link" {
+  const closesAt = stayWindow(context.stay, context.property).closesAt.getTime();
+  return now.getTime() >= closesAt ? "stay" : "link";
+}
+
 export function lockState(context: LockContext | null, now: Date): LockState {
   if (!context) return { state: "public" };
   const window = stayWindow(context.stay, context.property);
