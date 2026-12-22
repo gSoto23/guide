@@ -254,13 +254,20 @@ export const providerStatementQuerySchema = z.object({
     .optional(),
 });
 
-/** A purchase on Estado: what the Dueño sees of it, never its commission. */
+/**
+ * A purchase on Estado, the Dueño's only. Spec 039 (founder's mockups, 2026-12-21): with what this
+ * statement bills for it; never the split between Guidesk and the host.
+ */
 export interface ProviderStatementPurchase {
   purchaseId: string;
   deviceTime: string;
   code: string;
   totalCrc: number;
+  /** What this month bills for it: its commission, or the difference for an adjustment. */
+  commissionCrc: number;
   hasInvoice: boolean;
+  /** Spec 039 FR-030: the business gave a receipt photo. */
+  hasPhoto: boolean;
 }
 
 /**
@@ -284,8 +291,10 @@ export interface ProviderIssuedStatement {
 
 /**
  * Estado, for the Dueño only (founder decision, 2026-12-10): the month's total to pay, its purchases
- * and the earlier purchases it bills, with no commission, credit or rate on any line. The running
- * month is what its statement would hold now; a closed month is its issued statement (spec 031).
+ * and the earlier purchases it bills. Spec 039 (founder's mockups, 2026-12-21) adds how the total
+ * comes out: the commission and its rate, and the souvenirs' credits; never the split between
+ * Guidesk and the host. The running month is what its statement would hold now; a closed month is
+ * its issued statement (spec 031).
  */
 export interface ProviderStatement {
   month: string;
@@ -301,6 +310,15 @@ export interface ProviderStatement {
   totals: {
     count: number;
     salesCrc: number;
+    /** What the month's purchases and the earlier ones' adjustments bill. */
+    commissionCrc: number;
+    /** The business's rate when every billed purchase had the same one; else null. */
+    commissionBp: number | null;
+    /** The souvenirs delivered this month and what Guidesk pays the shop for them. */
+    creditsCount: number;
+    creditsCrc: number;
+    /** Credits Guidesk gives back for redemptions it reversed (spec 033b). */
+    reversalsCrc: number;
     /** The month's total to pay; negative when Guidesk pays the shop. */
     totalCrc: number;
   };

@@ -15,6 +15,7 @@ import {
   todayIn,
   zonedTimeToInstant,
 } from "@guidesk/domain";
+import type { StatementLineDraft } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { RequestDb } from "../database/request-db.js";
@@ -33,6 +34,27 @@ type IssuedRow = {
   total_crc: number;
 };
 
+/**
+ * How a month's total comes out (spec 039, the founder's mockups of 2026-12-21): the commission of
+ * its purchases and adjustments, the rate when they all had one, the souvenirs' credits and the
+ * credits given back. The sums of the lines, so the total is the statement's own.
+ */
+function breakdownOf(
+  lines: readonly Pick<StatementLineDraft, "kind" | "amountCrc">[],
+  rates: readonly number[],
+) {
+  const sum = (kinds: readonly StatementLineDraft["kind"][]) =>
+    lines.reduce((total, line) => (kinds.includes(line.kind) ? total + line.amountCrc : total), 0);
+  const distinct = new Set(rates);
+  return {
+    commissionCrc: sum(["purchase", "adjustment"]),
+    commissionBp: distinct.size === 1 ? [...distinct][0]! : null,
+    creditsCount: lines.filter((line) => line.kind === "credit").length,
+    creditsCrc: sum(["credit"]),
+    reversalsCrc: sum(["reversal"]),
+  };
+}
+
 function issuedOf(row: IssuedRow): ProviderIssuedStatement {
   return {
     status: row.status,
@@ -47,8 +69,10 @@ function issuedOf(row: IssuedRow): ProviderIssuedStatement {
  * Estado de cuenta (spec 029 US6, spec 031 US1: FR-008 to FR-010), the Dueño's only. The running
  * month is what its statement would hold now, from the same query and line rule as the month close
  * (research D1, D14): this month's purchases, earlier purchases that arrived late or changed after
- * their close, and the shop's credits by count. A closed month is its issued statement. No line
- * carries a commission, a credit or a rate (founder decision, 2026-12-10).
+ * their close, and the shop's credits by count. A closed month is its issued statement. Spec 039
+ * (the founder's mockups, 2026-12-21) shows the Dueño each purchase's commission, the rate, and the
+ * credits, where the founder's decision of 2026-12-10 showed the total only; the split between
+ * Guidesk and the host never reaches the panel, and a Caja still gets 404.
  */
 @Injectable()
 export class ProviderStatementService {
@@ -80,14 +104,16 @@ export class ProviderStatementService {
       sources.reversals,
     );
     const byId = new Map(sources.purchases.map((row) => [row.purchaseId, row]));
-    const shown = (purchaseId: string): ProviderStatementPurchase => {
+    const shown = (purchaseId: string, commissionCrc: number): ProviderStatementPurchase => {
       const row = byId.get(purchaseId)!;
       return {
         purchaseId,
         deviceTime: row.deviceTime.toISOString(),
         code: row.code,
         totalCrc: row.totalCrc,
+        commissionCrc,
         hasInvoice: row.hasInvoice,
+        hasPhoto: row.hasPhoto,
       };
     };
     const redeemed = new Set(
@@ -97,13 +123,13 @@ export class ProviderStatementService {
       month: current,
       current: true,
       purchases: draft.lines.flatMap((line) =>
-        line.kind === "purchase" ? [shown(line.purchaseId)] : [],
+        line.kind === "purchase" ? [shown(line.purchaseId, line.amountCrc)] : [],
       ),
       adjustments: draft.lines.flatMap((line) =>
         line.kind === "adjustment"
           ? [
               {
-                ...shown(line.purchaseId),
+                ...shown(line.purchaseId, line.amountCrc),
                 madeMonth: line.madeMonth,
                 note: line.note,
                 cancelled: !byId.get(line.purchaseId)!.live,
@@ -125,7 +151,19 @@ export class ProviderStatementService {
         points: row.points,
         madeMonth: row.madeMonth,
       })),
-      totals: { count: draft.purchasesCount, salesCrc: draft.salesCrc, totalCrc: draft.totalCrc },
+      totals: {
+        count: draft.purchasesCount,
+        salesCrc: draft.salesCrc,
+        ...breakdownOf(
+          draft.lines,
+          draft.lines.flatMap((line) =>
+            line.kind === "purchase" || line.kind === "adjustment"
+              ? [byId.get(line.purchaseId)!.commissionBp]
+              : [],
+          ),
+        ),
+        totalCrc: draft.totalCrc,
+      },
       issued: null,
       contactEmail: this.config.PLAN_CONTACT_EMAIL ?? null,
     };
@@ -146,17 +184,22 @@ export class ProviderStatementService {
       made_month: string | null;
       purchase_id: string | null;
       redemption_id: string | null;
+      amount_crc: number | string;
       device_time: Date | string | null;
       code: string | null;
       total_crc: number | null;
+      commission_bp: number | null;
       cancelled: boolean | null;
       has_invoice: boolean | null;
+      has_photo: boolean | null;
       created_at: Date | string | null;
       points: number | null;
     }>(sql`
-      SELECT l.kind, l.note, l.made_month, l.purchase_id, l.redemption_id, p.device_time, p.code,
-        p.total_crc, p.cancelled_at IS NOT NULL AS cancelled, ph.status = 'ready' AS has_invoice,
-        r.created_at, r.points
+      SELECT l.kind, l.note, l.made_month, l.purchase_id, l.redemption_id, l.amount_crc,
+        p.device_time, p.code, p.total_crc,
+        p.guidesk_commission_bp + p.host_commission_bp AS commission_bp,
+        p.cancelled_at IS NOT NULL AS cancelled, ph.status = 'ready' AS has_invoice,
+        p.invoice_photo_id IS NOT NULL AS has_photo, r.created_at, r.points
       FROM business_statement_line l
       LEFT JOIN purchase p ON p.id = l.purchase_id
       LEFT JOIN invoice_photo ph ON ph.id = p.invoice_photo_id
@@ -169,8 +212,11 @@ export class ProviderStatementService {
       deviceTime: new Date(line.device_time!).toISOString(),
       code: line.code!,
       totalCrc: Number(line.total_crc),
+      commissionCrc: Number(line.amount_crc),
       hasInvoice: line.has_invoice === true,
+      hasPhoto: line.has_photo === true,
     });
+    const billed = lines.filter((line) => line.kind === "purchase" || line.kind === "adjustment");
     return {
       month,
       current: false,
@@ -201,6 +247,10 @@ export class ProviderStatementService {
       totals: {
         count: Number(statement.purchases_count),
         salesCrc: Number(statement.sales_crc),
+        ...breakdownOf(
+          lines.map((line) => ({ kind: line.kind, amountCrc: Number(line.amount_crc) })),
+          billed.map((line) => Number(line.commission_bp)),
+        ),
         totalCrc: Number(statement.total_crc),
       },
       issued: issuedOf(statement),
