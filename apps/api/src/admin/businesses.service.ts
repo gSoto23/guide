@@ -30,6 +30,7 @@ import {
   normalizeBusinessLink,
   normalizePhone,
   offerTimeline,
+  statementStatusOn,
   statusNeedsReason,
   type BusinessStatus,
 } from "@guidesk/domain";
@@ -315,7 +316,8 @@ export class BusinessesService {
       .limit(1);
     if (!found) throw new ApiProblem(404, "not_found");
     const { row, zoneId, zoneName } = found;
-    const month = costaRicaDate(new Date()).slice(0, 7);
+    const today = costaRicaDate(new Date());
+    const month = today.slice(0, 7);
     const [photos, offers, accesses, history, withoutPurchase, sales, statement] =
       await Promise.all([
         this.images.photosOf(businessId),
@@ -382,8 +384,14 @@ export class BusinessesService {
         purchases: sold?.purchases ?? 0,
         commissionCrc: sold?.commissionCrc ?? 0,
       },
+      // Spec 039 review: overdue past its due day, as «Cobros» and «Resumen» read it.
       lastStatement: last
-        ? { month: last.month, totalCrc: last.totalCrc, status: last.status, paidOn: last.paidOn }
+        ? {
+            month: last.month,
+            totalCrc: last.totalCrc,
+            status: statementStatusOn(last, today),
+            paidOn: last.paidOn,
+          }
         : null,
     };
   }

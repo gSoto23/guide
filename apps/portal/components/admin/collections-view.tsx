@@ -38,11 +38,20 @@ type Dialog = { kind: "pay" | "undo" | "call" | "view"; row: AdminStatementRow }
  * and total from 1024 px (stacked rows below); recording a payment or a call, «Ver» for a paid one
  * with its undo, and the accounting export. Invoice references are simulated until OQ-01.
  */
-export function CollectionsPage({ locale }: { locale: string }) {
+export function CollectionsPage({
+  locale,
+  initialMonth,
+}: {
+  locale: string;
+  /** `?month=`, from «Resumen»'s overdue line: one of the picker's months, else the last one. */
+  initialMonth?: string;
+}) {
   const t = useTranslations("admin.collections");
   const monthId = useId();
   const months = closedMonths(costaRicaToday());
-  const [month, setMonth] = useState(months[0]!);
+  const [month, setMonth] = useState(
+    initialMonth && months.includes(initialMonth) ? initialMonth : months[0]!,
+  );
   const [data, setData] = useState<AdminCollections | null>(null);
   const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<StatementFilter>("all");

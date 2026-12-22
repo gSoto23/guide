@@ -6,6 +6,7 @@ import {
   simulatedInvoiceReference,
   statementDueOn,
   statementLines,
+  statementStatusOn,
 } from "../../src/index.js";
 
 function purchase(overrides: Partial<BillablePurchase>): BillablePurchase {
@@ -146,5 +147,22 @@ describe("statement lines (spec 031 FR-002, research D1)", () => {
     expect(nextMonthOf("2026-12")).toBe("2027-01");
     expect(previousMonthOf("2027-01")).toBe("2026-12");
     expect(simulatedInvoiceReference("2026-11", 42)).toBe("SIM-202611-000042");
+  });
+});
+
+describe("a statement's status as the screens read it (spec 039 review)", () => {
+  const sent = { status: "sent" as const, totalCrc: 9_000, dueOn: "2026-12-10" };
+
+  it("is overdue from the day after its due day in Costa Rica, before the hourly tick marks it", () => {
+    expect(statementStatusOn(sent, "2026-12-10")).toBe("sent");
+    expect(statementStatusOn(sent, "2026-12-11")).toBe("overdue");
+    expect(statementStatusOn(sent, "2026-12-21")).toBe("overdue");
+  });
+
+  it("never makes a paid statement, or one Guidesk pays or that is zero, overdue", () => {
+    expect(statementStatusOn({ ...sent, status: "paid" }, "2026-12-21")).toBe("paid");
+    expect(statementStatusOn({ ...sent, totalCrc: -2_180 }, "2026-12-21")).toBe("sent");
+    expect(statementStatusOn({ ...sent, totalCrc: 0 }, "2026-12-21")).toBe("sent");
+    expect(statementStatusOn({ ...sent, status: "overdue" }, "2026-12-21")).toBe("overdue");
   });
 });

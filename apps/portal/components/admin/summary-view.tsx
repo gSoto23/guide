@@ -135,7 +135,8 @@ function pendingTasks(
     tasks.push({
       key: "overdue",
       icon: layers,
-      path: "/admin/collections",
+      // The oldest overdue month, so its statement is in the list «Cobros» opens on.
+      path: overdue.month ? `/admin/collections?month=${overdue.month}` : "/admin/collections",
       title: t("pending.overdue", { count: overdue.count }),
       detail: t("pending.overdueDetail", { names, total: money(overdue.totalCrc) }),
       action: t("pending.overdueAction"),

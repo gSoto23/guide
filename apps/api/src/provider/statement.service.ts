@@ -10,8 +10,10 @@ import type {
 import { statementSources } from "@guidesk/db";
 import {
   businessTimeZone,
+  costaRicaDate,
   nextMonthOf,
   statementLines,
+  statementStatusOn,
   todayIn,
   zonedTimeToInstant,
 } from "@guidesk/domain";
@@ -55,9 +57,13 @@ function breakdownOf(
   };
 }
 
+/** Overdue past its due day in Costa Rica, as Guidesk's «Cobros» reads it (spec 039 review). */
 function issuedOf(row: IssuedRow): ProviderIssuedStatement {
   return {
-    status: row.status,
+    status: statementStatusOn(
+      { status: row.status, totalCrc: Number(row.total_crc), dueOn: row.due_on },
+      costaRicaDate(new Date()),
+    ),
     dueOn: row.due_on,
     paidOn: row.paid_on,
     paidMethod: row.paid_method,

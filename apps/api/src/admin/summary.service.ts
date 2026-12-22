@@ -10,6 +10,7 @@ import { accountCounts, declinedAccounts, type DbHandle } from "@guidesk/db";
 import { costaRicaDate, previousMonthOf } from "@guidesk/domain";
 import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
+import { lateStatements } from "./collections.service.js";
 import {
   AWAY_FROM_BUSINESS,
   auditCounts,
@@ -94,15 +95,19 @@ export class SummaryService {
                AS incomplete
         FROM business b
     `);
+    // Spec 039 review: overdue by its due day, as «Cobros» reads it, not only once the hourly
+    // collections tick has marked it; `month` is the oldest one's, where «Ver cobros» opens.
     const { rows: overdue } = await this.tx.execute<{
       count: number;
       total: number;
       names: string[] | null;
+      month: string | null;
     }>(sql`
       SELECT count(*)::integer AS count, coalesce(sum(s.total_crc), 0)::bigint AS total,
-             (array_agg(b.name ORDER BY s.due_on, b.name))[1:${OVERDUE_NAMED}] AS names
+             (array_agg(b.name ORDER BY s.due_on, b.name))[1:${OVERDUE_NAMED}] AS names,
+             min(s.month) AS month
         FROM business_statement s JOIN business b ON b.id = s.business_id
-       WHERE s.status = 'overdue'
+       WHERE ${lateStatements(today)}
     `);
     const counts = await auditCounts(this.tx);
     const notRegisteringNow = await notRegistering(this.tx);
@@ -152,6 +157,7 @@ export class SummaryService {
           count: overdue[0]!.count,
           totalCrc: Number(overdue[0]!.total),
           businesses: overdue[0]!.names ?? [],
+          month: overdue[0]!.month,
         },
         warnings: counts.warnings,
         latestWarning: warnings[0]
@@ -190,7 +196,8 @@ export class SummaryService {
   async badges(): Promise<AdminBadges> {
     const counts = await auditCounts(this.tx);
     const { rows } = await this.tx.execute<{ count: number }>(sql`
-      SELECT count(*)::integer AS count FROM business_statement s WHERE s.status = 'overdue'
+      SELECT count(*)::integer AS count FROM business_statement s
+       WHERE ${lateStatements(costaRicaDate(new Date()))}
     `);
     const declined = await declinedAccounts(this.handle.db);
     return {

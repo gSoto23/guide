@@ -221,6 +221,17 @@ describe("GET /v1/admin/summary (A1)", () => {
          '2022-02-10', '2022-02-01T08:00:00Z')`,
       [b5!.businessId],
     );
+    // Spec 039 review: still sent past its due day, before the hourly tick marks it, it is
+    // overdue all the same; a shop Guidesk pays never is.
+    await db.query(
+      `INSERT INTO business_statement (business_id, month, purchases_count, sales_crc,
+         commission_crc, credits_crc, total_crc, invoice_reference, status, due_on, issued_at)
+       VALUES ($1, '2021-12', 1, 10000, 600, 0, 600, 'SIM-202112-033002', 'sent',
+         '2022-01-10', '2022-01-01T08:00:00Z'),
+              ($2, '2021-12', 1, 10000, 600, 4000, -3400, 'SIM-202112-033003', 'sent',
+         '2022-01-10', '2022-01-01T08:00:00Z')`,
+      [b1!.businessId, b5!.businessId],
+    );
     // Three valid validations over a day old this month, with no purchase: «no registra».
     const monthStart = new Date(`${costaRicaDate(new Date()).slice(0, 7)}-01T06:00:00Z`);
     const dayAgo = new Date(Date.now() - 25 * 60 * 60_000);
@@ -247,8 +258,10 @@ describe("GET /v1/admin/summary (A1)", () => {
     expect(result.pending.invoices.count - before.pending.invoices.count).toBe(1);
     expect(result.pending.invoices.flagged - before.pending.invoices.flagged).toBe(1);
     expect(result.pending.missing - before.pending.missing).toBe(1);
-    expect(result.pending.overdue.count - before.pending.overdue.count).toBe(1);
-    expect(result.pending.overdue.totalCrc - before.pending.overdue.totalCrc).toBe(800);
+    expect(result.pending.overdue.count - before.pending.overdue.count).toBe(2);
+    expect(result.pending.overdue.totalCrc - before.pending.overdue.totalCrc).toBe(1_400);
+    // «Ver cobros» opens the oldest overdue month, where these statements are listed.
+    expect(result.pending.overdue.month! <= "2021-12").toBe(true);
     expect(result.pending.notRegistering - before.pending.notRegistering).toBe(room ? 1 : 0);
     // Spec 039: what «Por atender» says under each count, and the menu's counts.
     expect(result.pending.invoices.away - before.pending.invoices.away).toBe(1);
@@ -259,7 +272,7 @@ describe("GET /v1/admin/summary (A1)", () => {
     expect(result.pending.oldestMissing).not.toBeNull();
     const after = await badges();
     expect(after.purchases - beforeBadges.purchases).toBe(3);
-    expect(after.collections - beforeBadges.collections).toBe(1);
+    expect(after.collections - beforeBadges.collections).toBe(2);
     // The month's own figures did not move.
     expect(result.tiles).toEqual(before.tiles);
 

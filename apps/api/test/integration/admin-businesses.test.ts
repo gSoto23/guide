@@ -309,10 +309,11 @@ describe("admin businesses (T023)", () => {
     const after = (
       await adminCall(ctx, staff, "GET", `/businesses/${shop}`)
     ).json<BusinessDetail>();
+    // Spec 039 review: still sent, but past its due day, so it reads overdue as in «Cobros».
     expect(after.lastStatement).toEqual({
       month: "2022-11",
       totalCrc: 800,
-      status: "sent",
+      status: "overdue",
       paidOn: null,
     });
   });

@@ -44,7 +44,12 @@ const december: AdminSummary = {
     hostProperties: 16,
   },
   pending: {
-    overdue: { count: 2, totalCrc: 20_460, businesses: ["Bosque Nuboso Tours", "Soda La Ceiba"] },
+    overdue: {
+      count: 2,
+      totalCrc: 20_460,
+      businesses: ["Bosque Nuboso Tours", "Soda La Ceiba"],
+      month: "2026-10",
+    },
     warnings: 2,
     latestWarning: { rule: "heavy_day", detail: { purchases: 3, day: "2026-12-14" } },
     invoices: { count: 4, flagged: 1, away: 1 },
@@ -67,7 +72,7 @@ const december: AdminSummary = {
 };
 
 const quiet: AdminSummary["pending"] = {
-  overdue: { count: 0, totalCrc: 0, businesses: [] },
+  overdue: { count: 0, totalCrc: 0, businesses: [], month: null },
   warnings: 0,
   latestWarning: null,
   invoices: { count: 0, flagged: 0, away: 0 },
@@ -96,7 +101,8 @@ describe("SummaryFigures", () => {
 
   it("lists what waits, each row a link to its list, with what the drawing says under it", () => {
     const html = render(december);
-    expect(html).toContain('href="/es/admin/collections"');
+    // Spec 039 review: «Cobros» opens on the oldest overdue month, where the statement is listed.
+    expect(html).toContain('href="/es/admin/collections?month=2026-10"');
     expect(html).toContain("2 cobros vencidos");
     expect(html).toMatch(/Bosque Nuboso Tours y Soda La Ceiba · ₡20\s460/);
     expect(html).toContain('href="/es/admin/purchases/invoices"');
@@ -123,7 +129,7 @@ describe("SummaryFigures", () => {
       ...december,
       pending: {
         ...december.pending,
-        overdue: { count: 4, totalCrc: 9_000, businesses: ["Uno", "Dos"] },
+        overdue: { count: 4, totalCrc: 9_000, businesses: ["Uno", "Dos"], month: "2026-11" },
       },
     });
     expect(html).toMatch(/Uno, Dos y 2 más · ₡9\s000/);
