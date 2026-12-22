@@ -21,9 +21,11 @@ test("V1 + V3: email sign-up, manager onboarding, first-property step", async ({
   const started = Date.now();
   await signUpWithEmail(page, uniqueEmail("ana"));
 
+  // Spec 041: the program list opens with «Sí».
   await page.getByLabel("Más de 10").check();
-  await page.getByLabel("¿Usas un sistema de gestión (PMS)?").selectOption("hostaway");
-  await page.getByLabel("¿En qué país están tus propiedades?").selectOption("CR");
+  await page.getByRole("radio", { name: "Sí", exact: true }).check();
+  await page.getByLabel("¿Qué programa usas?").selectOption("hostaway");
+  await page.getByLabel("¿En qué país están?").selectOption("CR");
   await page.getByRole("button", { name: "Continuar" }).click();
 
   await expect(page).toHaveURL(/\/es\/properties\/new\?path=manager/);

@@ -102,6 +102,12 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
   await duenoPhone.goto("/es/provider/statement");
   await signInAsAccess(duenoPhone, dueno);
   await expect(duenoPhone).toHaveURL(/\/es\/provider\/(statement|welcome)$/);
+  // Spec 041 FR-028: a Dueño sees today and yesterday; with no redemptions on either, Canjes says
+  // so once.
+  await duenoPhone.goto("/es/provider/purchases");
+  await duenoPhone.getByRole("button", { name: "Canjes", exact: true }).click();
+  await expect(duenoPhone.getByText("Todavía no hay canjes.")).toHaveCount(1);
+  await expect(duenoPhone.getByRole("heading", { name: "Ayer", level: 2 })).toHaveCount(0);
   await duenoPhone.goto("/es/provider/statement");
   await expect(
     duenoPhone.getByRole("heading", { name: "Estado", exact: true, level: 1 }),

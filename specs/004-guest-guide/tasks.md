@@ -193,7 +193,7 @@ step-up and recorded as an export.
 
 ### Tests for User Story 4 ⚠️
 
-- [X] T050 [P] [US4] Domain test cases in `packages/domain/test/guest/messages.test.ts` (stay part): ES and EN messages with greeting, stay link, times, address, arrival steps as plain text, Wi-Fi network, the confirmation code when given, the optional-guide reminder; locked fields as `{label} (shown in your stay link)` without values and as values when given; no guest name; the off-platform phrase check passes
+- [X] T050 [P] [US4] Domain test cases in `packages/domain/test/guest/messages.test.ts` (stay part): ES and EN messages with greeting, stay link, times, address, arrival steps as plain text, Wi-Fi network, the confirmation code when given, the optional-guide reminder; locked fields as `•••• (in your stay link)` without values (spec 041 FR-022) and as values when given; no guest name; the off-platform phrase check passes
 - [X] T051 [P] [US4] API integration test `apps/api/test/integration/stay-messages.test.ts`: owner and admin get the message after a recent sign-in (it carries the stay link); `withValues`, includes the values, and records `restricted_value.exported`; agents `403`; the message uses the published version, not the draft; `guide_not_published` and `stay_not_eligible` cases
 - [X] T052 [P] [US4] End-to-end test `e2e/specs/guest-us4.spec.ts`: the owner copies the stay message in English without codes and then with codes (step-up), and the clipboard text matches
 

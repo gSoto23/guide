@@ -181,11 +181,14 @@ describe("commission visibility (founder decisions, 2026-12-10 and 2026-12-21)",
   });
 
   it("shows the guest's discount on the welcome, and no commission, for either role", () => {
-    const offerOf = (role: "owner" | "cashier") =>
-      text(render(createElement(ProviderWelcome), role))
+    // From the offer's card on, whatever comes above it.
+    const offerOf = (role: "owner" | "cashier") => {
+      const html = render(createElement(ProviderWelcome), role);
+      return text(html.slice(html.indexOf('<section class="card provider-offer"')))
         .split("\n")
-        .slice(3, 8)
+        .slice(0, 5)
         .join("\n");
+    };
     expect(offerOf("cashier")).toBe(offerOf("owner"));
     expect(offerOf("cashier")).toMatchInlineSnapshot(`
       "Tu oferta en la red

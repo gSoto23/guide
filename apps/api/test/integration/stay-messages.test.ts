@@ -48,12 +48,8 @@ describe("stay message (feature 004 US4)", () => {
     expect(text).toMatch(/\/s\/[A-Za-z0-9_-]{43}/);
     expect(text).toContain("15:00");
     expect(text).toContain("Calle Ficticia 123");
-    expect(text).toContain(
-      "Abre la caja de llaves con Caja de llaves (lo ves en tu enlace de estadía).",
-    );
-    expect(text).toContain(
-      "Red: CasaColibri. Clave: Contraseña del wifi (lo ves en tu enlace de estadía)",
-    );
+    expect(text).toContain("Abre la caja de llaves con •••• (está en tu enlace de estadía).");
+    expect(text).toContain("Red: CasaColibri. Clave: •••• (está en tu enlace de estadía)");
     expect(text).not.toContain(LOCKBOX);
     expect(text).not.toContain(WIFI_PASSWORD);
     expect(text).toMatch(/opcional/);

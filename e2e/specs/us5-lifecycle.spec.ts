@@ -63,8 +63,13 @@ test("V15–V17: removal, the owner leaving, and deletion with restore", async (
   await owner.getByRole("dialog").getByRole("button", { name: "Quitar" }).click();
   await expect(owner.getByText("ya no forma parte del espacio de trabajo")).toBeVisible();
   expect((await agent.request.get(`/api/v1/workspaces/${me.lastWorkspaceId}`)).status()).toBe(404);
-  await agent.goto("/es/settings");
-  await expect(agent.getByTestId("current-workspace")).toHaveText("Sin espacio de trabajo: crea uno");
+  // Spec 041: with no workspace left there is no switcher; Inicio offers to create one.
+  await agent.goto("/es/home");
+  await expect(
+    agent.getByRole("heading", { level: 1, name: "Todavía no tienes propiedades aquí" }),
+  ).toBeVisible();
+  await expect(agent.getByTestId("current-workspace")).toHaveCount(0);
+  await expect(agent.getByRole("button", { name: "Crear espacio" })).toHaveClass(/button-primary/);
 
   // V16: the owner can't leave before transferring ownership.
   await owner.goto("/es/settings/account#espacio");

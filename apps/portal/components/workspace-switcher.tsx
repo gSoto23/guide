@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
-import type { MeResponse, Workspace } from "@guidesk/contracts";
+import type { MeResponse } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
+import { CreateWorkspaceForm } from "./create-workspace-form";
 
 /**
  * Workspace switcher (FR-022, T085): the current workspace is always visible, and switching takes
@@ -19,7 +20,6 @@ export function WorkspaceSwitcher({
   const t = useTranslations("workspace");
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const current =
@@ -43,21 +43,10 @@ export function WorkspaceSwitcher({
     }
   }
 
-  async function create(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await apiFetch<Workspace>("/api/v1/workspaces", { method: "POST", body: { name } });
-      await onChanged();
-      setName("");
-      setCreating(false);
-      setOpen(false);
-    } catch {
-      setError(t("switchFailed"));
-    } finally {
-      setBusy(false);
-    }
+  async function created() {
+    await onChanged();
+    setCreating(false);
+    setOpen(false);
   }
 
   return (
@@ -76,7 +65,7 @@ export function WorkspaceSwitcher({
         <span className="visually-hidden">{t("switchLabel")}: </span>
         <span className="switcher-text">
           <span className="switcher-name truncate-name" data-testid="current-workspace">
-            {current?.workspaceName ?? t("none")}
+            {current?.workspaceName}
           </span>
           {current ? <span className="switcher-role">{t(`roles.${current.role}`)}</span> : null}
         </span>
@@ -108,22 +97,7 @@ export function WorkspaceSwitcher({
             ))}
           </ul>
           {creating ? (
-            <form onSubmit={create} noValidate>
-              <label htmlFor="new-workspace">{t("nameLabel")}</label>
-              <input
-                id="new-workspace"
-                maxLength={80}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-              <button
-                type="submit"
-                className="button button-primary"
-                disabled={busy || name.trim().length === 0}
-              >
-                {busy ? t("creating") : t("createSubmit")}
-              </button>
-            </form>
+            <CreateWorkspaceForm onCreated={created} />
           ) : (
             <button
               type="button"

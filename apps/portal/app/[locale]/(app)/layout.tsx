@@ -10,12 +10,14 @@ import {
   layers,
   more,
   person,
+  shield,
   sliders,
 } from "@guidesk/ui";
 import { AppHeader, type ShellIcons } from "@/components/app-header";
 import { ConfirmProvider } from "@/components/confirm-dialog";
 import { PlanUsageBannerLoader } from "@/components/plan/plan-usage-banner-loader";
 import { ImportProgressBanner } from "@/components/properties/import-progress-banner";
+import { ShellFrame, WorkspaceGate } from "@/components/shell/workspace-gate";
 import { MeProvider } from "@/lib/me-context";
 
 /** The navigation icons, rendered here on the server (feature 015 research R3). */
@@ -30,9 +32,13 @@ const ICONS: ShellIcons = {
   settings: <Icon data={sliders} size={22} />,
   more: <Icon data={more} size={22} />,
   account: <Icon data={person} size={22} />,
+  security: <Icon data={shield} size={22} />,
 };
 
-/** Signed-in screens share the user, the current workspace, and the shell (US4; feature 015 US1). */
+/**
+ * Signed-in screens share the user, the current workspace, and the shell (US4; feature 015 US1).
+ * With no workspace, or when the account fails to load, the gate stands in for the page (spec 041).
+ */
 export default async function AppLayout({
   children,
   params,
@@ -44,14 +50,14 @@ export default async function AppLayout({
   return (
     <MeProvider locale={locale}>
       <ConfirmProvider>
-        <div className="app-shell">
+        <ShellFrame>
           <AppHeader locale={locale} icons={ICONS} />
           <div className="app-content">
             <ImportProgressBanner locale={locale} />
             <PlanUsageBannerLoader locale={locale} />
-            {children}
+            <WorkspaceGate locale={locale}>{children}</WorkspaceGate>
           </div>
-        </div>
+        </ShellFrame>
       </ConfirmProvider>
     </MeProvider>
   );

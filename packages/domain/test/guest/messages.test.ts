@@ -36,7 +36,7 @@ describe("stay message (feature 004 FR-039, FR-040)", () => {
     checkInTime: "15:00",
     checkoutTime: "11:00",
     address: "Calle Ficticia 123, Sámara",
-    arrival: `Abre la caja con ${lockedFieldPlaceholder("Caja de llaves", "es")}.`,
+    arrival: `Abre la caja con ${lockedFieldPlaceholder("es")}.`,
     wifi: "Red: CasaColibri",
     confirmationCode: null,
   };
@@ -47,7 +47,7 @@ describe("stay message (feature 004 FR-039, FR-040)", () => {
     expect(text).toContain("15:00");
     expect(text).toContain("11:00");
     expect(text).toContain(base.address);
-    expect(text).toContain("Caja de llaves (lo ves en tu enlace de estadía)");
+    expect(text).toContain("Abre la caja con •••• (está en tu enlace de estadía).");
     expect(text).toContain("Red: CasaColibri");
     expect(text).toMatch(/opcional/);
     expect(text).not.toMatch(/Código de confirmación/);

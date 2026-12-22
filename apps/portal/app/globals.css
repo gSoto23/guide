@@ -627,6 +627,7 @@ input[type="radio"] {
 .content-item-head:has(.drag-handle) > .muted {
   margin-inline-start: auto;
 }
+/* No button top margin: the handle centers on its row's photo and title (spec 041 FR-025). */
 .content-item-head .drag-handle {
   display: inline-grid;
   flex: 0 0 44px;
@@ -634,6 +635,7 @@ input[type="radio"] {
   width: 44px;
   min-width: 44px;
   min-height: 44px;
+  margin: 0;
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -1502,6 +1504,10 @@ main.public-main {
   inset: auto max(8px, env(safe-area-inset-right))
     calc(var(--bottom-bar-height) + env(safe-area-inset-bottom) + 8px) auto;
   width: min(20rem, calc(100vw - 16px));
+  /* A short window (a phone on its side, 200 % zoom) scrolls the menu, so its last entry,
+     «Cerrar sesión», stays in reach (spec 041 FR-017). */
+  max-height: calc(100dvh - var(--bottom-bar-height) - env(safe-area-inset-bottom) - 16px);
+  overflow-y: auto;
   margin: 0;
   padding: var(--space-2);
   border: 1px solid var(--color-border);
@@ -1531,6 +1537,7 @@ main.public-main {
 
 /* «Cerrar sesión» in a «Más» list (spec 035 FR-019): a button that reads like the links. */
 .more-item-button {
+  justify-content: flex-start;
   width: 100%;
   margin: 0;
   border: 0;
@@ -1590,8 +1597,10 @@ main.provider-content {
 }
 
 /* Estado and «Registrar compra» run the page's width, as drawings 15 and 16 do: in the 52 rem
-   column Estado's purchases had no room (spec 039 FR-106). Their own grids cap them. */
-main.provider-content:has(.provider-statement, .provider-register) {
+   column Estado's purchases had no room (spec 039 FR-106). Reservas too, so a row's pill
+   («Propuesta: 24 dic · 19:00») has room for one line beside the booking (spec 041 FR-027).
+   Their own grids cap them. */
+main.provider-content:has(.provider-statement, .provider-register, .provider-bookings) {
   max-width: none;
 }
 
@@ -4876,17 +4885,25 @@ html:has(.save-bar) {
   text-align: center;
   text-decoration: none;
 }
-/* After the mark rules, so these win. A short bar with marks shows its platform's mark, the
-   name's first letters (no «…», which would take their place) and the first mark; a shorter one,
-   the platform's mark and a dot in the corner; the shortest, the dot. Its details on hover and
-   focus, and its name, list everything. The letters shown are the name's own, so the visible label
-   stays in the accessible name (WCAG 2.5.3). */
+/* After the mark rules, so these win. A bar too short for its platform's mark and about three
+   letters leaves the name out rather than show «C(» or «Is» (spec 041 FR-021); a short bar with
+   marks shows its platform's mark and the first mark; a shorter one, the platform's mark and a
+   dot in the corner. Its details on hover and focus, and its accessible name, list everything. */
+/* The bar's inner width: the mark (1rem), a gap and about three letters with «…» (≈2.75rem);
+   a first mark takes ≈1.5rem more. */
+@container stay-bar (max-width: 4rem) {
+  .calendar-name {
+    display: none;
+  }
+}
+@container stay-bar (max-width: 5.5rem) {
+  .calendar-bar-marked .calendar-name {
+    display: none;
+  }
+}
 @container stay-bar (max-width: 4.5rem) {
   .calendar-mark + .calendar-mark {
     display: none;
-  }
-  .calendar-bar-marked .calendar-name {
-    text-overflow: clip;
   }
   .calendar-marks .calendar-mark {
     min-width: 1rem;
@@ -4894,7 +4911,6 @@ html:has(.save-bar) {
   }
 }
 @container stay-bar (max-width: 3rem) {
-  .calendar-bar-marked .calendar-name,
   .calendar-marks {
     display: none;
   }
@@ -4910,12 +4926,17 @@ html:has(.save-bar) {
     background: currentColor;
   }
 }
+/* A one-night bar: its platform's mark centered over the whole bar, as large as fits with about
+   2 px each side, and the dot still in the corner when the stay has marks (coordinator's review
+   of 2026-12-22: these bars were blank or showed only the dot). */
 @container stay-bar (max-width: 1.75rem) {
-  .platform-mark {
-    display: none;
-  }
-  .calendar-dot {
-    position: static;
+  .calendar-bar .platform-mark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(1rem, calc(100cqi + 0.5rem));
+    height: min(1rem, calc(100cqi + 0.5rem));
+    transform: translate(-50%, -50%);
   }
 }
 .calendar-legends {
@@ -6306,12 +6327,36 @@ html:has(.save-bar) {
     font-weight: 600;
   }
 
+  /* Spec 041 FR-017: the account and «Cerrar sesión» stay at the bottom of the window in every
+     frame (admin, host, business) while the menu above them scrolls under the foot's line. */
   .side-foot {
+    position: sticky;
+    bottom: 0;
     display: grid;
     gap: 2px;
     margin-top: auto;
     padding-top: var(--space-3);
+    padding-bottom: var(--space-5);
     border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  /* The entries under the foot fade out, which says the menu goes on (finding 1: nothing said
+     the sidebar scrolls), instead of showing a sliver of the next one. */
+  /* Above the 1 px top border, which it would otherwise paint over. */
+  .side-foot::before {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 1px);
+    left: 0;
+    height: var(--space-6);
+    background: linear-gradient(to bottom, transparent, var(--color-surface));
+    content: "";
+    pointer-events: none;
+  }
+
+  .app-header:has(.side-foot) {
+    padding-bottom: 0;
   }
 
   .side-foot > .side-account {
@@ -7513,6 +7558,8 @@ p.offer-pays.muted {
   min-width: 0;
 }
 
+/* No button margin or weight: the bar keeps the height it has with one business, and the place
+   line stays regular under the bold name (spec 041 FR-019). */
 .provider-business-button {
   display: flex;
   align-items: center;
@@ -7520,7 +7567,9 @@ p.offer-pays.muted {
   gap: var(--space-3);
   width: 100%;
   min-height: var(--tap-min);
+  margin: 0;
   padding: 4px 8px;
+  font-weight: 400;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -7569,19 +7618,48 @@ p.offer-pays.muted {
   line-height: 1.3;
 }
 
+/* One business: its name as plain text, lined up with the button a person with several gets. */
+.provider-business > .provider-business-text {
+  min-height: var(--tap-min);
+  align-content: center;
+  padding: 4px 8px;
+}
+
+.provider-business-button > .icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
 /* Under the top bar on phones; under the business in the rail on wide screens. */
 .provider-business-menu {
   inset: calc(env(safe-area-inset-top) + 64px) auto auto max(8px, env(safe-area-inset-left));
 }
 
-.provider-business-menu ul {
-  margin-bottom: var(--space-2);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
+/* The person's initials at the end of the phone's top bar open the account menu (spec 041
+   FR-018); from 1024 px the sidebar's foot shows the same. */
+.provider-account-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  cursor: pointer;
+}
+
+.provider-account-menu {
+  inset: calc(env(safe-area-inset-top) + 64px) max(8px, env(safe-area-inset-right)) auto auto;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 72px);
 }
 
 .provider-business-menu .more-item {
+  justify-content: flex-start;
   width: 100%;
+  margin: 0;
   border: 0;
   background: transparent;
   font: inherit;
@@ -7609,6 +7687,11 @@ p.offer-pays.muted {
 
 .provider-welcome {
   max-width: 36rem;
+}
+
+/* Spec 041 FR-026: under the header, in the column's own gap. */
+.provider-welcome-start {
+  margin-top: 0;
 }
 
 .provider-welcome-header h1 {
@@ -8687,6 +8770,13 @@ p.offer-pays.muted {
   display: block;
 }
 
+/* Spec 041 FR-027: with no booking open, the right side says so in the panel's card. */
+.booking-pick {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
 /* Spec 039 mockups: a booking to answer is a card with its three answers. */
 .booking-cards {
   display: grid;
@@ -8831,7 +8921,7 @@ p.offer-pays.muted {
 
 @media (min-width: 1024px) {
   .provider-bookings {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(24rem, 2fr) minmax(0, 3fr);
   }
 
   .provider-bookings .provider-bookings-lists,
@@ -8870,7 +8960,7 @@ p.offer-pays.muted {
     display: inline-flex;
   }
 
-  .provider-business-button .avatar {
+  .provider-account {
     display: none;
   }
 }
@@ -9651,8 +9741,14 @@ div + .home-next {
   padding: var(--space-4) var(--space-4) 0;
 }
 
+/* One line high, even when empty (Resumen, or while the name loads): the tabs hold still. A long
+   name ends in «…» rather than take a second line. */
 .property-tabs-name {
+  min-height: 1lh;
+  overflow: hidden;
   margin: 0 0 var(--space-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--color-text-muted);
   font-weight: 600;
 }
@@ -11192,6 +11288,7 @@ div + .home-next {
   place-items: center;
   width: 44px;
   min-height: 44px;
+  margin: 0;
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -12593,5 +12690,299 @@ a.stat-tile-body:hover {
   .staff-roles li:first-child {
     padding-inline-start: 0;
     border-inline-start: 0;
+  }
+}
+
+/* Spec 041: onboarding in its own frame (drawings 1 and 2) and accounts with no workspace
+   (drawing 3). ============================================================================== */
+
+/* The logo and «Cerrar sesión» over the form; the sign-in frame's full-width buttons stop here. */
+.onboarding-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  margin-bottom: var(--space-5);
+}
+
+/* The words end at the column's edge, as drawn; the padding and border stay, so the tap area
+   does not shrink. */
+.auth-panel .onboarding-sign-out {
+  width: auto;
+  margin: 0 calc(-1 * (var(--space-1) + 1px)) 0 0;
+}
+
+.onboarding-subtitle {
+  margin: var(--space-2) 0 0;
+}
+
+.onboarding-form fieldset {
+  margin: var(--space-5) 0 0;
+}
+
+/* No default inline padding, so the questions line up with the title and the country label. */
+.onboarding-form legend {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+}
+
+.onboarding-form > label {
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+.onboarding-hint {
+  margin: 0 0 var(--space-2);
+}
+
+.onboarding-pms {
+  margin-top: var(--space-2);
+}
+
+/* «Elige un país» and «Elige un programa» in the drawing's gray (5.1:1 on white) until a value is
+   chosen; the list itself keeps the text's ink. */
+.onboarding-form select:has(> option[value=""]:checked) {
+  color: var(--color-text-muted);
+}
+
+.onboarding-form select option {
+  color: var(--color-text);
+}
+
+/* Answer cards: real radios under the whole card, so a tap anywhere picks it and arrow keys move
+   between them. The chosen one has a thicker border as well as the tint, and the system's
+   highlight in forced colors, so the choice never rests on color alone. */
+.option-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.option-tiles-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.option-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  margin: 0;
+  padding: 12px 6px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.option-tile input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.option-tile-art {
+  color: var(--color-text-muted);
+}
+
+.option-tile:hover {
+  border-color: var(--color-text-muted);
+}
+
+.option-tile:has(input:checked) {
+  padding: 11px 5px;
+  border: 2px solid var(--color-primary);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-strong);
+}
+
+.option-tile:has(input:checked) .option-tile-art {
+  color: var(--color-primary);
+}
+
+.option-tile:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .option-tile:has(input:checked) {
+    padding: 10px 4px;
+    border: 3px solid Highlight;
+  }
+}
+
+.onboarding-continue {
+  margin-top: var(--space-6);
+}
+
+/* Centered under «Continuar» at every width, and only as wide as its words. */
+.auth-panel .onboarding-skip {
+  display: flex;
+  width: fit-content;
+  margin: var(--space-2) auto 0;
+}
+
+/* «Lo que sigue» in the white panel from 1024 px; phones leave the panel out. */
+.next-steps {
+  width: 100%;
+  max-width: 25rem;
+}
+
+.next-steps h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.375rem;
+}
+
+.next-steps ol {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.next-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.next-steps li strong,
+.next-steps li .muted {
+  display: block;
+}
+
+.next-steps li .muted {
+  color: var(--color-text-muted);
+}
+
+.next-step-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-strong);
+  font-weight: 700;
+}
+
+@media (min-width: 1024px) {
+  /* The drawing's form is 28rem wide, the sign-in panel's width without its padding. */
+  .onboarding-shell .auth-panel {
+    align-self: start;
+    max-width: calc(28rem + 2 * var(--space-5));
+  }
+
+  /* The drawing's title: 32 px. */
+  .onboarding-shell h1 {
+    font-size: 2rem;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* With no workspace the menu keeps only «Mi cuenta» and «Seguridad». */
+.app-shell:not([data-workspace="none"]) .nav-own,
+.app-shell[data-workspace="none"] .nav-full {
+  display: none;
+}
+
+.app-shell[data-workspace="none"] .bottom-bar > .nav-own {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* The page that needs a workspace, in its place. */
+.no-workspace {
+  display: grid;
+  place-items: center;
+  min-height: 60dvh;
+}
+
+/* From 1024 px the page has no top bar: the window's height less the page padding, so the
+   empty state sits in the middle as drawing 3 shows. */
+@media (min-width: 1024px) {
+  .no-workspace {
+    min-height: calc(100dvh - 2 * var(--space-6) - var(--space-7));
+  }
+}
+
+.no-workspace-box {
+  width: 100%;
+  max-width: 30rem;
+  text-align: center;
+}
+
+.no-workspace-art {
+  margin: 0 auto var(--space-4);
+}
+
+.no-workspace-box h1 {
+  margin: 0 0 var(--space-2);
+}
+
+.no-workspace-actions {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+/* The grid's gap spaces the buttons, without their usual top margin. */
+.no-workspace-actions > .button {
+  margin-top: 0;
+}
+
+.no-workspace .create-workspace {
+  margin-top: var(--space-5);
+  text-align: start;
+}
+
+/* «Crear» and «Cancelar» side by side from 600 px, stacked on a phone. */
+.create-workspace-actions {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.create-workspace-actions > .button {
+  margin-top: 0;
+}
+
+/* On a phone the bar has only «Mi cuenta» and «Seguridad», so the page offers «Cerrar sesión»;
+   from 1024 px the sidebar's foot does (spec 041 FR-017). */
+.no-workspace .no-workspace-sign-out {
+  display: flex;
+  width: fit-content;
+  margin: var(--space-5) auto 0;
+}
+
+@media (min-width: 1024px) {
+  .no-workspace .no-workspace-sign-out {
+    display: none;
+  }
+}
+
+@media (min-width: 600px) {
+  .no-workspace-actions {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+
+  .create-workspace-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .no-workspace-actions .button {
+    width: 100%;
   }
 }

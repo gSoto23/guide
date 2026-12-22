@@ -6,6 +6,7 @@ import {
   crPostalCode,
   findCrDistrict,
   matchCrDistrict,
+  placeLine,
   printHouseAddress,
 } from "../../src/properties/cr-divisions.js";
 
@@ -75,5 +76,18 @@ describe("Costa Rica divisions (spec 026, research R11)", () => {
     expect(printHouseAddress({ addressLine1: "Calle 1", city: "Tamarindo" })?.printed).toBe(
       "Calle 1, Tamarindo",
     );
+  });
+});
+
+describe("placeLine (spec 041 FR-023)", () => {
+  it("names a distrito called like its cantón once", () => {
+    expect(placeLine("10201", ["Escazú"])).toBe("Escazú");
+    expect(placeLine("10202", [])).toBe("San Antonio, Escazú");
+  });
+
+  it("falls back to the parts given, each name once, and to null", () => {
+    expect(placeLine(null, ["Sámara", " samara ", "Guanacaste"])).toBe("Sámara, Guanacaste");
+    expect(placeLine("99999", ["Sámara"])).toBe("Sámara");
+    expect(placeLine(null, [null, " "])).toBeNull();
   });
 });

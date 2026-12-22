@@ -242,7 +242,8 @@ after a recent sign-in, and the copy with codes appears in the reveal history.
    must have a recent sign-in, the message includes the values of the locked fields that Arrival and
    Wi-Fi reference, and the copy is recorded in the property's reveal history as an export.
 3. **Given** "Include access codes" is not ticked, **When** the host copies the message, **Then**
-   each locked field is replaced by its label and "(shown in your stay link)".
+   each locked field is replaced by "•••• (in your stay link)", as the guide masks it. *(Amended
+   2026-12-22 by spec 041 FR-022: its label in place of the value read as the code itself.)*
 4. **Given** the scheduled-message template, **When** it is copied, **Then** it contains the
    property link and no codes, stay links, or stay details, and its wording meets PC-05 and PC-06
    (no links before booking confirmation, nothing that moves the booking or payment off-platform).

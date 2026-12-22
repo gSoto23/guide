@@ -51,6 +51,23 @@ export function querySql<T>(statement: string, params: unknown[] = []): T[] {
   return JSON.parse(result.stdout || "[]") as T[];
 }
 
+/**
+ * Leaves a fictional account with no workspace (spec 041) the way it happens for real: the
+ * workspaces it owns are purged, as `purge_due_workspaces()` does after the deletion window, and it
+ * leaves the others. A workspace always keeps its one owner, so the owner's membership can't go
+ * alone.
+ */
+export function removeWorkspaces(email: string): void {
+  const user = `(SELECT id FROM "user" WHERE lower(email) = lower($1))`;
+  runSql(
+    `DELETE FROM workspace WHERE id IN
+       (SELECT workspace_id FROM membership WHERE user_id = ${user} AND role = 'owner')`,
+    [email],
+  );
+  runSql(`DELETE FROM membership WHERE user_id = ${user}`, [email]);
+  runSql(`UPDATE "user" SET last_workspace_id = NULL WHERE id = ${user}`, [email]);
+}
+
 /** Starts the guide's requests-a-minute count again, for a test that opens many guest pages. */
 export function clearGuestLimit(): void {
   runSql("DELETE FROM rate_limit_bucket WHERE key LIKE 'guest:ip:%'");

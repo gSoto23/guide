@@ -122,6 +122,18 @@ The UI plan §8.2 budgets apply to every spec:
 - portal JS ≤ 175 KB gzip per route;
 - guide script ≤ 15 KB and page ≤ 150 KB;
 - Lighthouse LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms and accessibility ≥ 0.95, with the LCP painted as text.
+- **Follow-up (2026-12-22, spec 041):** the portal's Lighthouse job runs with no API, so it cannot
+  measure LCP on `/es/home`, `/es/properties`, `/es/properties/new` or a house's guide. Those four
+  pages keep CLS, TBT and accessibility there, and nothing in CI checks their LCP for now
+  ([performance §6.2](../architecture/performance.md#62-exception-four-signed-in-pages-are-not-checked-for-lcp)).
+  Two things are left to do:
+  - a Lighthouse run in CI, signed in against a seeded API, with LCP checked at 2.5 s;
+  - bringing those pages under 2.5 s. Measured locally signed in, they are at 3.0–3.5 s on `main`
+    and on spec 041 alike.
+
+  Owner: the implementer, scheduled by the coordinator. The target is not lowered; any change to it
+  is the founder's decision. The founder's waiver is in spec 041's Complexity Tracking, and §13's
+  definition of done waits on this follow-up.
 
 API targets, measured at p95 in staging with the `perf/` scripts:
 - code validation ≤ 300 ms;
@@ -673,3 +685,4 @@ While one spec waits, work continues on any spec whose dependencies are met.
 - 2026-12-08, later: §5.1 filled from an inventory of `main`; §8 notes that CI runs no e2e today and that the eval jobs call the paid API on every pull request.
 - 2026-12-08, later: the founder said to start now, allowed merges to `main` (staging) including the drops of removed features' data, removed the commission disclosure rule, and set a USD 20 budget for paid eval runs.
 - 2026-12-09: §9 notes a demo seed follow-up: the stored guide completeness does not match the computed one.
+- 2026-12-22: §2.5 adds the follow-up for the LCP of the signed-in portal pages (spec 041).

@@ -62,6 +62,52 @@ async function expectMarksShown(page: Page, where: string): Promise<void> {
   ).toEqual([]);
 }
 
+/**
+ * Every bar shows its platform's mark whole, and a one-night bar has it centered rather than
+ * showing nothing or only the marks' dot (spec 041 FR-021, coordinator's review of 2026-12-22).
+ */
+async function expectPlatformMarks(page: Page, where: string): Promise<void> {
+  const bars = await page.locator(".calendar-timeline .calendar-bar").evaluateAll((elements) =>
+    elements.map((bar) => {
+      const box = bar.getBoundingClientRect();
+      const mark = bar.querySelector(".platform-mark")!.getBoundingClientRect();
+      return {
+        name: (bar.getAttribute("aria-label") ?? "").slice(0, 30),
+        bar: Math.round(box.width),
+        mark: Math.round(mark.width),
+        inside: mark.left >= box.left - 0.5 && mark.right <= box.right + 0.5,
+        offCenter: Math.abs(mark.left + mark.width / 2 - (box.left + box.width / 2)),
+      };
+    }),
+  );
+  expect(bars.length, `${where}: bars`).toBeGreaterThanOrEqual(3);
+  expect(
+    bars.filter((bar) => bar.mark < 12 || !bar.inside),
+    `${where}: bars without their platform's mark`,
+  ).toEqual([]);
+  expect(
+    bars.filter((bar) => bar.bar < 40 && bar.offCenter > 1),
+    `${where}: one-night bars with the mark off center`,
+  ).toEqual([]);
+}
+
+/**
+ * No bar shows a name cut to one or two letters («C(», «Is»): it shows about three or leaves the
+ * name out, which its details and accessible name still give (spec 041 FR-021).
+ */
+async function expectNoStubNames(page: Page, where: string): Promise<void> {
+  const widths = await page
+    .locator(".calendar-timeline .calendar-name, .calendar-grid .calendar-name")
+    .evaluateAll((elements) =>
+      elements.map((element) => Math.round(element.getBoundingClientRect().width)),
+    );
+  expect(widths.length, `${where}: names`).toBeGreaterThan(0);
+  expect(
+    widths.filter((width) => width > 0 && width < 40),
+    `${where}: names cut to a letter or two`,
+  ).toEqual([]);
+}
+
 async function openCalendar(page: Page, locale = "es"): Promise<void> {
   await page.goto(`/${locale}/calendar`);
   await expect(page.locator(".skeleton")).toHaveCount(0);
@@ -114,6 +160,8 @@ test("the month fits on a desktop, with details, a legend and a still month bar"
     await page.setViewportSize({ width, height: 900 });
     await openCalendar(page);
     await expectMarksShown(page, `${width} px`);
+    await expectNoStubNames(page, `${width} px`);
+    await expectPlatformMarks(page, `${width} px`);
     const box = page.locator(".calendar-scroll");
     const sideways = await box.evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(sideways, `sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
@@ -124,17 +172,19 @@ test("the month fits on a desktop, with details, a legend and a still month bar"
     expect(lastDay!.width).toBeGreaterThanOrEqual(24);
   }
 
-  // A one-night stay: the name on one line with «…», the details on hover and on focus.
+  // A one-night stay: one line, its name cut with «…» or left out when the bar has no room for
+  // about three letters (spec 041 FR-021); the details on hover and on focus.
   const short = page.getByRole("link", { name: /Isabella Montenegro Valverde/ });
   const cut = await short.evaluate((element) => {
     const name = element.querySelector<HTMLElement>(".calendar-name")!;
     return {
-      overflow: name.scrollWidth > name.clientWidth,
+      width: name.getBoundingClientRect().width,
       ellipsis: getComputedStyle(name).textOverflow,
       lines: Math.round(element.getBoundingClientRect().height),
     };
   });
-  expect(cut).toMatchObject({ overflow: true, ellipsis: "ellipsis" });
+  expect(cut.width === 0 || cut.width >= 40, `name ${cut.width} px wide`).toBe(true);
+  expect(cut.ellipsis).toBe("ellipsis");
   expect(cut.lines).toBeLessThan(44);
   // Its name starts with the text it shows (WCAG 2.5.3, audit of #130).
   await expect(short).toHaveAccessibleName(/^Isabella Montenegro Valverde · 4 huéspedes, Casa/);
@@ -217,6 +267,7 @@ test("the month fits on a desktop, with details, a legend and a still month bar"
   const weeks = new Set([10, 11, 12].map((night) => Math.floor((lead + night - 1) / 7)));
   await expect(grid.getByRole("link", { name: /^Mateo Quesada Solís/ })).toHaveCount(weeks.size);
   await expectMarksShown(page, "one house's month");
+  await expectNoStubNames(page, "one house's month");
   await expectNoViolations(page, "one house's month at 1024 px");
 });
 
@@ -284,4 +335,70 @@ test("a phone lists arrivals and departures, opens at today, and keeps filters i
   await expectNoViolations(page, "calendar filters sheet at 390 px");
   await sheet.getByRole("button", { name: "Listo" }).click();
   await expect(page.getByRole("button", { name: "Filtros · 1" })).toBeVisible();
+});
+
+test("a saved house filter is the workspace's own, and drops when its house is gone", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await signIn(page, uniqueEmail("calendar-filter"));
+  await page.getByRole("button", { name: "Omitir por ahora" }).click();
+  const kept = await publishGuide(page, { name: "Casa Queda" });
+  const gone = await publishGuide(page, { name: "Casa Se Va" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openCalendar(page);
+  const filter = page.getByLabel("Propiedad");
+  await filter.selectOption({ label: "Casa Se Va" });
+  await expect(filter).toHaveValue(gone.propertyId);
+
+  // Spec 041 FR-020, a workspace switch: the other workspace starts with every house, not with
+  // a house it cannot see.
+  const other = await page.request.post("/api/v1/workspaces", { data: { name: "Otro espacio" } });
+  expect(other.ok(), await other.text()).toBe(true);
+  const { id: otherId } = (await other.json()) as { id: string };
+  const otherHouse = await page.request.post(`/api/v1/workspaces/${otherId}/properties`, {
+    data: {
+      name: "Casa del Otro",
+      addressLine1: "Calle Ficticia 9",
+      city: "Sámara",
+      country: "CR",
+      timeZone: "America/Costa_Rica",
+      pin: { latitude: 9.88, longitude: -85.53 },
+      checkInTime: "15:00",
+      checkoutTime: "11:00",
+      maxGuests: 2,
+      guideLanguages: ["es"],
+    },
+  });
+  expect(otherHouse.ok(), await otherHouse.text()).toBe(true);
+  const switched = await page.request.put("/api/v1/me/current-workspace", {
+    data: { workspaceId: otherId },
+  });
+  expect(switched.ok(), await switched.text()).toBe(true);
+  await openCalendar(page);
+  await expect(filter).toHaveValue("");
+  await expect(page.getByText("Todavía no tienes propiedades.")).toHaveCount(0);
+  await expect(page.locator(".calendar-prop", { hasText: "Casa del Otro" })).toBeVisible();
+
+  // Back in the first workspace its own filter still holds.
+  const back = await page.request.put("/api/v1/me/current-workspace", {
+    data: { workspaceId: kept.workspaceId },
+  });
+  expect(back.ok(), await back.text()).toBe(true);
+  await openCalendar(page);
+  await expect(filter).toHaveValue(gone.propertyId);
+
+  // The filtered house is removed: the filter drops and every house shows again.
+  runSql(
+    `UPDATE property SET status = 'removed', removed_at = now(),
+       purge_after = now() + interval '30 days' WHERE id = $1`,
+    [gone.propertyId],
+  );
+  await openCalendar(page);
+  await expect(filter).toHaveValue("");
+  await expect(page.getByText("Todavía no tienes propiedades.")).toHaveCount(0);
+  await expect(page.locator(".calendar-prop", { hasText: "Casa Queda" })).toBeVisible();
+  // And the choice is saved: a reload keeps every house.
+  await openCalendar(page);
+  await expect(filter).toHaveValue("");
 });

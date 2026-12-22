@@ -103,12 +103,13 @@ describe("the return path to the admin (spec 039)", () => {
 });
 
 describe("the panel's places", () => {
-  it("puts the result and its forms under Validar", () => {
+  it("puts the welcome, the result and its forms under Validar", () => {
     expect(currentProviderDestination("/es/provider")).toBe("validate");
     expect(currentProviderDestination("/es/provider/validate/LF-1/redeem")).toBe("validate");
     expect(currentProviderDestination("/en/provider/purchases")).toBe("purchases");
     expect(currentProviderDestination("/es/provider/statement/history")).toBe("statement");
-    expect(currentProviderDestination("/es/provider/welcome")).toBeNull();
+    expect(currentProviderDestination("/es/provider/welcome")).toBe("validate");
+    expect(currentProviderDestination("/es/provider/sign-in")).toBeNull();
   });
 });
 

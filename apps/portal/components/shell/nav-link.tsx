@@ -58,6 +58,31 @@ export function NavLink({
 }
 
 /**
+ * An entry of the menu an account with no workspace gets, «Mi cuenta» or «Seguridad» (spec 041
+ * FR-012): marked on its own page.
+ */
+export function PageLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className: string;
+  children: ReactNode;
+}) {
+  const current = usePathname() === href;
+  return (
+    <Link
+      href={href}
+      className={current ? `${className} is-current` : className}
+      aria-current={current ? "page" : undefined}
+    >
+      {children}
+    </Link>
+  );
+}
+
+/**
  * A menu entry for owners and admins only (spec 031 FR-024): shown once the role is known, so an
  * invitado never sees it, even for a moment.
  */

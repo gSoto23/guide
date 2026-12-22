@@ -27,6 +27,22 @@ async function expectNoViolations(page: Page, screen: string) {
 }
 
 /** The buttons in `scope` drawn as filled (the primary look), by their text. */
+/**
+ * Spec 041 FR-016 to FR-018: the sidebar's foot keeps «Cerrar sesión» in the window while the
+ * menu above it scrolls, at its top and at its end.
+ */
+async function expectFootInSight(page: Page, frame: string): Promise<void> {
+  const signOut = page
+    .locator(".side-nav .side-foot")
+    .getByRole("button", { name: "Cerrar sesión", exact: true });
+  for (const end of ["top", "bottom"] as const) {
+    await page
+      .locator(".app-header")
+      .evaluate((header, to) => header.scrollTo(0, to === "top" ? 0 : header.scrollHeight), end);
+    await expect(signOut, `${frame}, menu at its ${end}`).toBeInViewport({ ratio: 1 });
+  }
+}
+
 async function filledButtons(page: Page, scope: string): Promise<string[]> {
   return page.locator(`${scope} .button`).evaluateAll((buttons) => {
     const probe = document.createElement("a");
@@ -47,11 +63,14 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
   await signIn(page, uniqueEmail("desktop-layout"));
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  // Onboarding: the primary button is as wide as its label, not the column (FR-001).
+  // Onboarding has the sign-in frame since spec 041 (FR-006): «Continuar» spans its column, as
+  // «Entrar» does, next to the «Lo que sigue» panel.
   await page.goto("/es/onboarding");
   const next = page.getByRole("button", { name: "Continuar" });
   await expect(next).toBeVisible();
-  expect((await box(next)).width).toBeLessThan(320);
+  const column = await box(page.locator(".onboarding-form"));
+  expect((await box(next)).width).toBeGreaterThan(column.width - 2);
+  expect(column.width).toBeLessThan(460);
 
   // Add property: its two icon cards side by side, the recommended pill no wider than its text
   // (FR-015; spec 032b keeps «A mano» and «Con la plantilla»).
@@ -184,6 +203,53 @@ test("admin and the provider panel use the desktop width, not a phone column (st
   await signInAsAccess(panel, owner);
   await expect(panel).toHaveURL(/\/es\/provider\/welcome$/);
   await panel.getByRole("button", { name: "Empezar a validar" }).click();
-  await expect(panel.getByRole("heading", { name: "Validar", exact: true, level: 1 })).toBeVisible();
+  await expect(
+    panel.getByRole("heading", { name: "Validar", exact: true, level: 1 }),
+  ).toBeVisible();
   expect((await box(panel.getByRole("main"))).width).toBeGreaterThan(700);
+});
+
+// Spec 041 FR-016 to FR-018.
+test("«Cerrar sesión» stays in sight in every frame, at 1280 × 640 and at 200 % zoom", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  await signInAsStaff(page, "foot-staff");
+  const businessId = await createBusiness(page, `Soda Pie ${Date.now() % 1_000_000}`, "food");
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await openAdmin(page);
+  await expectFootInSight(page, "admin");
+  await page.goto("/es/home");
+  await expectFootInSight(page, "host");
+
+  // 200 % zoom of the same window is a 640 × 320 view: the phone's «Más» menu scrolls to it.
+  await page.setViewportSize({ width: 640, height: 320 });
+  await page.getByRole("button", { name: "Más", exact: true }).click();
+  const more = page.locator("#more-menu").getByRole("button", { name: "Cerrar sesión" });
+  await more.scrollIntoViewIfNeeded();
+  await expect(more).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+
+  // The business panel: the same foot, and on a phone the person's initials open it.
+  const owner = uniqueEmail("foot-owner");
+  createAccess(businessId, owner, "owner");
+  const panel = await (
+    await browser.newContext({ locale: "es-CR", viewport: { width: 1280, height: 640 } })
+  ).newPage();
+  await panel.goto("/es/provider");
+  await signInAsAccess(panel, owner);
+  await panel.getByRole("button", { name: "Empezar a validar" }).click();
+  await expect(
+    panel.getByRole("heading", { name: "Validar", exact: true, level: 1 }),
+  ).toBeVisible();
+  await expectFootInSight(panel, "business");
+  // One business: its name is no button and has no chevron (FR-019).
+  await expect(panel.locator(".provider-business-button")).toHaveCount(0);
+  await panel.setViewportSize({ width: 390, height: 844 });
+  await panel.getByRole("button", { name: "Tu cuenta" }).click();
+  await expect(
+    panel.locator("#provider-account-menu").getByRole("button", { name: "Cerrar sesión" }),
+  ).toBeInViewport({ ratio: 1 });
+  await panel.context().close();
 });
