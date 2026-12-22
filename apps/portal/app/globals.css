@@ -9921,11 +9921,6 @@ div + .home-next {
   min-height: 46px;
 }
 
-/* As drawn, «Rechazar» is white on the white card. */
-.waiting-list .button-secondary {
-  background: var(--color-surface);
-}
-
 .request-row > .reason-form,
 .upcoming-row > .reason-form {
   grid-column: 1 / -1;
