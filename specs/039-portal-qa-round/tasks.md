@@ -48,7 +48,7 @@
 - [x] T028 [US2] `seed` action in scripts/aws-task.sh, refusing production
 - [x] T029 [US2] Create a missing host or business account (verified, no password, no workspace, not staff), run staff's part as the master, refuse a stage with no master and the master's email, in apps/api/src/seed/seed.ts and apps/api/test/integration/seed.test.ts (R4)
 - [x] T030 [US2] Every seeded business has bookings off and no number (FR-019)
-- [ ] T031 [US2] Seed test: after the seed, staff's «Por revisar» and the purchases list include the seeded purchases without a photo, with «Sin foto», in apps/api/test/integration/seed.test.ts
+- [X] T031 [US2] Seed test: after the seed, staff's «Por revisar» and the purchases list include the seeded purchases without a photo, with «Sin foto», in apps/api/test/integration/seed.test.ts
 
 ## Phase 6: User Story 5 - The master administrator adds and removes administrators (P1)
 
@@ -58,7 +58,7 @@
 - [x] T035 [US5] `v1/admin/users` (list, invite, remove, remove an invitation) with `MasterGuard`, one confirmation per change and 10 changes an hour in apps/api/src/admin/staff-users.service.ts and staff-users.controller.ts; acceptance in apps/api/src/admin/admin.guard.ts; no host workspace for an invited sign-up in apps/api/src/auth/auth-events.service.ts
 - [x] T036 [US5] Integration tests for FR-050 to FR-059 and AC-SEC-005 in apps/api/test/integration/admin-users.test.ts
 - [x] T037 [US5] «Usuarios» page, menu entry, step-up reason and the return to the admin after sign-in in apps/portal, with unit tests in apps/portal/test/staff-users.test.ts
-- [ ] T038 [US5] Browser test in e2e/specs/admin-users.spec.ts, run in Linux Chromium
+- [X] T038 [US5] Browser test in e2e/specs/admin-users.spec.ts, run in Linux Chromium
 
 ## Phase 7: Security fixes from the PR #150 review (Part F)
 

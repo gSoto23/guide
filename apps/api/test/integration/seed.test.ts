@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type {
   AnalyticsSummary,
+  AuditPage,
+  AuditPurchaseRow,
   GuideView,
   HostEarnings,
   ProviderBookingList,
@@ -32,7 +34,7 @@ import {
   type SeedResult,
 } from "../../src/seed/seed.js";
 import { OBJECT_STORAGE } from "../../src/uploads/storage.provider.js";
-import { staffAccount } from "./admin-helpers.js";
+import { adminCall, staffAccount } from "./admin-helpers.js";
 import { exchange, guest } from "./guest-helpers.js";
 import { signIn, systemQuery, uniqueEmail } from "./helpers.js";
 import { newOwner } from "./invitation-helpers.js";
@@ -53,7 +55,7 @@ let db: ReturnType<typeof systemQuery>;
 let deps: Parameters<typeof seedStage>[0];
 let host: Member;
 let seller: Member;
-let staff: { email: string; userId: string };
+let staff: { email: string; userId: string; cookie: string };
 let result: SeedResult;
 let emailsBefore = 0;
 let emailsAfter = 0;
@@ -111,7 +113,7 @@ beforeAll(async () => {
   // Staff's part is the master administrator's (R4).
   const staffMember = await staffAccount(ctx, db, { passkey: true });
   await db.query(`UPDATE "user" SET is_master = true WHERE id = $1`, [staffMember.userId]);
-  staff = { email: staffMember.email, userId: staffMember.userId };
+  staff = { email: staffMember.email, userId: staffMember.userId, cookie: staffMember.cookie };
   const accounts = { host: hostEmail.toUpperCase(), business: shopAccount.email };
 
   // FR-018: a run that fails midway leaves nothing, so the same accounts can be seeded next.
@@ -967,6 +969,35 @@ describe("the seed's money, bookings and audit (spec 031b US2, spec 039 FR-015)"
       [JOB_QUEUES.invoicePhotoProcess, photos],
     );
     expect(jobs.rows[0]!.n).toBe(photos.length);
+  });
+
+  it("lists the purchases without a photo in staff's «Por revisar» and month lists, as «Sin foto» (T031)", async () => {
+    const without = (await purchasesOf(result.workspaceId)).filter((row) => row.photo_id === null);
+    expect(without.length).toBeGreaterThanOrEqual(3);
+    // Every page of a list: what staff would read by scrolling.
+    const read = async (path: string) => {
+      const items: AuditPurchaseRow[] = [];
+      for (let page = 1; ; page++) {
+        const response = await adminCall(ctx, staff.cookie, "GET", `${path}&page=${page}`);
+        expect(response.statusCode).toBe(200);
+        const body = response.json() as AuditPage<AuditPurchaseRow>;
+        items.push(...body.items);
+        if (!body.hasMore) return items;
+      }
+    };
+    const toReview = await read("/purchases?tab=invoices");
+    const onlyWithout = await read("/purchases?tab=invoices&photo=none");
+    for (const row of without) {
+      // Still to review: never looked at, or waiting on the business's answer.
+      expect(toReview.find((item) => item.id === row.id)).toMatchObject({
+        hasPhoto: false,
+        review: expect.stringMatching(/^(pending|clarification)$/),
+      });
+      expect(onlyWithout.map((item) => item.id)).toContain(row.id);
+      const month = await read(`/purchases?tab=all&month=${row.day.slice(0, 7)}`);
+      expect(month.find((item) => item.id === row.id)).toMatchObject({ hasPhoto: false });
+    }
+    expect(onlyWithout.every((item) => !item.hasPhoto)).toBe(true);
   });
 
   it("shows waiting, scheduled, rolling over and paid shares, one paid payout and the details' hint", async () => {
