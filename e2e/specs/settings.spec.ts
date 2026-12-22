@@ -194,7 +194,7 @@ test("quickstart 4 and 5: «Ajustes» for an owner and an invitado", async ({ pa
 
   await agent.goto("/es/extras");
   await expect(agent.getByText(/^No tienes WhatsApp ni correo activos para los pedidos/)).toBeVisible();
-  await expect(agent.getByRole("link", { name: "Cambiar en Ajustes" })).toBeVisible();
+  await expect(agent.getByRole("link", { name: "Cambiar", exact: true })).toBeVisible();
   await context.close();
 
   // The owner makes them an admin from their menu.

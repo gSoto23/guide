@@ -494,9 +494,10 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
   }
 
   await host.goto(`/es/properties/${guide.propertyId}/extras`);
-  await expect(host.locator(".extra-row").first()).toBeVisible();
+  await expect(host.locator(".extra-card").first()).toBeVisible();
   await expectNoViolations(host, "extras catalog");
-  await host.getByRole("button", { name: "Agregar un extra" }).click();
+  // Spec 039: the extra's own page, sent empty.
+  await host.getByRole("link", { name: "Nuevo extra" }).click();
   await host.getByRole("button", { name: "Guardar" }).click();
   await expect(host.locator(".field-error").first()).toBeVisible();
   await expectNoViolations(host, "extra form with errors");
@@ -505,6 +506,9 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
   await expect(host.getByText(/^Requests reach you /)).toBeVisible();
   await host.locator(".request-row").first().getByRole("button", { name: "Decline" }).click();
   await expectNoViolations(host, "Requests with the reason form");
+  await host.goto("/en/extras/history");
+  await expect(host.getByRole("heading", { name: "Extras", level: 1 })).toBeVisible();
+  await expectNoViolations(host, "Extras history");
 });
 
 test("Analytics for a property and the workspace have no WCAG A/AA violations (feature 010 T023)", async ({

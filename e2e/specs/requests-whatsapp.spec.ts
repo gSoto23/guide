@@ -46,7 +46,8 @@ test("requests by WhatsApp: Pendiente, wa.me, Rechazado with the reason", async 
   await expect(whatsapp).toBeChecked();
   await expect(card.getByText("+506 8888 7777")).toBeVisible();
   await page.goto("/es/extras");
-  await expect(page.getByText("Los pedidos te llegan por WhatsApp al +506 8888 7777")).toBeVisible();
+  // Spec 039: the footer names the channels; their numbers stay in Ajustes.
+  await expect(page.getByText("Los pedidos te llegan por WhatsApp.")).toBeVisible();
   await expectNoViolations(page, "Requests with their channel");
 
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
@@ -98,10 +99,15 @@ test("requests by WhatsApp: Pendiente, wa.me, Rechazado with the reason", async 
   await row.getByLabel(/obligatorio con «Otro»/).fill("Esa noche el chef no está.");
   await row.getByRole("button", { name: "Enviar rechazo" }).click();
   await expect(page.getByText(/^Rechazado\. El huésped ve el motivo/)).toBeVisible();
-  // Spec 032a: a decided request leaves «Por aprobar» for «Historial».
+  // Spec 032a: a decided request leaves «Por aprobar» for «Historial» (its own page, spec 039).
   await expect(row).toHaveCount(0);
-  await page.getByRole("button", { name: "Historial" }).click();
-  await expect(row).toContainText("Rechazado");
+  await page
+    .getByRole("navigation", { name: "Secciones de Extras" })
+    .getByRole("link", { name: "Historial" })
+    .click();
+  await expect(page.locator(".history-month").filter({ hasText: "Cena privada" })).toContainText(
+    "Rechazado",
+  );
 
   await guest.reload();
   await expect(requests.getByText("Rechazado", { exact: true })).toBeVisible();

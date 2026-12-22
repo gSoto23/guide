@@ -49,15 +49,20 @@ test("quickstart 3: hosts answer requests", async ({ page, browser }) => {
   const tabs = page.getByRole("navigation", { name: "Secciones de Extras" });
   await expect(tabs.getByRole("link", { name: /^Pedidos.*2 por aprobar$/ })).toBeVisible();
   const pickupRow = page.locator(".request-row").filter({ hasText: "Recogida en el aeropuerto" });
-  await expect(pickupRow).toContainText(/Para\s.+Vence /);
+  await expect(pickupRow.locator(".request-when")).not.toHaveText("Sin fecha");
+  await expect(pickupRow).toContainText("Vence ");
   // On a phone «Vence» sits under the title, not beside it (staging V2a note 4).
   const title = await pickupRow.getByRole("heading").boundingBox();
-  const due = await pickupRow.locator(".request-due").boundingBox();
+  const due = await pickupRow.locator(".request-side .badge").boundingBox();
   expect(due!.y).toBeGreaterThanOrEqual(title!.y + title!.height - 1);
   const cleaningRow = page.locator(".request-row").filter({ hasText: "Limpieza adicional" });
   await pickupRow.getByRole("button", { name: "Aprobar" }).click();
   await expect(page.getByText(/^Aprobado\. El huésped lo ve en la guía/)).toBeVisible();
   await expect(pickupRow).toHaveCount(0);
+  // Spec 039: approved, it waits under «Ya aprobados, por cumplir» until its day.
+  await expect(
+    page.locator(".upcoming-row").filter({ hasText: "Recogida en el aeropuerto" }),
+  ).toBeVisible();
   // The answered row is gone: the keyboard goes on from the one now in its place.
   await expect(cleaningRow.getByRole("heading")).toBeFocused();
   const decline = cleaningRow.getByRole("button", { name: "Rechazar" });
@@ -73,15 +78,20 @@ test("quickstart 3: hosts answer requests", async ({ page, browser }) => {
   await expect(page.getByText("No hay pedidos por aprobar.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Por aprobar", exact: true })).toBeFocused();
   await expect(tabs.getByRole("link", { name: "Pedidos", exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Este mes" })).toContainText(
-    /2 pedidos.*1 aprobado.*1 rechazado.*85/,
+  await expect(page.locator(".requests-month")).toContainText(
+    /Aprobado\s*USD\s85.*Pedidos aprobados\s*1.*Rechazados\s*1/,
   );
 
-  // «Historial» lists both, the latest answer first, with their status.
-  await page.getByRole("button", { name: "Historial" }).click();
-  await expect(page.locator(".request-row")).toHaveCount(2);
-  await expect(page.locator(".request-row").first()).toContainText("Rechazado");
-  await expect(pickupRow).toContainText("Aprobado");
+  // Spec 039: «Historial» lists both, the latest request first; on a phone only what wasn't
+  // approved names its answer.
+  await tabs.getByRole("link", { name: "Historial" }).click();
+  await expect(page).toHaveURL(/\/es\/extras\/history$/);
+  const history = page.locator(".extras-history-list > li");
+  await expect(history).toHaveCount(2);
+  await expect(history.first()).toContainText("Limpieza adicional");
+  await expect(history.first()).toContainText("Rechazado");
+  await expect(history.nth(1)).toContainText("Recogida en el aeropuerto");
+  await expect(history.nth(1).locator("s")).toHaveCount(0);
 
   await guest.goto(`${home}/extras/${pickup.id}`);
   await expect(
