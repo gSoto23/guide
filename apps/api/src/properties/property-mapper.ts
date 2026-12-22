@@ -1,6 +1,6 @@
 import type { PropertyDetail, PropertySummary } from "@guidesk/contracts";
 import type { property } from "@guidesk/db";
-import { findCrDistrict } from "@guidesk/domain/cr-divisions";
+import { placeLine } from "@guidesk/domain/cr-divisions";
 
 export type PropertyRow = typeof property.$inferSelect;
 
@@ -36,11 +36,12 @@ export function toSummary(
   };
 }
 
-/** «Distrito, cantón» for a Costa Rica district code, else the city (spec 032a FR-008). */
+/**
+ * «Distrito, cantón» for a Costa Rica district code, else the city (spec 032a FR-008); a name
+ * shared by both shows once (spec 041 FR-023).
+ */
 export function zoneOf(row: Pick<PropertyRow, "districtCode" | "city">): string | null {
-  const match = row.districtCode ? findCrDistrict(row.districtCode) : undefined;
-  if (match) return `${match.district.name}, ${match.canton.name}`;
-  return row.city?.trim() || null;
+  return placeLine(row.districtCode, [row.city]);
 }
 
 export function toDetail(

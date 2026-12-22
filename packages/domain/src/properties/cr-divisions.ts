@@ -56,6 +56,28 @@ export function findCrDistrict(code: string): CrDistrictMatch | undefined {
   return BY_CODE.get(code);
 }
 
+/**
+ * A house's place on one line (spec 032a FR-008, spec 026 FR-001): the distrito and cantón of its
+ * distrito in Costa Rica, else the parts given (city, region). Each name shows once, so a distrito
+ * named like its cantón reads «Escazú», not «Escazú, Escazú» (spec 041 FR-023).
+ */
+export function placeLine(
+  districtCode: string | null,
+  fallback: readonly (string | null | undefined)[],
+): string | null {
+  const match = districtCode ? BY_CODE.get(districtCode) : undefined;
+  const parts = match ? [match.district.name, match.canton.name] : fallback;
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const part of parts) {
+    const name = part?.trim();
+    if (!name || seen.has(fold(name))) continue;
+    seen.add(fold(name));
+    names.push(name);
+  }
+  return names.join(", ") || null;
+}
+
 /** {@link printAddress} with the distrito's name read from the list (API and worker). */
 export function printHouseAddress(
   parts: Omit<AddressParts, "districtName">,
