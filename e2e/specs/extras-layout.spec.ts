@@ -11,9 +11,12 @@ import { drawnPhoto } from "../helpers/photo";
  * row per request on desktop. A request was 541 px tall at 1440 px beside the old side column; the
  * height limits keep that from coming back unnoticed. Fictional data.
  */
-/** The tallest allowed row or card, by width: a long name, a time and a note included. */
+/**
+ * The tallest allowed row or card, by width: a long name, a time and a note included. At 320 px
+ * the card as drawn (spec 039 drawing 17: photo, details, price and two buttons) is about 333 px.
+ */
 const REQUEST_LIMIT: Record<(typeof LAYOUT_WIDTHS)[number], number> = {
-  320: 320,
+  320: 345,
   375: 300,
   800: 300,
   1024: 180,

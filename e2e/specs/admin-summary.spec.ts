@@ -96,6 +96,7 @@ test("staff read the month's network in «Resumen» and reach every destination 
     /^Cobros/,
     /^Pagos/,
     /^Cuentas/,
+    "Usuarios",
     "Portal de anfitrión",
   ]);
   await more.getByRole("link", { name: "Cobros" }).click();

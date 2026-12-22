@@ -61,7 +61,7 @@ test("a purchase with photo and location, Mis puntos, correction and cancellatio
   await expect(caja.getByText("Código válido")).toBeVisible();
   await expect(caja.getByRole("heading", { name: "Registrar compra", level: 1 })).toBeAttached();
   await expect(caja.getByText(code)).toBeVisible();
-  await expect(caja.getByText("Descuento")).toBeVisible();
+  await expect(caja.getByText("Descuento", { exact: true })).toBeVisible();
   await expect(caja.getByText("Lista", { exact: true })).toBeVisible();
 
   // The total is required; the photo is optional (spec 039 FR-030).
