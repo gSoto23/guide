@@ -10387,6 +10387,11 @@ div + .home-next {
   position: relative;
 }
 
+/* Under «Propiedad», the photo keeps the space a field's label keeps (spec 039 review). */
+.extra-offer > select + .extra-photo-frame {
+  margin-top: var(--space);
+}
+
 .extra-photo-frame > img,
 .extra-photo-none {
   display: block;
@@ -10601,7 +10606,8 @@ div + .home-next {
   margin: var(--space-3) 0 0;
 }
 
-/* «Así lo ve el huésped» needs a third column, so it shows from 1400 px. */
+/* «Así lo ve el huésped»: a third column from 1400 px; from 1024 px, under «Qué ofreces» (spec 039
+   review); a phone leaves it out, as drawn. */
 .extra-preview {
   display: none;
 }
@@ -10992,6 +10998,7 @@ div + .home-next {
 
   .extra-page-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
     gap: var(--space-4);
   }
 
@@ -11006,6 +11013,16 @@ div + .home-next {
   .extra-photo-frame > img,
   .extra-photo-none {
     height: 190px;
+  }
+
+  /* The rules run down the second column, so the guest's view comes right under the offer; the
+     second row takes what the rules need beyond it. */
+  .extra-page-middle {
+    grid-row: span 2;
+  }
+
+  .extra-preview {
+    display: block;
   }
 }
 
@@ -11049,10 +11066,11 @@ div + .home-next {
 @media (min-width: 1400px) {
   .extra-page-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) 18rem;
+    grid-template-rows: none;
   }
 
-  .extra-preview {
-    display: block;
+  .extra-page-middle {
+    grid-row: auto;
   }
 }
 

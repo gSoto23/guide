@@ -147,6 +147,19 @@ test("Extras fits six widths in both languages, with one short row per request",
           }),
         );
         expect(new Set(ends.flat()).size, `${where("/extras/catalog")}: card ends`).toBe(1);
+
+        // «Así lo ve el huésped» from 1024 px, under «Qué ofreces» until a third column fits; the
+        // photo keeps its distance from «Propiedad» (spec 039 review).
+        await page.goto(`/${locale}/extras/catalog/new`);
+        await expect(page.locator(".extra-offer > select")).toBeVisible();
+        await expect(page.locator(".extra-preview")).toBeVisible();
+        const space = await page.evaluate(() => {
+          const select = document.querySelector(".extra-offer > select")!.getBoundingClientRect();
+          const photo = document.querySelector(".extra-photo-frame")!.getBoundingClientRect();
+          return photo.top - select.bottom;
+        });
+        expect(space, `${where("/extras/catalog/new")}: under «Propiedad»`).toBeGreaterThan(8);
+        await expectFits(page, where("/extras/catalog/new"));
       }
     }
   }
