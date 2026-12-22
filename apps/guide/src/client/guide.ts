@@ -763,10 +763,17 @@ async function exchange(container: HTMLElement): Promise<void> {
   const tv = kind === "t";
   // The QR's ticket leaves the address bar and the history before any request.
   if (tv) history.replaceState(null, "", "/t/");
-  await openStay(container, tv, token);
+  // Spec 042 FR-011: a stay link may ask for a language (the public home's example link does).
+  const lang = tv ? null : new URLSearchParams(location.search).get("lang");
+  await openStay(container, tv, token, lang === "es" || lang === "en" ? `/${lang}` : "");
 }
 
-async function openStay(container: HTMLElement, tv: boolean, token: string): Promise<void> {
+async function openStay(
+  container: HTMLElement,
+  tv: boolean,
+  token: string,
+  language = "",
+): Promise<void> {
   try {
     const response = await api(
       tv ? "tv-tickets" : "stay-sessions",
@@ -775,7 +782,7 @@ async function openStay(container: HTMLElement, tv: boolean, token: string): Pro
     if (response.ok) {
       const result = (await response.json()) as { guideUrl: string; notice: string | null };
       if (result.notice) sessionStorage.setItem("guidesk_notice", result.notice);
-      location.replace(result.guideUrl);
+      location.replace(`${result.guideUrl}${language}`);
       return;
     }
     if (response.status === 404) {
@@ -793,7 +800,7 @@ async function openStay(container: HTMLElement, tv: boolean, token: string): Pro
     if (!tv) return location.reload();
     failed.remove();
     retry.remove();
-    void openStay(container, tv, token);
+    void openStay(container, tv, token, language);
   });
   container.append(failed, retry);
 }

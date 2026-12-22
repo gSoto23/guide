@@ -43,6 +43,16 @@ function guideLink(value: string | undefined): string | null {
   }
 }
 
+/**
+ * The example guide in the page's language (spec 042 FR-011): the guide reads `lang` on a stay
+ * link or a house link; a language already in the link's path wins there.
+ */
+export function inLanguage(link: string, locale: string): string {
+  const url = new URL(link);
+  url.searchParams.set("lang", locale);
+  return url.href;
+}
+
 export function publicSettings(
   env: Record<string, string | undefined> = process.env,
 ): PublicSettings {

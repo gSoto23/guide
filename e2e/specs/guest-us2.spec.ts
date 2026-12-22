@@ -43,6 +43,9 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await guest.goBack();
   await guest.goBack();
   expect(guest.url()).not.toContain("/s/");
+  // Spec 042 FR-011: a link may ask for the guide's language, as the public home's example does.
+  await guest.goto(`${stayLink}?lang=es`);
+  await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/es$/);
   await guest.goto(arrival);
 
   const futureContext = await browser.newContext({ locale: "en-US", viewport: { width: 390, height: 844 } });

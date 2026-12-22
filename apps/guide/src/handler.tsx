@@ -517,7 +517,9 @@ export function createHandler({ config, assets }: HandlerDeps) {
       return openingPage(request, parts[1]!, isGuestLocale(lang) ? lang : requestLocale(request));
     }
     if (parts[0] === "g" && parts.length === 2) {
-      return redirect(`/g/${parts[1]}/${requestLocale(request)}`);
+      // Spec 042 FR-011: the link's own language first (the public home's example link has one).
+      const lang = url.searchParams.get("lang") ?? undefined;
+      return redirect(`/g/${parts[1]}/${isGuestLocale(lang) ? lang : requestLocale(request)}`);
     }
     const gone = parts[0] === "g" && (parts.length === 4 || parts.length === 5);
     const route = gone ? removedRoute(parts[3]!) : undefined;

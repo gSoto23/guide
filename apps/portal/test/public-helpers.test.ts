@@ -4,7 +4,7 @@ import { legalDate } from "../lib/public/legal";
 import { planGrid } from "../lib/public/plans";
 import { alternates, publicUrls, robotsAllow } from "../lib/public/routes";
 import { isEmail } from "../lib/email";
-import { publicSettings } from "../lib/public/settings";
+import { inLanguage, publicSettings } from "../lib/public/settings";
 import { complete, fill, usableLines } from "../lib/public/text";
 
 describe("public settings (feature 014 research R4)", () => {
@@ -40,6 +40,15 @@ describe("public settings (feature 014 research R4)", () => {
     expect(publicSettings({ DEMO_GUIDE_URL: "javascript:alert(1)" }).demoGuideUrl).toBeNull();
     expect(publicSettings({ DEMO_GUIDE_URL: "http://localhost:3001/g/demo/es" }).demoGuideUrl).toBe(
       "http://localhost:3001/g/demo/es",
+    );
+  });
+
+  it("opens the example guide in the page's language (spec 042 FR-011)", () => {
+    expect(inLanguage("https://g.example.com/s/abc", "en")).toBe(
+      "https://g.example.com/s/abc?lang=en",
+    );
+    expect(inLanguage("https://g.example.com/g/demo?lang=en", "es")).toBe(
+      "https://g.example.com/g/demo?lang=es",
     );
   });
 

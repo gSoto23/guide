@@ -4,7 +4,7 @@ import { HomeSections } from "@/components/public/home-sections";
 import { PublicShell } from "@/components/public/public-shell";
 import { publicCatalog } from "@/lib/public/catalog";
 import { publicMetadata } from "@/lib/public/metadata";
-import { publicSettings } from "@/lib/public/settings";
+import { inLanguage, publicSettings } from "@/lib/public/settings";
 
 /** The public home page (feature 014 US1). */
 export async function generateMetadata({
@@ -23,7 +23,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const settings = publicSettings();
   return (
     <PublicShell locale={locale} page="" catalog={catalog} settings={settings}>
-      <HomeSections locale={locale} catalog={catalog} demoGuideUrl={settings.demoGuideUrl} />
+      <HomeSections
+        locale={locale}
+        catalog={catalog}
+        demoGuideUrl={settings.demoGuideUrl && inLanguage(settings.demoGuideUrl, locale)}
+      />
     </PublicShell>
   );
 }
