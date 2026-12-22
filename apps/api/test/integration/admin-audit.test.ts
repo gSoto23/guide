@@ -111,6 +111,7 @@ describe("staff only (AC-SEC-001)", () => {
       ["GET", "/warnings"],
       ["GET", "/missing-reports"],
       ["GET", "/purchases?tab=invoices"],
+      ["GET", "/purchases/export?tab=invoices"],
       ["POST", "/codes/lookup"],
     ] as const) {
       const payload = method === "POST" ? { code: "LMA-AAAA-BBBB" } : undefined;
@@ -256,6 +257,57 @@ describe("invoices (US3)", () => {
     const text = JSON.stringify(page);
     expect(text).not.toMatch(/latitude|longitude|-16\.4|-71\.5/);
     expect(text).not.toContain(code.code);
+  });
+
+  it("exports the list it shows as a CSV, codes masked, no coordinates, logged (spec 039)", async () => {
+    const path = `tab=invoices&businessId=${shopTwo.businessId}`;
+    const listed = (await call("GET", `/purchases?${path}`)).json() as AuditPage<AuditPurchaseRow>;
+    const response = await call("GET", `/purchases/export?${path}`);
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.headers["content-type"]).toContain("text/csv");
+    expect(response.headers["content-disposition"]).toContain("guidesk-compras-por-revisar.csv");
+    expect(response.headers["cache-control"]).toBe("no-store");
+    const lines = response.body
+      .replace(/^\uFEFF/, "")
+      .trim()
+      .split("\r\n");
+    expect(lines[0]).toBe(
+      "purchase_id,business,made_at,received_at,code,total_crc,commission_crc,photo,location,distance_m,late,odd_time,code_warned,state,review",
+    );
+    // The same rows in the same order as the list, flagged first.
+    expect(lines.slice(1).map((line) => line.split(",")[0])).toEqual(
+      listed.items.map((item) => item.id),
+    );
+    expect(lines.find((line) => line.startsWith(far))).toMatch(
+      new RegExp(
+        `^${far},Queso Helado Dos,[^,]+,[^,]+,[A-Z]{2,3}-••••-[^,]{4},\\d+,\\d+,yes,away,240,no,no,no,registered,pending$`,
+      ),
+    );
+    expect(response.body).not.toMatch(/latitude|longitude|-16\.4|-71\.5/);
+    expect(await adminRecords("purchases.exported", "por-revisar")).toEqual([
+      expect.objectContaining({
+        staff_user_id: staff.userId,
+        after: expect.objectContaining({ tab: "invoices", purchases: listed.items.length }),
+      }),
+    ]);
+
+    // A month of «Todas», with a business name a spreadsheet would run as a formula.
+    const tricky = await aTill(
+      db,
+      await insertBusiness(db, { name: '=HYPERLINK("x") Arequipa', country: "PE", ...AREQUIPA }),
+    );
+    await aPurchase(db, tricky, await aCode(db, place), {
+      deviceTime: new Date("2026-04-10T16:00:00Z"),
+      ...AREQUIPA,
+    });
+    const month = await call(
+      "GET",
+      `/purchases/export?tab=all&month=2026-04&businessId=${tricky.businessId}`,
+    );
+    expect(month.statusCode, month.body).toBe(200);
+    expect(month.headers["content-disposition"]).toContain("guidesk-compras-2026-04.csv");
+    expect(month.body).toContain(`"'=HYPERLINK(""x"") Arequipa"`);
+    expect((await call("GET", "/purchases/export?tab=all&page=2")).statusCode).toBe(422);
   });
 
   it("shows the photo through a short-lived link and the validation time", async () => {

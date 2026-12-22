@@ -32,6 +32,12 @@ export const auditPurchasesQuerySchema = z
   })
   .strict();
 
+/**
+ * Spec 039 review: «Exportar» on «Compras» downloads the list it shows, every page of it, with the
+ * same filters.
+ */
+export const auditPurchasesExportQuerySchema = auditPurchasesQuerySchema.omit({ page: true });
+
 export const missingReportsQuerySchema = z
   .object({
     status: z.enum(["pending", "reviewed"]).optional(),

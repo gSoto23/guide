@@ -3180,6 +3180,7 @@
     "audit": {
       "title": "Purchases",
       "help": "Check what businesses register",
+      "export": "Export",
       "loading": "Loading…",
       "loadFailed": "We couldn't load this list.",
       "loadMore": "Load more",

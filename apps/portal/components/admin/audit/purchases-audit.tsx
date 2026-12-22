@@ -7,7 +7,13 @@ import { useTranslations } from "next-intl";
 import type { AuditCounts } from "@guidesk/contracts";
 import { AUDIT_TABS, auditHref, type AuditTab } from "@/lib/admin/audit";
 import { PageHeader } from "../../shell/page-header";
-import { allFilters, useAuditBusinesses, type AllPurchasesQuery } from "./all-filters";
+import {
+  allFilters,
+  allPath,
+  useAllMonths,
+  useAuditBusinesses,
+  type AllPurchasesQuery,
+} from "./all-filters";
 import { AllTab } from "./all-tab";
 import { InvoicesTab } from "./invoices-tab";
 import { MissingTab } from "./missing-tab";
@@ -64,6 +70,30 @@ function InvoiceFilters({ locale, query }: { locale: string; query: AllPurchases
 }
 
 /**
+ * «Exportar» (spec 039 review): the list on screen, every page of it, as a CSV with the same
+ * filters; none for warnings, reports or «Canjes».
+ */
+export function purchasesExportPath(
+  tab: AuditTab,
+  query: AllPurchasesQuery,
+  month: string,
+): string | null {
+  if (tab === "invoices") {
+    return [
+      "/api/v1/admin/purchases/export?tab=invoices",
+      query.businessId ? `businessId=${query.businessId}` : null,
+      query.photo ? `photo=${query.photo}` : null,
+    ]
+      .filter(Boolean)
+      .join("&");
+  }
+  if (tab === "all" && query.kind !== "redemptions") {
+    return allPath("/api/v1/admin/purchases/export?tab=all", query, month);
+  }
+  return null;
+}
+
+/**
  * «Compras» (spec 033, screen A4, FR-008; spec 039 drawing 05): «Por revisar», «Avisos»,
  * «Faltantes», «Todas» and «Canjes» as a segmented control, each its own route, with the counts
  * the last answer carried; «Por revisar» filters by business and by «Sin foto».
@@ -82,10 +112,22 @@ export function PurchasesAudit({
   const current: NavItem = tab === "all" && query.kind === "redemptions" ? "redemptions" : tab;
   // Between «Todas» and «Canjes» the month, business and code stay (spec 033b FR-015).
   const kept = tab === "all" ? allFilters(query) : {};
+  const exportPath = purchasesExportPath(tab, query, useAllMonths(query).month);
 
   return (
     <section aria-labelledby="audit-title">
-      <PageHeader title={t("title")} titleId="audit-title" help={t("help")} />
+      <PageHeader
+        title={t("title")}
+        titleId="audit-title"
+        help={t("help")}
+        action={
+          exportPath ? (
+            <a className="button button-secondary" href={exportPath} download>
+              {t("export")}
+            </a>
+          ) : null
+        }
+      />
       <div className="filter-bar audit-bar">
         <nav aria-label={t("tabs.label")}>
           <div className="segmented audit-tabs">

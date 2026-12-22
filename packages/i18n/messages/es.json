@@ -3180,6 +3180,7 @@
     "audit": {
       "title": "Compras",
       "help": "Revisa lo que los comercios registran",
+      "export": "Exportar",
       "loading": "Cargando…",
       "loadFailed": "No pudimos cargar esta lista.",
       "loadMore": "Cargar más",
