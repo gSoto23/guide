@@ -71,7 +71,7 @@ Expected: everything passes; the guest script and styles stay within budget (R3)
 ## Scenario 4: stay message (US4)
 
 1. Copy the stay message in English without codes: it has the stay link, times, address, arrival
-   steps, the Wi-Fi network, and "(shown in your stay link)" in place of the code.
+   steps, the Wi-Fi network, and "•••• (in your stay link)" in place of the code (spec 041 FR-022).
 2. Copy it again with "Include access codes" (confirm the sign-in): the code and Wi-Fi password are in
    the text, and the reveal history shows an export.
 3. Copy the scheduled-message template in Spanish: it has the property link and no codes.

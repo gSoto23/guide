@@ -876,7 +876,7 @@
     "passkeyAdded": "Passkey agregada.",
     "passkeyAddFailed": "No pudimos agregar la passkey.",
     "remove": "Quitar",
-    "removePasskeyConfirm": "¿Quitar la llave de acceso «{name}»? Ya no podrás entrar con ella.",
+    "removePasskeyConfirm": "¿Quitar la passkey «{name}»? Ya no podrás entrar con ella.",
     "totpTitle": "App de autenticación",
     "enableTotp": "Activar",
     "totpSecret": "Agrega esta clave en tu app de autenticación:",
@@ -3717,7 +3717,7 @@
       "rowSummary": "{details} · {purchases, plural, one {# compra} other {# compras}} · {amount}",
       "empty": "Ningún anfitrión tiene pagos este mes.",
       "export": "Descargar lista del banco",
-      "exportHelp": "Congela los pagos listos en un lote y descarga la lista con los datos completos. Pide tu llave de acceso.",
+      "exportHelp": "Congela los pagos listos en un lote y descarga la lista con los datos completos. Pide tu passkey.",
       "exported": "Lista descargada.",
       "pending": {
         "title": "Lote del {date}",

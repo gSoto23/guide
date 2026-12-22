@@ -284,10 +284,10 @@ of feature 002. Facts measured in this repository on 2026-11-17 are marked **mea
     correction level M, encoding the property link; served with `Content-Disposition: attachment`.
   - **Messages** are plain text built by a domain function from the published version's Arrival and
     Wi-Fi sections (feature 003 `docPlainText`), the property's current facts, and message templates
-    in `packages/i18n`. Locked fields become `{label} (shown in your stay link)` unless the host asks
-    for values, in which case the API resolves them through the reveal service after the step-up and
-    records `restricted_value.exported`. The template and messages pass feature 003's off-platform
-    phrase check (PC-06) in a unit test.
+    in `packages/i18n`. Locked fields become `•••• (in your stay link)` (spec 041 FR-022) unless the
+    host asks for values, in which case the API resolves them through the reveal service after the
+    step-up and records `restricted_value.exported`. The template and messages pass feature 003's
+    off-platform phrase check (PC-06) in a unit test.
   - **Endpoints** live in a `share` module (contracts/http-api.md). Stay link routes and the stay list
     are owners and admins only; agents get the property link, the template, and the QR code.
 - **Rationale:** FR-037 to FR-044. Server-side QR generation keeps the portal bundle unchanged and
