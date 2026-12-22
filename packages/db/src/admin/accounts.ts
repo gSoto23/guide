@@ -180,6 +180,66 @@ async function summaryOf(
 const OWNER_EMAIL = sql`(SELECT u.email FROM membership m JOIN "user" u ON u.id = m.user_id
    WHERE m.workspace_id = w.id AND m.role = 'owner' ORDER BY m.created_at LIMIT 1)`;
 
+/**
+ * Spec 039 (admin drawings 01, 08): the accounts that match the search, their active houses, and
+ * how many of them show «Tarjeta falló» and «Llegó al tope», whatever filter is chosen.
+ */
+export async function accountCounts(
+  db: Database,
+  options: { q?: string; now?: Date } = {},
+): Promise<{ accounts: number; properties: number; cardFailed: number; atCap: number }> {
+  const now = options.now ?? new Date();
+  const { rows } = await db.execute<{
+    accounts: number;
+    properties: number;
+    card_failed: number;
+    at_cap: number;
+  }>(sql`
+    SELECT count(*)::int AS accounts,
+           coalesce(sum((SELECT count(*) FROM property p
+                          WHERE p.workspace_id = w.id AND p.status = 'active')), 0)::int AS properties,
+           count(*) FILTER (WHERE ${UNPAID_RESULT} = 'declined')::int AS card_failed,
+           count(*) FILTER (WHERE ${atCap(now)})::int AS at_cap
+      FROM workspace w
+     WHERE w.status = 'active' AND ${matching(options.q ?? "")}`);
+  const row = rows[0];
+  return {
+    accounts: Number(row?.accounts ?? 0),
+    properties: Number(row?.properties ?? 0),
+    cardFailed: Number(row?.card_failed ?? 0),
+    atCap: Number(row?.at_cap ?? 0),
+  };
+}
+
+/**
+ * Spec 039 (admin drawing 01): how many accounts' cards were declined, and the first of them by
+ * name with the day of its next try, for «Por atender».
+ */
+export async function declinedAccounts(db: Database): Promise<{
+  count: number;
+  first: { workspaceId: string; name: string; nextAttemptOn: string | null } | null;
+}> {
+  const { rows } = await db.execute<{
+    id: string;
+    name: string;
+    next_attempt_on: string | null;
+    total: number;
+  }>(sql`
+    SELECT w.id, w.name, count(*) OVER ()::int AS total,
+           (SELECT c.next_attempt_on::text FROM plan_charge c
+             WHERE c.workspace_id = w.id AND c.status NOT IN ('paid', 'waived')
+             ORDER BY c.month LIMIT 1) AS next_attempt_on
+      FROM workspace w
+     WHERE w.status = 'active' AND ${UNPAID_RESULT} = 'declined'
+     ORDER BY w.name, w.id
+     LIMIT 1`);
+  const row = rows[0];
+  return {
+    count: Number(row?.total ?? 0),
+    first: row ? { workspaceId: row.id, name: row.name, nextAttemptOn: row.next_attempt_on } : null,
+  };
+}
+
 /** A page of 25 accounts, newest first, with the totals of every match (FR-030, FR-032). */
 export async function listAccounts(
   db: Database,

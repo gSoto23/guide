@@ -1,5 +1,10 @@
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
-import type { AuditBusinessRef, AuditCounts, NotRegisteringRow } from "@guidesk/contracts";
+import type {
+  AuditBusinessRef,
+  AuditCounts,
+  AuditWarningRow,
+  NotRegisteringRow,
+} from "@guidesk/contracts";
 import { user, type Database, type Transaction } from "@guidesk/db";
 import type { EmailLocale } from "@guidesk/emails";
 import {
@@ -37,7 +42,8 @@ const BEYOND_ACCURACY_M = sql`CASE WHEN p.latitude IS NOT NULL AND b.latitude IS
   THEN greatest(0, geo_distance_m(p.latitude, p.longitude, b.latitude, b.longitude) - p.accuracy_m)
   END`;
 
-const AWAY = sql`coalesce(${BEYOND_ACCURACY_M} > ${AT_BUSINESS_RADIUS_M}, false)`;
+/** Registered farther than the radius from the business, past the phone's accuracy. */
+export const AWAY_FROM_BUSINESS = sql`coalesce(${BEYOND_ACCURACY_M} > ${AT_BUSINESS_RADIUS_M}, false)`;
 const LATE = sql`(p.received_at - p.device_time) > make_interval(mins => ${LATE_ARRIVAL_MINUTES})`;
 const ODD_TIME = sql`EXISTS (SELECT 1 FROM audit_warning ow
   WHERE ow.purchase_id = p.id AND ow.rule = 'device_time_odd')`;
@@ -58,7 +64,7 @@ export const PURCHASE_ROW_COLUMNS = sql`
   r.reviewed_by AS review_by, r.reviewed_at AS review_at`;
 
 /** Away, late, an odd time or a warned code: listed first among the invoices (FR-017). */
-export const PURCHASE_FLAGGED = sql`(${AWAY} OR ${LATE} OR ${ODD_TIME} OR ${CODE_WARNED})`;
+export const PURCHASE_FLAGGED = sql`(${AWAY_FROM_BUSINESS} OR ${LATE} OR ${ODD_TIME} OR ${CODE_WARNED})`;
 
 /** Live purchases still to review: no review row, or a clarification asked. */
 export const TO_REVIEW = sql`p.cancelled_at IS NULL AND (r.status IS NULL OR r.status = 'clarification')`;
@@ -162,6 +168,16 @@ export async function notRegistering(tx: Transaction): Promise<NotRegisteringRow
     validations: row.validations,
     bookings: row.bookings,
   }));
+}
+
+/** The parts of a warning's stored detail its sentence uses (A4 «Avisos», spec 039 «Resumen»). */
+export function warningDetail(raw: Record<string, unknown>): AuditWarningRow["detail"] {
+  const detail: AuditWarningRow["detail"] = {};
+  if (typeof raw.day === "string") detail.day = raw.day;
+  for (const key of ["purchases", "minutes", "missingPoints"] as const) {
+    if (typeof raw[key] === "number") detail[key] = raw[key];
+  }
+  return detail;
 }
 
 /** Staff members' names (or emails) by id, for «Revisado por». */

@@ -361,6 +361,8 @@ export interface AccountListItem {
 
 export interface AccountList {
   totals: { accounts: number; properties: number };
+  /** Spec 039: the filter chips' counts over the search, whatever filter is chosen. */
+  counts: { all: number; cardFailed: number; atCap: number };
   page: number;
   pageSize: number;
   items: AccountListItem[];

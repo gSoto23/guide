@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { AccountDetail, AccountList, AccountsQuery } from "@guidesk/contracts";
 import {
+  accountCounts,
   accountDetail,
   addTopUp,
   correctTopUp,
@@ -43,12 +44,18 @@ function problemOf(error: unknown): never {
 export class AccountsService {
   constructor(@Inject(DB_HANDLE) private readonly handle: DbHandle) {}
 
-  list(query: AccountsQuery): Promise<AccountList> {
-    return listAccounts(this.handle.db, {
+  async list(query: AccountsQuery): Promise<AccountList> {
+    const page = await listAccounts(this.handle.db, {
       q: query.q,
       page: query.page,
       status: query.status,
     });
+    // Spec 039 (drawing 08): the chips count the search's matches whatever filter is chosen.
+    const counts = await accountCounts(this.handle.db, { q: query.q });
+    return {
+      ...page,
+      counts: { all: counts.accounts, cardFailed: counts.cardFailed, atCap: counts.atCap },
+    };
   }
 
   async detail(workspaceId: string): Promise<AccountDetail> {

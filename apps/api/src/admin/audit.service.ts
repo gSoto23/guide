@@ -14,7 +14,7 @@ import { ApiProblem } from "../common/problem.js";
 import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
 import { AdminLogService } from "./admin-log.service.js";
-import { auditCounts, iso, notRegistering, staffNames } from "./audit-reads.js";
+import { auditCounts, iso, notRegistering, staffNames, warningDetail } from "./audit-reads.js";
 import type { StaffCaller } from "./businesses.service.js";
 
 type WarningRecord = {
@@ -287,11 +287,7 @@ export class AuditService {
       name: ref.name,
       status: ref.status,
     });
-    const detail: AuditWarningRow["detail"] = {};
-    if (typeof row.detail.day === "string") detail.day = row.detail.day;
-    for (const key of ["purchases", "minutes", "missingPoints"] as const) {
-      if (typeof row.detail[key] === "number") detail[key] = row.detail[key];
-    }
+    const detail = warningDetail(row.detail);
     return {
       id: row.id,
       rule: row.rule,
