@@ -21,7 +21,8 @@ function at(image: { data: Buffer; info: OutputInfo }, x: number, y: number) {
   return [image.data[index], image.data[index + 1], image.data[index + 2]];
 }
 
-describe("the TV's picture", () => {
+// Drawing 1920 × 1080 pictures takes a few seconds under a full parallel `pnpm test`.
+describe("the TV's picture", { timeout: 30_000 }, () => {
   it("draws the repository's white logo: the official SVG at 72 pixels high", async () => {
     // Drawn here the way the stored PNG was made; run this first, before the sandbox's block.
     const svg = readFileSync(OFFICIAL_LOGO);

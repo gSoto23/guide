@@ -16,7 +16,8 @@ async function ruleIds(filePath: string): Promise<string[]> {
   return (result?.messages ?? []).map((message) => message.ruleId ?? "");
 }
 
-describe("vault decryption imports", () => {
+// The first lint run loads every plugin; under a full parallel `pnpm test` it takes more than 5 s.
+describe("vault decryption imports", { timeout: 30_000 }, () => {
   it("allows the reveal service", async () => {
     expect(await ruleIds("apps/api/src/locked-fields/reveal.service.ts")).not.toContain(
       "no-restricted-imports",
