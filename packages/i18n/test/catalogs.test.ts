@@ -54,6 +54,21 @@ describe("message catalogs (constitution, Principle IX)", () => {
     }
   });
 
+  // Spec 039 review: one percent format in the portal, as Intl writes it: «12 %» with a no-break
+  // space in Spanish, "12%" in English.
+  it("write a percent as Intl does in the portal catalogs", () => {
+    const values = (catalog: Catalog): string[] =>
+      Object.values(catalog).flatMap((value) =>
+        typeof value === "object" && value !== null ? values(value as Catalog) : [String(value)],
+      );
+    for (const text of values(load("es")).filter((value) => value.includes("%"))) {
+      expect(text.replace(/\u00a0%/g, ""), text).not.toContain("%");
+    }
+    for (const text of values(load("en")).filter((value) => value.includes("%"))) {
+      expect(text, text).not.toMatch(/\s%/);
+    }
+  });
+
   it("cover every API error code", () => {
     const codes = [
       "unauthenticated",

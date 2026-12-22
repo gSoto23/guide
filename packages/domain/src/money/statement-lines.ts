@@ -141,6 +141,23 @@ export function statementDueOn(month: string): string {
   return `${nextMonthOf(month)}-10`;
 }
 
+export type StatementStatus = "sent" | "overdue" | "paid";
+
+/**
+ * A statement's status as every screen reads it (spec 039, review of 2026-12-21): unpaid, with a
+ * positive total, after its due day in Costa Rica (`today`) is overdue, whether or not the hourly
+ * collections tick has marked it yet. The stored status stays the tick's, for the reminders.
+ */
+export function statementStatusOn(
+  statement: { status: StatementStatus; totalCrc: number; dueOn: string },
+  today: string,
+): StatementStatus {
+  if (statement.status === "sent" && statement.totalCrc > 0 && statement.dueOn < today) {
+    return "overdue";
+  }
+  return statement.status;
+}
+
 /** The simulated invoicing adapter's reference (FR-005, research D4): visibly simulated. */
 export function simulatedInvoiceReference(month: string, sequence: number): string {
   return `SIM-${month.replace("-", "")}-${String(sequence).padStart(6, "0")}`;

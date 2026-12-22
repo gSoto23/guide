@@ -20,6 +20,7 @@ import { createWriteQueue } from "@/lib/guide/autosave";
 import { paragraphs } from "@/lib/guide/docs";
 import { sectionTitle, topicName } from "@/lib/guide/labels";
 import { problemOf } from "@/lib/properties-api";
+import { formatPercent } from "@/lib/provider/format";
 import { useOnline } from "@/lib/use-online";
 import { useStepUp } from "@/lib/use-step-up";
 import { inOrder, useSortable } from "@/lib/use-sortable";
@@ -476,7 +477,7 @@ export function BlockEditor({
       )}
       <p className="muted">
         {t(`status.${section.status}`)}
-        {section.completeness !== null && ` · ${section.completeness} %`}
+        {section.completeness !== null && ` · ${formatPercent(locale, section.completeness * 100)}`}
       </p>
       {fixed && (
         <p className="block-house-data">

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { stringify } from "csv-stringify/sync";
 import { sql } from "drizzle-orm";
 import type {
   AuditPage,
@@ -15,6 +16,7 @@ import {
   isLateArrival,
   locationVerdict,
   maskBenefitCode,
+  neutralizeCell,
 } from "@guidesk/domain";
 import { renderPurchaseClarification, toEmailLocale } from "@guidesk/emails";
 import type { MediaStoragePort } from "@guidesk/integrations";
@@ -71,6 +73,27 @@ export interface PurchasesQuery {
   page: number;
 }
 
+/** The most rows one export holds; a longer list is refused rather than cut (spec 039 review). */
+const PURCHASES_EXPORT_MAX = 10_000;
+
+const CSV_HEADER = [
+  "purchase_id",
+  "business",
+  "made_at",
+  "received_at",
+  "code",
+  "total_crc",
+  "commission_crc",
+  "photo",
+  "location",
+  "distance_m",
+  "late",
+  "odd_time",
+  "code_warned",
+  "state",
+  "review",
+];
+
 /**
  * «Facturas por revisar» and «Todas las compras» (A4; spec 033 US3, US5): purchases with their
  * location verdict, both times and flags; the invoice photo through a short-lived link; «Factura
@@ -96,21 +119,7 @@ export class PurchasesAuditService {
 
   /** `GET v1/admin/purchases` (FR-017, FR-027). */
   async list(query: PurchasesQuery): Promise<AuditPage<AuditPurchaseRow>> {
-    const business = sql`${query.businessId ? sql`AND p.business_id = ${query.businessId}` : sql``}
-      ${query.photo === "none" ? sql`AND p.invoice_photo_id IS NULL` : sql``}`;
-    let where;
-    let order;
-    if (query.tab === "invoices") {
-      where = sql`${TO_REVIEW} ${business}`;
-      order = sql`${PURCHASE_FLAGGED} DESC, p.device_time DESC, p.id`;
-    } else if (query.codeId) {
-      where = sql`p.benefit_code_id = ${query.codeId} ${business}`;
-      order = sql`p.device_time DESC, p.id`;
-    } else {
-      const { from, to } = monthBounds(query.month ?? costaRicaDate(new Date()).slice(0, 7));
-      where = sql`p.device_time >= ${from} AND p.device_time < ${to} ${business}`;
-      order = sql`p.device_time DESC, p.id`;
-    }
+    const { where, order } = this.filter(query);
     const { rows } = await this.tx.execute<PurchaseRowRecord>(sql`
       SELECT ${PURCHASE_ROW_COLUMNS} ${FROM_PURCHASES}
        WHERE ${where}
@@ -123,6 +132,92 @@ export class PurchasesAuditService {
       page: query.page,
       hasMore: rows.length > ADMIN_AUDIT_PAGE_SIZE,
       counts: await auditCounts(this.tx),
+    };
+  }
+
+  /**
+   * `GET v1/admin/purchases/export` (spec 039 review): the list «Compras» shows, every page, as a
+   * CSV for a spreadsheet. Like the list it never carries coordinates, and codes stay masked; cells
+   * a spreadsheet would run as formulas are neutralized. Logged as `purchases.exported`.
+   */
+  async exportCsv(
+    caller: StaffCaller,
+    query: Omit<PurchasesQuery, "page">,
+  ): Promise<{ name: string; csv: string }> {
+    const { where, order } = this.filter(query);
+    const { rows } = await this.tx.execute<PurchaseRowRecord>(sql`
+      SELECT ${PURCHASE_ROW_COLUMNS} ${FROM_PURCHASES}
+       WHERE ${where}
+       ORDER BY ${order}
+       LIMIT ${PURCHASES_EXPORT_MAX + 1}
+    `);
+    if (rows.length > PURCHASES_EXPORT_MAX) throw new ApiProblem(422, "validation_failed");
+    const lines = rows.map((record) => {
+      const row = this.toRow(record, false);
+      return [
+        row.id,
+        neutralizeCell(row.business.name),
+        row.deviceTime,
+        row.receivedAt,
+        neutralizeCell(row.code.masked),
+        String(row.totalCrc),
+        String(row.commissionCrc),
+        row.hasPhoto ? "yes" : "no",
+        row.location.kind,
+        row.location.kind === "away" ? String(row.location.meters) : "",
+        row.late ? "yes" : "no",
+        row.oddTime ? "yes" : "no",
+        row.codeWarned ? "yes" : "no",
+        row.state,
+        row.review,
+      ];
+    });
+    const name =
+      query.tab === "invoices"
+        ? "por-revisar"
+        : query.codeId
+          ? "codigo"
+          : (query.month ?? costaRicaDate(new Date()).slice(0, 7));
+    await this.log.record({
+      staffUserId: caller.userId,
+      action: "purchases.exported",
+      targetKind: "purchase",
+      targetId: name,
+      businessId: query.businessId,
+      after: {
+        tab: query.tab,
+        month: query.month ?? null,
+        codeId: query.codeId ?? null,
+        photo: query.photo ?? null,
+        purchases: lines.length,
+      },
+    });
+    return {
+      name,
+      csv: `\uFEFF${stringify([CSV_HEADER, ...lines], { record_delimiter: "windows" })}`,
+    };
+  }
+
+  /** The rows and order of a list: «Por revisar», a code's purchases, or a month's. */
+  private filter(query: Omit<PurchasesQuery, "page">) {
+    const business = sql`${query.businessId ? sql`AND p.business_id = ${query.businessId}` : sql``}
+      ${query.photo === "none" ? sql`AND p.invoice_photo_id IS NULL` : sql``}`;
+    if (query.tab === "invoices") {
+      return {
+        where: sql`${TO_REVIEW} ${business}`,
+        order: sql`${PURCHASE_FLAGGED} DESC, p.device_time DESC, p.id`,
+      };
+    }
+    if (query.codeId) {
+      return {
+        where: sql`p.benefit_code_id = ${query.codeId} ${business}`,
+        order: sql`p.device_time DESC, p.id`,
+      };
+    }
+    const { from, to } = monthBounds(query.month ?? costaRicaDate(new Date()).slice(0, 7));
+    return {
+      where: sql`p.device_time >= ${from} AND p.device_time < ${to} ${business}`,
+      order: sql`p.device_time DESC, p.id`,
     };
   }
 

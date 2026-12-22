@@ -10,6 +10,7 @@ import { accountCounts, declinedAccounts, type DbHandle } from "@guidesk/db";
 import { costaRicaDate, previousMonthOf } from "@guidesk/domain";
 import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
+import { lateStatements } from "./collections.service.js";
 import {
   AWAY_FROM_BUSINESS,
   auditCounts,
@@ -19,7 +20,10 @@ import {
   warningDetail,
 } from "./audit-reads.js";
 
-/** «Ventas por comercio» shows this many bars, then «Otros N comercios» (FR-005). */
+/**
+ * «Ventas por comercio» shows this many bars, then «Otros N comercios» (FR-005); five when the
+ * fifth is the only one left (spec 039 review).
+ */
 const TOP_BUSINESSES = 4;
 /** The month selector: this month and the previous 12 (FR-002). */
 const SELECTOR_MONTHS = 13;
@@ -94,15 +98,19 @@ export class SummaryService {
                AS incomplete
         FROM business b
     `);
+    // Spec 039 review: overdue by its due day, as «Cobros» reads it, not only once the hourly
+    // collections tick has marked it; `month` is the oldest one's, where «Ver cobros» opens.
     const { rows: overdue } = await this.tx.execute<{
       count: number;
       total: number;
       names: string[] | null;
+      month: string | null;
     }>(sql`
       SELECT count(*)::integer AS count, coalesce(sum(s.total_crc), 0)::bigint AS total,
-             (array_agg(b.name ORDER BY s.due_on, b.name))[1:${OVERDUE_NAMED}] AS names
+             (array_agg(b.name ORDER BY s.due_on, b.name))[1:${OVERDUE_NAMED}] AS names,
+             min(s.month) AS month
         FROM business_statement s JOIN business b ON b.id = s.business_id
-       WHERE s.status = 'overdue'
+       WHERE ${lateStatements(today)}
     `);
     const counts = await auditCounts(this.tx);
     const notRegisteringNow = await notRegistering(this.tx);
@@ -130,8 +138,10 @@ export class SummaryService {
     const declined = await declinedAccounts(this.handle.db);
 
     const sum = totals[0]!;
-    const top = byBusiness.slice(0, TOP_BUSINESSES);
-    const rest = byBusiness.slice(TOP_BUSINESSES);
+    // Spec 039 review: one business left over is named, not grouped as «Otro comercio».
+    const named = byBusiness.length === TOP_BUSINESSES + 1 ? byBusiness.length : TOP_BUSINESSES;
+    const top = byBusiness.slice(0, named);
+    const rest = byBusiness.slice(named);
     return {
       month: theMonth,
       months,
@@ -152,6 +162,7 @@ export class SummaryService {
           count: overdue[0]!.count,
           totalCrc: Number(overdue[0]!.total),
           businesses: overdue[0]!.names ?? [],
+          month: overdue[0]!.month,
         },
         warnings: counts.warnings,
         latestWarning: warnings[0]
@@ -190,7 +201,8 @@ export class SummaryService {
   async badges(): Promise<AdminBadges> {
     const counts = await auditCounts(this.tx);
     const { rows } = await this.tx.execute<{ count: number }>(sql`
-      SELECT count(*)::integer AS count FROM business_statement s WHERE s.status = 'overdue'
+      SELECT count(*)::integer AS count FROM business_statement s
+       WHERE ${lateStatements(costaRicaDate(new Date()))}
     `);
     const declined = await declinedAccounts(this.handle.db);
     return {

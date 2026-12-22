@@ -2748,7 +2748,7 @@
       },
       "sales": {
         "title": "Sales by business",
-        "others": "{count, plural, one {One other business} other {# other businesses}}",
+        "others": "{count, plural, other {# other businesses}}",
         "emptyCurrent": "No purchases this month yet.",
         "emptyPast": "There were no purchases this month."
       },
@@ -2860,6 +2860,7 @@
         "someone": "Someone on the team",
         "all": "See all",
         "fewer": "See fewer",
+        "empty": "No changes yet.",
         "status": {
           "active": "Made it active again",
           "warned": "Sent a warning",
@@ -3183,6 +3184,7 @@
     "audit": {
       "title": "Purchases",
       "help": "Check what businesses register",
+      "export": "Export",
       "loading": "Loading…",
       "loadFailed": "We couldn't load this list.",
       "loadMore": "Load more",

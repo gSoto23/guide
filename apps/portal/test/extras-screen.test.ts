@@ -102,7 +102,7 @@ describe("Extras dates and addresses (spec 039)", () => {
   it("names a month, with its year when it is not this one", () => {
     expect(monthTitle("2026-12", "es", NOW)).toBe("Diciembre");
     expect(monthTitle("2026-11", "en", NOW)).toBe("November");
-    expect(monthTitle("2025-11", "es", NOW)).toMatch(/^Noviembre.*2025$/);
+    expect(monthTitle("2025-11", "es", NOW)).toBe("Noviembre 2025");
   });
 
   it("joins three or more days in a row, and lists the rest", () => {

@@ -8,7 +8,7 @@ import type {
   StatementPaymentInput,
 } from "@guidesk/contracts";
 import { user, type DbHandle } from "@guidesk/db";
-import { costaRicaDate, neutralizeCell, previousMonthOf } from "@guidesk/domain";
+import { costaRicaDate, neutralizeCell, previousMonthOf, statementStatusOn } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
@@ -49,6 +49,16 @@ const DISPLAY_ORDER: Record<StatementDisplay, number> = {
   settled_zero: 6,
 };
 
+/**
+ * The statements every screen counts as overdue on `today` in Costa Rica, as `statementStatusOn`
+ * reads one: unpaid, with a positive total, after their due day, whether or not the hourly
+ * collections tick has marked them yet (spec 039 review). `s` is `business_statement`.
+ */
+export function lateStatements(today: string) {
+  return sql`s.status <> 'paid' AND s.total_crc > 0 AND s.due_on < ${today}`;
+}
+
+/** `status` is the one the screens read, from `statementStatusOn`. */
 function statementDisplay(row: {
   status: AdminStatementRow["status"];
   total_crc: number;
@@ -116,8 +126,9 @@ export class CollectionsService {
       WHERE s.month = ${theMonth}
     `);
     const names = await this.staffNames(rows);
+    const today = costaRicaDate(new Date());
     const statements = rows
-      .map((row) => this.toRow(row, names))
+      .map((row) => this.toRow(row, names, today))
       .sort(
         (a, b) =>
           DISPLAY_ORDER[a.display] - DISPLAY_ORDER[b.display] ||
@@ -179,7 +190,7 @@ export class CollectionsService {
       before: this.snapshot(before),
       after: this.snapshot(after),
     });
-    return this.toRow(after, await this.staffNames([after]));
+    return this.toRow(after, await this.staffNames([after]), costaRicaDate(new Date()));
   }
 
   /**
@@ -222,7 +233,7 @@ export class CollectionsService {
       before: this.snapshot(before),
       after: this.snapshot(after),
     });
-    return this.toRow(after, await this.staffNames([after]));
+    return this.toRow(after, await this.staffNames([after]), costaRicaDate(new Date()));
   }
 
   /** `POST v1/admin/statements/:id/call`: who called an unpaid business, when, and a short note. */
@@ -248,7 +259,7 @@ export class CollectionsService {
       before: { callNote: before.call_note },
       after: { callNote: note },
     });
-    return this.toRow(after, await this.staffNames([after]));
+    return this.toRow(after, await this.staffNames([after]), costaRicaDate(new Date()));
   }
 
   /** `GET v1/admin/collections/export?month=`: one row per statement, for accounting (FR-017). */
@@ -319,16 +330,19 @@ export class CollectionsService {
     return { status: row.status, paidOn: row.paid_on, paidMethod: row.paid_method };
   }
 
-  private toRow(row: StatementRow, names: Map<string, string>): AdminStatementRow {
+  /** `today` in Costa Rica: a statement past its due day reads overdue (spec 039 review). */
+  private toRow(row: StatementRow, names: Map<string, string>, today: string): AdminStatementRow {
+    const totalCrc = Number(row.total_crc);
+    const status = statementStatusOn({ status: row.status, totalCrc, dueOn: row.due_on }, today);
     return {
       id: row.id,
       business: { id: row.business_id, name: row.business_name },
       salesCrc: Number(row.sales_crc),
       commissionCrc: Number(row.commission_crc),
       creditsCrc: Number(row.credits_crc),
-      totalCrc: Number(row.total_crc),
-      status: row.status,
-      display: statementDisplay({ ...row, total_crc: Number(row.total_crc) }),
+      totalCrc,
+      status,
+      display: statementDisplay({ ...row, status, total_crc: totalCrc }),
       invoiceReference: row.invoice_reference,
       dueOn: row.due_on,
       paidOn: row.paid_on,

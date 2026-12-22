@@ -3,7 +3,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { BusinessDetail, OfferVersion } from "@guidesk/contracts";
-import { formatPercentBp } from "@guidesk/domain";
 import { wholeTimes } from "@guidesk/domain/time-text";
 import { apiFetch } from "@/lib/api";
 import {
@@ -17,13 +16,10 @@ import {
 } from "@/lib/admin/offers";
 import { focusSoon } from "@/lib/admin/focus";
 import { problemOf } from "@/lib/properties-api";
+import { formatPercent } from "@/lib/provider/format";
 import { useAdminWrite } from "./admin-actions";
 
 const CONDITION_MAX = 300;
-
-function percent(bp: number, locale: string) {
-  return formatPercentBp(bp, locale === "es" ? "es" : "en");
-}
 
 /** One version's values, as the card reads them (spec 027 US3 scenario 1). */
 function OfferValues({ offer, locale }: { offer: OfferVersion; locale: string }) {
@@ -31,17 +27,17 @@ function OfferValues({ offer, locale }: { offer: OfferVersion; locale: string })
   return (
     <>
       <ul className="offer-values">
-        <li>{t("discount", { value: percent(offer.guestDiscountBp, locale) })}</li>
-        <li>{t("guidesk", { value: percent(offer.guideskCommissionBp, locale) })}</li>
-        <li>{t("host", { value: percent(offer.hostCommissionBp, locale) })}</li>
+        <li>{t("discount", { value: formatPercent(locale, offer.guestDiscountBp) })}</li>
+        <li>{t("guidesk", { value: formatPercent(locale, offer.guideskCommissionBp) })}</li>
+        <li>{t("host", { value: formatPercent(locale, offer.hostCommissionBp) })}</li>
         <li className="offer-pays">
-          {t("pays", { value: percent(offer.businessPaysBp, locale) })}
+          {t("pays", { value: formatPercent(locale, offer.businessPaysBp) })}
         </li>
       </ul>
       <p>{offer.conditionEs}</p>
       {offer.conditionEn ? (
-        <p className="muted" lang="en">
-          {t("inEnglish")} {offer.conditionEn}
+        <p className="muted">
+          {t("inEnglish")} <span lang="en">{offer.conditionEn}</span>
         </p>
       ) : null}
     </>
@@ -225,26 +221,24 @@ export function OfferCard({
               ] as const
             ).map(([field, label]) => (
               <li key={field}>
-                <strong>{percent(current[field], locale)}</strong>
+                <strong>{formatPercent(locale, current[field])}</strong>
                 <span className="muted">{t(label)}</span>
               </li>
             ))}
           </ul>
           <p className="muted offer-pays">
             {t("paysSince", {
-              value: percent(current.businessPaysBp, locale),
+              value: formatPercent(locale, current.businessPaysBp),
               date: day(current.validFrom),
             })}
           </p>
-          <p className="muted">
-            {current.conditionEs}
-            {current.conditionEn ? (
-              <span className="offer-condition-en" lang="en">
-                {" "}
-                {t("inEnglish")} {current.conditionEn}
-              </span>
-            ) : null}
-          </p>
+          {/* Spec 039 review: the condition and its English text each on its own line. */}
+          <p className="muted">{current.conditionEs}</p>
+          {current.conditionEn ? (
+            <p className="muted">
+              {t("inEnglish")} <span lang="en">{current.conditionEn}</span>
+            </p>
+          ) : null}
         </>
       ) : (
         <p className="muted">{t("none")}</p>
@@ -318,7 +312,7 @@ export function OfferCard({
             </div>
           ))}
           <p className="offer-pays" aria-live="polite" {...described("commissions")}>
-            {pays === null ? t("paysPending") : t("pays", { value: percent(pays, locale) })}
+            {pays === null ? t("paysPending") : t("pays", { value: formatPercent(locale, pays) })}
           </p>
           {fieldError("commissions")}
 

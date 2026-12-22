@@ -83,5 +83,7 @@ describe("«Cobros» chips and numbers", () => {
     });
     expect(collectionTiles([row("Soda", "due", 1_000)]).owed.late).toBe(false);
     expect(collectionTiles([]).owed).toEqual({ amountCrc: 0, count: 0, late: false, dueOn: null });
+    // Spec 039 review: «Guidesk paga» with no shop is ₡0, not -₡0.
+    expect(collectionTiles([]).guidesk.amountCrc).toBe(0);
   });
 });

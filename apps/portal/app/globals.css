@@ -175,12 +175,17 @@ button,
   background: var(--color-primary-strong);
 }
 
-/* Spec 035 R1: a bare .button is a secondary button, never the browser's own look. */
+/* Spec 035 R1: a bare .button is a secondary button, never the browser's own look. White with a
+   border on every page, as drawn (spec 039 review), so it never reads as disabled. */
 .button-secondary,
 .button:not([class*="button-"]) {
-  background: var(--color-fill);
+  background: var(--color-surface);
   color: var(--color-text);
   border-color: var(--color-border-strong);
+}
+
+.button-secondary:hover {
+  background: var(--color-bg);
 }
 
 /* Spec 035 R1: a compact row action. */
@@ -1159,7 +1164,10 @@ input[type="radio"] {
   font-weight: 600;
 }
 
+/* A table cell, not the flex row `.row-actions` is elsewhere: it lines up with its row and
+   keeps the row's borders (spec 039 review). */
 .data-table .row-actions {
+  display: table-cell;
   text-align: right;
   white-space: nowrap;
 }
@@ -2678,11 +2686,6 @@ div.segmented > .button[aria-current="true"],
   color: var(--color-text-muted);
 }
 
-/* White on a white card, like the buttons of a request in Extras. */
-.house-summary-page .button-secondary {
-  background: var(--color-surface);
-}
-
 .house-header {
   display: flex;
   align-items: flex-start;
@@ -3110,11 +3113,6 @@ div.segmented > .button[aria-current="true"],
 
 .settings-section > .alert {
   margin: 0 0 var(--space-3);
-}
-
-/* White on a white card, like the buttons of Resumen and of a request in Extras. */
-.settings-main .button-secondary:not(:disabled) {
-  background: var(--color-surface);
 }
 
 /* A section's action stays beside its title on a phone when both fit. */
@@ -4080,11 +4078,6 @@ html:has(.save-bar) {
   padding-inline: 14px;
   font-size: 0.875rem;
   white-space: nowrap;
-}
-
-/* White on a white card, like the buttons of Resumen and Ajustes. */
-.share .button-secondary {
-  background: var(--color-surface);
 }
 
 /* «Enlace de la casa»: the title with its menu, the link's buttons, then the opens. */
@@ -5241,11 +5234,6 @@ html:has(.save-bar) {
 .stay-details > p,
 .house-feeds > .content-item > p {
   margin: 2px 0;
-}
-
-/* White on a white card, like the buttons of a request in Extras. */
-.house-calendars-columns .button-secondary {
-  background: var(--color-surface);
 }
 
 @media (min-width: 1200px) {
@@ -6854,14 +6842,15 @@ p.offer-pays.muted {
   list-style: none;
 }
 
+/* White cards on the grey page, as drawn (spec 039 review). */
 .ledger-row {
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .ledger-row p {
@@ -6960,7 +6949,10 @@ p.offer-pays.muted {
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
+/* A block, not the centred flex of a button: one line or two, the name starts on the left. */
 .souvenir-card-name {
+  display: block;
+  min-height: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -7039,9 +7031,14 @@ p.offer-pays.muted {
   white-space: nowrap;
 }
 
+/* `minmax(0, 1fr)`: a long name or the replies wrap inside a 320 px phone, never widen it. */
 .account-row {
   position: relative;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.account-row > div {
+  overflow-wrap: anywhere;
 }
 
 .accounts-layout {
@@ -7072,7 +7069,9 @@ p.offer-pays.muted {
   outline-offset: -2px;
 }
 
+/* A block, so the name starts on the left like the text under it. */
 .account-open {
+  display: block;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -7098,8 +7097,14 @@ p.offer-pays.muted {
 
 .account-replies {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
+}
+
+/* In the table the bar and its figures stay on one line. */
+.accounts-table .account-replies {
+  flex-wrap: nowrap;
   white-space: nowrap;
 }
 
@@ -7246,7 +7251,7 @@ p.offer-pays.muted {
 
 .payout-history-list {
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-4);
   list-style: none;
 }
 
@@ -8902,11 +8907,6 @@ p.offer-pays.muted {
   h2 + .home-rows > li:first-child {
     border-top: 0;
   }
-}
-
-/* White on a white card, like the buttons of Resumen and Ajustes. */
-.home-rows .button-secondary {
-  background: var(--color-surface);
 }
 
 .home-task,
@@ -11963,11 +11963,17 @@ div + .home-next {
   display: inline-block;
 }
 
+/* A white circle with a light ring, as drawn (spec 039 review). */
 .row-menu-button {
+  width: var(--tap-min);
   min-width: var(--tap-min);
+  height: var(--tap-min);
   min-height: var(--tap-min);
   margin: 0;
-  padding: 0 10px;
+  padding: 0;
+  border-color: var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
 }
 
 .row-menu-button > span[aria-hidden="true"] {
@@ -12491,10 +12497,23 @@ a.stat-tile-body:hover {
 }
 
 @media (min-width: 768px) {
-  .staff-head {
+  /* One set of columns for the header and every row (subgrid), so «Agregado por» sits over its
+     column whatever the names and buttons measure (spec 039 review). */
+  .staff-card {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
-    gap: var(--space-4);
+    grid-template-columns: auto minmax(0, 1.6fr) minmax(0, 1fr) auto;
+    column-gap: var(--space-4);
+  }
+
+  .staff-head,
+  .staff-list,
+  .staff-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+
+  .staff-head {
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--color-border);
     color: var(--color-text-muted);
@@ -12503,13 +12522,12 @@ a.stat-tile-body:hover {
   }
 
   .staff-row {
-    grid-template-columns: auto minmax(0, 1.6fr) minmax(0, 1fr) minmax(9rem, auto);
     grid-template-areas: "avatar person added action";
-    gap: var(--space-4);
+    column-gap: var(--space-4);
   }
 
   .staff-head > :first-child {
-    padding-inline-start: 0;
+    grid-column: 1 / 3;
   }
 
   .staff-action {

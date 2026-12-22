@@ -143,6 +143,7 @@ describe("planHostPayout (A6; FR-031, FR-032)", () => {
       amountCrc: 9_400,
       waitingCrc: 0,
       purchases: 2,
+      waitingPurchases: 0,
       waitingFor: null,
       waitingBusinesses: [],
       earningIds: ["e1", "e2", "e3", "e-b"],
@@ -164,7 +165,9 @@ describe("planHostPayout (A6; FR-031, FR-032)", () => {
     expect(waiting).toMatchObject({
       status: "waiting",
       amountCrc: 3_000,
+      purchases: 1,
       waitingCrc: 3_000,
+      waitingPurchases: 1,
       waitingFor: "Café Atrasado",
       waitingBusinesses: ["Café Atrasado"],
     });

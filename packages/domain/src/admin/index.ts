@@ -49,6 +49,8 @@ export const ADMIN_ACTIONS = [
   "staff.invitation_removed",
   "staff.added",
   "staff.removed",
+  // Spec 039 review: «Exportar» on «Compras».
+  "purchases.exported",
 ] as const;
 export type AdminActionType = (typeof ADMIN_ACTIONS)[number];
 

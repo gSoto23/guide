@@ -193,13 +193,13 @@ describe("card and charges", () => {
     // An unpaid month shows the months at once (spec 039 drawing 08).
     expect(html).toContain('aria-expanded="true"');
     expect(html).toContain("Ocultar cobros");
-    expect(html).toContain("febrero de 2027 · USD\u00a08,23");
+    expect(html).toContain("febrero 2027 · USD\u00a08,23");
     expect(html).toContain("Falló, sin más intentos");
     expect(html).toContain("La tarjeta no pasó · 3 intentos");
     expect(html).toContain("Recibo SIM-1");
     expect(html.match(/Reintentar/g)).toHaveLength(2);
-    expect(html).toContain('aria-label="Condonar febrero de 2027"');
-    expect(html).not.toContain('aria-label="Condonar enero de 2027"');
+    expect(html).toContain('aria-label="Condonar febrero 2027"');
+    expect(html).not.toContain('aria-label="Condonar enero 2027"');
     expect(["sent", "paid", "waived"].some((state) => chargeOpen(state as "sent"))).toBe(false);
   });
 

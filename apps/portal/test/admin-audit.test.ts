@@ -7,6 +7,7 @@ import type { AuditPurchaseRow, AuditWarningRow, MissingReportRow } from "@guide
 import { AuditWarningCard } from "../components/admin/audit/audit-warning-card";
 import { PurchaseFlags, PurchaseRow } from "../components/admin/audit/invoices-tab";
 import { MissingPurchaseItem } from "../components/admin/audit/missing-tab";
+import { purchasesExportPath } from "../components/admin/audit/purchases-audit";
 import { auditHref, formatMoment, isAuditTab, isFlagged } from "../lib/admin/audit";
 
 vi.mock("next/navigation", () => ({
@@ -83,6 +84,24 @@ describe("audit helpers", () => {
     // Spec 039 FR-032: a purchase without a receipt photo is not an alert.
     expect(isFlagged({ ...row, hasPhoto: false })).toBe(false);
     expect(isFlagged({ ...row, location: { kind: "no_business_pin" } })).toBe(false);
+  });
+
+  it("exports the purchase list on screen with its filters, and nothing else (spec 039)", () => {
+    expect(purchasesExportPath("invoices", {}, "2026-12")).toBe(
+      "/api/v1/admin/purchases/export?tab=invoices",
+    );
+    expect(purchasesExportPath("invoices", { businessId: "b1", photo: "none" }, "2026-12")).toBe(
+      "/api/v1/admin/purchases/export?tab=invoices&businessId=b1&photo=none",
+    );
+    expect(purchasesExportPath("all", { businessId: "b1" }, "2026-11")).toBe(
+      "/api/v1/admin/purchases/export?tab=all&month=2026-11&businessId=b1",
+    );
+    expect(purchasesExportPath("all", { codeId: "c1" }, "2026-11")).toBe(
+      "/api/v1/admin/purchases/export?tab=all&codeId=c1",
+    );
+    expect(purchasesExportPath("all", { kind: "redemptions" }, "2026-11")).toBeNull();
+    expect(purchasesExportPath("warnings", {}, "2026-11")).toBeNull();
+    expect(purchasesExportPath("missing", {}, "2026-11")).toBeNull();
   });
 
   it("shows times in Costa Rica", () => {

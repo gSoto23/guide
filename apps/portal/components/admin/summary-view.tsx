@@ -9,7 +9,7 @@ import { apiFetch } from "@/lib/api";
 import {
   formatColones,
   formatMonth,
-  formatMonthChoice,
+  formatMonthTitle,
   formatMonthName,
   formatPercent,
   formatShortDay,
@@ -85,7 +85,7 @@ export function SummaryView({ locale }: { locale: string }) {
               >
                 {data.months.map((option) => (
                   <option key={option} value={option}>
-                    {formatMonthChoice(locale, option)}
+                    {formatMonthTitle(locale, option)}
                   </option>
                 ))}
               </select>
@@ -135,7 +135,8 @@ function pendingTasks(
     tasks.push({
       key: "overdue",
       icon: layers,
-      path: "/admin/collections",
+      // The oldest overdue month, so its statement is in the list «Cobros» opens on.
+      path: overdue.month ? `/admin/collections?month=${overdue.month}` : "/admin/collections",
       title: t("pending.overdue", { count: overdue.count }),
       detail: t("pending.overdueDetail", { names, total: money(overdue.totalCrc) }),
       action: t("pending.overdueAction"),

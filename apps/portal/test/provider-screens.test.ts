@@ -134,7 +134,7 @@ describe("days and times as the business lives them", () => {
   it("says how long ago a booking arrived, and months as titles", () => {
     expect(formatAgo("es", "2026-12-21T19:40:00Z", NOW.getTime())).toBe("hace 20 min");
     expect(formatAgo("es", "2026-12-21T17:00:00Z", NOW.getTime())).toBe("hace 3 h");
-    expect(formatMonthTitle("es", "2026-11")).toBe("Noviembre de 2026");
+    expect(formatMonthTitle("es", "2026-11")).toBe("Noviembre 2026");
   });
 });
 

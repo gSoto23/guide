@@ -499,6 +499,24 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
       },
     ]);
 
+    // Spec 039 review: a statement still sent after its due day reads overdue, as staff see it,
+    // before the hourly tick marks it.
+    const older = previousMonth(past);
+    await db.query(
+      `INSERT INTO business_statement (business_id, month, purchases_count, sales_crc,
+         commission_crc, credits_crc, total_crc, invoice_reference, status, due_on, issued_at)
+       VALUES ($1, $2, 1, 10000, 800, 0, 800, $3, 'sent', $4, now())`,
+      [pequena, older, `SIM-${older.replace("-", "")}-000902`, `${past}-10`],
+    );
+    expect(
+      (await call(dueno, "GET", "/statement/months"))
+        .json<ProviderStatementMonths>()
+        .statements.find((statement) => statement.month === older),
+    ).toMatchObject({ status: "overdue", dueOn: `${past}-10` });
+    expect(
+      (await call(dueno, "GET", `/statement?month=${older}`)).json<ProviderStatement>().issued,
+    ).toMatchObject({ status: "overdue" });
+
     // AC-SEC-002 and the founder's decision of 2026-12-10: a Caja reaches no Estado at all.
     expect((await call(caja, "GET", `/statement?month=${past}`)).statusCode).toBe(404);
     expect((await call(caja, "GET", "/statement/months")).statusCode).toBe(404);

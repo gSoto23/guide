@@ -22,6 +22,8 @@ const tills: Till[] = [];
 
 const LIMA = { latitude: -12.0464, longitude: -77.0428 };
 const MONTH = "2022-02";
+/** A month with exactly five businesses selling: the fifth is named, not «Otro comercio». */
+const FIVE_MONTH = "2022-05";
 
 const badges = async () => {
   const response = await adminCall(ctx, staff.cookie, "GET", "/badges");
@@ -67,6 +69,7 @@ beforeAll(async () => {
     "Café Tres",
     "Picantería Cuatro",
     "Juguería Cinco",
+    "Tamalería Seis",
   ]) {
     tills.push(await aTill(db, await insertBusiness(db, { name, country: "PE", ...LIMA })));
   }
@@ -81,6 +84,10 @@ beforeAll(async () => {
   await db.query(`UPDATE purchase SET cancelled_at = now() WHERE id = $1`, [cancelled]);
   await buy(tills[3]!, "2022-02-13T15:00:00Z", 4_000);
   await buy(tills[4]!, "2022-02-14T15:00:00Z", 2_000);
+  await buy(tills[5]!, "2022-02-15T15:00:00Z", 1_000);
+  for (const [index, till] of tills.slice(0, 5).entries()) {
+    await buy(till, "2022-05-10T15:00:00Z", 5_000 - index * 500);
+  }
 });
 
 afterAll(async () => {
@@ -101,15 +108,15 @@ describe("GET /v1/admin/summary (A1)", () => {
     const result = await summary(`?month=${MONTH}`);
     expect(result.month).toBe(MONTH);
     expect(result.asOfDay).toBeNull();
-    expect(result.tiles.purchases).toBe(9);
-    expect(result.tiles.salesCrc).toBe(59_000);
+    expect(result.tiles.purchases).toBe(10);
+    expect(result.tiles.salesCrc).toBe(60_000);
     expect(result.sales.top.map((row) => [row.business.name, row.salesCrc])).toEqual([
       ["Cevichería Uno", 31_000],
       ["Anticuchos Dos", 16_000],
       ["Café Tres", 6_000],
       ["Picantería Cuatro", 4_000],
     ]);
-    expect(result.sales.others).toEqual({ count: 1, salesCrc: 2_000 });
+    expect(result.sales.others).toEqual({ count: 2, salesCrc: 3_000 });
 
     const { rows } = await db.query<{ host: number; guidesk: number }>(
       `SELECT sum(host_commission_crc)::int AS host, sum(guidesk_commission_crc)::int AS guidesk
@@ -121,6 +128,18 @@ describe("GET /v1/admin/summary (A1)", () => {
     expect(result.split).toEqual({ hostCrc: rows[0]!.host, guideskCrc: rows[0]!.guidesk });
     expect(result.tiles.commissionCrc).toBe(rows[0]!.host + rows[0]!.guidesk);
     expect(result.tiles.commissionCrc).toBeGreaterThan(0);
+  });
+
+  it("names a fifth business when it is the only one left, not «Otro comercio» (spec 039)", async () => {
+    const result = await summary(`?month=${FIVE_MONTH}`);
+    expect(result.sales.top.map((row) => [row.business.name, row.salesCrc])).toEqual([
+      ["Cevichería Uno", 5_000],
+      ["Anticuchos Dos", 4_500],
+      ["Café Tres", 4_000],
+      ["Picantería Cuatro", 3_500],
+      ["Juguería Cinco", 3_000],
+    ]);
+    expect(result.sales.others).toBeNull();
   });
 
   it("refuses «Incluir demo», which spec 039 removed", async () => {
@@ -221,6 +240,17 @@ describe("GET /v1/admin/summary (A1)", () => {
          '2022-02-10', '2022-02-01T08:00:00Z')`,
       [b5!.businessId],
     );
+    // Spec 039 review: still sent past its due day, before the hourly tick marks it, it is
+    // overdue all the same; a shop Guidesk pays never is.
+    await db.query(
+      `INSERT INTO business_statement (business_id, month, purchases_count, sales_crc,
+         commission_crc, credits_crc, total_crc, invoice_reference, status, due_on, issued_at)
+       VALUES ($1, '2021-12', 1, 10000, 600, 0, 600, 'SIM-202112-033002', 'sent',
+         '2022-01-10', '2022-01-01T08:00:00Z'),
+              ($2, '2021-12', 1, 10000, 600, 4000, -3400, 'SIM-202112-033003', 'sent',
+         '2022-01-10', '2022-01-01T08:00:00Z')`,
+      [b1!.businessId, b5!.businessId],
+    );
     // Three valid validations over a day old this month, with no purchase: «no registra».
     const monthStart = new Date(`${costaRicaDate(new Date()).slice(0, 7)}-01T06:00:00Z`);
     const dayAgo = new Date(Date.now() - 25 * 60 * 60_000);
@@ -247,8 +277,10 @@ describe("GET /v1/admin/summary (A1)", () => {
     expect(result.pending.invoices.count - before.pending.invoices.count).toBe(1);
     expect(result.pending.invoices.flagged - before.pending.invoices.flagged).toBe(1);
     expect(result.pending.missing - before.pending.missing).toBe(1);
-    expect(result.pending.overdue.count - before.pending.overdue.count).toBe(1);
-    expect(result.pending.overdue.totalCrc - before.pending.overdue.totalCrc).toBe(800);
+    expect(result.pending.overdue.count - before.pending.overdue.count).toBe(2);
+    expect(result.pending.overdue.totalCrc - before.pending.overdue.totalCrc).toBe(1_400);
+    // «Ver cobros» opens the oldest overdue month, where these statements are listed.
+    expect(result.pending.overdue.month! <= "2021-12").toBe(true);
     expect(result.pending.notRegistering - before.pending.notRegistering).toBe(room ? 1 : 0);
     // Spec 039: what «Por atender» says under each count, and the menu's counts.
     expect(result.pending.invoices.away - before.pending.invoices.away).toBe(1);
@@ -259,7 +291,7 @@ describe("GET /v1/admin/summary (A1)", () => {
     expect(result.pending.oldestMissing).not.toBeNull();
     const after = await badges();
     expect(after.purchases - beforeBadges.purchases).toBe(3);
-    expect(after.collections - beforeBadges.collections).toBe(1);
+    expect(after.collections - beforeBadges.collections).toBe(2);
     // The month's own figures did not move.
     expect(result.tiles).toEqual(before.tiles);
 

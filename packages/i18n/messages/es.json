@@ -201,7 +201,7 @@
       "confirmed": "{count, plural, one {# propiedad confirmada.} other {# propiedades confirmadas.}}",
       "guide": {
         "published": "Guía publicada",
-        "progress": "Guía al {score} %"
+        "progress": "Guía al {score}\u00a0%"
       },
       "searchHint": "Escribe para filtrar por nombre o zona.",
       "filterLabel": "Filtrar propiedades",
@@ -662,7 +662,7 @@
       "calendarBody": "Conecta tu calendario para ver las estadías y dar enlaces de estadía.",
       "calendarAction": "Conectar calendario",
       "guide": "Arma tu guía",
-      "guideBody": "{percent}% completa. Te preguntamos solo lo que falta.",
+      "guideBody": "{percent}\u00a0% completa. Te preguntamos solo lo que falta.",
       "guideAction": "Armar mi guía",
       "publish": "Publica la guía",
       "publishBody": "Tus huéspedes la abren con el enlace de su reserva.",
@@ -1834,7 +1834,7 @@
     "aiHelpLimit": "{cap, plural, one {Esta propiedad usó su ayuda de IA de este mes. Se renueva el {date}.} other {Esta propiedad usó sus # ayudas de IA de este mes. Se renuevan el {date}.}}",
     "builder": {
       "title": "{name} · Guía",
-      "completeness": "{score} % completa",
+      "completeness": "{score}\u00a0% completa",
       "unpublished": "cambios sin publicar",
       "upToDate": "publicada ✓",
       "readOnly": "Puedes ver la guía, pero solo los dueños y administradores la editan.",
@@ -2748,7 +2748,7 @@
       },
       "sales": {
         "title": "Ventas por comercio",
-        "others": "{count, plural, one {Otro comercio} other {Otros # comercios}}",
+        "others": "{count, plural, other {Otros # comercios}}",
         "emptyCurrent": "Todavía no hay compras este mes.",
         "emptyPast": "No hubo compras en este mes."
       },
@@ -2860,6 +2860,7 @@
         "someone": "Alguien del equipo",
         "all": "Ver todo",
         "fewer": "Ver menos",
+        "empty": "Sin cambios todavía.",
         "status": {
           "active": "Lo volvió a activar",
           "warned": "Mandó un aviso",
@@ -3063,11 +3064,11 @@
       "replacesScheduled": "Reemplaza la oferta programada.",
       "rules": {
         "format": "Escribe un número con hasta dos decimales, por ejemplo 5 o 5,5.",
-        "discount_min": "El descuento al huésped tiene que ser mayor a 0 %.",
-        "discount_max": "El descuento al huésped no puede pasar de 100 %.",
+        "discount_min": "El descuento al huésped tiene que ser mayor a 0\u00a0%.",
+        "discount_max": "El descuento al huésped no puede pasar de 100\u00a0%.",
         "commission_min": "Una comisión no puede ser negativa.",
-        "commissions_sum_min": "Las dos comisiones juntas tienen que sumar más de 0 %.",
-        "commissions_sum_max": "Las dos comisiones juntas no pueden pasar de 50 %.",
+        "commissions_sum_min": "Las dos comisiones juntas tienen que sumar más de 0\u00a0%.",
+        "commissions_sum_max": "Las dos comisiones juntas no pueden pasar de 50\u00a0%.",
         "whole_bp": "Escribe un número con hasta dos decimales.",
         "required": "Escribe la condición.",
         "in_past": "La fecha de inicio tiene que ser futura.",
@@ -3183,6 +3184,7 @@
     "audit": {
       "title": "Compras",
       "help": "Revisa lo que los comercios registran",
+      "export": "Exportar",
       "loading": "Cargando…",
       "loadFailed": "No pudimos cargar esta lista.",
       "loadMore": "Cargar más",

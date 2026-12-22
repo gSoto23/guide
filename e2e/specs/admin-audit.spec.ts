@@ -88,6 +88,18 @@ test("staff review warnings, invoices and guest reports in «Compras» (T034)", 
   // «Por revisar»: the one away from the business comes first of the run's two.
   await tabs.getByRole("link", { name: /^Por revisar/ }).click();
   await expect(page).toHaveURL(/\/es\/admin\/purchases\/invoices$/);
+  // Spec 039 review: from 1024 px the first purchase is open beside the list, the address unchanged,
+  // and «Exportar» downloads the list.
+  await expect(page.locator(".list-detail-list .purchase-row").first()).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.locator(".invoice-panel").getByRole("heading", { level: 2 })).toBeVisible();
+  await expect(page).toHaveURL(/\/es\/admin\/purchases\/invoices$/);
+  await expect(page.getByRole("link", { name: "Exportar" })).toHaveAttribute(
+    "href",
+    "/api/v1/admin/purchases/export?tab=invoices",
+  );
   const rows = page.locator(".list-detail-list .purchase-row").filter({ hasText: soda });
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText(/Lejos del comercio, \d+,\d km/);

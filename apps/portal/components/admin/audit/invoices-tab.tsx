@@ -7,6 +7,7 @@ import type { AuditCounts, AuditPurchaseRow } from "@guidesk/contracts";
 import { formatDistance } from "@guidesk/domain";
 import { auditHref, formatMoment, isFlagged } from "@/lib/admin/audit";
 import { formatColones } from "@/lib/provider/format";
+import { useWide } from "@/lib/use-wide";
 import type { AllPurchasesQuery } from "./all-filters";
 import { InvoiceReviewPanel } from "./invoice-review-panel";
 import { useAuditPage } from "./use-audit-page";
@@ -108,13 +109,16 @@ export function InvoicesTab({
     .filter(Boolean)
     .join("&");
   const { data, items, failed, reload, more } = useAuditPage<AuditPurchaseRow>(path, onCounts);
-  const selected = query.id;
+  const wide = useWide();
+  // Spec 039 review: from 1024 px the list opens with its first purchase in the panel. The address
+  // stays the list's and focus stays put until staff pick one; on a phone the list comes first.
+  const selected = query.id ?? (wide ? items[0]?.id : undefined);
   const index = items.findIndex((row) => row.id === selected);
   const total =
     more && counts && !query.businessId && !query.photo ? counts.invoices : items.length;
 
   return (
-    <div className="list-detail" data-view={selected ? "detail" : "list"}>
+    <div className="list-detail" data-view={query.id ? "detail" : "list"}>
       <section className="list-detail-list purchase-list-card" aria-labelledby="audit-invoices">
         <h2 id="audit-invoices" className="visually-hidden">
           {t("invoices.title")}

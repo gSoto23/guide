@@ -32,6 +32,12 @@ export const auditPurchasesQuerySchema = z
   })
   .strict();
 
+/**
+ * Spec 039 review: «Exportar» on «Compras» downloads the list it shows, every page of it, with the
+ * same filters.
+ */
+export const auditPurchasesExportQuerySchema = auditPurchasesQuerySchema.omit({ page: true });
+
 export const missingReportsQuerySchema = z
   .object({
     status: z.enum(["pending", "reviewed"]).optional(),
@@ -143,8 +149,11 @@ export interface AdminSummary {
   };
   /** As of now, whatever the month chosen (FR-004). */
   pending: {
-    /** `businesses`: the first two by due day, then by name (spec 039). */
-    overdue: { count: number; totalCrc: number; businesses: string[] };
+    /**
+     * Unpaid past their due day in Costa Rica. `businesses`: the first two by due day, then by
+     * name (spec 039); `month`: the oldest one's, the month «Ver cobros» opens; null with none.
+     */
+    overdue: { count: number; totalCrc: number; businesses: string[]; month: string | null };
     warnings: number;
     /** Spec 039: the newest open warning, for its sentence under the count. */
     latestWarning: Pick<AuditWarningRow, "rule" | "detail"> | null;
@@ -171,7 +180,7 @@ export interface AdminSummary {
 export interface AdminBadges {
   /** Purchases to review, open warnings and pending reports together. */
   purchases: number;
-  /** Overdue statements. */
+  /** Statements unpaid past their due day, as «Resumen» counts them. */
   collections: number;
   /** Accounts whose card was declined. */
   accounts: number;

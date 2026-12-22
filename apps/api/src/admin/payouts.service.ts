@@ -125,15 +125,23 @@ export class PayoutsService {
     return this.requestDb.current();
   }
 
-  /** `GET v1/admin/payouts`: the tiles count the rows shown (spec 035 FR-012). */
+  /**
+   * `GET v1/admin/payouts`: each tile is the sum of its rows (spec 035 FR-012). A host who waits
+   * for businesses shows every share due by the payout, `waitingCrc` of it still unpaid by them,
+   * so «Espera a comercios» adds up what its rows say (spec 039 review).
+   */
   async list(now = new Date()): Promise<AdminPayouts> {
     const { payoutOn, hosts } = await this.plan(now);
     const listed: AdminPayoutHost[] = hosts.map((host) => ({
       workspaceId: host.workspaceId,
       name: host.name,
       hint: host.hint,
-      purchases: host.purchases,
-      amountCrc: host.amountCrc,
+      ...(host.status === "waiting"
+        ? {
+            purchases: host.purchases + host.waitingPurchases,
+            amountCrc: host.amountCrc + host.waitingCrc,
+          }
+        : { purchases: host.purchases, amountCrc: host.amountCrc }),
       waitingCrc: host.waitingCrc,
       status: host.status,
       waitingFor: host.waitingFor,
@@ -154,8 +162,8 @@ export class PayoutsService {
           (host) => host.amountCrc,
         ),
         waiting: tile(
-          listed.filter((host) => host.waitingCrc !== 0),
-          (host) => host.waitingCrc,
+          listed.filter((host) => host.status === "waiting"),
+          (host) => host.amountCrc,
         ),
         rollsOver: tile(
           listed.filter((host) => host.status === "rolls_over"),
