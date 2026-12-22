@@ -7029,9 +7029,14 @@ p.offer-pays.muted {
   white-space: nowrap;
 }
 
+/* `minmax(0, 1fr)`: a long name or the replies wrap inside a 320 px phone, never widen it. */
 .account-row {
   position: relative;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.account-row > div {
+  overflow-wrap: anywhere;
 }
 
 .accounts-layout {
@@ -7062,7 +7067,9 @@ p.offer-pays.muted {
   outline-offset: -2px;
 }
 
+/* A block, so the name starts on the left like the text under it. */
 .account-open {
+  display: block;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -7088,8 +7095,14 @@ p.offer-pays.muted {
 
 .account-replies {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
+}
+
+/* In the table the bar and its figures stay on one line. */
+.accounts-table .account-replies {
+  flex-wrap: nowrap;
   white-space: nowrap;
 }
 
