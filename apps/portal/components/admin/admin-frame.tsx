@@ -18,7 +18,8 @@ const ICONS: Record<AdminDestinationId, ReactNode> = {
   souvenirs: <Icon data={gift} size={22} />,
   collections: <Icon data={layers} size={22} />,
   payouts: <Icon data={check} size={22} />,
-  accounts: <Icon data={people} size={22} />,
+  accounts: <Icon data={house} size={22} />,
+  users: <Icon data={people} size={22} />,
 };
 
 /**

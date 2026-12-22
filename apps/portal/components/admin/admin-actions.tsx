@@ -5,14 +5,16 @@ import { createContext, useCallback, useContext, type ReactNode } from "react";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useStepUp } from "@/lib/use-step-up";
 
+type AdminWrite = <T>(action: () => Promise<T>, body?: string) => Promise<T | undefined>;
+
 interface AdminActions {
-  write: <T>(action: () => Promise<T>) => Promise<T | undefined>;
+  write: AdminWrite;
   checkAccess: (error: unknown) => Promise<void>;
 }
 
 const AdminActionsContext = createContext<AdminActions | null>(null);
 
-const runDirectly = <T,>(action: () => Promise<T>): Promise<T | undefined> => action();
+const runDirectly: AdminWrite = (action) => action();
 const noCheck = async (): Promise<void> => {};
 
 /**
@@ -54,10 +56,11 @@ export function AdminActionsProvider({
 }
 
 /**
- * Runs an admin write. When the API asks for the passkey again, shows the dialog and retries;
- * resolves to undefined when the staff member cancels. Outside the gate it just runs the write.
+ * Runs an admin write. When the API asks for the passkey again, shows the dialog, with `body` as
+ * its reason when given, and retries; resolves to undefined when the staff member cancels. Outside
+ * the gate it just runs the write.
  */
-export function useAdminWrite(): <T>(action: () => Promise<T>) => Promise<T | undefined> {
+export function useAdminWrite(): AdminWrite {
   return useContext(AdminActionsContext)?.write ?? runDirectly;
 }
 

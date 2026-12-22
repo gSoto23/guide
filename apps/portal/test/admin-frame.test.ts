@@ -30,9 +30,9 @@ function render(): string {
   );
 }
 
-/** The admin frame (spec 027 T016, FR-006, FR-007; spec 033 T033, FR-029). */
+/** The admin frame (spec 027 T016, FR-006, FR-007; spec 033 T033, FR-029; spec 039 «Usuarios»). */
 describe("admin frame", () => {
-  it("lists the seven destinations in the plan's order in the sidebar, three in the bar and four under «Más»", () => {
+  it("lists the eight destinations in the plan's order in the sidebar, three in the bar and five under «Más»", () => {
     expect(ADMIN_DESTINATIONS.map((item) => item.id)).toEqual([
       "summary",
       "businesses",
@@ -41,17 +41,18 @@ describe("admin frame", () => {
       "collections",
       "payouts",
       "accounts",
+      "users",
     ]);
     const html = render();
     const labels = [
       ...html.matchAll(
-        /<span>(Resumen|Comercios|Souvenirs|Compras|Cobros|Pagos|Cuentas|Más)<\/span>/g,
+        /<span>(Resumen|Comercios|Souvenirs|Compras|Cobros|Pagos|Cuentas|Usuarios|Más)<\/span>/g,
       ),
     ].map((m) => m[1]);
     expect(labels).toEqual([
-      ...["Resumen", "Comercios", "Souvenirs", "Compras", "Cobros", "Pagos", "Cuentas"],
+      ...["Resumen", "Comercios", "Souvenirs", "Compras", "Cobros", "Pagos", "Cuentas", "Usuarios"],
       ...["Resumen", "Comercios", "Compras", "Más"],
-      ...["Souvenirs", "Cobros", "Pagos", "Cuentas"],
+      ...["Souvenirs", "Cobros", "Pagos", "Cuentas", "Usuarios"],
     ]);
     expect(html).toMatch(/popovertarget="admin-more-menu"/i);
     expect(html).toContain('id="admin-more-menu"');
@@ -99,6 +100,7 @@ describe("admin frame", () => {
     ["/es/admin/accounts/abc", "accounts"],
     ["/es/admin/collections", "collections"],
     ["/es/admin/payouts", "payouts"],
+    ["/es/admin/users", "users"],
     ["/es/admin/businessesx", null],
     ["/es/properties", null],
   ])("%s belongs to %s", (path, expected) => {

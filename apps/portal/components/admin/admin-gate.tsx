@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { AdminMe } from "@guidesk/contracts";
 import { ApiError, apiFetch } from "@/lib/api";
+import { rememberReturnTo } from "@/lib/sign-in-email";
 import { LoadingSkeleton } from "../loading-skeleton";
 import { AdminActionsProvider } from "./admin-actions";
 import { AdminFrame } from "./admin-frame";
@@ -40,6 +41,9 @@ export function AdminGate({ locale, children }: { locale: string; children: Reac
     } catch (error) {
       const problem = error instanceof ApiError ? error.problem : null;
       if (problem?.status === 401) {
+        // Back here after signing in: the admin email's link lands an invited administrator on
+        // /admin, which must not turn into a new host's onboarding (spec 039).
+        rememberReturnTo(window.location.pathname);
         router.replace(`/${locale}/sign-in`);
       } else if (problem?.code === "not_found") {
         setState({ kind: "not_found" });

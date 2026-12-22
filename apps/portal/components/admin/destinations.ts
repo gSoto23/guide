@@ -1,10 +1,17 @@
 /**
- * The admin portal's destinations (spec 027 FR-007, spec 033 FR-029, UI plan §4.2), in the plan's
+ * The admin portal's destinations (spec 027 FR-007, spec 033 FR-029, spec 039, UI plan §4.2), in the plan's
  * order. Resumen, Comercios and Compras sit in the phone's bottom bar next to «Más»; the rest live
  * under «Más» there, and all show in the wide-screen sidebar.
  */
 export type AdminDestinationId =
-  "summary" | "businesses" | "souvenirs" | "purchases" | "collections" | "payouts" | "accounts";
+  | "summary"
+  | "businesses"
+  | "souvenirs"
+  | "purchases"
+  | "collections"
+  | "payouts"
+  | "accounts"
+  | "users";
 
 export interface AdminDestination {
   id: AdminDestinationId;
@@ -22,6 +29,8 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   { id: "collections", path: "/admin/collections", inBar: false },
   { id: "payouts", path: "/admin/payouts", inBar: false },
   { id: "accounts", path: "/admin/accounts", inBar: false },
+  // Spec 039 «Usuarios»: every administrator sees it; only the master changes it.
+  { id: "users", path: "/admin/users", inBar: false },
 ];
 
 export const ADMIN_MORE_DESTINATIONS: readonly AdminDestinationId[] = ADMIN_DESTINATIONS.filter(

@@ -2627,7 +2627,8 @@
         "payouts": "Payouts",
         "summary": "Summary",
         "purchases": "Purchases",
-        "more": "More"
+        "more": "More",
+        "users": "Users"
       },
       "linkTitle": "Guidesk Admin",
       "linkBody": "The network's businesses, souvenirs and accounts."
@@ -3547,6 +3548,88 @@
         "invalid_paid_on": "The date must be between the batch's day and today."
       },
       "paidNotice": "{count, plural, =0 {Batch closed with no payouts.} one {# payout marked as paid.} other {# payouts marked as paid.}}"
+    },
+    "users": {
+      "title": "Users",
+      "help": "The people who run Guidesk",
+      "add": "Add administrator",
+      "onlyMaster": "Only {name} can add or remove administrators.",
+      "loading": "Loading users…",
+      "loadFailed": "Couldn't load the users. Try again.",
+      "columns": {
+        "person": "Person",
+        "addedBy": "Added by",
+        "actions": "Actions"
+      },
+      "master": "Main",
+      "pending": "Pending",
+      "expired": "Expired",
+      "pendingHint": "Signs in with this email and adds a passkey",
+      "expiredHint": "7 days went by without a sign-in",
+      "fromStart": "Main from the start",
+      "noInviter": "From the terminal",
+      "addedOn": "{name} · {date}",
+      "today": "today",
+      "locked": "Can't be removed",
+      "remove": "Remove access",
+      "removeLabel": "Remove access for {name}",
+      "inviteAgain": "Invite again",
+      "inviteAgainLabel": "Invite {email} again",
+      "removeConfirm": {
+        "title": "Remove {name}'s access?",
+        "body": "They stop being an administrator and all their sessions end.",
+        "action": "Remove access"
+      },
+      "removeInvitationConfirm": {
+        "title": "Remove the invitation for {email}?",
+        "body": "That email won't be able to enter the admin.",
+        "action": "Remove invitation"
+      },
+      "stepUp": {
+        "add": "You're giving {email} administrator access to Guidesk.",
+        "remove": "You're removing {name}'s administrator access.",
+        "removeInvitation": "You're removing the invitation for {email}."
+      },
+      "dialog": {
+        "title": "Add administrator",
+        "email": "Email",
+        "hint": "They'll be able to see and change businesses, purchases, collections, payouts and accounts. They won't be able to add administrators.",
+        "continue": "Continue"
+      },
+      "done": {
+        "invited": "We sent an email to {email}.",
+        "removed": "{name} is no longer an administrator.",
+        "invitationRemoved": "We removed the invitation for {email}."
+      },
+      "errors": {
+        "already_admin": "That email is already an administrator.",
+        "already_invited": "That email already has a pending invitation.",
+        "validation_failed": "Enter a valid email.",
+        "master_required": "Only the main account can add or remove administrators.",
+        "master_protected": "The main account can't be removed.",
+        "rate_limited": "Too many changes in a row. Try again in an hour.",
+        "not_found": "That person or invitation is gone. We refreshed the list.",
+        "internal_error": "Couldn't save. Try again."
+      },
+      "roles": {
+        "title": "Who creates each user",
+        "staff": {
+          "title": "Guidesk administrator",
+          "body": "Only the main account, on this page."
+        },
+        "business": {
+          "title": "Business",
+          "body": "Any administrator, on the business's page."
+        },
+        "host": {
+          "title": "Host",
+          "body": "Signs up on their own. Then invites their team."
+        },
+        "guest": {
+          "title": "Guest",
+          "body": "Has no user: enters with their booking."
+        }
+      }
     }
   },
   "address": {

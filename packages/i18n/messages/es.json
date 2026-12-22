@@ -2627,7 +2627,8 @@
         "payouts": "Pagos",
         "summary": "Resumen",
         "purchases": "Compras",
-        "more": "Más"
+        "more": "Más",
+        "users": "Usuarios"
       },
       "linkTitle": "Admin Guidesk",
       "linkBody": "Comercios, souvenirs y cuentas de la red."
@@ -3547,6 +3548,88 @@
         "invalid_paid_on": "La fecha debe estar entre el día del lote y hoy."
       },
       "paidNotice": "{count, plural, =0 {Lote cerrado sin pagos.} one {# pago marcado como pagado.} other {# pagos marcados como pagados.}}"
+    },
+    "users": {
+      "title": "Usuarios",
+      "help": "Las personas que administran Guidesk",
+      "add": "Agregar administrador",
+      "onlyMaster": "Solo {name} puede agregar o quitar administradores.",
+      "loading": "Cargando usuarios…",
+      "loadFailed": "No se pudieron cargar los usuarios. Intenta de nuevo.",
+      "columns": {
+        "person": "Persona",
+        "addedBy": "Agregado por",
+        "actions": "Acciones"
+      },
+      "master": "Principal",
+      "pending": "Pendiente",
+      "expired": "Venció",
+      "pendingHint": "Entra con este correo y crea su passkey",
+      "expiredHint": "Pasaron 7 días sin que entrara",
+      "fromStart": "Principal desde el inicio",
+      "noInviter": "Desde la terminal",
+      "addedOn": "{name} · {date}",
+      "today": "hoy",
+      "locked": "No se puede quitar",
+      "remove": "Quitar acceso",
+      "removeLabel": "Quitar acceso a {name}",
+      "inviteAgain": "Invitar de nuevo",
+      "inviteAgainLabel": "Invitar de nuevo a {email}",
+      "removeConfirm": {
+        "title": "¿Quitar el acceso de {name}?",
+        "body": "Deja de ser administrador y se cierran todas sus sesiones.",
+        "action": "Quitar acceso"
+      },
+      "removeInvitationConfirm": {
+        "title": "¿Quitar la invitación de {email}?",
+        "body": "Ese correo ya no va a poder entrar al admin.",
+        "action": "Quitar invitación"
+      },
+      "stepUp": {
+        "add": "Vas a darle a {email} acceso de administrador a Guidesk.",
+        "remove": "Vas a quitarle a {name} el acceso de administrador.",
+        "removeInvitation": "Vas a quitar la invitación de {email}."
+      },
+      "dialog": {
+        "title": "Agregar administrador",
+        "email": "Correo",
+        "hint": "Va a poder ver y cambiar comercios, compras, cobros, pagos y cuentas. No va a poder agregar administradores.",
+        "continue": "Continuar"
+      },
+      "done": {
+        "invited": "Le enviamos un correo a {email}.",
+        "removed": "{name} ya no es administrador.",
+        "invitationRemoved": "Quitamos la invitación de {email}."
+      },
+      "errors": {
+        "already_admin": "Ese correo ya es administrador.",
+        "already_invited": "Ese correo ya tiene una invitación pendiente.",
+        "validation_failed": "Escribe un correo válido.",
+        "master_required": "Solo la cuenta principal puede agregar o quitar administradores.",
+        "master_protected": "La cuenta principal no se puede quitar.",
+        "rate_limited": "Hiciste muchos cambios seguidos. Intenta de nuevo en una hora.",
+        "not_found": "Esa persona o invitación ya no está. Actualizamos la lista.",
+        "internal_error": "No se pudo guardar. Intenta de nuevo."
+      },
+      "roles": {
+        "title": "Quién crea cada usuario",
+        "staff": {
+          "title": "Administrador Guidesk",
+          "body": "Solo quien es principal, en esta página."
+        },
+        "business": {
+          "title": "Comercio",
+          "body": "Cualquier administrador, en la página del comercio."
+        },
+        "host": {
+          "title": "Anfitrión",
+          "body": "Se registra por su cuenta. Después invita a su equipo."
+        },
+        "guest": {
+          "title": "Huésped",
+          "body": "No tiene usuario: entra con su reserva."
+        }
+      }
     }
   },
   "address": {

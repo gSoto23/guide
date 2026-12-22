@@ -74,6 +74,23 @@ describe("the return path after the provider sign-in", () => {
   });
 });
 
+describe("the return path to the admin (spec 039)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps an admin page, where an invited administrator starts, and nothing around it", () => {
+    vi.stubGlobal("sessionStorage", memoryStorage());
+    for (const path of ["/es/admin", "/en/admin/users", "/es/admin/purchases"]) {
+      rememberReturnTo(path);
+      expect(readReturnTo()).toBe(path);
+    }
+    for (const path of ["/es/admin/../properties", "/es/admin/users/x", "/es/administrator"]) {
+      sessionStorage.removeItem("guidesk.returnTo");
+      rememberReturnTo(path);
+      expect(readReturnTo()).toBeNull();
+    }
+  });
+});
+
 describe("the panel's places", () => {
   it("puts the result and its forms under Validar", () => {
     expect(currentProviderDestination("/es/provider")).toBe("validate");
