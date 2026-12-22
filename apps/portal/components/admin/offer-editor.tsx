@@ -36,8 +36,8 @@ function OfferValues({ offer, locale }: { offer: OfferVersion; locale: string })
       </ul>
       <p>{offer.conditionEs}</p>
       {offer.conditionEn ? (
-        <p className="muted" lang="en">
-          {t("inEnglish")} {offer.conditionEn}
+        <p className="muted">
+          {t("inEnglish")} <span lang="en">{offer.conditionEn}</span>
         </p>
       ) : null}
     </>
@@ -232,15 +232,13 @@ export function OfferCard({
               date: day(current.validFrom),
             })}
           </p>
-          <p className="muted">
-            {current.conditionEs}
-            {current.conditionEn ? (
-              <span className="offer-condition-en" lang="en">
-                {" "}
-                {t("inEnglish")} {current.conditionEn}
-              </span>
-            ) : null}
-          </p>
+          {/* Spec 039 review: the condition and its English text each on its own line. */}
+          <p className="muted">{current.conditionEs}</p>
+          {current.conditionEn ? (
+            <p className="muted">
+              {t("inEnglish")} <span lang="en">{current.conditionEn}</span>
+            </p>
+          ) : null}
         </>
       ) : (
         <p className="muted">{t("none")}</p>

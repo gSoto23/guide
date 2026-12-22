@@ -442,23 +442,28 @@ export function BusinessDetailView({
                   </button>
                 ) : null}
               </div>
-              <ol className="history-list business-history" id="business-history">
-                {history.map((entry, index) => (
-                  <li key={`${entry.at}-${index}`}>
-                    <span>
-                      {entry.status
-                        ? t(`history.status.${entry.status}`)
-                        : t.has(`history.actions.${entry.action}`)
-                          ? t(`history.actions.${entry.action}`)
-                          : entry.action}
-                      {entry.reason ? `: ${entry.reason}` : null}
-                    </span>
-                    <span className="muted">
-                      {entry.staffName ?? t("history.someone")} · {day(entry.at)}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              {/* Spec 039 review: a business nobody has changed yet says so. */}
+              {history.length === 0 ? (
+                <p className="muted">{t("history.empty")}</p>
+              ) : (
+                <ol className="history-list business-history" id="business-history">
+                  {history.map((entry, index) => (
+                    <li key={`${entry.at}-${index}`}>
+                      <span>
+                        {entry.status
+                          ? t(`history.status.${entry.status}`)
+                          : t.has(`history.actions.${entry.action}`)
+                            ? t(`history.actions.${entry.action}`)
+                            : entry.action}
+                        {entry.reason ? `: ${entry.reason}` : null}
+                      </span>
+                      <span className="muted">
+                        {entry.staffName ?? t("history.someone")} · {day(entry.at)}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
             </section>
           </div>
         </div>

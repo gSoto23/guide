@@ -2856,6 +2856,7 @@
         "someone": "Someone on the team",
         "all": "See all",
         "fewer": "See fewer",
+        "empty": "No changes yet.",
         "status": {
           "active": "Made it active again",
           "warned": "Sent a warning",
