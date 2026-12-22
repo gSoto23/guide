@@ -1206,7 +1206,10 @@
         },
         "staff": {
           "granted": "Guidesk staff access granted",
-          "revoked": "Guidesk staff access removed"
+          "revoked": "Guidesk staff access removed",
+          "invited": "Administrator invitation sent",
+          "invitation_removed": "Administrator invitation removed",
+          "master_set": "Main administrator changed"
         },
         "billing": {
           "card_added": "Card added",

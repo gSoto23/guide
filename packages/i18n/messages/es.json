@@ -1206,7 +1206,10 @@
         },
         "staff": {
           "granted": "Acceso del personal de Guidesk agregado",
-          "revoked": "Acceso del personal de Guidesk quitado"
+          "revoked": "Acceso del personal de Guidesk quitado",
+          "invited": "Invitación de administrador enviada",
+          "invitation_removed": "Invitación de administrador quitada",
+          "master_set": "Administrador principal cambiado"
         },
         "billing": {
           "card_added": "Tarjeta agregada",
