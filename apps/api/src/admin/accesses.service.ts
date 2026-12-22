@@ -49,13 +49,14 @@ export class AccessesService {
     if (!row) {
       throw new ApiProblem(409, "access_exists", "This email already has access to the business.");
     }
+    // The admin log keeps ids and the role, never the email (spec 039): the access row has it.
     await this.log.record({
       staffUserId: caller.userId,
       action: "access.added",
       targetKind: "access",
       targetId: row.id,
       businessId,
-      after: { email: row.email, role: row.role },
+      after: { role: row.role },
     });
     return accessView(row, owner.status === "out");
   }
@@ -81,8 +82,8 @@ export class AccessesService {
       targetKind: "access",
       targetId: accessId,
       businessId,
-      before: { email: current.email, role: current.role },
-      after: { email: row.email, role: row.role },
+      before: { role: current.role },
+      after: { role: row.role },
     });
     return accessView(row, owner.status === "out");
   }
@@ -101,7 +102,7 @@ export class AccessesService {
       targetKind: "access",
       targetId: accessId,
       businessId,
-      before: { email: current.email, role: current.role },
+      before: { role: current.role },
     });
   }
 

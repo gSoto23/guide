@@ -101,22 +101,11 @@ describe("admin accesses (T040)", () => {
       [access.id],
     );
     expect(kept).toEqual([{ status: "removed", removed: true }]);
+    // Ids and the role only: the email stays on the access row (spec 039).
     expect(await records(businessId)).toEqual([
-      {
-        action: "access.added",
-        before: null,
-        after: { email: "caja.arenal@example.com", role: "cashier" },
-      },
-      {
-        action: "access.role_changed",
-        before: { email: "caja.arenal@example.com", role: "cashier" },
-        after: { email: "caja.arenal@example.com", role: "owner" },
-      },
-      {
-        action: "access.removed",
-        before: { email: "caja.arenal@example.com", role: "owner" },
-        after: null,
-      },
+      { action: "access.added", before: null, after: { role: "cashier" } },
+      { action: "access.role_changed", before: { role: "cashier" }, after: { role: "owner" } },
+      { action: "access.removed", before: { role: "owner" }, after: null },
     ]);
   });
 
