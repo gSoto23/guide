@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { GuideView, SectionWriteResult } from "@guidesk/contracts";
+import { useServerRead, type ServerRead } from "@/lib/use-server-read";
 import { useWorkspace } from "@/lib/use-workspace";
 import { BlockEditor } from "./block-editor";
 import { BlockList, FIXED_KIND } from "./block-list";
@@ -27,16 +28,20 @@ export function GuideBuilder({
   propertyId,
   sectionId = null,
   restoredVersion = null,
+  read = null,
 }: {
   locale: string;
   propertyId: string;
   sectionId?: string | null;
   restoredVersion?: number | null;
+  /** The server's first read (spec 042 FR-006). */
+  read?: ServerRead<GuideView> | null;
 }) {
   const t = useTranslations("guide");
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
-  const [view, setView] = useState<GuideView | null>(null);
+  const server = useServerRead(read, workspace?.workspaceId);
+  const [view, setView] = useState<GuideView | null>(server.initial);
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState<string | null>(sectionId);
   const [publishing, setPublishing] = useState(false);
@@ -54,7 +59,7 @@ export function GuideBuilder({
   );
 
   useEffect(() => {
-    if (!workspace) return;
+    if (!workspace || server.take()) return;
     const controller = new AbortController();
     workspace.api
       .get<GuideView>(`/properties/${propertyId}/guide`, controller.signal)
@@ -63,7 +68,7 @@ export function GuideBuilder({
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [workspace, propertyId]);
+  }, [workspace, propertyId, server.take]);
 
   // While the draft is being prepared, look again every few seconds (feature 003 R16); reading the
   // listing from the builder starts a new draft too (spec 032b R5).

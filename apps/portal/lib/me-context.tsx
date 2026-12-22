@@ -1,9 +1,17 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { MeResponse } from "@guidesk/contracts";
 import { ApiError, apiFetch } from "./api";
+import { leaveSignedOut } from "@/lib/full-load";
 
 interface MeContextValue {
   me: MeResponse | null;
@@ -19,9 +27,18 @@ const MeContext = createContext<MeContextValue | null>(null);
  * Loads /api/v1/me once for every signed-in screen and shares it, so the workspace switcher and
  * the page always agree on the current workspace (US4). Signed-out visitors go to sign-in.
  */
-export function MeProvider({ locale, children }: { locale: string; children: ReactNode }) {
-  const router = useRouter();
-  const [me, setMe] = useState<MeResponse | null>(null);
+export function MeProvider({
+  locale,
+  initialMe = null,
+  children,
+}: {
+  locale: string;
+  /** `/me` as the server read it for this page (spec 042 FR-006); the first load then skips it. */
+  initialMe?: MeResponse | null;
+  children: ReactNode;
+}) {
+  const [me, setMe] = useState<MeResponse | null>(initialMe);
+  const given = useRef(initialMe);
   const [failed, setFailed] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -30,14 +47,18 @@ export function MeProvider({ locale, children }: { locale: string; children: Rea
       setFailed(false);
     } catch (error) {
       if (error instanceof ApiError && error.problem.status === 401) {
-        router.replace(`/${locale}/sign-in`);
+        leaveSignedOut(`/${locale}/sign-in`);
       } else {
         setFailed(true);
       }
     }
-  }, [locale, router]);
+  }, [locale]);
 
   useEffect(() => {
+    if (given.current) {
+      given.current = null;
+      return;
+    }
     void refresh();
   }, [refresh]);
 

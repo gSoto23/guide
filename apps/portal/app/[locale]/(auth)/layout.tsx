@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { AuthShell } from "@/components/auth-shell";
+import { AreaMessages } from "@/components/area-messages";
 
 /** Sign-in, verify, and invitation share the brand layout with the host's side text. */
 export default async function AuthLayout({
@@ -13,8 +14,10 @@ export default async function AuthLayout({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "auth" });
   return (
-    <AuthShell locale={locale} tagline={t("tagline")}>
-      {children}
-    </AuthShell>
+    <AreaMessages area="auth">
+      <AuthShell locale={locale} tagline={t("tagline")}>
+        {children}
+      </AuthShell>
+    </AreaMessages>
   );
 }

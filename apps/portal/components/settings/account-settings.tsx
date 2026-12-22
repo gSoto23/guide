@@ -13,6 +13,7 @@ import { AlertsRow } from "./alerts-row";
 import { SectionHeader, sectionTitleId } from "./section-header";
 import { SectionMessage, type SectionNotice } from "./section-message";
 import { EditorRow, MoreRow, SettingGroup, SettingRow, SettingRows } from "./setting-rows";
+import { leaveSignedOut } from "@/lib/full-load";
 
 const KNOWN = [
   "forbidden",
@@ -128,12 +129,12 @@ export function AccountSettings({ locale }: { locale: string }) {
         if (scheduled === undefined) return;
       } catch (error) {
         if (error instanceof ApiError && error.problem.status === 401) {
-          router.replace(`/${locale}/sign-in`);
+          leaveSignedOut(`/${locale}/sign-in`);
           return;
         }
         throw error;
       }
-      router.replace(`/${locale}/sign-in`);
+      leaveSignedOut(`/${locale}/sign-in`);
     });
   };
 

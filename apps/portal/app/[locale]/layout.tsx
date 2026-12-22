@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { headers } from "next/headers";
+import { AreaMessages } from "@/components/area-messages";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
 
@@ -40,7 +41,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale}>
       <body>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <AreaMessages area="public">{children}</AreaMessages>
       </body>
     </html>
   );

@@ -11,6 +11,7 @@ import { rememberReturnTo } from "@/lib/sign-in-email";
 import { LoadingSkeleton } from "../loading-skeleton";
 import { AdminActionsProvider } from "./admin-actions";
 import { AdminFrame } from "./admin-frame";
+import { leaveSignedOut } from "@/lib/full-load";
 
 const StepUpDialog = dynamic(
   () => import("@/components/step-up-dialog").then((module) => module.StepUpDialog),
@@ -44,7 +45,7 @@ export function AdminGate({ locale, children }: { locale: string; children: Reac
         // Back here after signing in: the admin email's link lands an invited administrator on
         // /admin, which must not turn into a new host's onboarding (spec 039).
         rememberReturnTo(window.location.pathname);
-        router.replace(`/${locale}/sign-in`);
+        leaveSignedOut(`/${locale}/sign-in`);
       } else if (problem?.code === "not_found") {
         setState({ kind: "not_found" });
       } else if (problem?.code === "step_up_required") {
@@ -55,7 +56,7 @@ export function AdminGate({ locale, children }: { locale: string; children: Reac
         setState({ kind: "error" });
       }
     }
-  }, [locale, router]);
+  }, [locale]);
 
   useEffect(() => {
     void load();

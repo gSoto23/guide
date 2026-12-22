@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { MeResponse } from "@guidesk/contracts";
 import { ApiError, apiFetch } from "./api";
 import { useMeContext } from "./me-context";
+import { leaveSignedOut } from "@/lib/full-load";
 
 /**
  * The signed-in user. Inside the app layout it reads the shared MeProvider; elsewhere it loads
@@ -12,7 +12,6 @@ import { useMeContext } from "./me-context";
  */
 export function useMe(locale: string) {
   const shared = useMeContext();
-  const router = useRouter();
   const [me, setMe] = useState<MeResponse | null>(null);
 
   useEffect(() => {
@@ -24,13 +23,13 @@ export function useMe(locale: string) {
       })
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.problem.status === 401) {
-          router.replace(`/${locale}/sign-in`);
+          leaveSignedOut(`/${locale}/sign-in`);
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [locale, router, shared]);
+  }, [locale, shared]);
 
   return shared ? shared.me : me;
 }

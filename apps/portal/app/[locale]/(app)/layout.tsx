@@ -17,8 +17,11 @@ import { AppHeader, type ShellIcons } from "@/components/app-header";
 import { ConfirmProvider } from "@/components/confirm-dialog";
 import { PlanUsageBannerLoader } from "@/components/plan/plan-usage-banner-loader";
 import { ImportProgressBanner } from "@/components/properties/import-progress-banner";
+import { HistoryReload } from "@/components/shell/history-reload";
 import { ShellFrame, WorkspaceGate } from "@/components/shell/workspace-gate";
 import { MeProvider } from "@/lib/me-context";
+import { serverMe } from "@/lib/server-read";
+import { AreaMessages } from "@/components/area-messages";
 
 /** The navigation icons, rendered here on the server (feature 015 research R3). */
 const ICONS: ShellIcons = {
@@ -47,18 +50,23 @@ export default async function AppLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  // Spec 042 FR-006: the account as the server reads it, so the shell needn't wait for the browser.
+  const me = await serverMe();
   return (
-    <MeProvider locale={locale}>
-      <ConfirmProvider>
-        <ShellFrame>
-          <AppHeader locale={locale} icons={ICONS} />
-          <div className="app-content">
-            <ImportProgressBanner locale={locale} />
-            <PlanUsageBannerLoader locale={locale} />
-            <WorkspaceGate locale={locale}>{children}</WorkspaceGate>
-          </div>
-        </ShellFrame>
-      </ConfirmProvider>
-    </MeProvider>
+    <AreaMessages area="host">
+      <MeProvider locale={locale} initialMe={me}>
+        <ConfirmProvider>
+          <HistoryReload />
+          <ShellFrame>
+            <AppHeader locale={locale} icons={ICONS} />
+            <div className="app-content">
+              <ImportProgressBanner locale={locale} />
+              <PlanUsageBannerLoader locale={locale} />
+              <WorkspaceGate locale={locale}>{children}</WorkspaceGate>
+            </div>
+          </ShellFrame>
+        </ConfirmProvider>
+      </MeProvider>
+    </AreaMessages>
   );
 }

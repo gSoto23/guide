@@ -13,7 +13,9 @@ import type {
 import { Icon, plus } from "@guidesk/ui";
 import { FilterBar } from "@/components/filter-bar";
 import { PageHeader } from "@/components/shell/page-header";
+import { PROPERTY_PAGE } from "@/lib/properties-api";
 import { filterProperties, guideUnfinished, type GridFilter } from "@/lib/property-grid";
+import { useServerRead, type ServerRead } from "@/lib/use-server-read";
 import { useWorkspace } from "@/lib/use-workspace";
 import { PlanSummaryCard } from "./plan-summary-card";
 import { PropertyCard } from "./property-card";
@@ -22,7 +24,6 @@ import { StartOptionsPanel } from "./start-options";
 import { LoadingSkeleton } from "../loading-skeleton";
 
 /** Houses read at once for the grid: its chips count and its search filter all of them. */
-const PAGE = 100;
 const MAX_PAGES = 10;
 /** With up to this many houses they all read at a glance, without search or chips (V1 H3). */
 const AT_A_GLANCE = 6;
@@ -33,14 +34,22 @@ const AT_A_GLANCE = 6;
  * chips «Todas» and «Guía sin terminar» (V1, founder 2026-12-15); an add tile; and the
  * workspace's plan card. With no properties yet, it shows the starting options instead.
  */
-export function PropertyListView({ locale }: { locale: string }) {
+export function PropertyListView({
+  locale,
+  read = null,
+}: {
+  locale: string;
+  /** The server's first read (spec 042 FR-006): every house and the limits. */
+  read?: ServerRead<{ items: PropertySummary[]; limits: PropertyLimits }> | null;
+}) {
   const t = useTranslations("properties");
   const plan = useTranslations("plan");
   const workspace = useWorkspace();
+  const server = useServerRead(read, workspace?.workspaceId);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<GridFilter>("all");
-  const [items, setItems] = useState<PropertySummary[] | null>(null);
-  const [limits, setLimits] = useState<PropertyLimits | null>(null);
+  const [items, setItems] = useState<PropertySummary[] | null>(server.initial?.items ?? null);
+  const [limits, setLimits] = useState<PropertyLimits | null>(server.initial?.limits ?? null);
   const [planSummary, setPlanSummary] = useState<PlanSummary | null>(null);
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -55,7 +64,7 @@ export function PropertyListView({ locale }: { locale: string }) {
       let cursor: string | null = null;
       for (let page = 0; page < MAX_PAGES; page += 1) {
         const params: URLSearchParams = new URLSearchParams({
-          limit: String(PAGE),
+          limit: String(PROPERTY_PAGE),
           ...(cursor ? { cursor } : {}),
         });
         const list: PropertyList = await workspace.api.get<PropertyList>(
@@ -69,14 +78,19 @@ export function PropertyListView({ locale }: { locale: string }) {
       return found;
     };
     setFailed(false);
-    Promise.all([all(), workspace.api.get<PropertyLimits>("/properties/limits", controller.signal)])
-      .then(([list, usage]) => {
-        setItems(list);
-        setLimits(usage);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
+    if (!server.take()) {
+      Promise.all([
+        all(),
+        workspace.api.get<PropertyLimits>("/properties/limits", controller.signal),
+      ])
+        .then(([list, usage]) => {
+          setItems(list);
+          setLimits(usage);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setFailed(true);
+        });
+    }
     // The plan card is for those who see the plan page; it stays away when the read fails.
     if (workspace.canManage) {
       workspace.api
@@ -85,7 +99,7 @@ export function PropertyListView({ locale }: { locale: string }) {
         .catch(() => undefined);
     }
     return () => controller.abort();
-  }, [workspace, version]);
+  }, [workspace, version, server.take]);
 
   if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (failed) return <p className="alert alert-error">{t("list.loadFailed")}</p>;

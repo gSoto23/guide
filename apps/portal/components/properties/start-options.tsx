@@ -7,6 +7,7 @@ import type { StartOptions } from "@guidesk/contracts";
 import { Illustration, noPropertiesScene } from "@guidesk/ui";
 import { csvLanguage } from "@/lib/csv";
 import { workspacePath } from "@/lib/properties-api";
+import { useServerRead, type ServerRead } from "@/lib/use-server-read";
 import { useWorkspace } from "@/lib/use-workspace";
 import { LoadingSkeleton } from "../loading-skeleton";
 import { PageHeader } from "../shell/page-header";
@@ -42,6 +43,7 @@ export function StartOptionsPanel({
   title,
   subtitle,
   icons,
+  read = null,
 }: {
   locale: string;
   title?: string;
@@ -52,20 +54,23 @@ export function StartOptionsPanel({
    * so this client component does not pull the icon table into the route (research R8).
    */
   icons?: Partial<Record<keyof typeof OPTION_KEYS, ReactNode>>;
+  /** The server's first read (spec 042 FR-006). */
+  read?: ServerRead<StartOptions> | null;
 }) {
   const t = useTranslations("properties");
   const workspace = useWorkspace();
-  const [options, setOptions] = useState<StartOptions | null>(null);
+  const server = useServerRead(read, workspace?.workspaceId);
+  const [options, setOptions] = useState<StartOptions | null>(server.initial);
 
   useEffect(() => {
-    if (!workspace?.canManage) return;
+    if (!workspace?.canManage || server.take()) return;
     const controller = new AbortController();
     workspace.api
       .get<StartOptions>("/properties/start-options", controller.signal)
       .then(setOptions)
       .catch(() => undefined);
     return () => controller.abort();
-  }, [workspace]);
+  }, [workspace, server.take]);
 
   if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (!workspace.canManage) {

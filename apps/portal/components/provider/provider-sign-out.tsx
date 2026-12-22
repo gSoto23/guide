@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient } from "@/lib/auth-client";
 import { Avatar } from "../avatar";
 import { useProvider } from "./provider-context";
 import { useQueue } from "./queue-context";
+import { leaveSignedOut } from "@/lib/full-load";
 
 /**
  * «Cerrar sesión» in the business panel (spec 041 FR-018): in the sidebar's foot from 1024 px and
@@ -16,7 +16,6 @@ import { useQueue } from "./queue-context";
 export function ProviderSignOut({ className }: { className: string }) {
   const common = useTranslations("common");
   const queueText = useTranslations("provider.queue");
-  const router = useRouter();
   const { locale } = useProvider();
   const { waiting, sending, sendNow, clear } = useQueue();
   const [warning, setWarning] = useState(false);
@@ -24,7 +23,7 @@ export function ProviderSignOut({ className }: { className: string }) {
   async function signOut() {
     await clear().catch(() => undefined);
     await (await loadAuthClient()).signOut();
-    router.replace(`/${locale}/provider/sign-in`);
+    leaveSignedOut(`/${locale}/provider/sign-in`);
   }
 
   if (warning && waiting > 0) {

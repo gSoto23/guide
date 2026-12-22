@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { MeResponse } from "@guidesk/contracts";
@@ -18,6 +19,7 @@ export function WorkspaceSwitcher({
   onChanged: () => Promise<void>;
 }) {
   const t = useTranslations("workspace");
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,6 +37,8 @@ export function WorkspaceSwitcher({
     try {
       await apiFetch("/api/v1/me/current-workspace", { method: "PUT", body: { workspaceId } });
       await onChanged();
+      // Spec 042 FR-008: pages kept by the router were drawn for the other workspace.
+      router.refresh();
       setOpen(false);
     } catch {
       setError(t("switchFailed"));
@@ -45,6 +49,7 @@ export function WorkspaceSwitcher({
 
   async function created() {
     await onChanged();
+    router.refresh();
     setCreating(false);
     setOpen(false);
   }
