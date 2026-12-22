@@ -6945,7 +6945,10 @@ p.offer-pays.muted {
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
+/* A block, not the centred flex of a button: one line or two, the name starts on the left. */
 .souvenir-card-name {
+  display: block;
+  min-height: 0;
   margin: 0;
   padding: 0;
   border: 0;
