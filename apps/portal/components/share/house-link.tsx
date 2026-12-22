@@ -1,27 +1,21 @@
 "use client";
 
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ShareOverview } from "@guidesk/contracts";
 import { CopyButton } from "./copy-button";
 import { RowMenu } from "@/components/row-menu";
 
-/** «Enlace de la casa» (spec 038 FR-022, FR-023): the QR in view, the link and what to do with it. */
+/**
+ * «Enlace de la casa» (spec 038 FR-022, FR-023): the link and what to do with it. Its QR and poster
+ * gave way to the TV screen (spec 040 Part I).
+ */
 export function HouseLink({
-  locale,
-  propertyId,
-  propertyName,
   link,
   opens,
-  qrBase,
   onRegenerate,
 }: {
-  locale: string;
-  propertyId: string;
-  propertyName: string;
   link: NonNullable<ShareOverview["propertyLink"]>;
   opens: number;
-  qrBase: string;
   /** Owners and admins only. */
   onRegenerate?: () => Promise<void>;
 }) {
@@ -33,14 +27,6 @@ export function HouseLink({
         <p className="muted">{t("propertyLink.body")}</p>
       </div>
       <p className="muted share-opens">{t("propertyLink.opens", { count: opens })}</p>
-      {/* A new link has a new date, so the picture never stays on the old one. */}
-      <img
-        className="share-qr"
-        src={`${qrBase}/qr.svg?v=${encodeURIComponent(link.createdAt)}`}
-        alt={t("qr.alt", { property: propertyName })}
-        width={132}
-        height={132}
-      />
       <p className="share-url">
         <code>{link.url}</code>
       </p>
@@ -59,23 +45,6 @@ export function HouseLink({
         >
           {t("propertyLink.open")}
         </a>
-      </div>
-      <div className="share-qr-actions">
-        <Link
-          className="button button-secondary"
-          href={`/${locale}/properties/${propertyId}/share/poster`}
-        >
-          {t("qr.poster")}
-        </Link>
-        <RowMenu
-          label={t("qr.download")}
-          text={t("qr.download")}
-          look="secondary"
-          items={[
-            { label: t("qr.png"), href: `${qrBase}/qr.png`, download: true },
-            { label: t("qr.svg"), href: `${qrBase}/qr.svg`, download: true },
-          ]}
-        />
       </div>
       {onRegenerate && (
         <RowMenu

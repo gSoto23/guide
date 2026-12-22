@@ -1,10 +1,11 @@
-import type {
-  BenefitsScope,
-  CodeState,
-  GuestBenefits,
-  GuestBenefitsBusiness,
-  GuestExtras,
-  GuestGuide,
+import {
+  houseView,
+  type BenefitsScope,
+  type CodeState,
+  type GuestBenefits,
+  type GuestBenefitsBusiness,
+  type GuestExtras,
+  type GuestGuide,
 } from "@guidesk/contracts";
 import { mapLinks } from "@guidesk/domain";
 
@@ -13,6 +14,11 @@ import { mapLinks } from "@guidesk/domain";
  * only when GUIDE_FIXTURES=true, which no deployed stage sets.
  */
 export const FIXTURE_PUBLIC_ID = "demoguidedemoguidedemoguid";
+/**
+ * Spec 040 FR-H05: the same house as the house link alone shows it (no stay session): its name,
+ * cover, zone and Emergencias. The fixture guide above is a stay session's.
+ */
+export const FIXTURE_HOUSE_ID = "demohousedemohousedemohous";
 
 const paragraph = (text: string) => ({
   type: "doc" as const,
@@ -44,6 +50,10 @@ const COPY = {
 };
 
 export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuide | null {
+  if (publicId === FIXTURE_HOUSE_ID) {
+    const full = fixtureGuide(FIXTURE_PUBLIC_ID, language)!;
+    return houseView({ ...full, publicId });
+  }
   if (publicId !== FIXTURE_PUBLIC_ID) return null;
   const copy = COPY[language];
   const text = (id: string, value: string) => ({
@@ -54,6 +64,7 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
     doc: paragraph(value),
   });
   return {
+    access: "stay",
     publicId,
     language,
     languages: ["es", "en"],
@@ -221,7 +232,7 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
     extras: { visible: true },
     credit: true,
     cover: null,
-    benefits: { propertyLinkCode: FIXTURE_CODE },
+    benefits: { code: FIXTURE_CODE },
   };
 }
 
@@ -307,7 +318,7 @@ export function fixtureBenefits(
     .filter((group) => group.total > 0);
   const radii = [10, 25, 50, 100] as const;
   return {
-    propertyLinkCode: FIXTURE_CODE,
+    code: FIXTURE_CODE,
     scope: view.scope,
     category: view.category,
     groups,
@@ -355,7 +366,7 @@ export function fixtureBenefitsBusiness(
     addressLines: ["Calle Ficticia 45", "Sámara, Nicoya, Guanacaste"],
     pin: null,
     map: mapLinks(null, "Calle Ficticia 45; Sámara, Nicoya, Guanacaste", business.name),
-    links: { instagram: null, tiktok: null, directions: null },
+    links: { instagram: null, tiktok: null },
     souvenirs:
       business.category === "souvenirs"
         ? [
@@ -373,7 +384,7 @@ export function fixtureBenefitsBusiness(
       business.category === "food"
         ? { asksTime: true, asksParty: true, timeZone: "America/Costa_Rica", demo: false }
         : null,
-    propertyLinkCode: FIXTURE_CODE,
+    code: FIXTURE_CODE,
   };
 }
 

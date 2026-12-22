@@ -1,0 +1,142 @@
+/*
+ * The house's TV page (spec 040 Part I, drawing 6-televisor): the photo full screen, the white
+ * logo, the text on the left and the QR on a white card. Sizes follow the viewport so a 1080p and
+ * a 4K browser look the same; no script, no web font.
+ */
+:root {
+  color-scheme: dark;
+  --ink: #ffffff;
+  --soft: rgb(255 255 255 / 0.86);
+  --primary: #0b7a62;
+  --qr: #0a3d31;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #0b3d31;
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.tv {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4vw;
+  height: 100vh;
+  padding: 8vh 6vw;
+}
+
+.tv-photo,
+.tv-scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tv-photo {
+  object-fit: cover;
+}
+
+.tv-scrim {
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.18));
+}
+
+.tv-logo {
+  position: absolute;
+  top: 7vh;
+  left: 6vw;
+  height: 6.5vh;
+  width: auto;
+}
+
+.tv-text,
+.tv-card,
+.tv-setup {
+  position: relative;
+}
+
+.tv-name {
+  margin: 0 0 1.5vh;
+  font-size: 2.6vw;
+  font-weight: 600;
+}
+
+.tv-title {
+  margin: 0 0 2.5vh;
+  font-size: 5.6vw;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  max-width: 14ch;
+}
+
+.tv-welcome .tv-title {
+  max-width: none;
+}
+
+.tv-line {
+  margin: 0 0 1.5vh;
+  font-size: 2.1vw;
+  color: var(--soft);
+}
+
+.tv-card {
+  background: #ffffff;
+  border-radius: 2.4vw;
+  padding: 2vw;
+  line-height: 0;
+}
+
+.tv-card svg {
+  width: 26vw;
+  height: 26vw;
+  max-height: 62vh;
+  max-width: 62vh;
+}
+
+.tv-setup {
+  grid-column: 1 / -1;
+  max-width: 60vw;
+  padding: 3vw;
+  border-radius: 2vw;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.tv-setup h1 {
+  margin: 0 0 2vh;
+  font-size: 3vw;
+}
+
+.tv-setup p {
+  margin: 0 0 3vh;
+  font-size: 1.8vw;
+  color: var(--soft);
+}
+
+.tv-setup button {
+  font: inherit;
+  font-size: 2vw;
+  font-weight: 600;
+  padding: 1.6vh 3vw;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.tv-setup button:focus-visible {
+  outline: 0.4vw solid #ffffff;
+  outline-offset: 0.4vw;
+}

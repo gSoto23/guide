@@ -93,28 +93,36 @@ function block(state: GuestViewState | null): string {
 
 const INSIDE: GuestViewState = {
   state: "inside",
-  stay: { checkIn: "lun, 14 dic, 15:00", checkout: "jue, 17 dic, 11:00" },
+  stay: {
+    checkInDate: "2026-12-14",
+    checkInTime: "15:00",
+    checkoutDate: "2026-12-17",
+    checkoutTime: "11:00",
+  },
 };
 
 describe("the guest page for each guest in the preview (spec 032c R2)", () => {
   it("shows the stay link's sample stay and masks every code behind «Mostrar código»", () => {
     const html = home(INSIDE);
-    expect(html).toContain("Tu estadía");
-    expect(html).toContain("lun, 14 dic, 15:00 → jue, 17 dic, 11:00");
+    // Spec 040 item 17: the days sit in the Check-in row and its sheet; no stay card.
+    expect(html).not.toContain("Tu estadía");
+    expect(html).toContain("14 dic, 15:00 → 17 dic, 11:00");
+    expect(html).toContain("Entrada, desde las 15:00");
+    expect(html).toContain("Lunes 14 de diciembre");
+    expect(html).toContain("Salida, hasta las 11:00");
+    expect(html).toContain("Jueves 17 de diciembre");
+    expect(html).not.toContain("data-stay-times");
     expect(html).toContain('data-state="inside"');
     expect(html).toContain("••••");
     expect(html).toContain("Mostrar código");
-    expect(html).not.toContain("Los bloques y el chat");
     expect(block(INSIDE)).toContain("Mostrar código");
   });
 
   it("says the property link needs the stay link, and that a stay ended", () => {
     const property = home({ state: "public" });
-    expect(property).not.toContain("Tu estadía</");
+    expect(property).not.toContain(" → ");
     expect(property).toContain("El código se ve con tu enlace de estadía.");
     expect(property).not.toContain("Mostrar código");
-    // Spec 036b FR-015: the note is the host's, in the preview only.
-    expect(property).toContain('<p class="muted out-of-stay">Los bloques');
     const ended = block({ state: "ended" });
     expect(ended).toContain("Tu estadía terminó.");
     expect(ended).not.toContain("Mostrar código");
@@ -146,7 +154,10 @@ describe("the guest page for each guest in the preview (spec 032c R2)", () => {
     // The guide itself: hidden until its script runs.
     expect(home(null).match(copy)?.[0]).toContain('hidden=""');
     expect(block(null).match(ask)?.[0]).toContain('hidden=""');
-    expect(home(null)).toMatch(/<section id="stay-card"[^>]*hidden=""/);
+    // Spec 040 item 17: the stay's days, hidden until the script fills them; the house's times show.
+    expect(home(null)).toMatch(/<li class="cell stay-day" data-stay-day="in" hidden=""/);
+    expect(home(null)).toMatch(/<span class="row-sub" data-checkin-summary="">Entrada 15:00/);
+    expect(home(null)).toContain('data-stay-times=""');
   });
 
   it("never carries a code's value", () => {

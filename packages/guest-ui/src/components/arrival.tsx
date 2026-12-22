@@ -1,5 +1,7 @@
 import type { GuestGuide } from "@guidesk/contracts";
+import { stayDay, stayEnds, type StayDays } from "@guidesk/domain/time-text";
 import {
+  calendar,
   chevron,
   chevronDown,
   clock,
@@ -18,6 +20,7 @@ import { CopyButton, mapEmbedUrl } from "./home.js";
 import { MapLinks } from "./map-links.js";
 import { Sheet } from "./sheet.js";
 import { wholeWords } from "./text.js";
+import { useGuestView } from "../view-state.js";
 
 /**
  * Spec 036b (founder GH-1, GH-2, FR-032 to FR-036): the home's «Llegada» block. Up to three
@@ -60,12 +63,22 @@ function hasDirections(guide: GuestGuide): boolean {
   return Boolean(guide.address || guide.map);
 }
 
+/** Spec 040 item 17: the preview's sample stay; on the guide, the page script fills the stay in. */
+function usePreviewStay(): StayDays | null {
+  const view = useGuestView();
+  return view?.state === "inside" ? view.stay : null;
+}
+
 /**
  * FR-033: the rows with something to show, each with its one-line summary. The summaries use the
  * times, the access method's name, the network's name, the zone and the address's first line, and
- * nothing else.
+ * nothing else. With a stay, Check-in shows its two days and times instead (spec 040 item 17).
  */
-export function arrivalSummaries(guide: GuestGuide, t: Translate): ArrivalRow[] {
+export function arrivalSummaries(
+  guide: GuestGuide,
+  t: Translate,
+  stay: StayDays | null = null,
+): ArrivalRow[] {
   const rows: ArrivalRow[] = [];
   if (hasCheckIn(guide)) {
     const { checkInTime, checkoutTime } = guide.facts;
@@ -74,7 +87,13 @@ export function arrivalSummaries(guide: GuestGuide, t: Translate): ArrivalRow[] 
       checkoutTime ? t("arrival.out", { time: checkoutTime }) : null,
     ].filter(Boolean);
     const method = guide.checkIn.rows[0]?.method;
-    const summary = times.length ? times.join(" · ") : method ? t(`checkIn.method.${method}`) : "";
+    const summary = stay
+      ? t("stay.dates", stayEnds(stay, guide.language))
+      : times.length
+        ? times.join(" · ")
+        : method
+          ? t(`checkIn.method.${method}`)
+          : "";
     rows.push({ id: "checkin", title: t("arrival.checkin"), summary });
   }
   if (hasWifi(guide)) {
@@ -102,7 +121,7 @@ export function ArrivalBlock({
   pageHref: string;
   t: Translate;
 }) {
-  const rows = arrivalSummaries(guide, t);
+  const rows = arrivalSummaries(guide, t, usePreviewStay());
   if (rows.length === 0) return null;
   return (
     <details className="arrival" open>
@@ -120,7 +139,14 @@ export function ArrivalBlock({
               <span className="row-body">
                 <span className="row-text">
                   <span className="row-title">{wholeWords(row.title)}</span>
-                  {row.summary ? <span className="row-sub">{wholeWords(row.summary)}</span> : null}
+                  {row.id === "checkin" ? (
+                    // The page script puts the stay's days here (spec 040 item 17).
+                    <span className="row-sub" data-checkin-summary="" hidden={!row.summary}>
+                      {wholeWords(row.summary)}
+                    </span>
+                  ) : row.summary ? (
+                    <span className="row-sub">{wholeWords(row.summary)}</span>
+                  ) : null}
                 </span>
                 <Icon data={chevron} size={16} className="row-chevron" />
               </span>
@@ -132,7 +158,46 @@ export function ArrivalBlock({
   );
 }
 
-/** The check-in part: times, one row per access method, the host's note and the steps link. */
+/**
+ * Spec 040 item 17: the stay's arrival or departure day, «Entrada, desde las 15:00» over «Martes 15
+ * de diciembre». Hidden on the guide until the page script fills it for the guest's stay.
+ */
+function StayDayCell({
+  end,
+  guide,
+  stay,
+  t,
+}: {
+  end: "in" | "out";
+  guide: GuestGuide;
+  stay: StayDays | null;
+  t: Translate;
+}) {
+  const arriving = end === "in";
+  const time = arriving
+    ? (stay?.checkInTime ?? guide.facts.checkInTime)
+    : (stay?.checkoutTime ?? guide.facts.checkoutTime);
+  const label = time
+    ? t(arriving ? "stay.inFrom" : "stay.outBy", { time })
+    : t(arriving ? "stay.in" : "stay.out");
+  const day = stay
+    ? stayDay(arriving ? stay.checkInDate : stay.checkoutDate, guide.language, "long")
+    : "";
+  return (
+    <li className="cell stay-day" data-stay-day={end} hidden={!stay}>
+      <Icon data={calendar} size={20} className="cell-icon" />
+      <span className="stay-day-body">
+        <span className="stay-day-label">{label}</span>
+        <span className="stay-day-value">{day}</span>
+      </span>
+    </li>
+  );
+}
+
+/**
+ * The check-in part: the stay's two days (or the house's times without a stay), one row per access
+ * method, the host's note and the steps link.
+ */
 function CheckInDetails({
   guide,
   stepsHref,
@@ -142,18 +207,21 @@ function CheckInDetails({
   stepsHref: string | null;
   t: Translate;
 }) {
+  const stay = usePreviewStay();
   const { checkInTime, checkoutTime } = guide.facts;
   const { rows, note } = guide.checkIn;
   return (
     <ul className="group">
-      {checkInTime ? (
-        <li className="cell checkin-times">
+      <StayDayCell end="in" guide={guide} stay={stay} t={t} />
+      <StayDayCell end="out" guide={guide} stay={stay} t={t} />
+      {checkInTime && !stay ? (
+        <li className="cell checkin-times" data-stay-times="">
           <Icon data={clock} size={20} className="cell-icon" />
           <span>{wholeWords(t("checkIn.in", { time: checkInTime }))}</span>
         </li>
       ) : null}
-      {checkoutTime ? (
-        <li className="cell checkin-times">
+      {checkoutTime && !stay ? (
+        <li className="cell checkin-times" data-stay-times="">
           <Icon data={clock} size={20} className="cell-icon" />
           <span>{wholeWords(t("checkIn.out", { time: checkoutTime }))}</span>
         </li>
@@ -193,8 +261,11 @@ function CheckInDetails({
   );
 }
 
-/** The Wi-Fi part: the network and the password, each with a copy button, or the placeholder. */
-function WifiDetails({ guide, t }: { guide: GuestGuide; t: Translate }) {
+/**
+ * The Wi-Fi part: the network and the password, each with a copy button, or the placeholder. In
+ * the home's sheet and at the top of the Wi-Fi block's page (spec 040 item 2).
+ */
+export function WifiDetails({ guide, t }: { guide: GuestGuide; t: Translate }) {
   const { network, password, fieldId } = guide.wifi;
   return (
     <ul className="group">

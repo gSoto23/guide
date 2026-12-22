@@ -8,6 +8,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./stage-reset": {
+      "types": "./dist/stage-reset.d.ts",
+      "default": "./dist/stage-reset.js"
     }
   },
   "files": [

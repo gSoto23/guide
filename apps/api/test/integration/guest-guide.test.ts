@@ -4,6 +4,7 @@ import { systemQuery } from "./helpers.js";
 import {
   guest,
   guideApi,
+  houseSession,
   LOCKBOX,
   publish,
   publishedGuide,
@@ -42,6 +43,7 @@ const read = async (publicId: string, lang?: "es" | "en") => {
     ctx,
     "GET",
     `/api/v1/guest/guides/${publicId}${lang ? `?lang=${lang}` : ""}`,
+    { cookie: await houseSession(ctx, team, db, publicId) },
   );
   return { response, guide: response.json() as GuestGuide };
 };
@@ -135,11 +137,9 @@ describe("public guide (feature 004 US1)", () => {
     expect((await read(published.publicId)).response.body).toContain("Texto en borrador");
   });
 
-  it("is cacheable by the CDN, never indexed, and sends no referrer (R9, SEC-02)", async () => {
+  it("is never cached, never indexed, and sends no referrer (R9, SEC-02, spec 040 FR-H06)", async () => {
     const { response } = await read(published.publicId);
-    expect(response.headers["cache-control"]).toBe(
-      "public, max-age=0, s-maxage=60, stale-if-error=86400",
-    );
+    expect(response.headers["cache-control"]).toBe("private, no-store");
     expect(response.headers["x-robots-tag"]).toBe("noindex, nofollow");
     expect(response.headers["referrer-policy"]).toBe("no-referrer");
   });

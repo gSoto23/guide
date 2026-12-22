@@ -1,0 +1,63 @@
+/**
+ * The white logo for the TV's picture (spec 040 FR-I07): docs/brand/logo/guidesk-logo-mono-white.svg
+ * drawn as a 297 × 72 PNG, since this process may not read SVG (the sandbox blocks every decoder
+ * but JPEG, PNG and WebP). A unit test draws the SVG again and checks this picture still matches.
+ */
+export const WHITE_LOGO_PNG = Buffer.from(
+  [
+    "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",
+  ].join(""),
+  "base64",
+);
+
+/** Its size in pixels: 72 high, as wide as the logo's shape allows. */
+export const WHITE_LOGO_SIZE = { width: 297, height: 72 } as const;

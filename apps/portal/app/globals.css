@@ -1030,7 +1030,7 @@ input[type="radio"] {
   }
 }
 
-/* Compartir and the poster (feature 004 H-16). */
+/* Compartir (feature 004 H-16). */
 .share-url code,
 .share-message {
   display: block;
@@ -1052,62 +1052,6 @@ input[type="radio"] {
 .alert-success {
   background: var(--color-success-bg);
   color: var(--color-success);
-}
-
-.poster {
-  max-width: 34rem;
-  margin: 1.5rem auto;
-  padding: 2rem;
-  text-align: center;
-  border: 2px solid #1c1c1e;
-  border-radius: 24px;
-  background: #ffffff;
-  color: #1c1c1e;
-}
-
-.poster h1 {
-  margin: 0 0 0.5rem;
-}
-
-.poster-lead {
-  font-size: 1.25rem;
-  font-weight: 650;
-}
-
-.poster-qr {
-  width: 18rem;
-  height: 18rem;
-  margin: 1rem auto;
-  display: block;
-}
-
-.poster-wifi {
-  font-size: 1.125rem;
-  font-weight: 650;
-}
-
-.poster-note {
-  font-size: 0.9375rem;
-}
-
-.poster-controls {
-  display: grid;
-  gap: 0.5rem;
-  max-width: 34rem;
-  margin: 0 auto;
-}
-
-@media print {
-  .no-print,
-  header,
-  nav {
-    display: none !important;
-  }
-
-  .poster {
-    border-width: 3px;
-    margin-top: 0;
-  }
 }
 
 .list-plain {
@@ -1954,8 +1898,7 @@ button {
 
 .cover-photo,
 .property-thumb,
-.extra-photo-preview,
-.poster-cover {
+.extra-photo-preview {
   display: block;
   width: 100%;
   height: auto;
@@ -2097,11 +2040,6 @@ button {
 .extra-photo-preview {
   max-width: 20rem;
   margin: var(--space-2) 0;
-}
-
-.poster-cover {
-  margin-bottom: var(--space-4);
-  border-radius: 16px;
 }
 
 .photo-prompt {
@@ -3858,10 +3796,10 @@ html:has(.save-bar) {
   background: var(--color-surface);
 }
 
-/* On a phone: the QR beside its two buttons, then the link's. Wider, the QR is the first column. */
+/* «Enlace de la casa»: the title with its menu, the link's buttons, then the opens. */
 .share-house {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-3);
   align-items: center;
 }
@@ -3885,36 +3823,15 @@ html:has(.save-bar) {
 }
 
 .share-link-actions {
-  grid-row: 3;
+  grid-row: 2;
 }
 
 .share-opens {
-  grid-row: 4;
+  grid-row: 3;
 }
 
 .share-house > .share-url {
   display: none;
-}
-
-.share-qr {
-  grid-row: 2;
-  width: 110px;
-  height: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: #ffffff;
-}
-
-.share-qr-actions {
-  display: grid;
-  grid-row: 2;
-  grid-column: 2;
-  gap: var(--space-2);
-}
-
-.share-qr-actions .row-menu,
-.share-qr-actions .button {
-  width: 100%;
 }
 
 .share-link-actions {
@@ -3993,26 +3910,12 @@ html:has(.save-bar) {
     display: none;
   }
 
-  /* The QR's two buttons stay inside the card; a wider font takes a second line. */
-  .share-house {
-    column-gap: var(--space-2);
-  }
-
-  .share-qr {
-    width: 96px;
-  }
-
-  .share-qr-actions .button {
-    padding-inline: 8px;
-    white-space: normal;
-  }
-
   /* The three platforms fit without scrolling their track: each as wide as its name. */
-  .share-template-columns .segmented {
+  .share-template .segmented {
     grid-auto-columns: auto;
   }
 
-  .share-template-columns .segmented > .button {
+  .share-template .segmented > .button {
     padding-inline: 8px;
   }
 }
@@ -4032,19 +3935,41 @@ html:has(.save-bar) {
   border-top: 1px solid var(--color-border);
 }
 
-.share-template-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
 .share-template-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.share-template-columns .segmented {
+  margin-bottom: var(--space-3);
+}
+
+/* Spec 040 FR-H11: Airbnb's code detail, which the host swaps for the one in Airbnb's menu. */
+.share-field {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.share-try,
+.share-personal > .alert {
+  margin: 0;
+}
+
+.share-personal {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.share-personal > h3,
+.share-personal > p {
+  margin: 0;
 }
 
 /* As a chat shows it. */
@@ -4060,7 +3985,8 @@ html:has(.save-bar) {
   color: var(--color-tint);
 }
 
-.share-steps {
+.share-steps,
+.share-tv-steps {
   display: grid;
   gap: var(--space-3);
   margin: var(--space-3) 0 var(--space-4);
@@ -4069,14 +3995,16 @@ html:has(.save-bar) {
   counter-reset: share-step;
 }
 
-.share-steps > li {
+.share-steps > li,
+.share-tv-steps > li {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   gap: var(--space-3);
   counter-increment: share-step;
 }
 
-.share-steps > li::before {
+.share-steps > li::before,
+.share-tv-steps > li::before {
   display: grid;
   place-items: center;
   width: 24px;
@@ -4089,36 +4017,115 @@ html:has(.save-bar) {
   font-weight: 700;
 }
 
-.share .share-reminder {
+/* «Pantalla del televisor» (spec 040 Part I, drawing 6-televisor). */
+.share-tv-layout {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.share-tv-main > .share-url {
+  margin: 0 0 var(--space-3);
+}
+
+.share-tv-main > .share-tv-steps {
+  margin-bottom: var(--space-2);
+}
+
+/* A drawing of the TV page: selva green, the logo, the name, the title and a QR's place. */
+.share-tv-preview {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28%;
+  align-items: center;
+  gap: 6%;
+  aspect-ratio: 16 / 9;
   margin: 0;
-  padding-top: var(--space-3);
+  padding: 7% 6%;
+  border-radius: var(--radius-md);
+  background: linear-gradient(120deg, #0b3d31, #0b7a62);
+  color: #ffffff;
+}
+
+.share-tv-preview-logo {
+  position: absolute;
+  top: 8%;
+  left: 6%;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.share-tv-preview-text {
+  display: grid;
+  gap: 4px;
+}
+
+.share-tv-preview-name {
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.share-tv-preview-title {
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.share-tv-preview-qr {
+  aspect-ratio: 1;
+  border: 6px solid #ffffff;
+  border-radius: 8px;
+  background: repeating-linear-gradient(90deg, #0a3d31 0 6px, #ffffff 6px 10px), #ffffff;
+  background-blend-mode: multiply;
+}
+
+.share-tv-image {
+  margin: 0 0 var(--space-3);
+  font-size: 0.875rem;
+}
+
+.share-tv-warning {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: 10px;
+  background: var(--color-warning-bg);
+  color: var(--color-text);
+}
+
+.share-tv-screens {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--color-border);
-  font-size: 0.9375rem;
+}
+
+.share-tv-screens h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.share-tv-screen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.share-tv-screen > span {
+  display: grid;
+  gap: 2px;
 }
 
 @media (min-width: 600px) {
   .share-house {
-    grid-template-columns: auto auto auto minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: var(--space-2);
-  }
-
-  .share-qr {
-    grid-row: 1 / -1;
-    grid-column: 1;
-    align-self: start;
-    width: 150px;
-    margin-right: var(--space-4);
-  }
-
-  .share-house-text {
-    grid-column: 2 / -1;
   }
 
   /* At the end of the title's line. */
   .share-opens {
     grid-row: 1;
-    grid-column: 3 / -1;
+    grid-column: 2 / -1;
     align-self: start;
     justify-self: end;
   }
@@ -4126,13 +4133,13 @@ html:has(.save-bar) {
   .share-house > .share-url {
     display: block;
     grid-row: 2;
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
     margin: 0;
   }
 
   .share-link-actions {
     grid-row: 3;
-    grid-column: 2 / 4;
+    grid-column: 1 / 3;
   }
 
   .share-link-actions > .button {
@@ -4140,16 +4147,9 @@ html:has(.save-bar) {
     padding-inline: 14px;
   }
 
-  .share-qr-actions {
-    display: flex;
-    grid-row: 4;
-    grid-column: 2 / 4;
-    align-self: start;
-  }
-
-  .share-qr-actions .row-menu,
-  .share-qr-actions .button {
-    width: auto;
+  .share-tv-layout {
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    align-items: start;
   }
 
   .share-house > .share-more {
@@ -4204,13 +4204,8 @@ html:has(.save-bar) {
   }
 
   .share-link-actions {
-    grid-column: 2;
+    grid-column: 1 / 3;
     align-self: start;
-  }
-
-  .share-qr-actions {
-    grid-row: 3;
-    grid-column: 3;
   }
 
   .share-house > .share-more {
@@ -4513,12 +4508,14 @@ html:has(.save-bar) {
    (founder, staging 2026-12-15). Nothing spills out of a bar or a chip. */
 .calendar-timeline .calendar-bar,
 .calendar-grid .calendar-bar {
+  position: relative;
   flex-wrap: nowrap;
   gap: 0.25rem;
   padding-inline: 0.375rem;
   overflow: hidden;
   white-space: nowrap;
   line-height: 1.75rem;
+  container: stay-bar / inline-size;
 }
 .calendar-name {
   flex: 1 1 auto;
@@ -4528,6 +4525,15 @@ html:has(.save-bar) {
 }
 .calendar-dot {
   display: none;
+}
+/* Spec 040 item 16: the platform's mark first on a bar, as tall as a line of its text. */
+.platform-mark {
+  display: block;
+  flex: none;
+}
+.calendar-bar .platform-mark {
+  width: 1rem;
+  height: 1rem;
 }
 .calendar-bar:hover,
 .calendar-bar:focus-visible {
@@ -4576,18 +4582,16 @@ html:has(.save-bar) {
   text-align: center;
   text-decoration: none;
 }
-/* After the mark rules, so these win. A short bar with marks shows the name's first letters (no
-   «…», which would take their place) and the first mark; the shortest, a dot. Its details on hover
-   and focus, and its name, list everything. The letters shown are the name's own, so the visible
-   label stays in the accessible name (WCAG 2.5.3). */
-.calendar-bar-marked {
-  container: stay-bar / inline-size;
-}
+/* After the mark rules, so these win. A short bar with marks shows its platform's mark, the
+   name's first letters (no «…», which would take their place) and the first mark; a shorter one,
+   the platform's mark and a dot in the corner; the shortest, the dot. Its details on hover and
+   focus, and its name, list everything. The letters shown are the name's own, so the visible label
+   stays in the accessible name (WCAG 2.5.3). */
 @container stay-bar (max-width: 4.5rem) {
   .calendar-mark + .calendar-mark {
     display: none;
   }
-  .calendar-name {
+  .calendar-bar-marked .calendar-name {
     text-overflow: clip;
   }
   .calendar-marks .calendar-mark {
@@ -4595,25 +4599,41 @@ html:has(.save-bar) {
     padding-inline: 0.15rem;
   }
 }
-@container stay-bar (max-width: 1.75rem) {
-  .calendar-name,
+@container stay-bar (max-width: 3rem) {
+  .calendar-bar-marked .calendar-name,
   .calendar-marks {
     display: none;
   }
   .calendar-dot {
     display: block;
     flex: none;
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
     width: 0.375rem;
     height: 0.375rem;
     border-radius: var(--radius-full);
     background: currentColor;
   }
 }
+@container stay-bar (max-width: 1.75rem) {
+  .platform-mark {
+    display: none;
+  }
+  .calendar-dot {
+    position: static;
+  }
+}
+.calendar-legends {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
 .calendar-legend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-  margin: var(--space-3) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   font-size: 0.875rem;
@@ -4663,32 +4683,43 @@ html:has(.save-bar) {
   text-align: center;
   text-transform: capitalize;
 }
-.calendar-blank,
-.calendar-date {
+/* Spec 040 item 16: a week is one row; its days fill it and its stays lie over them as bars,
+   one lane each, under the day numbers. */
+.calendar-week {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 1.75rem auto minmax(0.75rem, 1fr);
+  column-gap: 1px;
   min-height: 6.5rem;
+  background: var(--color-border);
+}
+.calendar-week > .calendar-blank,
+.calendar-week > .calendar-date {
+  grid-row: 1 / -1;
+  min-width: 0;
+}
+.calendar-blank {
+  background: var(--color-bg);
+}
+.calendar-date {
+  padding: 0.35rem;
   background: var(--color-surface);
 }
 .calendar-date.calendar-weekend {
   background: var(--color-bg);
 }
-.calendar-date {
-  padding: 0.35rem;
-  min-width: 0;
-}
-.calendar-date ul {
+.calendar-week-bars {
+  grid-column: 1 / -1;
+  grid-row: 2;
   display: grid;
-  /* A long name is cut inside its day, never over the next one. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.25rem;
-  margin: 0.25rem 0 0;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: 1px;
+  row-gap: 0.25rem;
+  margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8rem;
-}
-.calendar-leaving {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: 0.8125rem;
 }
 .calendar-date-number {
   font-size: 0.85rem;
@@ -4727,16 +4758,22 @@ html:has(.save-bar) {
   padding: 0;
   list-style: none;
 }
+/* Spec 040 item 16: the platform's mark, «Llega Ana», then the platform and the house. */
 .calendar-entry {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-content: center;
-  align-items: baseline;
-  column-gap: 0.5rem;
+  align-items: center;
+  column-gap: 0.75rem;
   min-height: var(--tap-min);
+  padding: 0.5rem 0.75rem;
 }
-.calendar-entry > .calendar-tags {
-  grid-column: 2;
+.calendar-entry-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.calendar-entry-sub {
+  font-size: 0.875rem;
 }
 .calendar-agenda-kind {
   font-weight: 600;
@@ -4889,26 +4926,25 @@ html:has(.save-bar) {
   border-radius: 0;
 }
 
+/* Spec 040 item 16: the platform's mark, the stay's lines, then its «…» menu. */
 .house-stays .stay-list > li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
   gap: 2px var(--space-3);
 }
 
-@media (max-width: 767px) {
-  .house-stays .stay-list > li:not(:has(> .row-menu)) > .content-item-head {
-    grid-column: 1 / -1;
-  }
+.house-stays .stay-list > li > .platform-mark {
+  margin-top: 2px;
 }
 
 .house-stays .stay-list > li > .row-menu {
-  grid-row: 1;
-  grid-column: 2;
   margin-block: -10px;
 }
 
-.stay-details {
-  grid-column: 1 / -1;
+.stay-details > h3 {
+  margin: 0;
+  font-size: 1rem;
 }
 
 .stay-details > p,
@@ -4919,25 +4955,6 @@ html:has(.save-bar) {
 /* White on a white card, like the buttons of a request in Extras. */
 .house-calendars-columns .button-secondary {
   background: var(--color-surface);
-}
-
-@media (min-width: 768px) {
-  .house-stays .stay-list > li {
-    grid-template-columns: 13rem minmax(0, 1fr) auto;
-    align-items: start;
-  }
-
-  .house-stays .content-item-head {
-    justify-content: flex-start;
-  }
-
-  .stay-details {
-    grid-column: auto;
-  }
-
-  .house-stays .stay-list > li > .row-menu {
-    grid-column: 3;
-  }
 }
 
 @media (min-width: 1200px) {
@@ -9437,16 +9454,6 @@ div.segmented.audit-kinds {
   font-size: 1.375rem;
   line-height: 1;
   letter-spacing: 0.04em;
-}
-
-/* The arrow of a menu named by its own words. */
-.row-menu-button.button-secondary {
-  padding-inline: var(--space-4);
-}
-
-.row-menu-button > .icon {
-  width: 16px;
-  height: 16px;
 }
 
 .row-menu-list {

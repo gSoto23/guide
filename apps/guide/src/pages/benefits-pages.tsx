@@ -102,7 +102,7 @@ function inactiveLine(code: CodeState, t: Translate, locale: GuestLocale): strin
 export function BenefitsPage(input: GuidePageInput & { benefits: GuestBenefits }) {
   const { guide, t, locale, benefits } = input;
   const base = benefitsBase(guide, locale);
-  const code = benefits.propertyLinkCode;
+  const code = benefits.code;
   const view: BenefitsView = {
     scope: benefits.scope,
     category: benefits.category,
@@ -267,7 +267,7 @@ function ShowCode({
   input: GuidePageInput;
 }) {
   const { guide, t, locale } = input;
-  const code = business.propertyLinkCode;
+  const code = business.code;
   const active = code.state === "active";
   return (
     <>
@@ -352,7 +352,7 @@ export function BusinessPage(input: GuidePageInput & { business: GuestBenefitsBu
   if (business.openNow !== null) {
     meta.push(business.openNow ? t("benefits.openNow") : t("benefits.closedNow"));
   }
-  const code = business.propertyLinkCode;
+  const code = business.code;
   const shop = business.category === "souvenirs";
   const pills = [
     business.links.instagram ? { href: business.links.instagram, label: "Instagram" } : null,

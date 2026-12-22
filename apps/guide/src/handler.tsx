@@ -3,13 +3,29 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
-import { fetchBenefits, fetchBenefitsBusiness, fetchExtras, fetchGuide } from "./api-client.js";
+import {
+  fetchBenefits,
+  fetchBenefitsBusiness,
+  fetchExtras,
+  fetchGuide,
+  fetchTvImage,
+  fetchTvView,
+  type GuestCaller,
+} from "./api-client.js";
 import type { Assets } from "./assets.js";
 import type { PageChrome } from "./components/layout.js";
 import type { GuideConfig } from "./config.js";
-import { bookingFormHeaders, CACHE, contentSecurityPolicy, securityHeaders } from "./headers.js";
+import {
+  bookingFormHeaders,
+  CACHE,
+  contentSecurityPolicy,
+  securityHeaders,
+  tvHeaders,
+} from "./headers.js";
 import { isGuestLocale, preferredLocale, translator, type GuestLocale } from "./i18n.js";
 import { ExtraPage, ExtrasPage, findExtra } from "./pages/extras-pages.js";
+import type { GuestGuide } from "@guidesk/contracts";
+import { formatTvLink, normalizeTvLink } from "@guidesk/domain";
 import { drawsMap, hasArrival } from "@guidesk/guest-ui";
 import {
   benefitsBase,
@@ -37,6 +53,7 @@ import {
   RootPage,
   UnavailablePage,
 } from "./pages/simple-pages.js";
+import { TvPage } from "./pages/tv-page.js";
 
 /**
  * The guest app (feature 004 contracts/guide-web.md): a web-standard Request → Response handler
@@ -44,6 +61,17 @@ import {
  * no hydration (research R3).
  */
 const LANGUAGE_COOKIE = "guidesk_lang";
+/** The API's guest session token: 32 random bytes, base64url (feature 004 research R5). */
+const SESSION_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+/**
+ * Spec 040 FR-H06: what the service worker does with a guide page. Pages are never cached on the
+ * way (`private, no-store`); the worker keeps a stay session's pages for offline reading and drops
+ * the house's saved pages once the device sees the house alone (no session, or the stay ended).
+ */
+const OFFLINE = "x-guidesk-offline";
+const offlineOf = (guide: GuestGuide) => ({
+  [OFFLINE]: guide.access === "stay" ? "keep" : "forget",
+});
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Spec 028: Canjear puntos shows the six nearest souvenir shops of the house's country. */
@@ -86,6 +114,33 @@ function readCookie(header: string | null, name: string): string | undefined {
 
 export function createHandler({ config, assets }: HandlerDeps) {
   const security = securityHeaders(config);
+  const sessionCookie = config.secure ? "__Host-guidesk_guest" : "guidesk_guest";
+  /** Spec 040 FR-I02: a paired TV's cookie, sent to the API on the TV's routes only. */
+  const tvCookie = config.secure ? "__Host-guidesk_tv" : "guidesk_tv";
+
+  /**
+   * Spec 040 FR-H07: what goes to the API with a guide request: the address, and the guest
+   * session cookie alone (never the browser's other cookies), to the guide's own API only.
+   */
+  const callerOf = (request: Request): GuestCaller => {
+    const token = readCookie(request.headers.get("cookie"), sessionCookie);
+    return {
+      forwardedFor: request.headers.get("x-forwarded-for") ?? undefined,
+      session: token && SESSION_TOKEN.test(token) ? `${sessionCookie}=${token}` : undefined,
+    };
+  };
+
+  const tvCallerOf = (request: Request): GuestCaller => {
+    const token = readCookie(request.headers.get("cookie"), tvCookie);
+    return {
+      forwardedFor: request.headers.get("x-forwarded-for") ?? undefined,
+      session: token && SESSION_TOKEN.test(token) ? `${tvCookie}=${token}` : undefined,
+    };
+  };
+
+  /** A redirect inside a guide: never cached, since the guide behind it depends on the session. */
+  const redirect = (location: string) =>
+    respond(null, 302, { location, "cache-control": CACHE.private });
 
   const respond = (
     body: BodyInit | null,
@@ -188,7 +243,7 @@ export function createHandler({ config, assets }: HandlerDeps) {
     );
   }
 
-  const failed = (lang: GuestLocale, kind: "unavailable" | "rate_limited" | "error") =>
+  const failed = (lang: GuestLocale, kind: "unavailable" | "rate_limited" | "error"): Response =>
     kind === "unavailable"
       ? unavailable(lang)
       : html(
@@ -199,7 +254,7 @@ export function createHandler({ config, assets }: HandlerDeps) {
 
   /**
    * Spec 028: Benefits (G4) and its code page, Mis puntos, Canjear puntos, one business (G5) and its
-   * code page. Shared-cacheable like every guide page; the stay link's script fills its own code and points.
+   * code page. A stay session's own, like every guide page (spec 040 FR-H05).
    */
   async function benefitsPage(
     request: Request,
@@ -208,51 +263,34 @@ export function createHandler({ config, assets }: HandlerDeps) {
     params: URLSearchParams,
   ): Promise<Response> {
     const { guide, locale } = input;
-    const home = respond(null, 302, {
-      location: `/g/${guide.publicId}/${locale}`,
-      "cache-control": CACHE.guide,
-    });
+    const home = redirect(`/g/${guide.publicId}/${locale}`);
     if (!guide.benefits) return home;
-    const forwardedFor = request.headers.get("x-forwarded-for") ?? undefined;
+    const caller = callerOf(request);
+    const page = (element: ReactElement, headers: Record<string, string> = {}) =>
+      html(element, 200, CACHE.private, { ...offlineOf(guide), ...headers });
     const [sub, leaf] = parts;
-    if (sub === "points" && !leaf) return html(<PointsPage {...input} />, 200, CACHE.guide);
+    if (sub === "points" && !leaf) return page(<PointsPage {...input} />);
     if (sub && sub !== "redeem" && sub !== "code") {
       if (!UUID.test(sub) || (leaf && leaf !== "code" && leaf !== "book")) {
         return unavailable(locale);
       }
-      const loaded = await fetchBenefitsBusiness(config, guide.publicId, sub, locale, forwardedFor);
-      if (loaded.kind === "unavailable") {
-        return respond(null, 302, {
-          location: `/g/${guide.publicId}/${locale}/benefits`,
-          "cache-control": CACHE.guide,
-        });
-      }
+      const loaded = await fetchBenefitsBusiness(config, guide.publicId, sub, locale, caller);
+      if (loaded.kind === "unavailable") return redirect(`/g/${guide.publicId}/${locale}/benefits`);
       if (loaded.kind !== "ok") return failed(locale, loaded.kind);
       const business = loaded.data;
       if (leaf === "code") {
-        return html(
-          <CodePage {...input} code={business.propertyLinkCode} business={business} />,
-          200,
-          CACHE.guide,
-        );
+        return page(<CodePage {...input} code={business.code} business={business} />);
       }
       if (leaf === "book") {
         const booking = business.booking;
-        if (!booking) {
-          return respond(null, 302, {
-            location: `/g/${guide.publicId}/${locale}/benefits/${business.id}`,
-            "cache-control": CACHE.guide,
-          });
-        }
-        return html(
+        if (!booking) return redirect(`/g/${guide.publicId}/${locale}/benefits/${business.id}`);
+        return page(
           <BookingPage
             {...input}
             business={{ ...business, booking }}
             error={params.get("error")}
             until={params.get("until")}
           />,
-          200,
-          CACHE.guide,
           bookingFormHeaders(config),
         );
       }
@@ -264,7 +302,7 @@ export function createHandler({ config, assets }: HandlerDeps) {
         : mapFrame
           ? { "content-security-policy": contentSecurityPolicy(config, { mapFrame: true }) }
           : {};
-      return html(<BusinessPage {...input} business={business} />, 200, CACHE.guide, headers);
+      return page(<BusinessPage {...input} business={business} />, headers);
     }
     if (leaf) return unavailable(locale);
     // Canjear puntos lists the nearest souvenir shops in the house's country; G4's code page (V1-09,
@@ -273,7 +311,7 @@ export function createHandler({ config, assets }: HandlerDeps) {
       sub === "redeem"
         ? { scope: "country" as const, category: "souvenirs" as const, page: 1 }
         : benefitsViewOf(params);
-    const list = await fetchBenefits(config, guide.publicId, locale, view, forwardedFor);
+    const list = await fetchBenefits(config, guide.publicId, locale, view, caller);
     // The guide said Benefits but the list is gone (the last business left meanwhile): home.
     if (list.kind === "unavailable") return home;
     if (list.kind !== "ok") return failed(locale, list.kind);
@@ -289,30 +327,26 @@ export function createHandler({ config, assets }: HandlerDeps) {
           />,
         ),
         200,
-        { "content-type": "text/html; charset=utf-8", "cache-control": CACHE.guide },
+        { "content-type": "text/html; charset=utf-8", "cache-control": CACHE.private },
       );
     }
-    if (!sub) return html(<BenefitsPage {...input} benefits={list.data} />, 200, CACHE.guide);
-    if (sub === "code") {
-      return html(<CodePage {...input} code={list.data.propertyLinkCode} />, 200, CACHE.guide);
-    }
+    if (!sub) return page(<BenefitsPage {...input} benefits={list.data} />);
+    if (sub === "code") return page(<CodePage {...input} code={list.data.code} />);
     const shops = await Promise.all(
       (list.data.groups[0]?.businesses ?? [])
         .slice(0, REDEEM_SHOPS)
         .map((business) =>
-          fetchBenefitsBusiness(config, guide.publicId, business.id, locale, forwardedFor),
+          fetchBenefitsBusiness(config, guide.publicId, business.id, locale, caller),
         ),
     );
     for (const shop of shops) {
       if (shop.kind === "rate_limited" || shop.kind === "error") return failed(locale, shop.kind);
     }
-    return html(
+    return page(
       <RedeemPage
         {...input}
         shops={shops.flatMap((shop) => (shop.kind === "ok" ? [shop.data] : []))}
       />,
-      200,
-      CACHE.guide,
     );
   }
 
@@ -326,19 +360,8 @@ export function createHandler({ config, assets }: HandlerDeps) {
     params: URLSearchParams = new URLSearchParams(),
   ): Promise<Response> {
     if (!isGuestLocale(lang)) return unavailable(requestLocale(request));
-    const result = await fetchGuide(
-      config,
-      publicId,
-      lang,
-      request.headers.get("x-forwarded-for") ?? undefined,
-    );
-    if (result.kind === "unavailable") return unavailable(lang);
-    if (result.kind === "rate_limited") {
-      return html(<RateLimitedPage {...chrome(lang)} />, 429, CACHE.noStore);
-    }
-    if (result.kind === "error") {
-      return html(<RateLimitedPage {...chrome(lang)} />, 503, CACHE.noStore);
-    }
+    const result = await fetchGuide(config, publicId, lang, callerOf(request));
+    if (result.kind !== "ok") return failed(lang, result.kind);
     const guide = result.guide;
     if (guide.language !== lang) {
       // A language the guide does not publish: its primary language (FR-013), keeping the
@@ -351,74 +374,105 @@ export function createHandler({ config, assets }: HandlerDeps) {
         }
       }
       const query = view.size > 0 ? `?${view.toString()}` : "";
-      return respond(null, 302, {
-        location: `/g/${publicId}/${guide.language}${[rest, detail, ...benefitsParts]
+      return redirect(
+        `/g/${publicId}/${guide.language}${[rest, detail, ...benefitsParts]
           .filter(Boolean)
           .map((part) => `/${part}`)
           .join("")}${query}`,
-        "cache-control": CACHE.guide,
-      });
+      );
     }
+    const home = `/g/${publicId}/${lang}`;
+    // Spec 040 FR-H05: the house link alone opens the home and Emergencias, nothing else.
+    if (guide.access === "house" && rest && rest !== "emergency") return redirect(home);
     const input = { ...chrome(lang), guide, mapsKey: config.mapsKey };
+    const page = (element: ReactElement, headers: Record<string, string> = {}) =>
+      html(element, 200, CACHE.private, { ...offlineOf(guide), ...headers });
     if (rest === "benefits") return benefitsPage(request, input, benefitsParts, params);
     if (rest === "extras") {
       // Feature 008: the host's extras and one extra (screens G-08, G-09, research R6).
-      if (!guide.extras.visible) {
-        return respond(null, 302, {
-          location: `/g/${publicId}/${lang}`,
-          "cache-control": CACHE.guide,
-        });
-      }
-      const loaded = await fetchExtras(
-        config,
-        publicId,
-        lang,
-        request.headers.get("x-forwarded-for") ?? undefined,
-      );
-      if (loaded.kind === "unavailable") return unavailable(lang);
-      if (loaded.kind !== "ok") {
-        return html(
-          <RateLimitedPage {...chrome(lang)} />,
-          loaded.kind === "rate_limited" ? 429 : 503,
-          CACHE.noStore,
-        );
-      }
-      if (!detail) return html(<ExtrasPage {...input} extras={loaded.extras} />, 200, CACHE.guide);
+      if (!guide.extras.visible) return redirect(home);
+      const loaded = await fetchExtras(config, publicId, lang, callerOf(request));
+      if (loaded.kind !== "ok") return failed(lang, loaded.kind);
+      if (!detail) return page(<ExtrasPage {...input} extras={loaded.extras} />);
       const extra = UUID.test(detail) ? findExtra(loaded.extras, detail) : null;
-      if (!extra) {
-        return respond(null, 302, {
-          location: `/g/${publicId}/${lang}/extras`,
-          "cache-control": CACHE.guide,
-        });
-      }
-      return html(<ExtraPage {...input} extras={loaded.extras} extra={extra} />, 200, CACHE.guide);
+      if (!extra) return redirect(`${home}/extras`);
+      return page(<ExtraPage {...input} extras={loaded.extras} extra={extra} />);
     }
     if (detail) return unavailable(lang);
-    if (!rest) {
-      // Spec 026 (R6): the map frame's origin is allowed only on a home that draws it.
-      const frame: Record<string, string> = drawsMap(guide, config.mapsKey)
-        ? { "content-security-policy": contentSecurityPolicy(config, { mapFrame: true }) }
-        : {};
-      return html(<HomePage {...input} />, 200, CACHE.guide, frame);
-    }
-    if (rest === "emergency") return html(<EmergencyPage {...input} />, 200, CACHE.guide);
+    // Spec 026 (R6): the map frame's origin is allowed only on a page that draws it.
+    const frame: Record<string, string> = drawsMap(guide, config.mapsKey)
+      ? { "content-security-policy": contentSecurityPolicy(config, { mapFrame: true }) }
+      : {};
+    if (!rest) return page(<HomePage {...input} />, frame);
+    if (rest === "emergency") return page(<EmergencyPage {...input} />);
     if (rest === "arrival") {
       // Spec 036b FR-036: the rows' page; nothing to show sends the guest home.
-      if (!hasArrival(guide)) {
-        return respond(null, 302, {
-          location: `/g/${guide.publicId}/${lang}`,
-          "cache-control": CACHE.guide,
-        });
-      }
-      const frame: Record<string, string> = drawsMap(guide, config.mapsKey)
-        ? { "content-security-policy": contentSecurityPolicy(config, { mapFrame: true }) }
-        : {};
-      return html(<ArrivalPage {...input} />, 200, CACHE.guide, frame);
+      if (!hasArrival(guide)) return redirect(home);
+      return page(<ArrivalPage {...input} />, frame);
     }
     if (UUID.test(rest) && guide.sections.some((section) => section.id === rest)) {
-      return html(<SectionPage {...input} sectionId={rest} />, 200, CACHE.guide);
+      return page(<SectionPage {...input} sectionId={rest} />);
     }
     return unavailable(lang);
+  }
+
+  /**
+   * Spec 040 FR-H01: the house link with Airbnb's reservation code (`?r=`). The page shows the
+   * house and its script opens the reservation (the code never reaches this server's logic: the
+   * script reads it from the address). The code wins over a stay session this device already holds
+   * (FR-H02): the page looks it up from the house's view and the API replaces that session when the
+   * code opens a stay; a code that isn't one takes the device back to its guide.
+   */
+  async function openingPage(request: Request, publicId: string, lang: GuestLocale) {
+    const caller = callerOf(request);
+    const held = await fetchGuide(config, publicId, lang, caller);
+    if (held.kind !== "ok") return failed(lang, held.kind);
+    const stayGuide =
+      held.guide.access === "stay" ? `/g/${publicId}/${held.guide.language}` : undefined;
+    const result = stayGuide
+      ? await fetchGuide(config, publicId, lang, { forwardedFor: caller.forwardedFor })
+      : held;
+    if (result.kind !== "ok") return failed(lang, result.kind);
+    const guide = result.guide;
+    const input = { ...chrome(guide.language), guide, mapsKey: config.mapsKey };
+    return html(
+      <HomePage {...input} opening stayGuide={stayGuide} />,
+      200,
+      CACHE.private,
+      offlineOf(guide),
+    );
+  }
+
+  /**
+   * Spec 040 Part I: the house's TV. The page never pairs (a GET); its form posts to the API,
+   * which answers with a redirect back here (FR-I02).
+   */
+  async function tvPage(request: Request, link: string): Promise<Response> {
+    const locale = requestLocale(request);
+    const result = await fetchTvView(config, link, tvCallerOf(request));
+    if (result.kind !== "ok") return failed(locale, result.kind);
+    const { view } = result;
+    const page = <TvPage view={view} link={link} locale={locale} assets={assets} />;
+    return respond(`<!doctype html>${renderToString(page)}`, 200, {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": CACHE.noStore,
+      ...tvHeaders(config, { form: view.screen === "pair" }),
+    });
+  }
+
+  /** The TV's picture, for screens that only load images (FR-I07). */
+  async function tvImage(request: Request, link: string): Promise<Response> {
+    const result = await fetchTvImage(config, link, tvCallerOf(request));
+    if (result.kind !== "ok") {
+      const status = { unavailable: 404, rate_limited: 429, error: 503 }[result.kind];
+      return respond(null, status, { "cache-control": CACHE.noStore });
+    }
+    return respond(result.png, 200, {
+      "content-type": "image/png",
+      "cache-control": CACHE.noStore,
+      ...tvHeaders(config, { form: false }),
+      ...(result.setCookie ? { "set-cookie": result.setCookie } : {}),
+    });
   }
 
   return async function handle(request: Request): Promise<Response> {
@@ -441,23 +495,35 @@ export function createHandler({ config, assets }: HandlerDeps) {
     if (parts[0] === "icons" && parts.length === 2)
       // Spec 036b FR-041: the old fixed names are checked on every use, so they never go stale.
       return staticFile(`icons/${parts[1]}`, CACHE.revalidate);
-    if (parts[0] === "s" && parts.length === 2) {
+    // Spec 040 FR-I05: the TV's QR opens like a stay link; its script takes the ticket out of the
+    // address before posting it.
+    if ((parts[0] === "s" || parts[0] === "t") && parts.length === 2) {
       return html(<ExchangePage {...chrome(requestLocale(request))} />, 200, CACHE.noStore);
     }
+    if (parts[0] === "tv" && parts.length === 2) {
+      const image = parts[1]!.endsWith(".png");
+      const normal = normalizeTvLink(image ? parts[1]!.slice(0, -4) : parts[1]!);
+      if (!normal) return unavailable(requestLocale(request));
+      const link = formatTvLink(normal);
+      return image ? tvImage(request, link) : tvPage(request, link);
+    }
+    // Spec 040 FR-H01: the reservation code is read before the house link's redirect drops it.
+    if (
+      parts[0] === "g" &&
+      (parts.length === 2 || parts.length === 3) &&
+      url.searchParams.has("r")
+    ) {
+      const lang = parts[2];
+      return openingPage(request, parts[1]!, isGuestLocale(lang) ? lang : requestLocale(request));
+    }
     if (parts[0] === "g" && parts.length === 2) {
-      return respond(null, 302, {
-        location: `/g/${parts[1]}/${requestLocale(request)}`,
-        "cache-control": CACHE.private,
-      });
+      return redirect(`/g/${parts[1]}/${requestLocale(request)}`);
     }
     const gone = parts[0] === "g" && (parts.length === 4 || parts.length === 5);
     const route = gone ? removedRoute(parts[3]!) : undefined;
     if (route) {
       // Spec 025 FR-012: built from the path only (never the query).
-      return respond(null, 302, {
-        location: `/g/${parts[1]}/${parts[2]}${route.to}`,
-        "cache-control": CACHE.guide,
-      });
+      return redirect(`/g/${parts[1]}/${parts[2]}${route.to}`);
     }
     // Spec 028: `/benefits`, `/benefits/{points|redeem|code|businessId}` and a business's
     // `/benefits/{businessId}/code`.

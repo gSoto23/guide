@@ -1,10 +1,12 @@
 # 0014. Benefits code: format, entropy and rate limits
 
-- **Status:** Accepted, amended 2026-12-09
+- **Status:** Accepted, amended 2026-12-09 and 2026-12-21
 - **Date:** 2026-12-08
 - **Amended:** 2026-12-09. Zones are circles around a center, and a house outside every zone uses
   its country code as the prefix. The format does not change. See
   [Amendment (2026-12-09)](#amendment-2026-12-09) at the end.
+- **Amended:** 2026-12-21. The house link alone no longer shows a code; the guide shows the code of
+  the guest's session stay ([ADR-0016](0016-house-link-opens-with-the-airbnb-code.md)).
 - **Deciders:** Founder
 - **Related:** [Security SEC-01, SEC-22, SEC-23](../security.md#4-controls) ·
   [ADR-0012](0012-commission-ledger-and-statements.md) · [ADR-0013](0013-provider-panel-browser-page-with-offline-queue.md) ·
@@ -71,8 +73,10 @@ Chosen option: **(3)**. The mockups' `LF-7K3Q` is only an example.
 - Valid on the stay's dates in the property's time zone. The host can extend it up to 30 days
   after check-out.
 - A cancelled or hidden stay revokes its code.
-- The guide shows the code during the stay: on the stay link, and on the property link and the
-  printed QR (the founder, 2026-12-08). Access codes still show only on the stay link (SEC-01).
+- The guide shows the code during the stay to a guest with a stay session: the stay link, or the
+  house link with the booking's Airbnb confirmation code. Until 2026-12-21 the house link and the
+  printed QR showed the code of the stay that was on; the founder replaced that with the TV screen
+  ([ADR-0016](0016-house-link-opens-with-the-airbnb-code.md)).
 
 ### Validation
 
@@ -178,3 +182,4 @@ Confirmation section says.
 *Change log:*
 - 2026-12-08: first version, for the commission network.
 - 2026-12-09: country-code prefix outside every zone; zone prefixes never country codes (spec 028).
+- 2026-12-21: the house link alone shows no code (spec 040, ADR-0016).

@@ -36,6 +36,8 @@ import {
   serviceRequestDaily,
   stay,
   stayLink,
+  tvScreen,
+  tvScreenDevice,
   upload,
   user,
   workspace,
@@ -49,7 +51,7 @@ import {
   networkUploadKey,
 } from "@guidesk/domain";
 import type { MediaStoragePort, ObjectStoragePort } from "@guidesk/integrations";
-import { runRetention } from "../../src/jobs/retention.js";
+import { RetentionStepsFailed, runRetention } from "../../src/jobs/retention.js";
 
 /**
  * The daily retention job (T121, data model §6). Each rule is checked on both sides of its
@@ -420,6 +422,52 @@ describe("retention.daily for staff photos (spec 027 follow-up)", () => {
     expect(deletedPrefixes).toContain(networkMediaPrefix(stuck));
     expect(deletedPrefixes).not.toContain(networkMediaPrefix(recent));
     expect(deletedPrefixes).not.toContain(networkMediaPrefix(ready));
+  });
+});
+
+describe("retention.daily when one step fails (spec 040, audit)", () => {
+  it("runs every other step, then fails naming the step that failed", async () => {
+    // The media bucket refuses every delete, as S3 does without list permission.
+    const media = {
+      put: async () => undefined,
+      get: async () => null,
+      deletePrefix: async () => {
+        throw new Error("AccessDenied");
+      },
+      signedUrl: async () => "",
+    };
+    const stuck = randomUUID();
+    await handle.db.insert(networkImage).values({
+      id: stuck,
+      status: "processing" as const,
+      createdAt: new Date(Date.now() - 2 * 3_600_000),
+      uploadKey: networkUploadKey(stuck),
+      objectPrefix: networkMediaPrefix(stuck),
+      declaredType: "image/jpeg" as const,
+      declaredSize: 1000,
+    });
+    // A later rule's rows: chat usage older than 13 months.
+    await handle.db.insert(chatUsageDaily).values([
+      { workspaceId, propertyId, day: dateDaysAgo(420), replies: 3 },
+      { workspaceId, propertyId, day: dateDaysAgo(30), replies: 5 },
+    ]);
+
+    const failure = await runRetention({ db: handle.db, storage, media }).then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(RetentionStepsFailed);
+    const failed = failure as RetentionStepsFailed;
+    expect(failed.steps).toContain("stuckImages");
+    expect(failed.message).not.toContain("AccessDenied");
+    expect(failed.counts.stuckImages).toBe(0);
+    expect(failed.counts.chatUsage).toBeGreaterThanOrEqual(1);
+    const left = await handle.db
+      .select({ replies: chatUsageDaily.replies })
+      .from(chatUsageDaily)
+      .where(eq(chatUsageDaily.propertyId, propertyId));
+    expect(left).toEqual([{ replies: 5 }]);
   });
 });
 
@@ -830,6 +878,47 @@ describe("retention.daily for the guest guide (feature 004 T066)", () => {
       .from(guideLink)
       .where(eq(guideLink.propertyId, propertyId));
     expect(left.map((row) => row.status).sort()).toEqual(["active", "replaced"]);
+  });
+
+  it("deletes replaced TV links and their screens after 30 days, and keeps the rest (spec 040)", async () => {
+    const link = async (replacedDaysAgo: number | null) => {
+      const screenId = randomUUID();
+      await handle.db.insert(tvScreen).values({
+        id: screenId,
+        workspaceId,
+        propertyId,
+        tokenHash: randomBytes(32).toString("hex"),
+        tokenCiphertext: randomBytes(40),
+        dataKeyId,
+        ...(replacedDaysAgo === null
+          ? {}
+          : { status: "replaced" as const, replacedAt: daysAgo(replacedDaysAgo) }),
+      });
+      await handle.db.insert(tvScreenDevice).values({
+        workspaceId,
+        propertyId,
+        tvScreenId: screenId,
+        kind: "page",
+        cookieHash: randomBytes(32).toString("hex"),
+        ...(replacedDaysAgo === null ? {} : { removedAt: daysAgo(replacedDaysAgo) }),
+      });
+      return screenId;
+    };
+    const old = await link(40);
+    const recent = await link(5);
+    const active = await link(null);
+    const counts = await run();
+    expect(counts.tvLinks).toBeGreaterThanOrEqual(1);
+    const left = await handle.db
+      .select({ id: tvScreen.id })
+      .from(tvScreen)
+      .where(eq(tvScreen.workspaceId, workspaceId));
+    expect(left.map((row) => row.id).sort()).toEqual([recent, active].sort());
+    const screens = await handle.db
+      .select({ id: tvScreenDevice.id })
+      .from(tvScreenDevice)
+      .where(eq(tvScreenDevice.tvScreenId, old));
+    expect(screens).toHaveLength(0);
   });
 });
 

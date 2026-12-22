@@ -28,6 +28,10 @@
       // The push service worker, registered by lib/push.ts.
       "entry": ["public/sw.js", "scripts/*.ts"],
     },
+    "apps/worker": {
+      // The stage reset's command (package.json `reset`, spec 040 Part C), beside the worker.
+      "entry": ["src/main.ts", "src/cli/*.ts"],
+    },
     "apps/sandbox": {
       // The OCR accuracy gate and the screenshot fixture renderer (README, spec 002 T057).
       "entry": ["scripts/*.ts"],

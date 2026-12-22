@@ -151,6 +151,10 @@ export const stay = pgTable(
     index("stay_property_opened_idx")
       .on(t.propertyId, t.guideOpenedAt)
       .where(sql`${t.guideOpenedAt} IS NOT NULL`),
+    // Spec 040 FR-H02: the house link's reservation lookup, one house at a time.
+    index("stay_property_reference_idx")
+      .on(t.propertyId, t.bookingReference)
+      .where(sql`${t.bookingReference} IS NOT NULL`),
     index("stay_guest_name_retention_idx")
       .on(t.checkoutDate)
       .where(sql`${t.guestName} IS NOT NULL`),

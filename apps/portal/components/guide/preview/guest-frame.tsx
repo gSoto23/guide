@@ -21,13 +21,11 @@ import { previewTarget, type PreviewTarget } from "@/lib/guide/preview-target";
 /** The guest page the preview shows: the home or one block's page. */
 export type GuestPage = { kind: "home" } | { kind: "section"; sectionId: string };
 
-/** A day as the guest page's script writes it in the stay card ("lun, 14 dic"). */
-function day(date: Date, language: string): string {
-  return new Intl.DateTimeFormat(language, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(date);
+/** A calendar day in the browser's own time, as `yyyy-mm-dd`. */
+function isoDay(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 /**
@@ -40,11 +38,9 @@ export function viewState(preview: GuidePreview, now = new Date()): GuestViewSta
   const { checkInTime, checkoutTime } = preview.guide.facts;
   const checkout = new Date(now);
   checkout.setDate(checkout.getDate() + 3);
-  const at = (date: Date, time: string | null) =>
-    `${day(date, preview.language)}${time ? `, ${time}` : ""}`;
   return {
     state: "inside",
-    stay: { checkIn: at(now, checkInTime), checkout: at(checkout, checkoutTime) },
+    stay: { checkInDate: isoDay(now), checkInTime, checkoutDate: isoDay(checkout), checkoutTime },
   };
 }
 

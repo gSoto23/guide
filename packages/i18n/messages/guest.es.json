@@ -33,8 +33,7 @@
     "address": "Dirección"
   },
   "home": {
-    "sections": "Tu guía",
-    "outOfStay": "Los bloques y el chat se ven igual que durante la estadía."
+    "sections": "Tu guía"
   },
   "item": {
     "notTranslated": "Todavía no está traducido.",
@@ -44,10 +43,16 @@
     "personalTip": "Recomendación personal de tu anfitrión",
     "disclosure": "Tu anfitrión podría recibir una comisión u otro beneficio de este lugar.",
     "stepPhoto": "Foto del paso {number}",
-    "documentMeta": "PDF · {size}",
     "document": "PDF",
     "open": "Abrir",
-    "ask": "¿Te queda una duda? Pregúntale al asistente\u00a0›"
+    "askTitle": "¿Te queda una duda?",
+    "askSub": "Pregúntale al asistente"
+  },
+  "block": {
+    "steps": "Paso a paso",
+    "videos": "{count, plural, one {Video} other {Videos}}",
+    "documents": "Documentos",
+    "more": "Más de la guía"
   },
   "copy": {
     "copy": "Copiar",
@@ -81,12 +86,16 @@
     "locked": "Demasiados intentos. Vuelve a intentarlo en {minutes} min."
   },
   "stay": {
-    "title": "Tu estadía",
     "dates": "{checkIn} → {checkout}",
+    "in": "Entrada",
+    "out": "Salida",
+    "inFrom": "Entrada, desde las {time}",
+    "outBy": "Salida, hasta las {time}",
     "deviceTime": "Hora de tu teléfono: {time}"
   },
   "notice": {
-    "ended": "Este enlace de estadía terminó. Esta es la guía pública de la casa.",
+    "ended": "Esta estadía ya terminó. La guía completa se abre solo durante la estadía.",
+    "inactive": "Este enlace ya no está activo. Pídele uno nuevo a tu anfitrión.",
     "deviceLimit": "Este enlace ya se abrió en demasiados dispositivos. Pídele uno nuevo a tu anfitrión."
   },
   "offline": {
@@ -123,6 +132,14 @@
     "noscript": "Activa JavaScript para abrir tu guía. Lo esencial para tu estadía está en los mensajes de tu reserva.",
     "failed": "No pudimos abrir tu guía. Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Intentar de nuevo"
+  },
+  "house": {
+    "title": "Abre el enlace que te envió tu anfitrión",
+    "body": "Tu guía se abre desde el mensaje de tu reserva. Mientras tanto, aquí tienes Emergencias."
+  },
+  "reservation": {
+    "waiting": "Estamos buscando tu reserva…",
+    "notFound": "Todavía no encontramos tu reserva. Vuelve a abrir el enlace más tarde o pídele a tu anfitrión tu enlace personal."
   },
   "rateLimited": {
     "title": "Un momento",
@@ -306,8 +323,6 @@
     "network": "Red {name}"
   },
   "wifi": {
-    "copyPassword": "Copiar contraseña",
-    "copied": "Contraseña copiada",
     "title": "Wi-Fi",
     "network": "Red",
     "password": "Contraseña"
@@ -533,5 +548,17 @@
     },
     "opensAt": "Abre {when} a las {time}",
     "closesAt": "Cierra {when} a las {time}"
+  },
+  "tv": {
+    "scan": "Escanea para abrir tu guía",
+    "contents": "Llegada, Wi-Fi, normas y qué hacer cerca",
+    "welcome": "Te damos la bienvenida",
+    "pairTitle": "Usar este televisor",
+    "pairBody": "Este navegador mostrará el QR de la guía de cada reserva. Úsalo solo en el televisor de la casa.",
+    "pair": "Usar este televisor",
+    "closedTitle": "Conecta este televisor desde Compartir",
+    "closedBody": "En Guidesk, abre Compartir › Pantalla del televisor y toca «Conectar otro televisor». Luego recarga esta página.",
+    "fullTitle": "Esta casa ya tiene 5 pantallas",
+    "fullBody": "Quita una en Compartir › Pantalla del televisor y recarga esta página."
   }
 }

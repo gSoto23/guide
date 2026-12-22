@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { GuestSession } from "@guidesk/contracts";
+import { STAY_LINK_DEVICE_LIMIT } from "@guidesk/domain";
 import { systemQuery } from "./helpers.js";
 import {
   addStay,
@@ -105,15 +106,16 @@ describe("guest sessions (feature 004 US2)", () => {
     expect([404, 422]).toContain(malformed.response.statusCode);
   });
 
-  it("stops at 10 devices (FR-025)", async () => {
+  it("stops at 30 devices (FR-025, spec 040 FR-H10)", async () => {
     const stayId = await addStay(ctx, team, published.propertyId, 1);
     const { token } = await copyStayLink(ctx, team, published.propertyId, stayId);
-    for (let device = 0; device < 10; device++) {
+    for (let device = 0; device < STAY_LINK_DEVICE_LIMIT; device++) {
       expect((await exchange(ctx, token)).body.notice).toBeNull();
     }
-    const eleventh = await exchange(ctx, token);
-    expect(eleventh.body.notice).toBe("device_limit");
-    expect(eleventh.setCookie).toBeNull();
+    const over = await exchange(ctx, token);
+    expect(over.body.notice).toBe("device_limit");
+    expect(over.setCookie).toBeNull();
+    expect(STAY_LINK_DEVICE_LIMIT).toBe(30);
   });
 
   it("reports public, before, inside, and ended, with the stay card only before and inside (FR-028, FR-030)", async () => {
@@ -148,6 +150,7 @@ describe("guest sessions (feature 004 US2)", () => {
     ]);
     const ended = await sessionOf(early.cookie);
     expect(ended.state).toBe("ended");
+    expect(ended.inactive).toBeUndefined();
     expect(ended.stay).toBeUndefined();
     expect(ended.channel).toBeUndefined();
     expect((await exchange(ctx, futureLink.token)).body.notice).toBe("ended");

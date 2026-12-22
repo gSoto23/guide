@@ -57,13 +57,7 @@ export function PropertySummaryCards({
     );
   const shareCard =
     share || !published ? (
-      <ShareCard
-        key="share"
-        locale={locale}
-        propertyId={propertyId}
-        share={share}
-        qrHref={`/api/v1/workspaces/${workspace.workspaceId}/properties/${propertyId}/share/qr.svg`}
-      />
+      <ShareCard key="share" locale={locale} propertyId={propertyId} share={share} />
     ) : null;
   return (
     <div className="summary-cards">
@@ -75,17 +69,15 @@ export function PropertySummaryCards({
   );
 }
 
-/** The guide's link with copy and the QR code, once it is published (FR-017). */
+/** The guide's link with copy, once it is published (FR-017). */
 function ShareCard({
   locale,
   propertyId,
   share,
-  qrHref,
 }: {
   locale: string;
   propertyId: string;
   share: ShareOverview | null;
-  qrHref: string;
 }) {
   const t = useTranslations("share");
   const s = useTranslations("properties.summary.link");
@@ -106,14 +98,6 @@ function ShareCard({
               label={t("propertyLink.copy")}
               copiedLabel={t("propertyLink.copied")}
             />
-            <a
-              className="button button-secondary"
-              href={qrHref}
-              download
-              aria-label={s("downloadQr")}
-            >
-              {s("qr")}
-            </a>
           </div>
         </>
       ) : (

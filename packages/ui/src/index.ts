@@ -12,6 +12,7 @@ export { BrandMark, Illustration } from "./illustrations/illustration.js";
 export { WhatsAppGlyph } from "./brands/whatsapp.js";
 export { MapMark } from "./brands/map-mark.js";
 export { MAP_MARKS, type MapBrand } from "./brands/map-marks.js";
+export { PlatformMark } from "./brands/platform-mark.js";
 export * from "./illustrations/data.js";
 export { ILLUSTRATIONS, type IllustrationName } from "./illustrations/registry.js";
 export { SECTION_ICON_DATA, sectionIconData } from "./icons/sections.js";

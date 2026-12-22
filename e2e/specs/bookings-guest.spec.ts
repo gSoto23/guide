@@ -10,7 +10,7 @@ import {
 } from "../helpers/bookings";
 import { costaRicaDay } from "../helpers/extras";
 import { addStay, propertyLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
-import { expectNoViolations, expectNoViolationsAtBothSizes } from "../helpers/staff";
+import { expectNoViolationsAtBothSizes } from "../helpers/staff";
 
 /**
  * Spec 030 US1 (T022): a guest with the stay link books at a network business through WhatsApp. A
@@ -91,7 +91,8 @@ test("booking through WhatsApp with the stay link, with and without the script (
   await book.click();
   const sheet = guest.getByRole("dialog", { name: `Reservar en ${soda}` });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Cerrar" })).toBeFocused();
+  // Spec 040 FR-A01: the sheet opens with its title focused, not its ✕.
+  await expect(sheet.getByRole("heading", { name: `Reservar en ${soda}` })).toBeFocused();
   await expect(sheet.getByText(/^Hasta el .+, mientras tu código vale$/)).toBeVisible();
   await expectNoViolationsAtBothSizes(guest, "booking sheet");
   await guest.keyboard.press("Escape");
@@ -168,16 +169,13 @@ test("booking through WhatsApp with the stay link, with and without the script (
   expect(bookingsOf(businessId)).toHaveLength(2);
   await plain.close();
 
-  // The property link: the stay-link note instead of the button, and a direct post saves nothing.
+  // Spec 040 FR-H09: the house link alone has no Benefits, and a direct post saves nothing.
   const visitor = await guestPage(browser);
   await visitor.goto(shared);
-  await tabs(visitor).getByRole("link", { name: "Beneficios" }).click();
-  await visitor.getByRole("link", { name: new RegExp(soda) }).click();
-  await expect(
-    visitor.getByText("Las reservas se hacen desde el enlace de tu estadía"),
-  ).toBeVisible();
-  await expect(visitor.getByRole("link", { name: "Reservar por WhatsApp" })).toBeHidden();
-  await expectNoViolations(visitor, "business page on the property link");
+  await expect(visitor).toHaveURL(/\/es$/);
+  await expect(tabs(visitor).getByRole("link", { name: "Beneficios" })).toHaveCount(0);
+  await visitor.goto(businessPage);
+  await expect(visitor).toHaveURL(/\/es$/);
   const origin = new URL(visitor.url()).origin;
   const publicId = new URL(visitor.url()).pathname.split("/")[2];
   const posted = await visitor.request.post(`${origin}/api/v1/guest/bookings?lang=es`, {

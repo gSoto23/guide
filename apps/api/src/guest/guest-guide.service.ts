@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, sql } from "drizzle-orm";
-import type { GuestGuide, GuestMedia, MediaView } from "@guidesk/contracts";
+import { houseView, type GuestGuide, type GuestMedia, type MediaView } from "@guidesk/contracts";
 import { extra, guide, guideVersion, mediaObject } from "@guidesk/db";
 import type { GuideLanguage } from "@guidesk/domain";
 import type { MediaStoragePort } from "@guidesk/integrations";
@@ -10,6 +10,7 @@ import { MEDIA_STORAGE } from "../uploads/media.provider.js";
 import { GuestExtrasService } from "./extras.service.js";
 import { buildGuestGuide, toGuestMedia, type GuestMediaVariant } from "./guest-guide.builder.js";
 import { GuestContext, unavailable, type GuestTarget } from "./guest-context.js";
+import { GuestSessions } from "./sessions.service.js";
 
 const MEDIA_TYPES: Record<string, string> = {
   image: "image/webp",
@@ -30,21 +31,48 @@ export class GuestGuideService {
     @Inject(MEDIA_STORAGE) private readonly media: MediaStoragePort,
     private readonly extras: GuestExtrasService,
     private readonly benefits: BenefitsReadService,
+    private readonly sessions: GuestSessions,
   ) {}
 
-  async guide(publicId: string, lang: GuideLanguage | undefined): Promise<GuestGuide> {
+  /**
+   * The whole guide for a stay session that may see it, else the house alone (spec 040 FR-H05).
+   * Decided from the session row only.
+   */
+  async guide(
+    publicId: string,
+    lang: GuideLanguage | undefined,
+    cookieHeader: string | undefined,
+  ): Promise<GuestGuide> {
     const target = await this.context.byPublicId(publicId);
+    const device = await this.sessions.access(target, cookieHeader);
     return this.context.run(async () => {
       const content = await this.publish.content(target.workspaceId, target.propertyId, {
         source: "published",
         ...(lang ? { lang } : {}),
       });
-      return buildGuestGuide(this.context.db, target, content, {
-        media: (media) => this.guestMedia(target.publicId, media),
+      const parts = {
+        media: (media: MediaView) => this.guestMedia(target.publicId, media),
         cover: await this.coverOf(target),
+      };
+      if (!device) {
+        return houseView(
+          await buildGuestGuide(this.context.db, target, content, {
+            ...parts,
+            extrasVisible: false,
+            benefits: null,
+          }),
+        );
+      }
+      const { stay } = device.context;
+      return buildGuestGuide(this.context.db, target, content, {
+        ...parts,
         // Feature 008: the Extras entry shows when the property has visible extras (FR-007).
         extrasVisible: (await this.extras.visible(this.context.db, target)).length > 0,
-        benefits: await this.benefits.guideSummary(target.workspaceId, target.propertyId),
+        benefits: await this.benefits.guideSummary(target.workspaceId, target.propertyId, {
+          id: device.stayId,
+          checkInDate: stay.checkInDate,
+          checkoutDate: stay.checkoutDate,
+        }),
       });
     });
   }

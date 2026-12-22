@@ -421,10 +421,6 @@
       "dates": "{checkIn} – {checkout}",
       "times": "Check-in {checkIn} · Checkout {checkout}",
       "guests": "{count, plural, one {# guest} other {# guests}}",
-      "source": {
-        "ical": "Synced from {channel}",
-        "manual": "Added by hand"
-      },
       "direct": "Direct",
       "mayBeBlock": "May be a block",
       "possiblyOutdated": "Possibly out of date",
@@ -791,8 +787,6 @@
     "summary": {
       "link": {
         "title": "Share the guide",
-        "qr": "QR code",
-        "downloadQr": "QR code: download",
         "more": "More options"
       },
       "today": {
@@ -1179,6 +1173,11 @@
           "stay_link_copied": "Stay link copied",
           "stay_link_regenerated": "Stay link replaced with a new one",
           "stay_link_revoked": "Stay link revoked",
+          "tv_link_copied": "TV link copied",
+          "tv_link_replaced": "TV link replaced with a new one",
+          "tv_pairing_opened": "Connecting another TV allowed",
+          "tv_screen_paired": "TV connected",
+          "tv_screen_removed": "TV removed",
           "confirmation_changed": "Confirmation code turned on or off",
           "verification_locked": "Too many wrong confirmation codes"
         },
@@ -1921,24 +1920,44 @@
     "link": "Share",
     "title": "Share",
     "back": "Share",
-    "reminder": "Keep your check-in instructions on the platform too.",
     "notPublished": "Publish the guide to share it. Guests only see the published version.",
     "openGuide": "Go to the guide",
     "propertyLink": {
       "title": "House link",
-      "body": "The same for everyone. It shows the guide, never the codes.",
+      "body": "The same for every booking. Without a booking's code, it shows only the house and its Emergency page.",
       "copy": "Copy link",
       "copied": "Link copied",
       "open": "View as a guest",
       "more": "More actions for the house link",
       "opens": "{count, plural, =0 {No opens in 30 days} one {# open in 30 days} other {# opens in 30 days}}"
     },
-    "qr": {
-      "alt": "QR code for the {property} guide",
-      "download": "Download QR",
-      "svg": "Download SVG",
-      "png": "Download PNG",
-      "poster": "Print poster"
+    "tv": {
+      "title": "TV screen",
+      "body": "Shows the guide's QR. It changes on its own with each booking.",
+      "previewAlt": "How it looks on the TV",
+      "previewScan": "Scan to open your guide",
+      "copy": "Copy link",
+      "copyLabel": "Copy link for the TV",
+      "copied": "Link copied",
+      "replace": "Change link",
+      "replaceLabel": "Change link for the TV",
+      "replaceConfirm": "The current link will stop working and connected TVs will stop showing the QR. Change the link?",
+      "replaced": "Done: copy the new link and open it on the TV.",
+      "stepOpen": "Open the link in the TV's browser.",
+      "stepFull": "Leave it full screen.",
+      "image": "For a frame or screen that only shows pictures, add .png to the end of the link.",
+      "warning": "Use it only on the TV: anyone who has it opens the current booking's guide.",
+      "screens": "Connected screens: {count} of {limit}",
+      "page": "TV",
+      "picture": "Picture only",
+      "paired": "Connected on {date}",
+      "lastSeen": "Last seen: {date}",
+      "remove": "Remove",
+      "removeLabel": "Remove {kind}, connected on {date}",
+      "removeConfirm": "This screen will stop showing the QR. To use it again, you'll have to connect it again. Remove it?",
+      "connect": "Connect another TV",
+      "open": "You can connect a TV until {time}. Open the link on it and tap «Use this TV».",
+      "full": "5 screens are already connected. Remove one to connect another."
     },
     "regenerate": {
       "action": "Create a new link",
@@ -1946,43 +1965,35 @@
       "done": "Done: the new link works and the old one stopped working."
     },
     "template": {
-      "title": "Message for every booking",
-      "body": "Schedule it on your platform and it sends itself when each booking is confirmed.",
+      "title": "Automated message",
+      "body": "You set it up once. On Airbnb, the platform puts each booking's code in the link.",
       "copy": "Copy message",
       "copied": "Message copied",
+      "language": "Message language",
       "spanish": "Spanish",
       "english": "English",
       "stepsTitle": "How to schedule it",
       "platform": "Platform",
       "steps": {
-        "airbnb": {
-          "open": "Open Messages and go to Scheduled messages.",
-          "paste": "Tap Create and paste the message.",
-          "send": "Under Send, choose “when the booking is confirmed”."
-        },
-        "booking": {
-          "open": "Open Messages and go to Message templates.",
-          "paste": "Paste the message into a template.",
-          "send": "Schedule it for after confirmation."
-        },
-        "vrbo": {
-          "open": "Open Inbox and go to Scheduled messages.",
-          "paste": "Paste the message into a new one.",
-          "send": "Schedule it for after booking."
-        }
+        "open": "On Airbnb, open Messages, then Settings and Quick replies. Tap Create.",
+        "paste": "Paste the message.",
+        "field": "Delete “{field}” at the end of the link and add it from Airbnb's details menu.",
+        "send": "Schedule it for when the booking is confirmed, and save."
+      },
+      "tryTitle": "Try it with a booking.",
+      "try": "Open the link the guest received: it should open their guide. If it shows only the house, check that the booking's code is at the end of the link.",
+      "personal": {
+        "title": "Use each booking's personal link",
+        "booking": "Booking.com's calendar doesn't carry the booking code, so a fixed message can't open the right guide.",
+        "bookingNote": "Once, before you start: on Booking.com, approve the domain {domain}. Without it, Booking.com removes the links from your messages.",
+        "vrbo": "Vrbo's calendar doesn't carry the booking code, so a fixed message can't open the right guide.",
+        "vrboNote": "On Vrbo the link may arrive as plain text. The guest copies it and opens it in their browser.",
+        "where": "Copy each booking's link or message under Bookings, below."
       }
     },
-    "poster": {
-      "title": "Scan to see the house guide",
-      "public": "Opens the public guide. Your access details are in your booking messages.",
-      "wifiLabel": "Wi-Fi network name (optional, poster only)",
-      "wifi": "Wi-Fi: {network}",
-      "print": "Print",
-      "hint": "Use Letter or A4. The network name is not saved."
-    },
     "stays": {
-      "title": "Links for each stay",
-      "body": "One for each booking. It shows the codes from the check-in day until 2 hours after checkout.",
+      "title": "Bookings",
+      "body": "Airbnb bookings open with the automated message. Send the others their personal link, which shows the codes from the check-in day until 2 hours after checkout.",
       "empty": "No upcoming stays. Connect your calendar or add a stay by hand on the property.",
       "mayBeBlock": "May be a block",
       "copy": "Copy link",
@@ -1995,6 +2006,7 @@
       "code": "Confirmation code: {code}",
       "status": {
         "opened": "Opened",
+        "ready": "Ready",
         "unopened": "Not opened",
         "device_limit": "Device limit",
         "revoked": "Revoked",
@@ -2006,11 +2018,12 @@
       "locked": "Verification paused until {time} after failed tries.",
       "copyFor": "Copy link for the stay, {dates}",
       "copiedFor": "Link copied for the stay, {dates}",
-      "notCopied": "link not copied"
+      "notCopied": "link not copied",
+      "withReservation": "Opens with the booking code"
     },
     "confirmation": {
       "toggle": "Ask for a confirmation code",
-      "body": "The guest types 6 characters before seeing the codes. It goes in their stay's message."
+      "body": "The guest types 6 characters before seeing the codes. It goes in their stay's message. Airbnb's automated message can't carry those 6 characters: send them yourself in each booking's chat."
     },
     "message": {
       "open": "Message",
@@ -2533,6 +2546,7 @@
     "empty": "No stays this month.",
     "noProperties": "You have no properties yet.",
     "guestOf": "{channel} guest",
+    "direct": "Direct",
     "guests": "{count, plural, one {# guest} other {# guests}}",
     "mayBeBlock": "May be a block",
     "cancelled": "Cancelled",
@@ -2541,6 +2555,8 @@
     "markExtras": "{count, plural, one {# approved extra} other {# approved extras}}",
     "legend": {
       "title": "Marks",
+      "platforms": "Platforms",
+      "others": "Vrbo, direct and other channels",
       "waiting": "Extras to approve",
       "extras": "Approved extras"
     },

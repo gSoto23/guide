@@ -28,12 +28,10 @@ import { MissingReportsService } from "../benefits/missing-reports.service.js";
 import { assertUuid } from "../common/ids.js";
 import { ApiProblem } from "../common/problem.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
-import { GuestContext } from "./guest-context.js";
 import { GuestInterceptor } from "./guest.interceptor.js";
+import { SESSION_CACHE } from "./session-cache.js";
 import { GuestStays } from "./stays.service.js";
 
-/** The same cache as the public guide: the property link's code follows the stay within a minute. */
-const PUBLIC_BENEFITS_CACHE = "public, max-age=0, s-maxage=60, stale-if-error=86400";
 const NETWORK_MEDIA_VARIANTS = z.enum(["small", "large"]);
 /** The list takes the guide's language and the distance, category and page chips (FR-011a). */
 const guestBenefitsListQuerySchema = guestBenefitsQuerySchema.extend(
@@ -41,15 +39,15 @@ const guestBenefitsListQuerySchema = guestBenefitsQuerySchema.extend(
 );
 
 /**
- * Guidesk Benefits for guests (spec 028 contracts/api.md). The list, a business and the network
- * photos are public and cached; `me` and missing-purchase reports need the stay link's session.
+ * Guidesk Benefits for guests (spec 028 contracts/api.md). Since spec 040 (FR-H05) the list and a
+ * business need a stay session that may see the guide, and are never cached; `me` and
+ * missing-purchase reports need the stay link's session; the network photos stay public.
  */
 @Public()
 @UseInterceptors(GuestInterceptor)
 @Controller("v1/guest")
 export class GuestBenefitsController {
   constructor(
-    private readonly context: GuestContext,
     private readonly stays: GuestStays,
     private readonly reads: BenefitsReadService,
     private readonly reports: MissingReportsService,
@@ -57,45 +55,47 @@ export class GuestBenefitsController {
 
   @Get("guides/:publicId/benefits")
   async list(
+    @Req() request: FastifyRequest,
     @Param("publicId") publicId: string,
     @Query(new ZodValidationPipe(guestBenefitsListQuerySchema))
     query: z.infer<typeof guestBenefitsListQuerySchema>,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestBenefits> {
-    const target = await this.context.byPublicId(publicId);
+    void reply.header("cache-control", SESSION_CACHE);
+    const { target, stayRow } = await this.stays.accessOf(publicId, request.headers.cookie);
     const { lang, ...chips } = query;
-    const result = await this.reads.list(
+    return this.reads.list(
       target.workspaceId,
       target.propertyId,
+      stayRow,
       lang ?? target.languages[0] ?? "es",
       chips,
     );
-    void reply.header("cache-control", PUBLIC_BENEFITS_CACHE);
-    return result;
   }
 
   @Get("guides/:publicId/benefits/businesses/:businessId")
   async business(
+    @Req() request: FastifyRequest,
     @Param("publicId") publicId: string,
     @Param("businessId") businessId: string,
     @Query(new ZodValidationPipe(guestLanguageQuerySchema))
     query: z.infer<typeof guestLanguageQuerySchema>,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestBenefitsBusiness> {
-    const target = await this.context.byPublicId(publicId);
+    void reply.header("cache-control", SESSION_CACHE);
+    const { target, stayRow } = await this.stays.accessOf(publicId, request.headers.cookie);
     try {
       assertUuid(businessId);
     } catch {
       throw new ApiProblem(404, "not_found");
     }
-    const result = await this.reads.business(
+    return this.reads.business(
       target.workspaceId,
       target.propertyId,
+      stayRow,
       businessId,
       query.lang ?? target.languages[0] ?? "es",
     );
-    void reply.header("cache-control", PUBLIC_BENEFITS_CACHE);
-    return result;
   }
 
   @Get("media/network/:imageId/:variant")

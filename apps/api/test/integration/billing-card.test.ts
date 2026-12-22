@@ -373,7 +373,7 @@ describe("a month left unpaid", () => {
       return {
         guide: (await read(`guides/${house.publicId}`)) as GuestGuide,
         stayGuide: await read(`guides/${house.publicId}`, { cookie }),
-        benefits: await read(`guides/${house.publicId}/benefits`),
+        benefits: await read(`guides/${house.publicId}/benefits`, { cookie }),
         myBenefits: await read(`benefits/me?${query}`, { cookie }),
         // The contact the chat hands the guest over to.
         chat: await read(`chat?${query}`, { cookie }),
@@ -382,7 +382,7 @@ describe("a month left unpaid", () => {
     };
 
     const before = await seen();
-    expect(before.guide.benefits?.propertyLinkCode).toMatchObject({ state: "active" });
+    expect((before.stayGuide as GuestGuide).benefits?.code).toMatchObject({ state: "active" });
     expect(JSON.stringify(before.benefits)).toContain("Soda Palma Seca");
     expect(JSON.stringify(before.chat)).toContain("50688887777");
     await db.query(

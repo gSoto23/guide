@@ -68,7 +68,7 @@ Each item of `stays` (owners and admins only) gains `guestName: string | null`. 
 
 `GuestBenefitsBusiness` gains `map: { googleUrl, wazeUrl, uberUrl: string | null } | null`.
 `links.directions` stays for this release, with the Google Maps address: while a deploy is under way,
-the guide's earlier version still reads it. It goes in the next one.
+the guide's earlier version still reads it. It goes in the next one (removed by spec 040).
 
 ## 4. Open sessions (the auditor's table, approved 2026-12-16)
 

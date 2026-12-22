@@ -22,6 +22,7 @@ import {
   guideApi,
   HOST_EMAIL,
   HOST_WHATSAPP,
+  houseSession,
   LOCKBOX,
   publishedGuide,
   type PublishedGuide,
@@ -232,22 +233,28 @@ describe("catalog (feature 008 US1)", () => {
 });
 
 describe("guest requests (feature 008 US2)", () => {
-  it("lists visible extras publicly and marks the guide", async () => {
+  it("lists visible extras to a stay session, never cached, and marks the guide", async () => {
+    const cookie = await houseSession(ctx, team, db, published.publicId);
     const list = await guest(
       ctx,
       "GET",
       `/api/v1/guest/guides/${published.publicId}/extras?lang=en`,
+      { cookie },
     );
-    expect(list.headers["cache-control"]).toContain("s-maxage=60");
+    expect(list.headers["cache-control"]).toBe("private, no-store");
     const extras = (list.json() as GuestExtras).extras;
     expect(extras.map((item) => [item.name, item.language])).toEqual([
       ["Bicicletas", "es"],
       ["Airport pickup", "en"],
     ]);
     const guide = (
-      await guest(ctx, "GET", `/api/v1/guest/guides/${published.publicId}?lang=es`)
+      await guest(ctx, "GET", `/api/v1/guest/guides/${published.publicId}?lang=es`, { cookie })
     ).json() as GuestGuide;
     expect(guide.extras).toEqual({ visible: true });
+    // Spec 040 FR-H05: the house link alone gets neither.
+    expect(
+      (await guest(ctx, "GET", `/api/v1/guest/guides/${published.publicId}/extras`)).statusCode,
+    ).toBe(404);
   });
 
   it("refuses requests without a stay session and explains why on the list", async () => {

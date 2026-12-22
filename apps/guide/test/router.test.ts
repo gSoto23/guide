@@ -21,13 +21,12 @@ describe("guest app routes", () => {
     expect(fallback.headers.get("location")).toBe(`/g/${FIXTURE_PUBLIC_ID}/es`);
   });
 
-  it("serves guide pages with the public cache policy", async () => {
+  it("serves guide pages never cached, kept for offline reading (spec 040 FR-H06)", async () => {
     for (const path of ["", "/emergency", "/00000000-0000-4000-8000-000000000001"]) {
       const response = await handle(get(`/g/${FIXTURE_PUBLIC_ID}/es${path}`));
       expect(response.status, path).toBe(200);
-      expect(response.headers.get("cache-control")).toBe(
-        "public, max-age=0, s-maxage=60, stale-if-error=86400",
-      );
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(response.headers.get("x-guidesk-offline")).toBe("keep");
       expect(response.headers.get("content-type")).toContain("text/html");
     }
   });
@@ -108,9 +107,7 @@ describe("removed guide routes", () => {
         const response = await handle(get(path));
         expect(response.status, path).toBe(302);
         expect(response.headers.get("location"), path).toBe(`${home}/benefits`);
-        expect(response.headers.get("cache-control"), path).toBe(
-          "public, max-age=0, s-maxage=60, stale-if-error=86400",
-        );
+        expect(response.headers.get("cache-control"), path).toBe("private, no-store");
       }
     }
   });

@@ -1,6 +1,6 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { BookingChannel, GuestSession, StayExchangeResponse } from "@guidesk/contracts";
 import {
   calendarFeed,
@@ -14,11 +14,13 @@ import {
 } from "@guidesk/db";
 import {
   handoffChannelOf,
+  endedBy,
   isStayToken,
   lockState,
   STAY_LINK_DEVICE_LIMIT,
   type LockContext,
 } from "@guidesk/domain";
+import { isUniqueViolation } from "../common/db-errors.js";
 import { ApiProblem } from "../common/problem.js";
 import { RateLimitService } from "../common/rate-limit.service.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
@@ -29,11 +31,29 @@ import {
   unavailable,
   type GuestTarget,
 } from "./guest-context.js";
-import { hashToken } from "./stay-link-secrets.js";
+import { hashToken, StayLinkSecrets } from "./stay-link-secrets.js";
 
-/** Token exchanges per network address per hour (research R17). */
-const EXCHANGES_PER_HOUR = 20;
+/**
+ * Exchanges per network address per hour (research R17), for stay tokens and TV tickets each in its
+ * own bucket (spec 040 FR-I05): a group of 10 on the house's Wi-Fi, each with the Airbnb app and a
+ * browser, must fit. Neither secret can be guessed, so a higher count exposes nothing.
+ */
+const EXCHANGES_PER_HOUR = 60;
+const EXCHANGE_BUCKETS = { token: "guest-exchange", tv: "guest-tv-ticket" } as const;
 const LAST_SEEN_EVERY_MS = 5 * 60 * 1000;
+
+/** A stay link ready to open a session: from its token (`/s/`) or from a reservation (spec 040). */
+export interface SessionLink {
+  linkId: string;
+  linkStatus: "active" | "revoked" | "replaced";
+  workspaceId: string;
+  propertyId: string;
+  stay: typeof stay.$inferSelect;
+  timeZone: string | null;
+  checkInTime: string | null;
+  checkoutTime: string | null;
+  publicId: string;
+}
 
 export interface GuestDevice {
   sessionId: string;
@@ -55,6 +75,7 @@ export class GuestSessions {
   constructor(
     private readonly context: GuestContext,
     private readonly rateLimit: RateLimitService,
+    private readonly secrets: StayLinkSecrets,
     @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {}
 
@@ -85,16 +106,7 @@ export class GuestSessions {
     ipKey: string,
     cookieHeader: string | undefined,
   ): Promise<{ body: StayExchangeResponse; setCookie?: string }> {
-    const limit = await this.rateLimit.consume(
-      `guest-exchange:ip:${ipKey}`,
-      EXCHANGES_PER_HOUR,
-      3600,
-    );
-    if (!limit.allowed) {
-      throw new ApiProblem(429, "rate_limited", undefined, {
-        retryAfterSeconds: limit.retryAfterSeconds,
-      });
-    }
+    await this.countExchange("token", ipKey);
     if (!isStayToken(token)) throw unavailable();
     const db = this.context.db;
     const [row] = await db
@@ -131,6 +143,86 @@ export class GuestSessions {
       .where(eq(stayLink.tokenHash, hashToken(token)))
       .limit(1);
     if (!row) throw unavailable();
+    return this.open(row, cookieHeader);
+  }
+
+  /** One exchange of this address: a stay link's token, or a TV QR's ticket (spec 040 FR-I05). */
+  async countExchange(kind: keyof typeof EXCHANGE_BUCKETS, ipKey: string): Promise<void> {
+    const limit = await this.rateLimit.consume(
+      `${EXCHANGE_BUCKETS[kind]}:ip:${ipKey}`,
+      EXCHANGES_PER_HOUR,
+      3600,
+    );
+    if (!limit.allowed) {
+      throw new ApiProblem(429, "rate_limited", undefined, {
+        retryAfterSeconds: limit.retryAfterSeconds,
+      });
+    }
+  }
+
+  /**
+   * The stay's active link, or a new one with no actor when it never had one; null when the host
+   * revoked it (FR-H02). The host sees it in Compartir once a device opens it. Shared by the
+   * reservation path and the TV's QR (FR-I05).
+   */
+  async linkFor(
+    target: Pick<GuestTarget, "workspaceId" | "propertyId" | "requireConfirmationCode">,
+    stayId: string,
+  ): Promise<string | null> {
+    const db = this.context.db;
+    const links = await db
+      .select({ id: stayLink.id, status: stayLink.status })
+      .from(stayLink)
+      .where(and(eq(stayLink.workspaceId, target.workspaceId), eq(stayLink.stayId, stayId)))
+      .orderBy(desc(stayLink.createdAt));
+    const active = links.find((link) => link.status === "active");
+    if (active) return active.id;
+    if (links.length > 0) return null;
+    const id = randomUUID();
+    const secrets = await this.secrets.create(
+      target.workspaceId,
+      id,
+      target.requireConfirmationCode,
+    );
+    try {
+      await db.insert(stayLink).values({
+        id,
+        workspaceId: target.workspaceId,
+        propertyId: target.propertyId,
+        stayId,
+        tokenHash: secrets.tokenHash,
+        tokenCiphertext: secrets.tokenCiphertext,
+        confirmationCiphertext: secrets.confirmationCiphertext,
+        dataKeyId: secrets.dataKeyId,
+      });
+      return id;
+    } catch (error) {
+      // Another device or the host created it a moment ago: use that one.
+      if (!isUniqueViolation(error)) throw error;
+      const [raced] = await db
+        .select({ id: stayLink.id })
+        .from(stayLink)
+        .where(
+          and(
+            eq(stayLink.workspaceId, target.workspaceId),
+            eq(stayLink.stayId, stayId),
+            eq(stayLink.status, "active"),
+          ),
+        )
+        .limit(1);
+      return raced?.id ?? null;
+    }
+  }
+
+  /**
+   * Starts a device session on a stay link, or reuses this device's (research R5): the same cookie,
+   * device limit, window and «ended» notice for a stay link and a reservation (spec 040 FR-H02).
+   */
+  async open(
+    row: SessionLink,
+    cookieHeader: string | undefined,
+  ): Promise<{ body: StayExchangeResponse; setCookie?: string }> {
+    const db = this.context.db;
     const guideUrl = `/g/${row.publicId}`;
     const context: LockContext = {
       link: { status: row.linkStatus },
@@ -142,7 +234,10 @@ export class GuestSessions {
       },
     };
     const state = lockState(context, new Date());
-    if (state.state === "ended") return { body: { guideUrl, notice: "ended" } };
+    if (state.state === "ended") {
+      const notice = endedBy(context, new Date()) === "stay" ? "ended" : "inactive";
+      return { body: { guideUrl, notice } };
+    }
     const existing = this.cookieValue(cookieHeader);
     if (existing) {
       const [reused] = await db
@@ -178,6 +273,17 @@ export class GuestSessions {
       .where(and(eq(stay.id, row.stay.id), isNull(stay.guideOpenedAt)));
     const maxAge = (state.window!.closesAt.getTime() - Date.now()) / 1000;
     return { body: { guideUrl, notice: null }, setCookie: this.cookie(value, maxAge) };
+  }
+
+  /**
+   * The device's session when it may see the guide (spec 040 FR-H05): this house, its stay link
+   * active and the stay's window not closed. Decided from the session row alone.
+   */
+  async access(target: GuestTarget, cookieHeader: string | undefined): Promise<GuestDevice | null> {
+    const device = await this.device(target, cookieHeader);
+    if (!device) return null;
+    const state = lockState(device.context, new Date()).state;
+    return state === "before" || state === "inside" ? device : null;
   }
 
   /** The device's session for this guide, or null (a session of another property counts as none). */
@@ -234,9 +340,13 @@ export class GuestSessions {
   async session(publicId: string, cookieHeader: string | undefined): Promise<GuestSession> {
     const target = await this.context.byPublicId(publicId);
     const device = await this.device(target, cookieHeader);
-    const state = lockState(device?.context ?? null, new Date());
+    const now = new Date();
+    const state = lockState(device?.context ?? null, now);
+    const inactive =
+      state.state === "ended" && device !== null && endedBy(device.context, now) === "link";
     const base: GuestSession = {
       state: state.state,
+      ...(inactive ? { inactive: true as const } : {}),
       codeRequired: target.requireConfirmationCode,
       verified: device?.verified ?? false,
       lockedUntil:

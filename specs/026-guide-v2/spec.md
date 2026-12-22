@@ -325,7 +325,7 @@ codes are covered in each property and the error file has empty code columns.
   page's largest painted element at load, keep the provider's attribution, and fall back to the
   placeholder with the address when it cannot load (no key, blocked, offline). With no key, with
   no network, or when the page came from the offline copy, the frame MUST NOT load and the
-  placeholder shows. A frame that a browser setting or an extension blocks is best effort: the
+  placeholder shows (spec 040 FR-A02: the saved copy loads it while the device is online). A frame that a browser setting or an extension blocks is best effort: the
   address and the three links sit outside the frame, so they keep working.
 - **FR-007**: Block tiles MUST show each block's name over its photo (or an icon on a plain tile
   without a photo), the whole tile being one link of at least 44 px.

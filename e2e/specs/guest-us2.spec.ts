@@ -15,7 +15,7 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await addStay(page, guide, 7);
 
   await page.goto(`/es/properties/${guide.propertyId}/share`);
-  await expect(page.getByRole("heading", { name: "Enlaces por estadía" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reservas" })).toBeVisible();
   await page.getByRole("button", { name: "Copiar enlace de estadía" }).first().click();
   const stayLink = (await page.locator(".stay-row .share-url code").first().textContent()) ?? "";
   expect(stayLink).toMatch(/\/s\/[A-Za-z0-9_-]{43}$/);
@@ -27,8 +27,10 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await guest.goto(stayLink);
   await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/en$/);
   expect(guest.url()).not.toContain("/s/");
-  // Feature 023: the section list is also titled "Your stay"; the stay card has its own heading.
-  await expect(guest.locator("#stay-card").getByRole("heading", { name: "Your stay" })).toBeVisible();
+  // Spec 040 item 17: the stay's days sit in the Check-in row, «Dec 21, 15:00 → Dec 24, 11:00».
+  await expect(guest.locator("details.arrival [data-checkin-summary]")).toHaveText(
+    /^[A-Z][a-z]{2} \d{1,2}(, \d{2}:\d{2})? → [A-Z][a-z]{2} \d{1,2}(, \d{2}:\d{2})?$/,
+  );
   await guest.getByRole("link", { name: "Welcome and check-in" }).click();
   const arrival = guest.url();
   await guest.getByRole("button", { name: "Show code" }).first().click();
@@ -56,8 +58,13 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await page.getByRole("menuitem", { name: "Revocar" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Revocar" }).click();
   await expect(page.getByText("Revocado").first()).toBeVisible();
+  // Spec 040 FR-H05: the guide goes back to the house, saying the link was turned off.
   await guest.reload();
-  await expect(guest.getByText("Your stay has ended.").first()).toBeVisible();
+  await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/en$/);
+  await expect(
+    guest.getByText("This link is no longer active. Ask your host for a new one."),
+  ).toBeVisible();
+  await expect(guest.getByRole("link", { name: "Welcome and check-in" })).toHaveCount(0);
   await expect(guest.getByRole("button", { name: "Show code" })).toHaveCount(0);
 
   await page.goto(`/es/properties/${guide.propertyId}/guide/locked-fields`);

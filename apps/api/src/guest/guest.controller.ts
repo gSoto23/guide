@@ -27,12 +27,15 @@ import {
   guestRevealSchema,
   guestSessionQuerySchema,
   guestVerifySchema,
+  reservationExchangeSchema,
   stayExchangeSchema,
   type GuestGuide,
   type GuestOpenBody,
   type GuestRevealBody,
   type GuestSession,
   type GuestVerifyBody,
+  type ReservationExchangeBody,
+  type ReservationExchangeResponse,
   type RevealResponse,
   type StayExchangeBody,
   type StayExchangeResponse,
@@ -46,17 +49,11 @@ import { GuestGuideService } from "./guest-guide.service.js";
 import { guestIpKey, GuestInterceptor } from "./guest.interceptor.js";
 import { unavailable } from "./guest-context.js";
 import { GuestOpens } from "./opens.service.js";
+import { GuestReservations } from "./reservations.service.js";
 import { GuestReveals } from "./reveals.service.js";
+import { SESSION_CACHE } from "./session-cache.js";
 import { GuestSessions } from "./sessions.service.js";
 import { GuestVerification } from "./verification.service.js";
-
-/**
- * Public guide data (feature 004 R9): cached by the CDN for a minute, served stale for a day if
- * the origin fails. It never carries session state or locked values, so sharing it is safe.
- */
-const PUBLIC_GUIDE_CACHE = "public, max-age=0, s-maxage=60, stale-if-error=86400";
-/** Guest lists (extras) follow the host's edits, so stale copies stay short. */
-const PUBLIC_GUEST_CACHE = "public, max-age=0, s-maxage=60, stale-if-error=600";
 
 const variantSchema = z.enum(GUEST_MEDIA_VARIANTS);
 
@@ -72,31 +69,33 @@ export class GuestController {
     private readonly verification: GuestVerification,
     private readonly opens: GuestOpens,
     private readonly extras: GuestExtrasService,
+    private readonly reservations: GuestReservations,
   ) {}
 
+  /** The guide for a stay session of this house, else the house alone (spec 040 FR-H05). */
   @Get("guides/:publicId")
   async guide(
+    @Req() request: FastifyRequest,
     @Param("publicId") publicId: string,
     @Query(new ZodValidationPipe(guestGuideQuerySchema))
     query: z.infer<typeof guestGuideQuerySchema>,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestGuide> {
-    const result = await this.guides.guide(publicId, query.lang);
-    void reply.header("cache-control", PUBLIC_GUIDE_CACHE);
-    return result;
+    void reply.header("cache-control", SESSION_CACHE);
+    return this.guides.guide(publicId, query.lang, request.headers.cookie);
   }
 
-  /** Feature 008: the property's visible extras (contracts/http-api.md). */
+  /** Feature 008: the property's visible extras, for a stay session only (spec 040 FR-H05). */
   @Get("guides/:publicId/extras")
   async extrasList(
+    @Req() request: FastifyRequest,
     @Param("publicId") publicId: string,
     @Query(new ZodValidationPipe(guestLanguageQuerySchema))
     query: z.infer<typeof guestLanguageQuerySchema>,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestExtras> {
-    const result = await this.extras.list(publicId, query.lang);
-    void reply.header("cache-control", PUBLIC_GUEST_CACHE);
-    return result;
+    void reply.header("cache-control", SESSION_CACHE);
+    return this.extras.list(publicId, query.lang, request.headers.cookie);
   }
 
   /** Feature 008: this stay's requests and whether this device may request (stay session). */
@@ -171,6 +170,28 @@ export class GuestController {
   ): Promise<StayExchangeResponse> {
     const result = await this.sessions.exchange(
       body.token,
+      guestIpKey(request),
+      request.headers.cookie,
+    );
+    if (result.setCookie) void reply.header("set-cookie", result.setCookie);
+    return result.body;
+  }
+
+  /**
+   * Spec 040 FR-H01: the house link with Airbnb's confirmation code. The code travels in the body
+   * only, never in a path. JSON only: no form posts.
+   */
+  @Post("stay-sessions/reservation")
+  @HttpCode(200)
+  async reservation(
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Body(new ZodValidationPipe(reservationExchangeSchema)) body: ReservationExchangeBody,
+  ): Promise<ReservationExchangeResponse> {
+    void reply.header("cache-control", "no-store");
+    const result = await this.reservations.exchange(
+      body.publicId,
+      body.reference,
       guestIpKey(request),
       request.headers.cookie,
     );

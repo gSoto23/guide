@@ -17,6 +17,8 @@ interface UrlEvent {
 interface UrlResult {
   statusCode: number;
   headers: Record<string, string>;
+  /** Function URLs take cookies here, not as a `set-cookie` header (spec 040: the TV's picture). */
+  cookies?: string[];
   body: string;
   isBase64Encoded: boolean;
 }
@@ -36,8 +38,9 @@ export async function handler(event: UrlEvent): Promise<UrlResult> {
   );
   const out: Record<string, string> = {};
   response.headers.forEach((value, key) => {
-    out[key] = value;
+    if (key !== "set-cookie") out[key] = value;
   });
+  const cookies = response.headers.getSetCookie();
   const type = response.headers.get("content-type") ?? "";
   const binary = !/^(text\/|application\/(json|manifest\+json|javascript))|image\/svg/.test(type);
   const bytes = Buffer.from(await response.arrayBuffer());
@@ -46,5 +49,6 @@ export async function handler(event: UrlEvent): Promise<UrlResult> {
     headers: out,
     body: binary ? bytes.toString("base64") : bytes.toString("utf8"),
     isBase64Encoded: binary,
+    ...(cookies.length ? { cookies } : {}),
   };
 }

@@ -13,7 +13,7 @@ test("quickstart 3: confirmation code", async ({ page, browser }) => {
   await addStay(page, guide, 0);
 
   await page.goto(`/es/properties/${guide.propertyId}/share`);
-  // Spec 038 FR-025: the last row of «Enlaces por estadía», saved as it is switched.
+  // Spec 038 FR-025: the last row of «Reservas», saved as it is switched.
   const saved = page.waitForResponse(
     (response) => response.url().endsWith("/share/settings") && response.ok(),
   );

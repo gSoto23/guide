@@ -11,6 +11,7 @@ import {
   guideApi,
   HOST_EMAIL,
   HOST_WHATSAPP,
+  houseSession,
   LOCKBOX,
   publish,
   publishedGuide,
@@ -73,7 +74,9 @@ afterAll(async () => {
 });
 
 const read = async (publicId: string, lang: "es" | "en" = "es") => {
-  const response = await guest(ctx, "GET", `/api/v1/guest/guides/${publicId}?lang=${lang}`);
+  const response = await guest(ctx, "GET", `/api/v1/guest/guides/${publicId}?lang=${lang}`, {
+    cookie: await houseSession(ctx, team, db, publicId),
+  });
   expect(response.statusCode, response.body).toBe(200);
   return { body: response.body, guide: response.json() as GuestGuide };
 };
@@ -251,7 +254,7 @@ describe("guest guide v2 (spec 026 US1)", () => {
     const bodies = [
       (await read(house.publicId, "es")).body,
       (await read(house.publicId, "en")).body,
-      (await guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}/extras`)).body,
+      (await guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}/extras`, { cookie })).body,
       (await guest(ctx, "GET", `/api/v1/guest/session?publicId=${house.publicId}`, { cookie }))
         .body,
       (

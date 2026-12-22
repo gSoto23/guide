@@ -4,17 +4,19 @@
  * page's JSON data block, never from a bundled catalog, and never stores a locked value.
  */
 import type { GuestBookingView } from "@guidesk/contracts";
-import { wholeTimes } from "@guidesk/domain/time-text";
+import { stayDay, stayEnds, wholeTimes } from "@guidesk/domain/time-text";
 import { createBenefits, rememberedRadius } from "./benefits.js";
 import { wireFilters } from "./benefits-filters.js";
 import { createBookings } from "./bookings.js";
 import { createMyBookings } from "./my-bookings.js";
 import { channelTarget, pendingLabel, requestCard, type ExtraRequest } from "./requests.js";
+import { openReservation } from "./reservation.js";
 
 type Texts = Record<string, string>;
 
 interface Session {
   state: "public" | "before" | "inside" | "ended";
+  inactive?: true;
   stay?: {
     checkInDate: string;
     checkoutDate: string;
@@ -96,22 +98,26 @@ function formatDay(date: string): string {
 function wireCopy(button: HTMLButtonElement): void {
   if (!navigator.clipboard) return;
   button.hidden = false;
-  // Feature 023: "Copy password" keeps its icon; only the label's text changes.
-  const label = button.querySelector("span") ?? button;
-  const idle = label.textContent ?? "";
-  const done = button.dataset.copied ?? text("copy.copied");
+  // An icon button keeps its icons and shows the check while it says «Copiado» (spec 040); a
+  // button with text changes its text.
+  const icon = button.classList.contains("copy-icon");
+  const label = icon ? null : button;
+  const idle = label?.textContent ?? "";
+  const done = text("copy.copied");
   // A button named by its field («Copiar dirección») takes «Copiado» as its name while it shows
   // it, so the visible text stays part of the name (WCAG 2.5.3).
   const name = button.getAttribute("aria-label");
   button.addEventListener("click", () => {
     void navigator.clipboard.writeText(button.dataset.copy ?? "").then(() => {
-      label.textContent = done || idle;
-      if (name) button.setAttribute("aria-label", done || idle);
+      if (label) label.textContent = done;
+      button.classList.toggle("is-copied", icon);
+      if (name) button.setAttribute("aria-label", done);
       // Spec 026 SC-006: screen readers hear it once, from the page's live region.
       const status = document.getElementById("copy-status");
-      if (status) status.textContent = done || text("copy.copied");
+      if (status) status.textContent = done;
       setTimeout(() => {
-        label.textContent = idle;
+        if (label) label.textContent = idle;
+        button.classList.remove("is-copied");
         if (name) button.setAttribute("aria-label", name);
         if (status) status.textContent = "";
       }, 2000);
@@ -181,21 +187,37 @@ function applyState(): void {
   }
 }
 
-function stayCard(): void {
-  const card = document.getElementById("stay-card");
-  if (!card) return;
-  const stay = session?.stay;
-  if (!stay || (session?.state !== "before" && session?.state !== "inside")) {
-    card.hidden = true;
-    return;
+/**
+ * Spec 040 item 17: the stay's days go into the Check-in row («15 dic, 15:00 → 25 dic, 10:00») and
+ * its sheet («Entrada, desde las 15:00» over «Martes 15 de diciembre»). Without a stay both keep
+ * the house's times.
+ */
+function stayDays(): void {
+  const stay =
+    session?.state === "before" || session?.state === "inside" ? (session.stay ?? null) : null;
+  for (const summary of document.querySelectorAll<HTMLElement>("[data-checkin-summary]")) {
+    summary.dataset.house ??= summary.textContent ?? "";
+    summary.textContent = stay ? text("stay.dates", stayEnds(stay, lang)) : summary.dataset.house;
+    summary.hidden = !summary.textContent;
   }
-  const checkIn = `${formatDay(stay.checkInDate)}${stay.checkInTime ? `, ${stay.checkInTime}` : ""}`;
-  const checkout = `${formatDay(stay.checkoutDate)}${stay.checkoutTime ? `, ${stay.checkoutTime}` : ""}`;
-  card.replaceChildren(
-    el("h2", "card-title", text("stay.title")),
-    el("p", "", text("stay.dates", { checkIn, checkout })),
-  );
-  card.hidden = false;
+  for (const times of document.querySelectorAll<HTMLElement>("[data-stay-times]")) {
+    times.hidden = Boolean(stay);
+  }
+  for (const cell of document.querySelectorAll<HTMLElement>("[data-stay-day]")) {
+    cell.hidden = !stay;
+    if (!stay) continue;
+    const arriving = cell.dataset.stayDay === "in";
+    const time = arriving ? stay.checkInTime : stay.checkoutTime;
+    const label = cell.querySelector(".stay-day-label");
+    const day = cell.querySelector(".stay-day-value");
+    if (label) {
+      label.textContent = time
+        ? text(arriving ? "stay.inFrom" : "stay.outBy", { time })
+        : text(arriving ? "stay.in" : "stay.out");
+    }
+    if (day)
+      day.textContent = stayDay(arriving ? stay.checkInDate : stay.checkoutDate, lang, "long");
+  }
 }
 
 async function reveal(field: HTMLElement, button: HTMLButtonElement): Promise<void> {
@@ -328,7 +350,7 @@ async function loadSession(): Promise<void> {
     session = null;
   }
   applyState();
-  stayCard();
+  stayDays();
 }
 
 function countOpen(): void {
@@ -471,7 +493,7 @@ function wireExtras(): void {
   if (open && note) {
     open.type = "button";
     open.hidden = true;
-    open.addEventListener("click", () => sheet?.showModal());
+    open.addEventListener("click", () => sheet && showSheet(sheet));
     note.after(open);
   }
   let state: ExtraRequests | null = null;
@@ -599,7 +621,7 @@ function wireExtras(): void {
     // «Pedir» on the list leads here with #pedir: the sheet opens once the stay can request.
     if (allowed && sheet && !sheet.open && location.hash === "#pedir") {
       history.replaceState(null, "", location.pathname + location.search);
-      sheet.showModal();
+      showSheet(sheet);
     }
   };
 
@@ -704,7 +726,22 @@ function showNotice(): void {
     return;
   }
   if (!box || !notice) return;
-  box.textContent = text(notice === "device_limit" ? "notice.deviceLimit" : "notice.ended");
+  const keys: Record<string, string> = {
+    device_limit: "notice.deviceLimit",
+    inactive: "notice.inactive",
+  };
+  box.textContent = text(keys[notice] ?? "notice.ended");
+  box.hidden = false;
+}
+
+/**
+ * Spec 040 FR-H05: once this phone's stay ended, or the host revoked its link, the house link shows
+ * the house again; the notice says why.
+ */
+function endedNotice(): void {
+  const box = document.getElementById("notice");
+  if (!box || !box.hidden || session?.state !== "ended") return;
+  box.textContent = text(session.inactive ? "notice.inactive" : "notice.ended");
   box.hidden = false;
 }
 
@@ -719,12 +756,22 @@ function offlineBanner(): void {
   box.hidden = false;
 }
 
-// Stay link exchange (research R5) -------------------------------------------------------------------
+// Stay link exchange (research R5), and the TV's QR (spec 040 FR-I05) -------------------------------
 
 async function exchange(container: HTMLElement): Promise<void> {
-  const token = location.pathname.split("/")[2] ?? "";
+  const [kind, token = ""] = location.pathname.split("/").slice(1);
+  const tv = kind === "t";
+  // The QR's ticket leaves the address bar and the history before any request.
+  if (tv) history.replaceState(null, "", "/t/");
+  await openStay(container, tv, token);
+}
+
+async function openStay(container: HTMLElement, tv: boolean, token: string): Promise<void> {
   try {
-    const response = await api("stay-sessions", { token });
+    const response = await api(
+      tv ? "tv-tickets" : "stay-sessions",
+      tv ? { ticket: token } : { token },
+    );
     if (response.ok) {
       const result = (await response.json()) as { guideUrl: string; notice: string | null };
       if (result.notice) sessionStorage.setItem("guidesk_notice", result.notice);
@@ -738,10 +785,17 @@ async function exchange(container: HTMLElement): Promise<void> {
   } catch {
     // Network failure: offer a retry below.
   }
+  const failed = el("p", "lead", text("exchange.failed"));
   const retry = el("button", "button-primary", text("exchange.retry"));
   retry.type = "button";
-  retry.addEventListener("click", () => location.reload());
-  container.append(el("p", "lead", text("exchange.failed")), retry);
+  // A ticket is no longer in the address, so the retry posts it again from here.
+  retry.addEventListener("click", () => {
+    if (!tv) return location.reload();
+    failed.remove();
+    retry.remove();
+    void openStay(container, tv, token);
+  });
+  container.append(failed, retry);
 }
 
 // The chat (feature 005 research R10): its script and styles load on the first tap ---------------------
@@ -852,7 +906,20 @@ function openSheet(sheet: HTMLDialogElement): void {
       frame.setAttribute("src", frame.dataset.src ?? "");
     });
   }
+  showSheet(sheet);
+}
+
+/**
+ * Spec 040 FR-A01: a sheet opens with its title focused, not its ✕. iOS Safari draws the focus ring
+ * on a control that a script focuses after a tap, so the ✕ showed a box. The title is no control,
+ * so it shows none; a screen reader starts at the sheet's name, and Tab reaches the ✕ with its ring.
+ */
+function showSheet(sheet: HTMLDialogElement): void {
   sheet.showModal();
+  const title = sheet.querySelector<HTMLElement>(".sheet-title");
+  if (!title) return;
+  title.tabIndex = -1;
+  title.focus();
 }
 
 /** A sheet closes from its ✕, the dimmed backdrop and a pull down from the top. */
@@ -918,7 +985,9 @@ function wireMap(): void {
       else if (!frame.hasAttribute("src")) frame.setAttribute("src", src);
     }
   };
-  if (!navigator.onLine) set(false);
+  // A saved copy the worker serves while the phone is online (the network took over 4 s) comes
+  // with `data-src` too, and no `online` event follows: its frames load now (spec 040 FR-A02).
+  set(navigator.onLine);
   window.addEventListener("online", () => set(true));
   window.addEventListener("offline", () => set(false));
 }
@@ -983,6 +1052,13 @@ function start(): void {
   });
   showNotice();
   offlineBanner();
+  // Spec 040 FR-H01: the house link with the reservation's code opens the stay's guide.
+  // While it looks, the page is neither the house's nor the stay's yet: no open, no notice.
+  const settled = () => {
+    countOpen();
+    endedNotice();
+  };
+  const opening = openReservation({ publicId, lang, text, api, onHouse: settled });
   wireSheets();
   wireAsk();
   wireGallery();
@@ -1017,10 +1093,10 @@ function start(): void {
     const to = remember();
     if (to) (go ?? ((href: string) => location.replace(href)))(to);
   }
-  const benefits = createBenefits({ publicId, lang, text, api, storage, wireSheet });
+  const benefits = createBenefits({ publicId, lang, text, api, storage, wireSheet, showSheet });
   const bookings = createBookings({ lang, text, api });
   void loadSession().then(async () => {
-    countOpen();
+    if (!opening) settled();
     extraDates();
     // Spec 028: the stay link's own code and points; the property link keeps the page's view.
     const stayLink = Boolean(session && session.state !== "public");

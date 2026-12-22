@@ -12,25 +12,35 @@ import { GuestBenefitsController } from "./benefits.controller.js";
 import { GuestController } from "./guest.controller.js";
 import { GuestInterceptor } from "./guest.interceptor.js";
 import { GuestOpens } from "./opens.service.js";
+import { GuestReservations } from "./reservations.service.js";
 import { GuestReveals } from "./reveals.service.js";
 import { GuestSessions } from "./sessions.service.js";
 import { GuestStays } from "./stays.service.js";
 import { StayLinkSecrets } from "./stay-link-secrets.js";
+import { GuestTvController } from "./tv.controller.js";
+import { GuestTv } from "./tv.service.js";
 import { GuestVerification } from "./verification.service.js";
 
 /** The guest guide's public routes (feature 004 research R1, R12). */
 @Module({
   imports: [TenancyModule, GuidesModule, LockedFieldsModule, BenefitsModule],
-  controllers: [GuestController, GuestBenefitsController, GuidePreviewController],
+  controllers: [
+    GuestController,
+    GuestBenefitsController,
+    GuidePreviewController,
+    GuestTvController,
+  ],
   providers: [
     GuestContext,
     GuestGuideService,
     GuidePreviewService,
     GuestInterceptor,
+    GuestReservations,
     GuestReveals,
     GuestSessions,
     GuestStays,
     StayLinkSecrets,
+    GuestTv,
     GuestVerification,
     GuestOpens,
     GuestExtrasService,

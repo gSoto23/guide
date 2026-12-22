@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openChat, propertyLink, publishGuide, sendChatMessage, signIn, uniqueEmail } from "../helpers/guest";
+import { openChat, guestLink, publishGuide, sendChatMessage, signIn, uniqueEmail } from "../helpers/guest";
 import { waitForSubject } from "../helpers/mailpit";
 
 /**
@@ -13,7 +13,7 @@ test("quickstart 2: hand risky messages to the host", async ({ page, browser }) 
   const email = uniqueEmail("chat-us2");
   await signIn(page, email);
   const guide = await publishGuide(page);
-  const link = await propertyLink(page, guide);
+  const link = await guestLink(page, guide);
 
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
   const guest = await context.newPage();
@@ -26,7 +26,8 @@ test("quickstart 2: hand risky messages to the host", async ({ page, browser }) 
   await expect(card.getByRole("link", { name: "Llamar al 911" })).toHaveAttribute("href", "tel:911");
   const handOff = dialog.locator(".chat-msg-assistant").last();
   await expect(handOff).toContainText(
-    "Escríbele también a tu anfitrión por los mensajes de la plataforma de tu reserva.",
+    // Spec 040 FR-H05: the chat has a stay session; a stay made in Guidesk names no platform.
+    "Escríbele también a tu anfitrión.",
   );
   await expect(handOff).not.toContainText("responderá aquí");
   await waitForSubject(email, "Urgente: Un huésped de Casa Colibrí te necesita");

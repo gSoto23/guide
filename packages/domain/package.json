@@ -17,6 +17,10 @@
       "types": "./dist/bookings/link-token.d.ts",
       "default": "./dist/bookings/link-token.js"
     },
+    "./tv-ticket": {
+      "types": "./dist/guest/tv-ticket.d.ts",
+      "default": "./dist/guest/tv-ticket.js"
+    },
     "./booking-slots": {
       "types": "./dist/bookings/slots.d.ts",
       "default": "./dist/bookings/slots.js"

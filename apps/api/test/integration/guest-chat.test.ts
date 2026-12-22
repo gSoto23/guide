@@ -11,6 +11,7 @@ import {
   HOST_EMAIL,
   HOST_WHATSAPP,
   publishedGuide,
+  staySession,
   type PublishedGuide,
 } from "./guest-helpers.js";
 import { seedTeam, type TeamWorkspace } from "./property-helpers.js";
@@ -33,7 +34,14 @@ beforeAll(async () => {
   team = await seedTeam(ctx, db, "guestchat");
   published = await publishedGuide(ctx, team);
   other = await publishedGuide(ctx, team, { name: "Casa Tucán" });
+  for (const guide of [published, other]) {
+    stays[guide.publicId] = await staySession(ctx, team, guide.propertyId, STAY_OFFSET);
+  }
 });
+
+/** Spec 040 FR-H05: a stay session at each house, since only a stay session posts. */
+const stays: Record<string, { stayId: string; cookie: string }> = {};
+const STAY_OFFSET = 10;
 
 afterAll(async () => {
   await db.close();
@@ -48,16 +56,20 @@ const chatOf = (publicId: string, cookie?: string, after?: number) =>
     cookie ? { cookie } : {},
   );
 
+/** Posts with the house's stay session unless `stay` names another one (or null for none). */
 const send = (
   publicId: string,
   text: string,
-  options: { cookie?: string; clientId?: string; ip?: string } = {},
-) =>
-  guest(ctx, "POST", "/api/v1/guest/chat/messages", {
+  options: { cookie?: string; clientId?: string; ip?: string; stay?: string | null } = {},
+) => {
+  const stay = options.stay === undefined ? stays[publicId]?.cookie : options.stay;
+  const cookie = [stay, options.cookie].filter(Boolean).join("; ");
+  return guest(ctx, "POST", "/api/v1/guest/chat/messages", {
     payload: { publicId, text, language: "es", clientId: options.clientId ?? randomUUID() },
-    ...(options.cookie ? { cookie: options.cookie } : {}),
+    ...(cookie ? { cookie } : {}),
     ...(options.ip ? { headers: { "x-forwarded-for": options.ip } } : {}),
   });
+};
 
 function cookieFrom(response: { headers: Record<string, unknown> }): string | null {
   const raw = response.headers["set-cookie"];
@@ -111,7 +123,7 @@ describe("guest chat (feature 005 US1)", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]!.cookie_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(rows[0]!.cookie_hash).not.toBe(cookie.split("=")[1]);
-    expect(rows[0]!.stay_id).toBeNull();
+    expect(rows[0]!.stay_id).toBe(stays[published.publicId]!.stayId);
     const jobs = await db.query(
       `SELECT 1 FROM pgboss.job WHERE name = 'chat.reply' AND data->>'conversationId' = $1`,
       [rows[0]!.id],
@@ -214,11 +226,18 @@ describe("guest chat (feature 005 US1)", () => {
     );
   });
 
+  it("refuses a message without a stay session that may see the guide (spec 040 FR-H05)", async () => {
+    const response = await send(published.publicId, "Hola", { stay: null });
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toMatchObject({ code: "no_session" });
+    expect(response.headers["set-cookie"]).toBeUndefined();
+  });
+
   it("labels the conversation with the device's stay (FR-004)", async () => {
     const stayId = await addStay(ctx, team, published.propertyId, 0);
     const { token } = await copyStayLink(ctx, team, published.propertyId, stayId);
     const device = await exchange(ctx, token);
-    const response = await send(published.publicId, "Llegamos hoy", { cookie: device.cookie! });
+    const response = await send(published.publicId, "Llegamos hoy", { stay: device.cookie! });
     expect(response.statusCode).toBe(202);
     const { rows } = await db.query<{ stay_id: string | null }>(
       `SELECT c.stay_id FROM conversation c JOIN chat_message m ON m.conversation_id = c.id WHERE m.body = 'Llegamos hoy'`,

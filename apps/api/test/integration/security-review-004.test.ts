@@ -127,6 +127,8 @@ describe("feature 004 security review (T065)", () => {
       stayId,
     ]);
     expect((await reveal(cookie)).statusCode).toBe(409);
+    // Spec 040 FR-H05: before its end, a cancelled stay's link reads as turned off, not ended.
+    expect((await exchange(ctx, token)).body.notice).toBe("inactive");
   });
 
   it("answers random link values the same way and limits them per address (AC-SEC-005)", async () => {

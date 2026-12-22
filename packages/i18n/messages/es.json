@@ -421,10 +421,6 @@
       "dates": "{checkIn} – {checkout}",
       "times": "Entrada {checkIn} · Salida {checkout}",
       "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
-      "source": {
-        "ical": "Sincronizado desde {channel}",
-        "manual": "Agregada a mano"
-      },
       "direct": "Directa",
       "mayBeBlock": "Puede ser un bloqueo",
       "possiblyOutdated": "Puede estar desactualizada",
@@ -791,8 +787,6 @@
     "summary": {
       "link": {
         "title": "Compartir la guía",
-        "qr": "Código QR",
-        "downloadQr": "Código QR: descargar",
         "more": "Más opciones"
       },
       "today": {
@@ -1179,6 +1173,11 @@
           "stay_link_copied": "Enlace de estadía copiado",
           "stay_link_regenerated": "Enlace de estadía cambiado por uno nuevo",
           "stay_link_revoked": "Enlace de estadía anulado",
+          "tv_link_copied": "Enlace del televisor copiado",
+          "tv_link_replaced": "Enlace del televisor cambiado por uno nuevo",
+          "tv_pairing_opened": "Conexión de otro televisor abierta",
+          "tv_screen_paired": "Televisor conectado",
+          "tv_screen_removed": "Televisor quitado",
           "confirmation_changed": "Código de confirmación activado o desactivado",
           "verification_locked": "Demasiados códigos de confirmación incorrectos"
         },
@@ -1921,24 +1920,44 @@
     "link": "Compartir",
     "title": "Compartir",
     "back": "Compartir",
-    "reminder": "Mantén también tus instrucciones de llegada en la plataforma.",
     "notPublished": "Publica la guía para compartirla. Los huéspedes solo ven la versión publicada.",
     "openGuide": "Ir a la guía",
     "propertyLink": {
       "title": "Enlace de la casa",
-      "body": "El mismo para todos. Muestra la guía, nunca los códigos.",
+      "body": "El mismo para todas las reservas. Sin el código de una reserva, muestra solo la casa y Emergencias.",
       "copy": "Copiar enlace",
       "copied": "Enlace copiado",
       "open": "Ver como huésped",
       "more": "Más acciones del enlace de la casa",
       "opens": "{count, plural, =0 {Sin aperturas en 30 días} one {# apertura en 30 días} other {# aperturas en 30 días}}"
     },
-    "qr": {
-      "alt": "Código QR de la guía de {property}",
-      "download": "Descargar QR",
-      "svg": "Descargar SVG",
-      "png": "Descargar PNG",
-      "poster": "Imprimir póster"
+    "tv": {
+      "title": "Pantalla del televisor",
+      "body": "Muestra el QR de la guía. Cambia solo con cada reserva.",
+      "previewAlt": "Así se ve en el televisor",
+      "previewScan": "Escanea para abrir tu guía",
+      "copy": "Copiar enlace",
+      "copyLabel": "Copiar enlace del televisor",
+      "copied": "Enlace copiado",
+      "replace": "Cambiar enlace",
+      "replaceLabel": "Cambiar enlace del televisor",
+      "replaceConfirm": "El enlace actual dejará de funcionar y los televisores conectados dejarán de mostrar el QR. ¿Cambiar el enlace?",
+      "replaced": "Listo: copia el enlace nuevo y ábrelo en el televisor.",
+      "stepOpen": "Abre el enlace en el navegador del televisor.",
+      "stepFull": "Déjalo en pantalla completa.",
+      "image": "Para un marco o pantalla que solo muestra imágenes, agrega .png al final del enlace.",
+      "warning": "Úsalo solo en el televisor: quien lo tenga abre la guía de la reserva actual.",
+      "screens": "Pantallas conectadas: {count} de {limit}",
+      "page": "Televisor",
+      "picture": "Solo imagen",
+      "paired": "Conectada el {date}",
+      "lastSeen": "Vista por última vez: {date}",
+      "remove": "Quitar",
+      "removeLabel": "Quitar {kind}, conectada el {date}",
+      "removeConfirm": "Esta pantalla dejará de mostrar el QR. Para volver a usarla, tendrás que conectarla otra vez. ¿Quitarla?",
+      "connect": "Conectar otro televisor",
+      "open": "Puedes conectar un televisor hasta las {time}. Abre el enlace en él y toca «Usar este televisor».",
+      "full": "Ya hay 5 pantallas conectadas. Quita una para conectar otra."
     },
     "regenerate": {
       "action": "Crear un enlace nuevo",
@@ -1946,43 +1965,35 @@
       "done": "Listo: el enlace nuevo ya funciona y el anterior dejó de funcionar."
     },
     "template": {
-      "title": "Mensaje para cada reserva",
-      "body": "Déjalo programado en tu plataforma y se envía solo al confirmar cada reserva.",
+      "title": "Mensaje automático",
+      "body": "Lo configuras una sola vez. En Airbnb, la plataforma pone el código de cada reserva en el enlace.",
       "copy": "Copiar mensaje",
       "copied": "Mensaje copiado",
+      "language": "Idioma del mensaje",
       "spanish": "Español",
       "english": "Inglés",
       "stepsTitle": "Cómo programarlo",
       "platform": "Plataforma",
       "steps": {
-        "airbnb": {
-          "open": "Abre Mensajes y entra a Mensajes programados.",
-          "paste": "Toca Crear y pega el mensaje.",
-          "send": "En Envío, elige «cuando la reserva esté confirmada»."
-        },
-        "booking": {
-          "open": "Abre Mensajes y entra a Plantillas de mensajes.",
-          "paste": "Pega el mensaje en una plantilla.",
-          "send": "Prográmala para después de la confirmación."
-        },
-        "vrbo": {
-          "open": "Abre Bandeja y entra a Mensajes programados.",
-          "paste": "Pega el mensaje en uno nuevo.",
-          "send": "Prográmalo para después de la reserva."
-        }
+        "open": "En Airbnb, abre Mensajes, luego Configuración y Respuestas rápidas. Toca Crear.",
+        "paste": "Pega el mensaje.",
+        "field": "Borra «{field}» al final del enlace y agrégalo desde el menú de datos de Airbnb.",
+        "send": "Prográmalo para cuando se confirme la reserva y guarda."
+      },
+      "tryTitle": "Pruébalo con una reserva.",
+      "try": "Abre el enlace que recibió el huésped: debe abrir su guía. Si solo muestra la casa, revisa que el código de la reserva esté al final del enlace.",
+      "personal": {
+        "title": "Usa el enlace personal de cada reserva",
+        "booking": "El calendario de Booking.com no trae el código de reserva, así que un mensaje fijo no puede abrir la guía correcta.",
+        "bookingNote": "Antes, una sola vez: en Booking.com, autoriza el dominio {domain}. Sin eso, Booking.com borra los enlaces de tus mensajes.",
+        "vrbo": "El calendario de Vrbo no trae el código de reserva, así que un mensaje fijo no puede abrir la guía correcta.",
+        "vrboNote": "En Vrbo el enlace puede llegar como texto. El huésped lo copia y lo abre en su navegador.",
+        "where": "Copia el enlace o el mensaje de cada reserva en Reservas, más abajo."
       }
     },
-    "poster": {
-      "title": "Escanea para ver la guía de la casa",
-      "public": "Abre la guía pública. Tus datos de acceso están en los mensajes de tu reserva.",
-      "wifiLabel": "Nombre de la red wifi (opcional, solo para el póster)",
-      "wifi": "Wi-Fi: {network}",
-      "print": "Imprimir",
-      "hint": "Usa tamaño Carta o A4. El nombre de la red no se guarda."
-    },
     "stays": {
-      "title": "Enlaces por estadía",
-      "body": "Uno para cada reserva. Muestra los códigos desde el día de llegada hasta 2 horas después de la salida.",
+      "title": "Reservas",
+      "body": "Las de Airbnb abren con el mensaje automático. A las demás les envías su enlace personal, que muestra los códigos desde el día de llegada hasta 2 horas después de la salida.",
       "empty": "No hay estadías próximas. Conecta tu calendario o agrega una estadía a mano en la propiedad.",
       "mayBeBlock": "Puede ser un bloqueo",
       "copy": "Copiar enlace",
@@ -1995,6 +2006,7 @@
       "code": "Código de confirmación: {code}",
       "status": {
         "opened": "Abierto",
+        "ready": "Lista",
         "unopened": "Sin abrir",
         "device_limit": "Límite de dispositivos",
         "revoked": "Revocado",
@@ -2006,11 +2018,12 @@
       "locked": "Verificación en pausa hasta las {time} por intentos fallidos.",
       "copyFor": "Copiar enlace de estadía, {dates}",
       "copiedFor": "Enlace copiado de la estadía, {dates}",
-      "notCopied": "enlace sin copiar"
+      "notCopied": "enlace sin copiar",
+      "withReservation": "Abre con el código de reserva"
     },
     "confirmation": {
       "toggle": "Pedir un código de confirmación",
-      "body": "El huésped escribe 6 caracteres antes de ver los códigos. Va en el mensaje de su estadía."
+      "body": "El huésped escribe 6 caracteres antes de ver los códigos. Va en el mensaje de su estadía. El mensaje automático de Airbnb no puede llevar esos 6 caracteres: envíalos tú en el chat de cada reserva."
     },
     "message": {
       "open": "Mensaje",
@@ -2533,6 +2546,7 @@
     "empty": "No hay estadías en este mes.",
     "noProperties": "Todavía no tienes propiedades.",
     "guestOf": "Huésped de {channel}",
+    "direct": "Directa",
     "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
     "mayBeBlock": "Puede ser un bloqueo",
     "cancelled": "Cancelada",
@@ -2541,6 +2555,8 @@
     "markExtras": "{count, plural, one {# extra aprobado} other {# extras aprobados}}",
     "legend": {
       "title": "Marcas",
+      "platforms": "Plataformas",
+      "others": "Vrbo, directas y otros canales",
       "waiting": "Extras por aprobar",
       "extras": "Extras aprobados"
     },

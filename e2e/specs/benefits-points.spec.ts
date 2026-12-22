@@ -7,7 +7,7 @@ import {
   stayLink,
 } from "../helpers/benefits";
 import { addStay, propertyLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
-import { expectNoViolations, expectNoViolationsAtBothSizes } from "../helpers/staff";
+import { expectNoViolationsAtBothSizes } from "../helpers/staff";
 import { expectWholeWords } from "../helpers/text";
 
 /**
@@ -54,19 +54,13 @@ test("Mis puntos, Canjear puntos and «¿Falta una compra?» (spec 028 T049, T05
   // Two purchases and one redemption: 145 points.
   addPoints(stay.id, [120, 45, -20]);
 
-  // The property link: points show only with the stay link.
+  // Spec 040 FR-H09: the house link alone has no points page; it goes home.
   const shared = await guestPage(browser);
   await shared.goto(await propertyLink(page, guide));
-  await shared.goto(`${shared.url()}/benefits/points`);
-  await expect(shared.getByRole("heading", { name: "Mis puntos", level: 1 })).toBeVisible();
-  await expect(shared.getByText("Tus puntos se ven con tu enlace de estadía").first()).toBeVisible();
-  await expect(shared.locator("[data-benefits-entries] li")).toHaveCount(0);
-  await expect(shared.getByRole("button", { name: /¿Falta una compra\?/ })).toBeHidden();
-  // Spec 036b FR-020 (G-14): no stay, no points to redeem, so no «Canjear puntos».
-  await expect(shared.getByRole("link", { name: "Canjear puntos" })).toBeHidden();
-  // AC-SEC-001: no report form in the page, only its inert template.
-  await expect(shared.locator("#report-form")).toHaveCount(0);
-  await expectNoViolations(shared, "points on the property link");
+  const houseHome = shared.url();
+  await shared.goto(`${houseHome}/benefits/points`);
+  await expect(shared).toHaveURL(houseHome);
+  await expect(shared.getByRole("heading", { name: "Mis puntos", level: 1 })).toHaveCount(0);
   await shared.context().close();
 
   // The stay link: the balance and the entries.
@@ -132,7 +126,8 @@ test("Mis puntos, Canjear puntos and «¿Falta una compra?» (spec 028 T049, T05
   await open.click();
   const sheet = guest.getByRole("dialog", { name: "¿Falta una compra?" });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Cerrar" })).toBeFocused();
+  // Spec 040 FR-A01: the sheet opens with its title focused, not its ✕.
+  await expect(sheet.getByRole("heading", { name: "¿Falta una compra?" })).toBeFocused();
   await sheet.getByRole("button", { name: "Enviar" }).click();
   const business = sheet.getByLabel("Comercio");
   await expect(business).toBeFocused();

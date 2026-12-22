@@ -6,9 +6,11 @@ import type { GuideConfig } from "./config.js";
  * works with HTML cached by the CDN.
  */
 export const CACHE = {
-  /** Public guide pages: a minute at the CDN, stale for a day if the origin fails (R9). */
-  guide: "public, max-age=0, s-maxage=60, stale-if-error=86400",
   unavailable: "public, max-age=0, s-maxage=60",
+  /**
+   * Every guide page and redirect: what it shows depends on the guest's session, so no shared
+   * cache may keep it (spec 040 FR-H06; it replaced R9's minute at the CDN).
+   */
   private: "private, no-store",
   noStore: "no-store",
   immutable: "public, max-age=31536000, immutable",
@@ -48,6 +50,27 @@ export function contentSecurityPolicy(
     "frame-ancestors 'none'",
     ...(options.mapFrame ? ["frame-src https://www.google.com"] : []),
   ].join("; ");
+}
+
+/**
+ * Spec 040 FR-I07: the TV's page and picture run no script at all. The pairing form posts to the
+ * API on this origin, whose origin check needs the page's Origin; a `no-referrer` page sends
+ * `Origin: null`, so only the page with that form sends the referrer to its own origin (as the
+ * booking form does, research D16). Once paired, the page sends none.
+ */
+export function tvHeaders(config: GuideConfig, options: { form: boolean }): Record<string, string> {
+  const media = config.mediaOrigins.map((origin) => ` ${origin}`).join("");
+  return {
+    "content-security-policy": [
+      "default-src 'none'",
+      "style-src 'self'",
+      `img-src 'self'${media}`,
+      "base-uri 'none'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+    ].join("; "),
+    "referrer-policy": options.form ? "same-origin" : "no-referrer",
+  };
 }
 
 /**

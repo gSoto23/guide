@@ -13,6 +13,8 @@ const assets = {
   style: "/a.css",
   chatScript: "/c.js",
   chatStyle: "/c.css",
+  tvStyle: "/assets/tv.test.css",
+  whiteLogo: "/assets/logo-white.test.svg",
   icons: FIXED_ICONS,
   publicDir: "/tmp",
 };
@@ -48,11 +50,11 @@ describe("guide pages", () => {
       ),
     };
     const html = render(guide, wifi.id);
-    expect(html).toContain('class="hero"');
+    expect(html).toContain('class="hero hero-block"');
     expect(html).toContain('src="/api/v1/guest/media/x/m/small"');
     expect(html).toMatch(/<img[^>]*alt=""/);
     expect(html).toMatch(/<h1 class="title hero-text hero-title" id="page-title">/);
-    expect(render(base, wifi.id)).not.toContain('class="hero"');
+    expect(render(base, wifi.id)).not.toContain('class="hero');
   });
 
   it("shows the home in the GH-1 order: «Llegada», the code card, tiles, install (spec 036b FR-032)", async () => {
@@ -90,7 +92,9 @@ describe("guide pages", () => {
     ]);
     // FR-033: the times, the network and the zone; «Check-in» kept whole.
     expect(block).toContain('<span class="whole-word">Check-in</span>');
-    expect(block).toContain('<span class="row-sub">Entrada 15:00 · Salida 11:00</span>');
+    expect(block).toContain(
+      '<span class="row-sub" data-checkin-summary="">Entrada 15:00 · Salida 11:00</span>',
+    );
     expect(block).toContain('<span class="row-sub">Red CasaDemoCompleta</span>');
     expect(block).toContain('<span class="row-sub">Sámara, Nicoya</span>');
     // Rows with nothing to show are left out, and so is the block.
@@ -128,7 +132,9 @@ describe("guide pages", () => {
     const method = arrivalBlock(
       render({ ...base, facts: { ...base.facts, checkInTime: null, checkoutTime: null } }),
     );
-    expect(method).toContain('<span class="row-sub">Acceso: caja de llaves</span>');
+    expect(method).toContain(
+      '<span class="row-sub" data-checkin-summary="">Acceso: caja de llaves</span>',
+    );
     expect(method).not.toContain("data-field-id");
   });
 
@@ -159,11 +165,6 @@ describe("guide pages", () => {
     expect(render(base, "00000000-0000-4000-8000-000000000001")).not.toContain(
       "Ver comercios con descuento",
     );
-  });
-
-  it("has no out-of-stay note for a guest (spec 036b FR-015)", () => {
-    expect(render(base)).not.toContain("out-of-stay");
-    expect(render(fixtureGuide(FIXTURE_PUBLIC_ID, "en")!)).not.toContain("Blocks and the chat");
   });
 
   it("puts the zone under the house's name, and leaves it out when unknown (FR-001)", () => {
@@ -384,7 +385,7 @@ describe("guide pages", () => {
     expect(html).not.toContain("data-field-id");
   });
 
-  it("renders a block with a video, photos, steps and a PDF in order, and the ask footer (spec 026 US4)", () => {
+  it("renders a block's photo and steps, then its video and PDF, the assistant and more of the guide (spec 026 US4, spec 040 item 2)", () => {
     const paragraphs = (...texts: string[]) => ({
       type: "doc" as const,
       content: texts.map((text) => ({
@@ -457,7 +458,9 @@ describe("guide pages", () => {
         `<a class="document-row" href="/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/a4/original" target="_blank" rel="noopener"`,
       ),
     );
-    expect(html).toContain("PDF · 1,2 MB");
+    // Spec 040 item 2: a PDF badge, the title and the size.
+    expect(html).toContain('<span class="document-badge" lang="es">PDF</span>');
+    expect(html).toContain('<span class="muted document-meta" lang="es">1,2 MB</span>');
     expect(html).toContain("Abrir");
     // Without a known size the row says only «PDF».
     const sizeless = render(
@@ -472,18 +475,37 @@ describe("guide pages", () => {
       },
       sectionId,
     );
-    expect(sizeless).toContain('<span class="muted document-meta" lang="es">PDF</span>');
+    expect(sizeless).not.toContain("document-meta");
     expect(sizeless).not.toContain("KB");
     // Spec 036b FR-013: each photo lists its variants at their real widths.
     expect(html).toContain(
       `srcSet="/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/a2/small 640w, /api/v1/guest/media/${FIXTURE_PUBLIC_ID}/a2/large 1200w" sizes="(min-width: 46rem) 46rem, 100vw"`,
     );
-    const order = ["<video", "/a2/large 1200w", '<ol class="steps"', "document-row"].map((marker) =>
-      html.indexOf(marker),
-    );
+    // Spec 040 item 2: the photo, «Paso a paso», then «Video» and «Documentos» beside them, then
+    // the assistant and «Más de la guía».
+    const order = [
+      "/a2/large 1200w",
+      ">Paso a paso</h2>",
+      '<ol class="steps"',
+      ">Video</h2>",
+      "<video",
+      ">Documentos</h2>",
+      "document-row",
+      'class="section-ask"',
+      ">Más de la guía</h2>",
+    ].map((marker) => html.indexOf(marker));
+    expect(order).not.toContain(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(html).toContain('<div class="block-page block-page-media">');
     expect(html).toMatch(/<p class="section-ask" hidden="" data-ask-link="true">/);
-    expect(html).toContain("¿Te queda una duda? Pregúntale al asistente\u00a0›");
+    expect(html).toContain('<span class="ask-card-title">¿Te queda una duda?</span>');
+    expect(html).toContain('<span class="ask-card-sub">Pregúntale al asistente</span>');
+    // «Más de la guía»: the next three blocks in the home's order, never this one.
+    const more = html.match(/aria-labelledby="block-more">([\s\S]*?)<\/section>/)?.[1] ?? "";
+    const others = guide.blocks.filter((block) => block.id !== sectionId).slice(0, 3);
+    expect(others.length).toBeGreaterThan(0);
+    expect(more.match(/<a class="row"/g)).toHaveLength(others.length);
+    expect(more).not.toContain(`/${sectionId}"`);
   });
 
   it("numbers steps on the emergency page in one list, going on after other items (audit S9)", () => {

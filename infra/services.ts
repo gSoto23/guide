@@ -2,7 +2,7 @@
  * ECS Fargate services for the NestJS API and the pg-boss worker (ADR-0009).
  * Graviton (arm64) tasks; the API sits behind an Application Load Balancer.
  */
-import { stageConfig } from "./config";
+import { isProduction, stageConfig } from "./config";
 import { database } from "./database";
 import { email } from "./email";
 import { restrictedDataKey, restrictedDataKeyPolicy } from "./keys";
@@ -86,6 +86,35 @@ const dataKeyPermission = {
   ],
 };
 
+/**
+ * Spec 040 (audit finding on the batch 3 designs): deleting a media prefix lists it first
+ * (`S3MediaStorage.deletePrefix`), and S3 refuses that list without `s3:ListBucket` on the bucket.
+ * Every stage, production included; only keys under `media/` can be listed.
+ */
+const mediaListPermission = {
+  actions: ["s3:ListBucket"],
+  resources: [media.arn],
+  conditions: [{ test: "StringLike", variable: "s3:prefix", values: ["media/*"] }],
+};
+
+/**
+ * Spec 040 Part C (D4): the stage reset runs as a one-off worker task and counts, then deletes,
+ * every file under `uploads/`, `transcripts/` and `media/`. Never on production. (`media/` is
+ * listed on every stage already.)
+ */
+const resetPermissions = isProduction
+  ? []
+  : [
+      {
+        actions: ["s3:ListBucket"],
+        resources: [uploads.arn],
+        conditions: [
+          { test: "StringLike", variable: "s3:prefix", values: ["uploads/*", "transcripts/*"] },
+        ],
+      },
+      { actions: ["s3:GetBucketVersioning"], resources: [uploads.arn, media.arn] },
+    ];
+
 const apiListener = stageConfig.apiDomain
   ? { listen: "443/https" as const, forward: "4000/http" as const }
   : { listen: "80/http" as const, forward: "4000/http" as const };
@@ -134,6 +163,9 @@ export const api = new sst.aws.Service("Api", {
     { actions: ["lambda:InvokeFunction"], resources: [feedReader.arn] },
     // Presigned GET URLs for guide media shown in the portal (feature 003 research R9).
     { actions: ["s3:GetObject"], resources: [$interpolate`${media.arn}/media/*`] },
+    // Spec 040: staff removing a business photo deletes its files after the commit.
+    { actions: ["s3:DeleteObject"], resources: [$interpolate`${media.arn}/media/*`] },
+    mediaListPermission,
   ],
   loadBalancer: {
     ...(stageConfig.apiDomain ? { domain: stageConfig.apiDomain } : {}),
@@ -201,6 +233,8 @@ export const worker = new sst.aws.Service("Worker", {
       actions: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
       resources: [$interpolate`${media.arn}/media/*`],
     },
+    mediaListPermission,
+    ...resetPermissions,
   ],
   dev: {
     command: "pnpm --filter @guidesk/worker dev",

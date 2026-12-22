@@ -66,6 +66,20 @@ const chatCss = (
 manifest["chat.css"] = `assets/chat.${hash(chatCss)}.css`;
 writeFileSync(join(out, manifest["chat.css"]), chatCss);
 
+// Spec 040 Part I: the TV page's styles and the white logo it shows over the photo.
+const tvCss = (
+  await build({
+    stdin: { contents: readFileSync(join(root, "styles", "tv.css"), "utf8"), loader: "css" },
+    minify: true,
+    write: false,
+  })
+).outputFiles[0]!.text;
+manifest["tv.css"] = `assets/tv.${hash(tvCss)}.css`;
+writeFileSync(join(out, manifest["tv.css"]), tvCss);
+const whiteLogo = readFileSync(join(repo, "docs", "brand", "logo", "guidesk-logo-mono-white.svg"));
+manifest["logo-white.svg"] = `assets/logo-white.${hash(whiteLogo)}.svg`;
+writeFileSync(join(out, manifest["logo-white.svg"]), whiteLogo);
+
 // The service worker keeps a stable path (/sw.js); browsers check it for updates on every visit.
 writeFileSync(join(out, "sw.js"), await bundle("src/client/sw.ts"));
 

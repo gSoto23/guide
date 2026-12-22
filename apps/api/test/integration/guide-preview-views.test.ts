@@ -90,14 +90,22 @@ describe("the preview views (spec 032c R2)", () => {
       expect(response.statusCode, response.body).toBe(200);
       const body = response.json() as GuidePreview;
       expect(body).toMatchObject({ view, guidePublished: true });
-      expect(body.guide.checkIn.rows).toEqual([
-        { method: "gate", fieldId: gateId },
-        { method: "keybox", fieldId: house.lockboxId },
-      ]);
       expect(response.body).not.toContain(GATE);
       expect(response.body).not.toContain(LOCKBOX);
-      // A password the host made public shows as it does for guests (FR-018).
-      expect(body.guide.wifi.password).toBe(WIFI_PASSWORD);
+      if (view === "stay") {
+        expect(body.guide.access).toBe("stay");
+        expect(body.guide.checkIn.rows).toEqual([
+          { method: "gate", fieldId: gateId },
+          { method: "keybox", fieldId: house.lockboxId },
+        ]);
+        // A password the host made public shows as it does for guests (FR-018).
+        expect(body.guide.wifi.password).toBe(WIFI_PASSWORD);
+      } else {
+        // Spec 040 FR-H05: the house link alone and an ended stay see the house only.
+        expect(body.guide.access).toBe("house");
+        expect(body.guide.checkIn.rows).toEqual([]);
+        expect(body.guide.wifi.password).toBeNull();
+      }
     }
     expect(((await preview("lang=es")).json() as GuidePreview).view).toBe("property");
     expect((await preview("view=guest")).statusCode).toBe(422);
@@ -106,7 +114,7 @@ describe("the preview views (spec 032c R2)", () => {
   it("shows a sample Benefits code only where the guest page shows the card", async () => {
     const listed = (await preview("view=stay")).json() as GuidePreview;
     expect(listed.guide.benefits).toEqual({
-      propertyLinkCode: {
+      code: {
         state: "active",
         code: "EJEMPLO",
         validUntil: addDays(todayIn(PLACE.timeZone), 3),

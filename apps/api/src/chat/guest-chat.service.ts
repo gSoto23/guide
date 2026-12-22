@@ -13,7 +13,6 @@ import {
   emergencyNumberFor,
   hostDisplayName,
   JOB_QUEUES,
-  lockState,
   suggestionKeys,
   type ChatReplyJob,
   type GuideSnapshot,
@@ -104,6 +103,9 @@ export class GuestChatService {
     ipKey: string,
   ): Promise<{ body: PostChatMessageResponse; setCookie?: string }> {
     const target = await this.context.byPublicId(body.publicId);
+    // Spec 040 FR-H05: only a stay session that may see the guide asks its assistant.
+    const device = await this.sessions.access(target, cookieHeader);
+    if (!device) throw new ApiProblem(401, "no_session");
     if ([...body.text].length > CHAT_MESSAGE_MAX) throw new ApiProblem(422, "message_too_long");
     const existing = this.cookieValue(cookieHeader);
     const value = existing ?? randomBytes(32).toString("base64url");
@@ -135,9 +137,7 @@ export class GuestChatService {
       }
     }
 
-    const device = await this.sessions.device(target, cookieHeader);
-    const stayId =
-      device && lockState(device.context, new Date()).state !== "ended" ? device.stayId : null;
+    const stayId = device.stayId;
 
     const stored = await this.context.db.transaction(async (tx) => {
       // The upsert locks the conversation row, so concurrent messages get consecutive numbers.

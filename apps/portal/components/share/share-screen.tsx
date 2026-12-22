@@ -9,12 +9,14 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { HouseLink } from "./house-link";
 import { MessageTemplate } from "./message-template";
 import { StaysCard } from "./stays-card";
+import { TvCard } from "./tv-card";
 import { useConfirm } from "@/components/confirm-dialog";
 
 /**
- * Compartir (feature 004 H-16, FR-037 to FR-044; redesigned in spec 038 US3): the house's link with
- * its QR in view; for owners and admins, one link per stay and the confirmation code; and the
- * message to program in the booking platform.
+ * Compartir (feature 004 H-16, FR-037 to FR-044; redesigned in spec 038 US3 and spec 040 Parts H
+ * and I): the automated message to program in the booking platform first, then the house's link,
+ * and for owners and admins the bookings with their personal links and the confirmation code, and
+ * the house's TV screen.
  */
 export function ShareScreen({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("share");
@@ -105,13 +107,17 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
         </div>
       ) : (
         <>
+          {overview.templates && (
+            <MessageTemplate
+              locale={locale}
+              templates={overview.templates}
+              link={overview.propertyLink.url}
+              bookings={Boolean(workspace.canManage && overview.stays && overview.settings)}
+            />
+          )}
           <HouseLink
-            locale={locale}
-            propertyId={propertyId}
-            propertyName={overview.propertyName}
             link={overview.propertyLink}
             opens={overview.opensLast30Days}
-            qrBase={`/api/v1/workspaces/${workspace.workspaceId}${base}`}
             onRegenerate={workspace.canManage ? regenerate : undefined}
           />
           {workspace.canManage && overview.stays && overview.settings && (
@@ -124,11 +130,13 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
               onChange={load}
             />
           )}
-          {overview.templates && (
-            <MessageTemplate
+          {workspace.canManage && overview.tv && (
+            <TvCard
               locale={locale}
-              templates={overview.templates}
-              link={overview.propertyLink.url}
+              propertyId={propertyId}
+              propertyName={overview.propertyName}
+              tv={overview.tv}
+              onChange={load}
             />
           )}
         </>

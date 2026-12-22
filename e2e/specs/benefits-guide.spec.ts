@@ -1,4 +1,10 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContextOptions,
+  type Page,
+} from "@playwright/test";
 import {
   EMPTY_PLACE,
   GUIDE_PLACE,
@@ -13,8 +19,8 @@ import { expectWholeWords } from "../helpers/text";
 /**
  * Spec 028 US2 and US3 (T031, T038): Guidesk Benefits in the guest guide. A house in the e2e zone
  * «Prueba Antigua» with a food business and a souvenir shop nearby and a tour 30 km away: the
- * property link shows today's stay's code, the stay link its own, an upcoming stay's link says the
- * code comes with the stay; the distance and category chips work without scripts, and the guide
+ * house link alone has no Benefits (spec 040 FR-H09), the stay link shows its stay's code on every
+ * phone, an upcoming stay's link says the code comes with the stay; the distance and category chips work without scripts, and the guide
  * keeps the distance for the session; a business shows its code in a sheet, or on a page without
  * scripts; a house in a country with no business has no Benefits. All data is fictional.
  */
@@ -27,7 +33,10 @@ async function expectSpanishWords(guest: Page, where: string) {
   expect(text, where).not.toMatch(/\b(Benefits|hosts?|e-?mails?)\b/i);
 }
 
-async function guestPage(browser: Browser, options: { javaScriptEnabled?: boolean } = {}) {
+async function guestPage(
+  browser: Browser,
+  options: Pick<BrowserContextOptions, "javaScriptEnabled" | "storageState"> = {},
+) {
   const context = await browser.newContext({
     locale: "es-CR",
     viewport: { width: 375, height: 812 },
@@ -70,9 +79,20 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   const guide = await publishGuide(page, { name: "Casa Guarumo", place: GUIDE_PLACE });
   const today = await addStay(page, guide, 0);
   const later = await addStay(page, guide, 10);
-  const shared = await propertyLink(page, guide);
+  const shared = await stayLink(page, guide, today.id);
 
-  // The property link during a stay: the home card and the tab, then G4 with today's code.
+  // Spec 040 FR-H09: the house link alone has no Benefits tab, card or page.
+  const house = await guestPage(browser);
+  await house.goto(await propertyLink(page, guide));
+  await expect(house).toHaveURL(/\/es$/);
+  await expect(tabs(house).getByRole("link", { name: "Beneficios" })).toHaveCount(0);
+  await expect(house.locator("section.code-card")).toHaveCount(0);
+  const houseHome = house.url();
+  await house.goto(`${houseHome}/benefits`);
+  await expect(house).toHaveURL(houseHome);
+  await house.context().close();
+
+  // Today's stay link: the home card and the tab, then G4 with the stay's code.
   const guest = await guestPage(browser);
   await guest.goto(shared);
   await expect(guest).toHaveURL(/\/es$/);
@@ -105,7 +125,7 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   expect(code).toMatch(CODE);
   // V1-09 (variant B): the card is compact; the QR waits in a sheet behind «Mostrar el QR en caja».
   await expect(card.getByRole("img", { name: "Código QR de tu código de Beneficios" })).toHaveCount(0);
-  await expect(card.getByText("Tus puntos se ven con tu enlace de estadía")).toBeVisible();
+  await expect(card.getByText("Tienes 0 puntos")).toBeVisible();
   await card.getByRole("link", { name: "Mostrar el QR en caja" }).click();
   const qrSheet = guest.getByRole("dialog", { name: "Tu código" });
   await expect(qrSheet.getByRole("img", { name: "Código QR de tu código de Beneficios" })).toBeVisible();
@@ -168,7 +188,8 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   const sheet = guest.getByRole("dialog", { name: "Tu código" });
   await expect(sheet).toBeVisible();
   await expect(sheet.locator(".benefit-code [translate=no]")).toHaveText(code);
-  await expect(sheet.getByRole("button", { name: "Cerrar" })).toBeFocused();
+  // Spec 040 FR-A01: the sheet opens with its title focused, not its ✕.
+  await expect(sheet.getByRole("heading", { name: "Tu código" })).toBeFocused();
   await expectNoViolationsAtBothSizes(guest, "code sheet");
   await guest.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
@@ -184,7 +205,7 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await expectNoViolations(guest, "souvenir shop");
   await guest.context().close();
 
-  // The stay link during the stay: the same code, and the points.
+  // The same stay link on another phone: the same code, and the points.
   const stayGuest = await guestPage(browser);
   await stayGuest.goto(await stayLink(page, guide, today.id));
   await expect(stayGuest).toHaveURL(/\/es$/);
@@ -248,13 +269,15 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await expect(value).toHaveText(/^Todo el país · \d+ comercios?$/);
   await expect(near.getByRole("link", { name: new RegExp(soda) })).toBeVisible();
   await expectWholeWords(near, "main", "Benefits at 375 px");
+  // The stay session goes with the phone: without scripts the stay link can't swap its token.
+  const storageState = await near.context().storageState();
+  const guideHome = near.url().replace(/\/benefits.*$/, "");
   await near.context().close();
 
   // Without scripts: the stops and the chips are links, and «Mostrar mi código» opens the code
   // page.
-  const plain = await guestPage(browser, { javaScriptEnabled: false });
-  await plain.goto(shared);
-  await plain.goto(`${plain.url()}/benefits?c=souvenirs`);
+  const plain = await guestPage(browser, { javaScriptEnabled: false, storageState });
+  await plain.goto(`${guideHome}/benefits?c=souvenirs`);
   await expect(plain.getByRole("slider")).toHaveCount(0);
   await expect(plain.getByRole("link", { name: "25 km" })).toHaveAttribute(
     "href",
@@ -275,8 +298,9 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await expect(plain.locator(".benefit-code-large [translate=no]")).toHaveText(code);
   const codePage = plain.url();
   await plain.context().close();
-  // axe runs as a script, so the code page is checked in a page that runs them.
-  const checked = await guestPage(browser);
+  // axe runs as a script, so the code page is checked in a page that runs them, with the same
+  // stay session (spec 040 FR-H09).
+  const checked = await guestPage(browser, { storageState });
   await checked.goto(codePage);
   await expect(checked.locator(".benefit-code-large [translate=no]")).toHaveText(code);
   await expectNoViolationsAtBothSizes(checked, "code page");
@@ -284,9 +308,9 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
 
   // A country with no business: no tab, no home card, and /benefits goes home (Q12).
   const empty = await publishGuide(page, { name: "Casa Vacía", place: EMPTY_PLACE });
-  await addStay(page, empty, 0);
+  const emptyStay = await addStay(page, empty, 0);
   const none = await guestPage(browser);
-  await none.goto(await propertyLink(page, empty));
+  await none.goto(await stayLink(page, empty, emptyStay.id));
   await expect(none.getByRole("heading", { name: "Casa Vacía", level: 1 })).toBeVisible();
   await expect(tabs(none).getByRole("link", { name: "Beneficios" })).toHaveCount(0);
   await expect(none.locator("section.benefit-card")).toHaveCount(0);

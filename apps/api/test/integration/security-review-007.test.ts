@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { WorkspaceAssistant } from "@guidesk/contracts";
 import { systemQuery } from "./helpers.js";
-import { guest, publishedGuide, type PublishedGuide } from "./guest-helpers.js";
+import { guest, houseSession, publishedGuide, type PublishedGuide } from "./guest-helpers.js";
 import { seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
@@ -113,6 +113,8 @@ describe("feature 007 security review (API)", () => {
         language: "es",
         clientId: randomUUID(),
       },
+      // Spec 040 FR-H05: only a stay session posts.
+      cookie: await houseSession(ctx, team, db, published.publicId),
     });
     const raw = posted.headers["set-cookie"];
     const cookie = (Array.isArray(raw) ? raw[0] : raw)!.split(";")[0]!;

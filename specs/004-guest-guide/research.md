@@ -328,7 +328,8 @@ of feature 002. Facts measured in this repository on 2026-11-17 are marked **mea
   confirmation-code setting. Step-up (10 minutes) on copying and regenerating stay links and on
   messages with values. Guest
   routes have a per-IP limit of 120 requests per minute (`guest:ip:{hash}`), 20 token exchanges per
-  IP per hour, and the reveal and verification limits above. A refused guest request gets `429` with
+  IP per hour (*spec 040: 60, with the TV QR's tickets in their own bucket of 60*), and the reveal
+  and verification limits above. A refused guest request gets `429` with
   `Retry-After` and a plain page in the guest app.
 - **Rationale:** FR-022, FR-044, FR-053, SEC-05, SEC-07.
 

@@ -6,10 +6,10 @@ import {
   barSpan,
   daysInMonth,
   monthRange,
+  monthWeeks,
   monthTitle,
   monthTitles,
   shiftMonth,
-  staysOn,
   todayIn,
   weekdayIndex,
   weekendDays,
@@ -69,6 +69,48 @@ describe("bars", () => {
   });
 });
 
+describe("month weeks (spec 040 item 16)", () => {
+  const march = { year: 2031, month: 3 };
+
+  it("lays the month out Monday first, blank outside it", () => {
+    const weeks = monthWeeks([], march);
+    expect(weeks).toHaveLength(6);
+    expect(weeks[0]!.days).toEqual([null, null, null, null, null, "2031-03-01", "2031-03-02"]);
+    expect(weeks[5]!.days).toEqual(["2031-03-31", null, null, null, null, null, null]);
+    expect(weeks.every((week) => week.lanes === 0 && week.bars.length === 0)).toBe(true);
+  });
+
+  it("draws a stay's nights as one bar per week, cut where it goes on", () => {
+    const weeks = monthWeeks([stay("a", "2031-03-07", "2031-03-12")], march);
+    const bars = weeks.map((week) =>
+      week.bars.map(({ start, end, cutStart, cutEnd }) => [start, end, cutStart, cutEnd]),
+    );
+    // Friday 7 to Sunday 9, then Monday 10 and Tuesday 11; it leaves on Wednesday 12.
+    expect(bars[1]).toEqual([[5, 7, false, true]]);
+    expect(bars[2]).toEqual([[1, 2, true, false]]);
+    // A stay from February is cut at the month's first day too.
+    const before = monthWeeks([stay("b", "2031-02-26", "2031-03-02")], march);
+    expect(before[0]!.bars.map(({ start, end, cutStart }) => [start, end, cutStart])).toEqual([
+      [6, 6, true],
+    ]);
+  });
+
+  it("puts overlapping stays in lanes, and a changeover in one lane", () => {
+    const stays = [
+      stay("a", "2031-03-10", "2031-03-13"),
+      stay("b", "2031-03-13", "2031-03-15"),
+      stay("c", "2031-03-11", "2031-03-12"),
+    ];
+    const week = monthWeeks(stays, march)[2]!;
+    expect(week.bars.map((bar) => [bar.stay.id, bar.lane])).toEqual([
+      ["a", 0],
+      ["c", 1],
+      ["b", 0],
+    ]);
+    expect(week.lanes).toBe(2);
+  });
+});
+
 describe("agenda", () => {
   it("lists a stay on its arrival and departure days only, departures first", () => {
     const stays = [stay("a", "2031-03-10", "2031-03-15"), stay("b", "2031-03-15", "2031-03-17")];
@@ -78,7 +120,6 @@ describe("agenda", () => {
       ["departure", "a"],
       ["arrival", "b"],
     ]);
-    expect(staysOn(stays, "2031-03-12").map((item) => item.id)).toEqual(["a"]);
   });
 
   it("shows a stay that covers the whole month once, on the 1st", () => {

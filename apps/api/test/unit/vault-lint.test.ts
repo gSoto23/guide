@@ -16,7 +16,8 @@ async function ruleIds(filePath: string): Promise<string[]> {
   return (result?.messages ?? []).map((message) => message.ruleId ?? "");
 }
 
-describe("vault decryption imports", () => {
+// The first lint run loads every plugin; under a full parallel `pnpm test` it takes more than 5 s.
+describe("vault decryption imports", { timeout: 30_000 }, () => {
   it("allows the reveal service", async () => {
     expect(await ruleIds("apps/api/src/locked-fields/reveal.service.ts")).not.toContain(
       "no-restricted-imports",
@@ -28,6 +29,18 @@ describe("vault decryption imports", () => {
     expect(await ruleIds("apps/api/src/admin/payouts.service.ts")).toContain(
       "no-restricted-imports",
     );
+  });
+
+  it("allows the TV link of spec 040, and not the TV screens service or the guest TV", async () => {
+    expect(await ruleIds("apps/api/src/share/tv-link-secrets.ts")).not.toContain(
+      "no-restricted-imports",
+    );
+    for (const file of [
+      "apps/api/src/share/tv-screens.service.ts",
+      "apps/api/src/guest/tv.service.ts",
+    ]) {
+      expect(await ruleIds(file), file).toContain("no-restricted-imports");
+    }
   });
 
   it("refuses any other API file, including the rest of the locked-fields module", async () => {

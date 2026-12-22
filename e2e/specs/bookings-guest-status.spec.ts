@@ -126,12 +126,11 @@ test("the guest's bookings: statuses, answers and where they are listed (spec 03
   await expect(detail.getByText("Cancelada", { exact: true })).toBeVisible();
   await caja.context().close();
 
-  // The property link lists nothing.
+  // Spec 040 FR-H05: the house link alone has no extras and no bookings.
   const visitor = await phone(browser);
   await visitor.goto(await propertyLink(page, guide));
-  await visitor.getByRole("link", { name: "Servicios extra" }).click();
-  await expect(visitor.getByRole("heading", { name: "Servicios extra", level: 1 })).toBeVisible();
-  await expect(visitor.locator("[data-extra-requests]")).toBeHidden();
+  await expect(visitor).toHaveURL(/\/es$/);
+  await expect(visitor.getByRole("link", { name: "Servicios extra" })).toHaveCount(0);
   await expect(visitor.locator("li.booking")).toHaveCount(0);
   await visitor.context().close();
   await guest.context().close();

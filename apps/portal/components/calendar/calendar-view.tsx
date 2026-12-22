@@ -14,6 +14,7 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 import type { CalendarResponse, CalendarStay } from "@guidesk/contracts";
+import { PlatformMark } from "@guidesk/ui";
 import {
   activeFilters,
   agenda,
@@ -23,10 +24,9 @@ import {
   loadFilters,
   monthOf,
   monthRange,
+  monthWeeks,
   saveFilters,
-  staysOn,
   todayIn,
-  weekdayIndex,
   weekendDays,
   type CalendarFilters,
   type Month,
@@ -35,7 +35,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { LoadingSkeleton } from "../loading-skeleton";
 import { MonthBar } from "./month-bar";
 import { FilterControls, FiltersSheet } from "./calendar-filters";
-import { CalendarLegend } from "./calendar-legend";
+import { CalendarLegend, channelName } from "./calendar-legend";
 
 /** Only with one house chosen, under its month; loaded then (Performance Budget). */
 const HouseCalendars = dynamic(() => import("./house-calendars").then((m) => m.HouseCalendars), {
@@ -261,7 +261,7 @@ export function CalendarView({ locale }: { locale: string }) {
 }
 
 function guestName(t: ReturnType<typeof useTranslations>, stay: CalendarStay): string {
-  return stay.guestName ?? t("guestOf", { channel: stay.channel });
+  return stay.guestName ?? t("guestOf", { channel: channelName(t, stay.channel) });
 }
 
 /** Marks with a visible symbol and a label, never color alone (FR-023). */
@@ -300,7 +300,9 @@ function stayDetails(
   return [
     guestName(t, stay),
     `${house} · ${date(stay.checkInDate)} → ${date(stay.checkoutDate)}`,
-    stay.guestCount ? `${t("guests", { count: stay.guestCount })} · ${stay.channel}` : stay.channel,
+    stay.guestCount
+      ? `${t("guests", { count: stay.guestCount })} · ${channelName(t, stay.channel)}`
+      : channelName(t, stay.channel),
     ...markList(t, stay).map((mark) => mark.label),
   ];
 }
@@ -363,15 +365,15 @@ function stayClass(stay: CalendarStay): string {
 }
 
 /**
- * A bar or chip that opens the stay; its details show on hover and focus. Its name starts with
- * the text it shows, then the details (WCAG 2.5.3, label in name).
+ * A bar that opens the stay, its platform's mark first (spec 040 item 16); its details show on
+ * hover and focus. Its name starts with the text it shows, then the details with the platform's
+ * name (WCAG 2.5.3, label in name; the mark is never the only sign of the platform).
  */
 function StayLink({
   locale,
   stay,
   house,
   className,
-  prefix = "",
   onTip,
   onHide,
 }: {
@@ -379,18 +381,20 @@ function StayLink({
   stay: CalendarStay;
   house: string;
   className: string;
-  /** Text shown before the name, such as «Llega: ». */
-  prefix?: string;
   onTip: ShowTip;
   onHide: HideTip;
 }) {
   const t = useTranslations("calendar");
   const lines = stayDetails(t, locale, stay, house);
   const marked = markList(t, stay).length > 0;
-  const shown = `${prefix}${guestName(t, stay)}${
+  const shown = `${guestName(t, stay)}${
     stay.guestCount ? ` · ${t("guests", { count: stay.guestCount })}` : ""
   }`;
-  const details = [lines[1], stay.channel, ...markList(t, stay).map((mark) => mark.label)];
+  const details = [
+    lines[1],
+    channelName(t, stay.channel),
+    ...markList(t, stay).map((mark) => mark.label),
+  ];
   return (
     <Link
       href={`/${locale}/calendar/stays/${stay.id}`}
@@ -401,8 +405,8 @@ function StayLink({
       onMouseLeave={() => onHide(true)}
       onBlur={() => onHide()}
     >
+      <PlatformMark channel={stay.channel} />
       <span className="calendar-name">
-        {prefix}
         <StayLabel stay={stay} />
       </span>
       <Marks stay={stay} />
@@ -503,6 +507,10 @@ function Timeline({
   );
 }
 
+/**
+ * One house's month (spec 040 item 16): the weeks, Monday first, and each stay's nights as one
+ * continuous bar per week, its platform's mark first, in lanes so stays never cover each other.
+ */
 function MonthGrid({
   locale,
   month,
@@ -516,9 +524,6 @@ function MonthGrid({
   onTip: ShowTip;
   onHide: HideTip;
 }) {
-  const t = useTranslations("calendar");
-  const days = daysInMonth(month);
-  const lead = weekdayIndex(days[0]!);
   const weekdays = Array.from({ length: 7 }, (_, index) =>
     new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(
       new Date(Date.UTC(2031, 2, 3 + index, 12)),
@@ -538,50 +543,62 @@ function MonthGrid({
           {name}
         </span>
       ))}
-      {Array.from({ length: lead }, (_, index) => (
-        <span key={`lead-${index}`} className="calendar-blank" aria-hidden="true" />
-      ))}
-      {days.map((day) => {
-        const on = staysOn(data.stays, day);
-        const leaving = data.stays.filter((stay) => stay.checkoutDate === day);
-        const classes = [
-          "calendar-date",
-          day === today ? "calendar-today" : "",
-          weekdayIndex(day) >= 5 ? "calendar-weekend" : "",
-        ];
-        return (
-          <div key={day} className={classes.filter(Boolean).join(" ")}>
-            <span className="calendar-date-number">{Number(day.slice(8, 10))}</span>
-            <ul>
-              {on.map((stay) => (
-                <li key={stay.id}>
+      {monthWeeks(data.stays, month).map((week) => (
+        <div key={week.days.find(Boolean)} className="calendar-week">
+          {week.days.map((day, index) =>
+            day ? (
+              <span
+                key={day}
+                className={[
+                  "calendar-date",
+                  day === today ? "calendar-today" : "",
+                  index >= 5 ? "calendar-weekend" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                style={{ gridColumn: index + 1 }}
+              >
+                <span className="calendar-date-number">{Number(day.slice(8, 10))}</span>
+              </span>
+            ) : (
+              <span
+                key={`blank-${index}`}
+                className="calendar-blank"
+                style={{ gridColumn: index + 1 }}
+                aria-hidden="true"
+              />
+            ),
+          )}
+          {week.bars.length > 0 ? (
+            <ul className="calendar-week-bars">
+              {week.bars.map((bar) => (
+                <li
+                  key={bar.stay.id}
+                  className="calendar-cell"
+                  style={{ gridColumn: `${bar.start} / ${bar.end + 1}`, gridRow: bar.lane + 1 }}
+                >
                   <StayLink
                     locale={locale}
-                    stay={stay}
-                    house={house(stay)}
-                    className={stayClass(stay)}
-                    prefix={stay.checkInDate === day ? `${t("arrives")}: ` : ""}
+                    stay={bar.stay}
+                    house={house(bar.stay)}
+                    className={`${stayClass(bar.stay)}${bar.cutStart ? " calendar-cut-start" : ""}${bar.cutEnd ? " calendar-cut-end" : ""}`}
                     onTip={onTip}
                     onHide={onHide}
                   />
                 </li>
               ))}
-              {leaving.map((stay) => (
-                <li key={`out-${stay.id}`} className="muted calendar-leaving">
-                  {t("leaves")}: {guestName(t, stay)}
-                </li>
-              ))}
             </ul>
-          </div>
-        );
-      })}
+          ) : null}
+        </div>
+      ))}
     </div>
   );
 }
 
 /**
  * The phone list (spec 036a US2): only days with an arrival or a departure, opening at today (or
- * the next day with an entry) right under the month bar.
+ * the next day with an entry) right under the month bar. Each entry: the platform's mark, «Llega
+ * Ana», then the platform and the house (spec 040 item 16).
  */
 function Agenda({
   locale,
@@ -642,11 +659,17 @@ function Agenda({
                   href={`/${locale}/calendar/stays/${stay.id}`}
                   className={`${stayClass(stay)} calendar-entry`}
                 >
-                  <span className="calendar-agenda-kind">{labels[kind]}</span>
-                  <span>
-                    <StayLabel stay={stay} /> · {propertyName(stay.propertyId)}
+                  <PlatformMark channel={stay.channel} size={20} />
+                  <span className="calendar-entry-body">
+                    <span>
+                      <span className="calendar-agenda-kind">{labels[kind]}</span>{" "}
+                      <span className="calendar-guest">{guestName(t, stay)}</span>
+                    </span>
+                    <span className="calendar-entry-sub">
+                      {channelName(t, stay.channel)} · {propertyName(stay.propertyId)}
+                    </span>
+                    <Tags stay={stay} />
                   </span>
-                  <Tags stay={stay} />
                 </Link>
               </li>
             ))}

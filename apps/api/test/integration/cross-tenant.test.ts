@@ -510,9 +510,12 @@ describe("feature 004 resources across workspaces (T064, AC-SEC-015)", () => {
     const stay = `${share}/stays/${ids.stay}`;
     return [
       ["GET", share, undefined],
-      ["GET", `${share}/qr.svg`, undefined],
-      ["GET", `${share}/qr.png`, undefined],
       ["POST", `${share}/property-link/regenerate`, { confirm: true }],
+      // Spec 040 Part I: the TV link (the QR downloads gave way to it).
+      ["POST", `${share}/tv/link`, undefined],
+      ["POST", `${share}/tv/link/replace`, { confirm: true }],
+      ["POST", `${share}/tv/pairing`, undefined],
+      ["POST", `${share}/tv/screens/${ids.stay}/remove`, undefined],
       ["PATCH", `${share}/settings`, { requireConfirmationCode: true }],
       ["POST", `${stay}/link`, undefined],
       ["POST", `${stay}/link/regenerate`, undefined],
@@ -546,6 +549,8 @@ describe("feature 004 resources across workspaces (T064, AC-SEC-015)", () => {
     }
     const { rows } = await db.query(`SELECT 1 FROM stay_link WHERE stay_id = $1`, [ids.stay]);
     expect(rows).toHaveLength(0);
+    const tv = await db.query(`SELECT 1 FROM tv_screen WHERE property_id = $1`, [ids.property]);
+    expect(tv.rows).toHaveLength(0);
   });
 
   it("gives a missing property the same answer as a foreign one", async () => {

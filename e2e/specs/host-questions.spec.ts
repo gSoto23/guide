@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   openChat,
-  propertyLink,
+  guestLink,
   publishGuide,
   sendChatMessage,
   signIn,
@@ -26,7 +26,7 @@ test("Preguntas: turning unanswered questions into guide content", async ({ page
     viewport: { width: 390, height: 844 },
   });
   const guest = await visitor.newPage();
-  await guest.goto(await propertyLink(page, guide));
+  await guest.goto(await guestLink(page, guide));
   await openChat(guest);
   const dialog = guest.getByRole("dialog");
   for (const question of ["¿Venden helados de mango?", "¿Tienen trompos de madera?"]) {
@@ -82,7 +82,7 @@ test("Preguntas: turning unanswered questions into guide content", async ({ page
     viewport: { width: 390, height: 844 },
   });
   const again = await later.newPage();
-  await again.goto(await propertyLink(page, guide));
+  await again.goto(await guestLink(page, guide));
   await openChat(again);
   await sendChatMessage(again, "¿Venden helados de mango?");
   await expect(again.getByRole("dialog").locator(".chat-msg-assistant").last()).toContainText(
@@ -141,7 +141,7 @@ test("Preguntas: a repeated question is one group with one answer", async ({ pag
       viewport: { width: 390, height: 844 },
     });
     const guest = await visitor.newPage();
-    await guest.goto(await propertyLink(page, house));
+    await guest.goto(await guestLink(page, house));
     await openChat(guest);
     await sendChatMessage(guest, question);
     await expect(guest.getByRole("dialog").locator(".chat-msg-assistant").last()).toContainText(

@@ -82,6 +82,12 @@ export interface GuestLockedField {
 
 /** The public guide in one language (FR-003 to FR-018). Never carries a locked value. */
 export interface GuestGuide {
+  /**
+   * Spec 040 FR-H05: `stay` for a working session of this house; `house` otherwise, with only the
+   * house's name, cover, zone, languages and Emergencias (the emergency section, number, health
+   * center and urgent phone), every other part empty.
+   */
+  access: "stay" | "house";
   publicId: string;
   language: GuestLanguage;
   languages: GuestLanguage[];
@@ -118,10 +124,10 @@ export interface GuestGuide {
   };
   /**
    * Spec 028 FR-009, FR-010: Guidesk Benefits, or null when the house has no pin or no business in
-   * its country is in the network with a current offer (Q12). The code is the property link's
-   * (research R9); the stay link's script asks `benefits/me` for its own.
+   * its country is in the network with a current offer (Q12). Since spec 040 (FR-H09) the code is
+   * the session stay's own; the house view gets null.
    */
-  benefits: { propertyLinkCode: CodeState } | null;
+  benefits: { code: CodeState } | null;
   /** Spec 026: «Cómo llegar» (FR-004, FR-005); null when the house has no address and no pin. */
   address: { printed: string; copyLine: string } | null;
   map:
@@ -174,18 +180,114 @@ export interface GuestGuide {
   } | null;
 }
 
+/**
+ * What a browser without a working stay session sees (spec 040 FR-H05): the house's name, cover,
+ * zone and languages, and Emergencias (the emergency section, the emergency number, the health
+ * center and the host's urgent phone and WhatsApp). Every other part is empty. A whitelist: a field
+ * added to the guide later stays out until it is named here.
+ */
+export function houseView(full: GuestGuide): GuestGuide {
+  return {
+    access: "house",
+    publicId: full.publicId,
+    language: full.language,
+    languages: full.languages,
+    primaryLanguage: full.primaryLanguage,
+    propertyName: full.propertyName,
+    zone: full.zone,
+    timeZone: full.timeZone,
+    country: full.country,
+    emergencyNumber: full.emergencyNumber,
+    facts: { checkInTime: null, checkoutTime: null, maxGuests: null, address: null },
+    publishedAt: null,
+    sections: full.sections.filter((section) => section.kind === "emergency"),
+    lockedFields: [],
+    wifi: { network: null, fieldId: null, password: null },
+    checkIn: { rows: [], note: null, stepsSectionId: null },
+    address: null,
+    map: null,
+    healthCenter: full.healthCenter,
+    contact: {
+      whatsapp: full.contact.whatsapp,
+      email: null,
+      urgentPhone: full.contact.urgentPhone,
+    },
+    extrasChannels: { whatsapp: false, email: false },
+    blocks: [],
+    extras: { visible: false },
+    credit: full.credit,
+    cover: full.cover,
+    benefits: null,
+  };
+}
+
 export const stayExchangeSchema = z.object({ token: stayTokenSchema }).strict();
 export type StayExchangeBody = z.infer<typeof stayExchangeSchema>;
 
+/**
+ * `ended`: the stay is over. `inactive`: the host turned the link off, or the stay was cancelled,
+ * before its end (spec 040 FR-H05). `device_limit`: 30 devices already opened it.
+ */
+export type StayNotice = null | "ended" | "inactive" | "device_limit";
+
 export interface StayExchangeResponse {
   guideUrl: string;
-  notice: null | "ended" | "device_limit";
+  notice: StayNotice;
 }
+
+/**
+ * Spec 040 FR-H01: the house link with Airbnb's confirmation code. The API checks the code's form
+ * itself (`airbnbReference`), so a malformed one gets the same «no valid code» answer.
+ */
+export const reservationExchangeSchema = z
+  .object({ publicId: publicIdSchema, reference: z.string().max(32) })
+  .strict();
+export type ReservationExchangeBody = z.infer<typeof reservationExchangeSchema>;
+
+export type ReservationExchangeResponse =
+  | { result: "open"; guideUrl: string; notice: StayNotice }
+  /** Not in the calendar yet (FR-H03): the page tries again on its own schedule. */
+  | { result: "waiting" }
+  /** No valid code, or the stay's link was revoked: «Abre el enlace…». */
+  | { result: "invalid" };
+
+/**
+ * Spec 040 Part I: the guide server sends the TV link in a body, never in an API path (FR-I07).
+ * The API normalises it (dashes, case) before it hashes it.
+ */
+export const tvLinkSchema = z.object({ link: z.string().min(1).max(40) }).strict();
+export type TvLinkBody = z.infer<typeof tvLinkSchema>;
+
+/** «Usar este televisor» (FR-I02): what the guide does next. */
+export interface TvPairResponse {
+  screen: "paired" | "closed" | "full";
+}
+
+/** What the TV's page shows (FR-I06): never a guest's name or dates. */
+export interface TvView {
+  name: string;
+  zone: string | null;
+  /** A short-lived signed address of the photo's large variant, so the page names no guide link. */
+  cover: { url: string; alt: string } | null;
+  /**
+   * `paired`: this browser is the house's TV. `pair`: it may pair now with «Usar este televisor».
+   * `closed`: the host must press «Conectar otro televisor» first. `full`: five screens are paired.
+   */
+  screen: "paired" | "pair" | "closed" | "full";
+  /** The stay's QR (a ticket), only on a paired screen during a stay. */
+  qr: { size: number; path: string } | null;
+}
+
+/** The ticket in the TV's QR (FR-I05), posted by `/t/`'s script. */
+export const tvTicketExchangeSchema = z.object({ ticket: z.string().min(1).max(100) }).strict();
+export type TvTicketExchangeBody = z.infer<typeof tvTicketExchangeSchema>;
 
 export const guestSessionQuerySchema = z.object({ publicId: publicIdSchema }).strict();
 
 export interface GuestSession {
   state: "public" | "before" | "inside" | "ended";
+  /** In `ended` only: the link was turned off before the stay's end (spec 040 FR-H05). */
+  inactive?: true;
   stay?: {
     checkInDate: string;
     checkoutDate: string;

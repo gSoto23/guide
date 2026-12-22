@@ -65,5 +65,19 @@ export function isStayToken(value: string): boolean {
   return STAY_TOKEN_PATTERN.test(value);
 }
 
-/** Devices one stay link may open the guide on (FR-025). */
-export const STAY_LINK_DEVICE_LIMIT = 10;
+/**
+ * Devices one stay link may open the guide on (FR-025): 30 since spec 040 (C4), because groups of
+ * ten are common and the Airbnb app and the browser count as two. A TV's own cookie takes none.
+ */
+export const STAY_LINK_DEVICE_LIMIT = 30;
+
+const AIRBNB_REFERENCE = /^HM[A-Z0-9]{8}$/;
+
+/**
+ * Airbnb's «Código de confirmación» as the house link carries it (spec 040 FR-H02), in upper case,
+ * or null when it isn't one. Checked before any lookup.
+ */
+export function airbnbReference(value: string): string | null {
+  const code = value.trim().toUpperCase();
+  return AIRBNB_REFERENCE.test(code) ? code : null;
+}

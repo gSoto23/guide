@@ -25,6 +25,8 @@ const assets = {
   style: "/a.css",
   chatScript: "/c.js",
   chatStyle: "/c.css",
+  tvStyle: "/assets/tv.test.css",
+  whiteLogo: "/assets/logo-white.test.svg",
   icons: FIXED_ICONS,
   publicDir: "/tmp",
 };
@@ -394,7 +396,7 @@ describe("Extras through the router (feature 008 research R6)", () => {
     const handle = fixtureHandler();
     const list = await handle(get(`/g/${FIXTURE_PUBLIC_ID}/en/extras`));
     expect(list.status).toBe(200);
-    expect(list.headers.get("cache-control")).toContain("s-maxage=60");
+    expect(list.headers.get("cache-control")).toBe("private, no-store");
     const listHtml = await list.text();
     expect(listHtml).toContain("Airport pickup");
     expect(textsOf(listHtml)["extras.status.waiting"]).toBe("Pending");

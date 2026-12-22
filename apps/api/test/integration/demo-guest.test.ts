@@ -14,6 +14,7 @@ import {
   crDate,
   exchange,
   guest,
+  houseSession,
   publishedGuide,
   type PublishedGuide,
 } from "./guest-helpers.js";
@@ -45,11 +46,17 @@ const SURINAME = {
   pin: { latitude: 5.85, longitude: -55.2 },
 };
 
+/** Spec 040 FR-H05: a stay session of the house, from whichever team owns it. */
+const cookieOf = async (house: PublishedGuide) =>
+  (await houseSession(ctx, realTeam, db, house.publicId)) ||
+  houseSession(ctx, demoTeam, db, house.publicId);
+
 const list = async (house: PublishedGuide, query = "") => {
   const response = await guest(
     ctx,
     "GET",
     `/api/v1/guest/guides/${house.publicId}/benefits${query}`,
+    { cookie: await cookieOf(house) },
   );
   expect(response.statusCode, response.body).toBe(200);
   return (response.json() as GuestBenefits).groups.flatMap((group) =>
@@ -57,8 +64,10 @@ const list = async (house: PublishedGuide, query = "") => {
   );
 };
 
-const page = (house: PublishedGuide, businessId: string) =>
-  guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}/benefits/businesses/${businessId}`);
+const page = async (house: PublishedGuide, businessId: string) =>
+  guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}/benefits/businesses/${businessId}`, {
+    cookie: await cookieOf(house),
+  });
 
 async function stayCookie(team: TeamWorkspace, house: PublishedGuide) {
   const stayId = await addStay(ctx, team, house.propertyId, -1, 4);
@@ -172,13 +181,18 @@ describe("guests see only businesses of their house's kind (FR-003)", () => {
 
   it("shows the Benefits card only where the house's kind has offers", async () => {
     const guide = async (house: PublishedGuide) =>
-      (await guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}`)).json() as GuestGuide;
+      (
+        await guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}`, {
+          cookie: await cookieOf(house),
+        })
+      ).json() as GuestGuide;
     expect((await guide(realOnlyDemoCountry)).benefits).toBeNull();
     expect((await guide(demoOnlyDemoCountry)).benefits).not.toBeNull();
     const response = await guest(
       ctx,
       "GET",
       `/api/v1/guest/guides/${realOnlyDemoCountry.publicId}/benefits`,
+      { cookie: await cookieOf(realOnlyDemoCountry) },
     );
     expect(response.statusCode).toBe(404);
   });

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   assistantSettings,
   openChat,
-  propertyLink,
+  guestLink,
   publishGuide,
   sendChatMessage,
   setAssistantSettings,
@@ -31,7 +31,7 @@ test("quickstart 4: contacts", async ({ page, browser }) => {
   await expect(page.getByRole("checkbox", { name: owner.name })).toBeChecked();
   await expect(page.getByLabel("Activar horas de silencio")).toHaveCount(0);
 
-  const link = await propertyLink(page, guide);
+  const link = await guestLink(page, guide);
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
   const guest = await context.newPage();
   await guest.goto(link);
@@ -39,7 +39,7 @@ test("quickstart 4: contacts", async ({ page, browser }) => {
   const dialog = guest.getByRole("dialog");
   await sendChatMessage(guest, "¿Venden helados de mango?");
   const handOff = dialog.locator(".chat-msg-assistant").last();
-  await expect(handOff).toContainText("plataforma de tu reserva", { timeout: 15_000 });
+  await expect(handOff).toContainText("Escríbele a tu anfitrión.", { timeout: 15_000 });
   await expect(handOff).not.toContainText("suele responder");
   await sendChatMessage(guest, "Hay humo en la cocina");
   await expect(dialog.locator(".chat-emergency")).toBeVisible({ timeout: 15_000 });

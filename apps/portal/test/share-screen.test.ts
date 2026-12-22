@@ -2,12 +2,15 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
-import type { ShareStay } from "@guidesk/contracts";
+import type { ShareStay, ShareTv } from "@guidesk/contracts";
 import es from "@guidesk/i18n/messages/es.json";
 import { ConfirmProvider } from "../components/confirm-dialog";
 import { HouseLink } from "../components/share/house-link";
 import { MessageTemplate } from "../components/share/message-template";
 import { StaysCard } from "../components/share/stays-card";
+import { TvCard } from "../components/share/tv-card";
+import { formatClock } from "../lib/plan";
+import { scheduledMessageTemplate } from "@guidesk/domain";
 
 /**
  * Spec 038 US3 (FR-022 to FR-026): Compartir's three cards. Which cards a role gets is the API's
@@ -29,12 +32,8 @@ function render(element: ReactElement): string {
 const house = (onRegenerate?: () => Promise<void>) =>
   render(
     createElement(HouseLink, {
-      locale: "es",
-      propertyId: "p1",
-      propertyName: "Casa Colibrí",
       link: { url: URL, createdAt: "2026-12-01T10:00:00.000Z" },
       opens: 371,
-      qrBase: "/api/v1/workspaces/w1/properties/p1/share",
       onRegenerate,
     }),
   );
@@ -56,6 +55,7 @@ const stay = (stayId: string, change: Partial<ShareStay>, link: Partial<ShareSta
     guestName: "Lucas",
     channel: "Directo",
     mayBeBlock: false,
+    opensWithReservation: false,
     ...change,
     link: { ...LINK, ...link },
   }) satisfies ShareStay;
@@ -73,18 +73,13 @@ const stays = (list: ShareStay[], requireConfirmationCode = false) =>
   );
 
 describe("«Enlace de la casa»", () => {
-  it("shows the house's own QR, the link, its opens and both downloads", () => {
+  it("shows the link and its opens; the QR and the poster gave way to the TV (spec 040)", () => {
     const html = house();
-    expect(html).toContain(
-      'src="/api/v1/workspaces/w1/properties/p1/share/qr.svg?v=2026-12-01T10%3A00%3A00.000Z"',
-    );
-    expect(html).toContain('alt="Código QR de la guía de Casa Colibrí"');
     expect(html).toContain(`<code>${URL}</code>`);
     expect(html).toContain("371 aperturas en 30 días");
-    expect(html).toMatch(/aria-haspopup="menu"[^>]*>Descargar QR</);
-    expect(html).toMatch(/href="[^"]*\/qr\.png" download=""/);
-    expect(html).toMatch(/href="[^"]*\/qr\.svg" download=""/);
-    expect(html).toContain('href="/es/properties/p1/share/poster"');
+    expect(html).not.toContain("qr.svg");
+    expect(html).not.toContain("qr.png");
+    expect(html).not.toContain("/share/poster");
   });
 
   it("offers a new link only to those who can make one", () => {
@@ -93,7 +88,7 @@ describe("«Enlace de la casa»", () => {
   });
 });
 
-describe("«Enlaces por estadía»", () => {
+describe("«Reservas»", () => {
   it("says who stays, from where, and whether the guest opened the link", () => {
     const html = stays([
       stay("s1", {}, { devices: 1, firstOpenedAt: "2026-12-14T18:00:00.000Z" }),
@@ -132,6 +127,24 @@ describe("«Enlaces por estadía»", () => {
     expect(fresh).not.toContain("Más acciones");
   });
 
+  it("shows an Airbnb booking the automated message opens as ready, its actions in the menu", () => {
+    const html = stays([
+      stay("s1", { channel: "Airbnb", opensWithReservation: true }, { status: "not_created" }),
+      stay(
+        "s2",
+        { channel: "Airbnb", opensWithReservation: true },
+        { devices: 2, firstOpenedAt: "2026-12-14T18:00:00.000Z" },
+      ),
+    ]);
+    const rows = html.split('class="stay-row"').slice(1);
+    expect(rows[0]).toContain("Lista");
+    expect(rows[0]).toContain("Abre con el código de reserva");
+    expect(rows[0]).not.toContain('aria-label="Copiar enlace de estadía');
+    expect(rows[0]).toContain('aria-label="Más acciones del enlace 13–17 dic"');
+    // Once a guest opens it, the host sees where, as for any stay link (audit, D2).
+    expect(rows[1]).toContain("Abierto el 14 dic · 2 dispositivos · códigos sin ver");
+  });
+
   it("keeps the lock notice", () => {
     expect(stays([stay("s1", {}, { lockedUntil: "2026-12-13T20:00:00.000Z" })])).toContain(
       "Verificación en pausa hasta las",
@@ -150,28 +163,109 @@ describe("«Enlaces por estadía»", () => {
   });
 });
 
-describe("«Mensaje para cada reserva»", () => {
-  const before = "¡Hola! Aquí está la guía:\n";
-  const after = "\n\nTe enviaremos los datos de acceso.";
+describe("«Mensaje automático» (spec 040 FR-H11)", () => {
+  const template = scheduledMessageTemplate("es", {
+    propertyName: "Casa Colibrí",
+    propertyLink: URL,
+  });
   const html = render(
     createElement(MessageTemplate, {
       locale: "es",
-      templates: { es: `${before}${URL}${after}`, en: "Hi!" },
+      templates: { es: template, en: "Hi!" },
       link: URL,
+      bookings: true,
     }),
   );
 
-  it("shows the full text with its whole link", () => {
-    expect(html).toContain(`${before}<span class="share-bubble-link">${URL}</span>${after}`);
+  it("shows the house link ending in Airbnb's code detail, marked to be swapped", () => {
+    expect(html).toContain(
+      `<span class="share-bubble-link">${URL}?r=</span><span class="share-field">Código de confirmación</span>`,
+    );
+    expect(html).not.toMatch(/escribe/i);
   });
 
-  it("gives Airbnb's steps first, numbered, with the other platforms beside it", () => {
+  it("gives Airbnb's four steps first, with the other platforms beside it", () => {
     expect(html).toMatch(/aria-pressed="true">Airbnb</);
     for (const name of ["Booking.com", "Vrbo"]) {
       expect(html).toContain(`aria-pressed="false">${name}<`);
     }
-    expect(html.match(/<ol class="share-steps">.*?<\/ol>/)?.[0].match(/<li>/g)).toHaveLength(3);
-    expect(html).toContain("Abre Mensajes y entra a Mensajes programados.");
-    expect(html).toContain("Mantén también tus instrucciones de llegada en la plataforma.");
+    expect(html.match(/<ol class="share-steps">.*?<\/ol>/)?.[0].match(/<li>/g)).toHaveLength(4);
+    expect(html).toContain("Borra «Código de confirmación» al final del enlace");
+    expect(html).toContain("Pruébalo con una reserva.");
+  });
+});
+
+const TV: ShareTv = {
+  hasLink: true,
+  needsWindow: true,
+  pairingOpenUntil: null,
+  screens: [
+    {
+      id: "d1",
+      kind: "page",
+      pairedAt: "2026-12-20T15:00:00.000Z",
+      lastSeenAt: "2026-12-21T16:00:00.000Z",
+    },
+    {
+      id: "d2",
+      kind: "image",
+      pairedAt: "2026-12-20T16:00:00.000Z",
+      lastSeenAt: "2026-12-21T16:10:00.000Z",
+    },
+  ],
+  limit: 5,
+};
+
+const tvCard = (tv: ShareTv) =>
+  render(
+    createElement(TvCard, {
+      locale: "es",
+      propertyId: "p1",
+      propertyName: "Casa Colibrí",
+      tv,
+      onChange: async () => undefined,
+    }),
+  );
+
+describe("«Pantalla del televisor» (spec 040 FR-I09)", () => {
+  it("before the first copy: the steps and the warning, and no link on the page", () => {
+    const html = tvCard({ ...TV, hasLink: false, needsWindow: false, screens: [] });
+    expect(html).toContain("Pantalla del televisor");
+    expect(html).toContain("Muestra el QR de la guía. Cambia solo con cada reserva.");
+    expect(html).toContain("Copiar enlace");
+    expect(html).not.toContain("Cambiar enlace");
+    expect(html).toContain("Abre el enlace en el navegador del televisor.");
+    expect(html).toContain("Déjalo en pantalla completa.");
+    expect(html).toContain(
+      "Úsalo solo en el televisor: quien lo tenga abre la guía de la reserva actual.",
+    );
+    expect(html).not.toContain("/tv/");
+    expect(html).not.toContain("Pantallas conectadas");
+  });
+
+  it("lists each screen with its kind, when it connected and was last seen, and «Quitar»", () => {
+    const html = tvCard(TV);
+    expect(html).toContain("Cambiar enlace");
+    expect(html).toContain("Pantallas conectadas: 2 de 5");
+    expect(html).toContain("<strong>Televisor</strong>");
+    expect(html).toContain("<strong>Solo imagen</strong>");
+    expect(html).toContain("Conectada el 20 dic 2026");
+    expect(html).toContain("Vista por última vez: 21 dic 2026");
+    expect(html).toMatch(/aria-label="Quitar Televisor, conectada el 20 dic 2026[^"]*"/);
+    expect(html).toContain("Conectar otro televisor");
+  });
+
+  it("says until when another TV may connect, and nothing more once five are connected", () => {
+    const until = "2026-12-21T16:20:00.000Z";
+    const open = tvCard({ ...TV, pairingOpenUntil: until });
+    // The host's own clock, as every time on this screen: 10:20 in Costa Rica, 16:20 in UTC (CI).
+    const clock = formatClock("es", until);
+    expect(clock).toMatch(/^\d{1,2}:20$/);
+    expect(open).toContain(`Puedes conectar un televisor hasta las ${clock}.`);
+    expect(open).not.toContain("Conectar otro televisor");
+    const five = Array.from({ length: 5 }, (_, index) => ({ ...TV.screens[0]!, id: `d${index}` }));
+    const full = tvCard({ ...TV, screens: five });
+    expect(full).toContain("Ya hay 5 pantallas conectadas. Quita una para conectar otra.");
+    expect(full).not.toContain("Conectar otro televisor");
   });
 });

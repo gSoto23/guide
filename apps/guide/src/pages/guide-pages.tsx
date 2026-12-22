@@ -66,11 +66,16 @@ const BENEFITS_KEYS = [
 
 /**
  * Strings the browser script shows (contracts/guide-web.md); it ships no catalog of its own.
- * Pages that show Benefits also carry its strings (spec 028).
+ * Pages that show Benefits also carry its strings (spec 028), and a page may add its own (`extra`).
  */
-export function clientTexts(t: Translate, benefits = false): Record<string, string> {
+export function clientTexts(
+  t: Translate,
+  benefits = false,
+  extra: readonly string[] = [],
+): Record<string, string> {
   const keys = [
     ...(benefits ? BENEFITS_KEYS : []),
+    ...extra,
     "locked.public",
     "locked.fallback",
     "locked.before",
@@ -89,10 +94,14 @@ export function clientTexts(t: Translate, benefits = false): Record<string, stri
     "verify.cancel",
     "verify.wrong",
     "verify.locked",
-    "stay.title",
     "stay.dates",
+    "stay.in",
+    "stay.out",
+    "stay.inFrom",
+    "stay.outBy",
     "stay.deviceTime",
     "notice.ended",
+    "notice.inactive",
     "notice.deviceLimit",
     "offline.banner",
     "copy.copy",
@@ -144,6 +153,8 @@ export function clientTexts(t: Translate, benefits = false): Record<string, stri
     "verify.wrong": { count: "{count}" },
     "verify.locked": { minutes: "{minutes}" },
     "stay.dates": { checkIn: "{checkIn}", checkout: "{checkout}" },
+    "stay.inFrom": { time: "{time}" },
+    "stay.outBy": { time: "{time}" },
     "stay.deviceTime": { time: "{time}" },
     "offline.banner": { time: "{time}" },
     "copy.field": { field: "{field}" },
@@ -175,9 +186,25 @@ export interface GuidePageInput extends PageChrome {
   mapsKey?: string | null;
 }
 
-/** G1: the guide home (spec 026, FR-001), its parts shared with the host's preview (032c R1). */
-export function HomePage(input: GuidePageInput) {
-  const { guide, t } = input;
+/** Spec 040 FR-H01: what the reservation look says. */
+const RESERVATION_KEYS = [
+  "exchange.opening",
+  "exchange.failed",
+  "exchange.retry",
+  "reservation.waiting",
+  "reservation.notFound",
+];
+
+/**
+ * G1: the guide home (spec 026, FR-001), its parts shared with the host's preview (032c R1). On the
+ * house link alone it carries the reservation look's status (spec 040 FR-H01), shown at once when
+ * the address had the reservation's code (`opening`), else only if the tab was still looking.
+ */
+export function HomePage(
+  input: GuidePageInput & { opening?: boolean; stayGuide?: string | undefined },
+) {
+  const { guide, t, opening = false, stayGuide } = input;
+  const house = guide.access === "house";
   return (
     <Layout
       {...input}
@@ -185,11 +212,35 @@ export function HomePage(input: GuidePageInput) {
       guide={guideChrome(input, "")}
       hero={Boolean(guide.cover)}
       tab="home"
-      clientTexts={clientTexts(t, Boolean(guide.benefits))}
+      clientTexts={clientTexts(t, Boolean(guide.benefits), house ? RESERVATION_KEYS : [])}
       credit={guide.credit}
       footer
     >
-      <GuestHome guide={guide} locale={input.locale} t={t} mapsKey={input.mapsKey ?? null} />
+      <GuestHome
+        guide={guide}
+        locale={input.locale}
+        t={t}
+        mapsKey={input.mapsKey ?? null}
+        opening={opening}
+      />
+      {house ? (
+        <section
+          className="card"
+          id="reservation"
+          role="status"
+          hidden={!opening}
+          data-stay-guide={stayGuide}
+        >
+          <p className="lead" data-reservation-line="">
+            {t("exchange.opening")}
+          </p>
+          {opening ? (
+            <noscript>
+              <p>{t("exchange.noscript")}</p>
+            </noscript>
+          ) : null}
+        </section>
+      ) : null}
     </Layout>
   );
 }

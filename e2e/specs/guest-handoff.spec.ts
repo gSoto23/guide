@@ -120,18 +120,12 @@ test("US5: a stay made in Guidesk hands off to the host's WhatsApp; the property
   await expect(calls.nth(1)).toHaveAttribute("href", `tel:+${HOST_WHATSAPP}`);
   await second.close();
 
-  // Scenario 3: the property link has no stay, so the reply keeps the generic text and no button.
+  // Scenario 3 (spec 040 FR-H05): the house link alone has no chat at all.
   const visitor = await browser.newContext({ locale: "es-CR", viewport: PHONE });
   const anyone = await visitor.newPage();
   await anyone.goto(await propertyLink(page, guide));
   await expect(anyone).toHaveURL(/\/g\/[a-z2-7]{26}\/es$/);
-  await openChat(anyone);
-  await sendChatMessage(anyone, UNANSWERABLE);
-  const generic = anyone.getByRole("dialog").locator(".chat-msg-assistant").last();
-  await expect(generic).toContainText(
-    "Escríbele a tu anfitrión por los mensajes de la plataforma de tu reserva.",
-    { timeout: 15_000 },
-  );
-  await expect(anyone.getByRole("dialog").locator(".chat-handoff")).toHaveCount(0);
+  await expect(anyone.getByText("Abre el enlace que te envió tu anfitrión")).toBeVisible();
+  await expect(anyone.locator("[data-ask]")).toHaveCount(0);
   await visitor.close();
 });

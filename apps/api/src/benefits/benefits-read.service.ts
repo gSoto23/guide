@@ -34,7 +34,7 @@ import {
   formatPercentBp,
   isOpenNow,
   MISSING_REPORTS_PER_CODE,
-  stayForPropertyLink,
+  todaysStay,
   summarizeHours,
   type BusinessHours,
   type GuideLanguage,
@@ -123,6 +123,13 @@ const MAX_GUEST_PHOTOS = 6;
  * pages (spec 028 FR-026), so the same query serves both without leaving RLS for host data.
  */
 type Reader = Pick<Transaction, "select">;
+
+/** The stay behind the guest's session: its id and its days. */
+export interface SessionStay {
+  id: string;
+  checkInDate: string;
+  checkoutDate: string;
+}
 /** Points entries returned to the stay link, newest first (contracts/api.md). */
 const MAX_POINTS_ENTRIES = 100;
 
@@ -204,16 +211,18 @@ export class BenefitsReadService {
 
   /**
    * `GuestGuide.benefits` (FR-009, Q12): null without a pin or a country, or when no business in
-   * the house's country is in the network with a current offer.
+   * the house's country is in the network with a current offer. The code is the session stay's own
+   * (spec 040 FR-H09).
    */
   async guideSummary(
     workspaceId: string,
     propertyId: string,
+    stayRow: SessionStay,
     now = new Date(),
-  ): Promise<{ propertyLinkCode: CodeState } | null> {
+  ): Promise<{ code: CodeState } | null> {
     const place = await this.placeOf(workspaceId, propertyId);
     if (!(await this.cardShows(place))) return null;
-    return { propertyLinkCode: await this.propertyLinkCode(place, now) };
+    return { code: await this.stayCode(place, stayRow, now) };
   }
 
   /** Spec 032c R2: whether the guest page shows the Benefits card, which the preview mirrors. */
@@ -233,6 +242,7 @@ export class BenefitsReadService {
   async list(
     workspaceId: string,
     propertyId: string,
+    stayRow: SessionStay,
     lang: GuideLanguage,
     query: GuestBenefitsQuery,
     now = new Date(),
@@ -267,7 +277,7 @@ export class BenefitsReadService {
       });
     }
     return {
-      propertyLinkCode: await this.propertyLinkCode(place, now),
+      code: await this.stayCode(place, stayRow, now),
       scope: query.scope,
       category,
       groups,
@@ -281,6 +291,7 @@ export class BenefitsReadService {
   async business(
     workspaceId: string,
     propertyId: string,
+    stayRow: SessionStay,
     businessId: string,
     lang: GuideLanguage,
     now = new Date(),
@@ -310,13 +321,9 @@ export class BenefitsReadService {
       addressLines: printed ? printed.printed.split("\n") : [],
       pin,
       map,
-      links: {
-        instagram: row.instagram_url,
-        tiktok: row.tiktok_url,
-        directions: map?.googleUrl ?? null,
-      },
+      links: { instagram: row.instagram_url, tiktok: row.tiktok_url },
       souvenirs: row.category === "souvenirs" ? await this.souvenirsOf(row.id) : null,
-      propertyLinkCode: await this.propertyLinkCode(place, now),
+      code: await this.stayCode(place, stayRow, now),
       // The query already leaves out businesses that are `out` (spec 030 FR-001).
       booking: row.booking_enabled
         ? {
@@ -329,27 +336,23 @@ export class BenefitsReadService {
     };
   }
 
-  /**
-   * The code the property link shows (research R9): the stay that counts now, earliest first; never
-   * an expired code, and nothing outside a stay.
-   */
-  async propertyLinkCode(place: BenefitsPlace, now: Date): Promise<CodeState> {
-    const current = await this.currentStay(place, now);
-    if (!current?.code) return { state: "none" };
-    const state = this.codeState(
-      {
-        code: current.code.code,
-        checkInDate: current.checkInDate,
-        checkoutDate: current.checkoutDate,
-        extendedUntil: current.code.extendedUntil,
-      },
-      place.timeZone,
-      now,
-    );
-    return state.state === "active" ? state : { state: "none" };
+  /** The session stay's own code (spec 040 FR-H09), as `benefits/me` shows it. */
+  async stayCode(place: BenefitsPlace, stayRow: SessionStay, now: Date): Promise<CodeState> {
+    return this.codeOf(place, stayRow, await this.latestCodeOf(stayRow.id), now);
   }
 
-  /** The stay that counts now for the property link (research R9), with its live code. */
+  private codeOf(
+    place: BenefitsPlace,
+    stayRow: SessionStay,
+    latest: Awaited<ReturnType<BenefitsReadService["latestCodeOf"]>>,
+    now: Date,
+  ): CodeState {
+    return latest
+      ? this.codeState({ ...latest, ...stayRow, code: latest.code }, place.timeZone, now)
+      : { state: "none" };
+  }
+
+  /** The house's stay of today for the host's «Hoy» card (research R9), with its live code. */
   async currentStay(place: BenefitsPlace, now: Date, reader: Reader = this.db) {
     const today = todayIn(place.timeZone, now);
     const stays = await reader
@@ -373,7 +376,7 @@ export class BenefitsReadService {
           gte(stay.checkoutDate, addDays(today, -1)),
         ),
       );
-    const current = stayForPropertyLink(stays, place, now);
+    const current = todaysStay(stays, place, now);
     if (!current) return null;
     return { ...current, code: await this.liveCodeOf(current.id, reader) };
   }
@@ -634,15 +637,9 @@ export class BenefitsReadService {
    * `benefits/me` (FR-017, FR-021 to FR-024): the session stay's code, even expired, its points and
    * whether a missing purchase can be reported. Never another stay's data.
    */
-  async me(
-    place: BenefitsPlace,
-    stayRow: { id: string; checkInDate: string; checkoutDate: string },
-    now = new Date(),
-  ): Promise<GuestBenefitsMe> {
+  async me(place: BenefitsPlace, stayRow: SessionStay, now = new Date()): Promise<GuestBenefitsMe> {
     const latest = await this.latestCodeOf(stayRow.id);
-    const code: CodeState = latest
-      ? this.codeState({ ...latest, ...stayRow, code: latest.code }, place.timeZone, now)
-      : { state: "none" };
+    const code = this.codeOf(place, stayRow, latest, now);
     if (!latest || latest.revokedAt) {
       return { code, points: { balance: 0, entries: [] }, canReport: false, businesses: [] };
     }

@@ -21,6 +21,11 @@ export interface ShareStay {
   guestName: string | null;
   channel: string;
   mayBeBlock: boolean;
+  /**
+   * Spec 040 FR-H11: an Airbnb booking whose code the calendar carries, so the automated message
+   * opens its guide; the host sends no personal link.
+   */
+  opensWithReservation: boolean;
   link: {
     status: StayLinkStatus;
     devices: number;
@@ -41,6 +46,40 @@ export interface ShareOverview {
   settings?: { requireConfirmationCode: boolean };
   /** Owners and admins only. */
   stays?: ShareStay[];
+  /** Owners and admins only: «Pantalla del televisor» (spec 040 Part I). */
+  tv?: ShareTv;
+}
+
+/** A browser paired with the house's TV link (spec 040 FR-I09): no address or device detail. */
+export interface ShareTvScreen {
+  id: string;
+  /** A TV's browser shows the page; a screen that only loads images shows the picture. */
+  kind: "page" | "image";
+  pairedAt: string;
+  /** Written at most every 10 minutes. */
+  lastSeenAt: string;
+}
+
+export interface ShareTv {
+  /** The link is created on the first «Copiar enlace». */
+  hasLink: boolean;
+  /** Whether the next screen needs «Conectar otro televisor» first (C2). */
+  needsWindow: boolean;
+  /** While «Conectar otro televisor» lets one screen pair. */
+  pairingOpenUntil: string | null;
+  screens: ShareTvScreen[];
+  /** How many screens may be paired at once (5). */
+  limit: number;
+}
+
+export interface TvLinkCopy {
+  url: string;
+}
+
+export const replaceTvLinkSchema = z.object({ confirm: z.literal(true) }).strict();
+
+export interface TvPairingWindow {
+  pairingOpenUntil: string;
 }
 
 export const regeneratePropertyLinkSchema = z.object({ confirm: z.literal(true) }).strict();

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openChat, propertyLink, publishGuide, sendChatMessage, signIn, uniqueEmail } from "../helpers/guest";
+import { openChat, guestLink, publishGuide, sendChatMessage, signIn, uniqueEmail } from "../helpers/guest";
 import { waitForSubject } from "../helpers/mailpit";
 
 /**
@@ -17,7 +17,7 @@ test("quickstart 3: questions the guide doesn't cover go to the host's booking p
   const email = uniqueEmail("chat-us3");
   await signIn(page, email);
   const guide = await publishGuide(page);
-  const link = await propertyLink(page, guide);
+  const link = await guestLink(page, guide);
 
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
   const guest = await context.newPage();
@@ -27,7 +27,8 @@ test("quickstart 3: questions the guide doesn't cover go to the host's booking p
   const dialog = guest.getByRole("dialog");
   const handOff = dialog.locator(".chat-msg-assistant").last();
   await expect(handOff).toContainText(
-    "No encuentro esto en la guía. Escríbele a tu anfitrión por los mensajes de la plataforma de tu reserva.",
+    // Spec 040 FR-H05: the chat has a stay session; a stay made in Guidesk names no platform.
+    "No encuentro esto en la guía. Escríbele a tu anfitrión.",
     { timeout: 15_000 },
   );
   await expect(handOff).not.toContainText("responderá aquí");
