@@ -1589,6 +1589,12 @@ main.provider-content {
   max-width: 52rem;
 }
 
+/* Estado and «Registrar compra» run the page's width, as drawings 15 and 16 do: in the 52 rem
+   column Estado's purchases had no room (spec 039 FR-106). Their own grids cap them. */
+main.provider-content:has(.provider-statement, .provider-register) {
+  max-width: none;
+}
+
 @media (min-width: 600px) {
   .app-header {
     padding-right: var(--space-5);

@@ -139,16 +139,26 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
     const overflow = await duenoPhone.evaluate(() => {
       const column = document.querySelector(".provider-statement-purchases")!;
       const card = column.querySelector(".provider-statement-table")!;
+      const edge = card.getBoundingClientRect().right;
+      // FR-106: the card clips what runs past it, so each cell's content is measured against the
+      // card's 16 px padding, not just the card against its column.
+      const cells = [...card.querySelectorAll("th, td")].map((cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return range.getBoundingClientRect().right - (edge - 16);
+      });
       return {
-        card: card.getBoundingClientRect().right - column.getBoundingClientRect().right,
+        card: edge - column.getBoundingClientRect().right,
+        cells: Math.max(...cells),
         page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
     expect(overflow.card, `Estado's purchases at ${width} px`).toBeLessThanOrEqual(0.5);
+    expect(overflow.cells, `Estado's purchase cells at ${width} px`).toBeLessThanOrEqual(0.5);
     expect(overflow.page, `Estado's sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
   }
   await duenoPhone.setViewportSize({ width: 375, height: 812 });
-  const href =await rows.first().getByRole("link", { name: "Factura" }).getAttribute("href");
+  const href = await rows.first().getByRole("link", { name: "Factura" }).getAttribute("href");
   const invoice = await duenoPhone.request.get(href!);
   expect(invoice.status()).toBe(200);
   expect(invoice.headers()["content-type"]).toContain("image/webp");
@@ -159,7 +169,7 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
     .locator(".provider-list-row")
     .first();
   await expect(month).toContainText(/Por pagar ₡800/);
-  // Spec 039 FR-097: unpaid past its due day (the 10th, Costa Rica time) it reads overdue, as the
+  // Spec 039 FR-095: unpaid past its due day (the 10th, Costa Rica time) it reads overdue, as the
   // collections tick will mark it, so what it says depends on the day the test runs.
   const { overdue } = querySql<{ overdue: boolean }>(
     `SELECT extract(day FROM now() AT TIME ZONE 'America/Costa_Rica') > 10 AS overdue`,
