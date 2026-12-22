@@ -175,12 +175,17 @@ button,
   background: var(--color-primary-strong);
 }
 
-/* Spec 035 R1: a bare .button is a secondary button, never the browser's own look. */
+/* Spec 035 R1: a bare .button is a secondary button, never the browser's own look. White with a
+   border on every page, as drawn (spec 039 review), so it never reads as disabled. */
 .button-secondary,
 .button:not([class*="button-"]) {
-  background: var(--color-fill);
+  background: var(--color-surface);
   color: var(--color-text);
   border-color: var(--color-border-strong);
+}
+
+.button-secondary:hover {
+  background: var(--color-bg);
 }
 
 /* Spec 035 R1: a compact row action. */
@@ -2678,11 +2683,6 @@ div.segmented > .button[aria-current="true"],
   color: var(--color-text-muted);
 }
 
-/* White on a white card, like the buttons of a request in Extras. */
-.house-summary-page .button-secondary {
-  background: var(--color-surface);
-}
-
 .house-header {
   display: flex;
   align-items: flex-start;
@@ -3110,11 +3110,6 @@ div.segmented > .button[aria-current="true"],
 
 .settings-section > .alert {
   margin: 0 0 var(--space-3);
-}
-
-/* White on a white card, like the buttons of Resumen and of a request in Extras. */
-.settings-main .button-secondary:not(:disabled) {
-  background: var(--color-surface);
 }
 
 /* A section's action stays beside its title on a phone when both fit. */
@@ -4080,11 +4075,6 @@ html:has(.save-bar) {
   padding-inline: 14px;
   font-size: 0.875rem;
   white-space: nowrap;
-}
-
-/* White on a white card, like the buttons of Resumen and Ajustes. */
-.share .button-secondary {
-  background: var(--color-surface);
 }
 
 /* «Enlace de la casa»: the title with its menu, the link's buttons, then the opens. */
@@ -5241,11 +5231,6 @@ html:has(.save-bar) {
 .stay-details > p,
 .house-feeds > .content-item > p {
   margin: 2px 0;
-}
-
-/* White on a white card, like the buttons of a request in Extras. */
-.house-calendars-columns .button-secondary {
-  background: var(--color-surface);
 }
 
 @media (min-width: 1200px) {
@@ -8884,11 +8869,6 @@ p.offer-pays.muted {
   }
 }
 
-/* White on a white card, like the buttons of Resumen and Ajustes. */
-.home-rows .button-secondary {
-  background: var(--color-surface);
-}
-
 .home-task,
 .home-move {
   display: flex;
@@ -11918,11 +11898,17 @@ div + .home-next {
   display: inline-block;
 }
 
+/* A white circle with a light ring, as drawn (spec 039 review). */
 .row-menu-button {
+  width: var(--tap-min);
   min-width: var(--tap-min);
+  height: var(--tap-min);
   min-height: var(--tap-min);
   margin: 0;
-  padding: 0 10px;
+  padding: 0;
+  border-color: var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
 }
 
 .row-menu-button > span[aria-hidden="true"] {
