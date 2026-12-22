@@ -82,7 +82,11 @@ export function PropertyListView({
       return found;
     };
     setFailed(false);
-    if (!server.take()) {
+    const given = server.take();
+    if (given) {
+      setItems(given.items);
+      setLimits(given.limits);
+    } else {
       Promise.all([
         all(),
         workspace.api.get<PropertyLimits>("/properties/limits", controller.signal),

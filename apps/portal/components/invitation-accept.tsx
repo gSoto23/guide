@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { AcceptInvitationResponse, InvitationPreview, MeResponse } from "@guidesk/contracts";
 import { ApiError, apiFetch } from "@/lib/api";
 import { loadAuthClient } from "@/lib/auth-client";
+import { leaveSignedOut } from "@/lib/full-load";
 import { rememberReturnTo } from "@/lib/sign-in-email";
 import { LoadingSkeleton } from "./loading-skeleton";
 
@@ -82,9 +83,10 @@ export function InvitationAccept({ locale, token }: { locale: string; token: str
     }
   }
 
-  async function signOut(preview: InvitationPreview) {
+  async function signOut() {
     await (await loadAuthClient()).signOut();
-    setView({ kind: "signed-out", preview });
+    // Every session change is a full load (spec 042 FR-008): the same invitation, signed out.
+    leaveSignedOut(`/${locale}/invite/${token}`);
   }
 
   if (view.kind === "loading") return <LoadingSkeleton label={t("loading")} />;
@@ -105,11 +107,7 @@ export function InvitationAccept({ locale, token }: { locale: string; token: str
         <p className="alert alert-error" role="alert">
           {t("mismatch", { workspace: preview.workspaceName })}
         </p>
-        <button
-          type="button"
-          className="button button-secondary"
-          onClick={() => void signOut(preview)}
-        >
+        <button type="button" className="button button-secondary" onClick={() => void signOut()}>
           {t("signOut")}
         </button>
       </>

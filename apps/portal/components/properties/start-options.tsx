@@ -63,7 +63,12 @@ export function StartOptionsPanel({
   const [options, setOptions] = useState<StartOptions | null>(server.initial);
 
   useEffect(() => {
-    if (!workspace?.canManage || server.take()) return;
+    if (!workspace?.canManage) return;
+    const given = server.take();
+    if (given) {
+      setOptions(given);
+      return;
+    }
     const controller = new AbortController();
     workspace.api
       .get<StartOptions>("/properties/start-options", controller.signal)

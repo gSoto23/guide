@@ -30,7 +30,13 @@ export function HomeScreen({
   const api = workspace?.pendingDeletion ? null : workspace?.api;
 
   useEffect(() => {
-    if (!api || server.take()) return;
+    if (!api) return;
+    // The server's read fills the page once; the state takes it even if `initial` missed it.
+    const given = server.take();
+    if (given) {
+      setSummary(given);
+      return;
+    }
     const controller = new AbortController();
     setFailed(false);
     api

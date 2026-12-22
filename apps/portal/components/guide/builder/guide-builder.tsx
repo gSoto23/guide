@@ -59,7 +59,12 @@ export function GuideBuilder({
   );
 
   useEffect(() => {
-    if (!workspace || server.take()) return;
+    if (!workspace) return;
+    const given = server.take();
+    if (given) {
+      setView(given);
+      return;
+    }
     const controller = new AbortController();
     workspace.api
       .get<GuideView>(`/properties/${propertyId}/guide`, controller.signal)

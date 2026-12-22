@@ -10,9 +10,9 @@ export interface ServerRead<T> {
 
 /**
  * A page's server read, only while the browser shows the same person in the workspace it was read
- * for (spec 042 FR-007). `initial` seeds the page's state; `take()` hands the read over once, so
- * the first load skips its fetch. Any later load, another person and another workspace fetch in the
- * browser as before.
+ * for (spec 042 FR-007). `initial` seeds the page's state; `take()` hands the read over once, and
+ * the page's effect sets its state from it instead of fetching. Any later load, another person and
+ * another workspace fetch in the browser as before.
  */
 export function useServerRead<T>(
   read: ServerRead<T> | null | undefined,
