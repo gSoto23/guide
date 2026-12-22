@@ -75,6 +75,12 @@ export function formatMonth(locale: string, month: string): string {
   }).format(new Date(Date.UTC(year ?? 1970, (number ?? 1) - 1, 1)));
 }
 
+/** A month as a title, "Diciembre de 2026" (es), "December 2026" (en): a list's or a picker's. */
+export function formatMonthTitle(locale: string, month: string): string {
+  const text = formatMonth(locale, month);
+  return text.charAt(0).toLocaleUpperCase(tag(locale)) + text.slice(1);
+}
+
 /** A month `YYYY-MM` by its name alone, "enero" (es), "January" (en): the one a payout passes to. */
 export function formatMonthName(locale: string, month: string): string {
   const [year, number] = month.split("-").map(Number);
@@ -93,4 +99,34 @@ export function formatClock(locale: string, clock: string): string {
       timeZone: "UTC",
     }).format(new Date(Date.UTC(1970, 0, 1, hour ?? 0, minute ?? 0))),
   );
+}
+
+function utcDay(day: string): Date {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, date ?? 1));
+}
+
+/** A calendar day `YYYY-MM-DD` as its weekday and number: "jueves 24" (es), "Thursday 24" (en). */
+export function formatWeekdayDay(locale: string, day: string): string {
+  const weekday = new Intl.DateTimeFormat(tag(locale), { weekday: "long", timeZone: "UTC" }).format(
+    utcDay(day),
+  );
+  return `${weekday} ${Number(day.slice(8, 10))}`;
+}
+
+/** A calendar day's short weekday, "mié" (es), "Wed" (en), for a date tile. */
+export function formatWeekdayShort(locale: string, day: string): string {
+  return new Intl.DateTimeFormat(tag(locale), { weekday: "short", timeZone: "UTC" })
+    .format(utcDay(day))
+    .replace(/\.$/, "");
+}
+
+/** How long ago, "hace 20 min" (es), "20 min. ago" (en). */
+export function formatAgo(locale: string, iso: string, now: number): string {
+  const minutes = Math.max(1, Math.round((now - Date.parse(iso)) / 60_000));
+  const format = new Intl.RelativeTimeFormat(tag(locale), { numeric: "always", style: "short" });
+  if (minutes < 60) return format.format(-minutes, "minute");
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return format.format(-hours, "hour");
+  return format.format(-Math.round(hours / 24), "day");
 }

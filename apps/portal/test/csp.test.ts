@@ -111,8 +111,9 @@ describe("Permissions-Policy (spec 026)", () => {
     ]);
   });
 
-  it("allows geolocation on the provider panel's purchase page only (spec 029 C18)", () => {
-    expect(PURCHASE_ROUTE).toBe("/:locale/provider/validate/:code/purchase");
+  it("allows geolocation on the validation page, where the purchase is registered (spec 029 C18, spec 039)", () => {
+    // One segment after the code: the page itself, not «Canjear puntos» under it.
+    expect(PURCHASE_ROUTE).toBe("/:locale/provider/validate/:code");
     expect(PICKER_ROUTES).not.toContain(PURCHASE_ROUTE);
   });
 

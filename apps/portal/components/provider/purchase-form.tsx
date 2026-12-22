@@ -3,34 +3,43 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import type { ProviderPurchaseView, ProviderValidationView } from "@guidesk/contracts";
-import { guestPaysCrc } from "@guidesk/domain";
-import { check, Icon } from "@guidesk/ui";
-import { ApiError } from "@/lib/api";
-import { formatColones, formatPercent, formatShortDay, formatTime } from "@/lib/provider/format";
+import type {
+  ProviderPurchaseView,
+  ProviderSouvenir,
+  ProviderSouvenirs,
+  ProviderValidationView,
+} from "@guidesk/contracts";
+import { guestPaysCrc, purchasePoints } from "@guidesk/domain";
+import { check, gift, Icon } from "@guidesk/ui";
+import { ApiError, apiFetch } from "@/lib/api";
+import { businessPath } from "@/lib/provider/api";
+import { formatColones, formatTime } from "@/lib/provider/format";
 import { locationPermission, readLocation } from "@/lib/provider/location";
-import { parseColones, sendPurchase, type PurchaseDraft } from "@/lib/provider/purchase";
+import {
+  parseColones,
+  refusalKey,
+  sendPurchase,
+  type PurchaseDraft,
+} from "@/lib/provider/purchase";
 import { keptReason } from "@/lib/provider/queue";
 import { rememberReturnTo } from "@/lib/sign-in-email";
+import { BackLink } from "../shell/back-link";
+import { CorrectionSheet } from "./correction-sheet";
 import { InvoicePhotoInput, type InvoicePhoto } from "./invoice-photo-input";
 import { LocationGate, type LocationState } from "./location-gate";
 import { useProvider } from "./provider-context";
 import { useQueue } from "./queue-context";
-
-/** The refusals that end this purchase; anything else may be tried again. */
-export function refusalMessage(code: string, t: ReturnType<typeof useTranslations>): string {
-  if (code === "already_registered") return t("alreadyRegistered");
-  if (code === "validation_expired") return t("expired");
-  return t("failed");
-}
+import { SumRows } from "./sum-rows";
+import { CodeStats, resultActions, ValidBanner } from "./validation-result";
 
 /**
- * «Registrar compra» (spec 029 P3, FR-015 to FR-018, FR-023): the total before the discount, the
- * invoice photo when there is one (spec 039 FR-030) and the phone's location, then one purchase for
- * this validation. The send id is made once, so tapping again after a lost answer gets the same
- * purchase back (FR-028). Only
- * without an answer, or when the session ended, is the purchase kept on the phone and sent from
- * there (US4, FR-024); a server error says so and leaves the form as it was.
+ * The code and its purchase together (spec 029 P3, FR-015 to FR-018, FR-023; spec 039 mockups):
+ * «Código válido» with the discount and the guest's points, the total before the discount with
+ * what the guest pays and earns, the receipt photo when there is one (FR-030) and the phone's
+ * location, then «Registrar compra» and, at a shop, «Canjear puntos». The send id is made once,
+ * so tapping again after a lost answer gets the same purchase back (FR-028). Only without an
+ * answer, or when the session ended, is the purchase kept on the phone and sent from there (US4,
+ * FR-024); a server error says so and leaves the form as it was.
  */
 export function PurchaseForm({ view }: { view: ProviderValidationView }) {
   const t = useTranslations("provider.purchase");
@@ -50,7 +59,8 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
     reason: "offline" | "signed_out";
   } | null>(null);
   const sendId = useRef<string | null>(null);
-  const doneHeading = useRef<HTMLHeadingElement>(null);
+  const banner = useRef<HTMLDivElement>(null);
+  const actions = resultActions(view, business.status === "out");
 
   useEffect(() => {
     let live = true;
@@ -69,9 +79,8 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
     };
   }, []);
 
-  useEffect(() => {
-    if (done || queued) doneHeading.current?.focus();
-  }, [done, queued]);
+  // The answer replaces «Validando…»: focus moves to it so a screen reader reads it.
+  useEffect(() => banner.current?.focus(), [view.validationId]);
 
   // This page says where its own purchase is, so the tabs' banner leaves it out meanwhile.
   const { setOnPage } = queue;
@@ -92,14 +101,13 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
     event.preventDefault();
     const deviceTime = new Date().toISOString();
     const totalCrc = parseColones(total);
-    const next = {
-      ...(total.trim() === ""
+    setErrors(
+      total.trim() === ""
         ? { total: t("totalRequired") }
         : totalCrc === null
           ? { total: t("totalRange") }
-          : {}),
-    };
-    setErrors(next);
+          : {},
+    );
     setMessage(null);
     // Spec 039 FR-030: the photo is optional; the location stays required (`locate`).
     if (totalCrc === null) return;
@@ -136,7 +144,7 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
         setPhoto(null);
         setErrors({ photo: t("photoError") });
       } else {
-        setMessage(refusalMessage(problem.code, t));
+        setMessage(t(refusalKey(problem.code)));
       }
     } finally {
       setBusy(false);
@@ -145,171 +153,305 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
 
   // A purchase kept on the phone and sent while this page is open reads as registered.
   const registered = done ?? (queued ? queue.delivered[queued.draft.sendId] : null) ?? null;
-  // V1 FD 31: at the till the next guest is next, so validating another code is the main action.
-  const nextSteps = (
-    <div className="provider-actions">
-      <Link className="button button-primary" href={`/${locale}/provider`}>
-        {provider("result.another")}
-      </Link>
-      <Link className="button button-secondary" href={`/${locale}/provider/purchases`}>
-        {t("toPurchases")}
-      </Link>
-    </div>
-  );
 
   if (queued && !registered) {
-    const signedOut = queued.reason === "signed_out";
-    const kept = queue.records.find((item) => item.validationId === view.validationId);
-    return (
-      <div className="provider-column">
-        <section className="card provider-result" aria-labelledby={`${id}-done`}>
-          <h1 key="title" id={`${id}-done`} ref={doneHeading} tabIndex={-1}>
-            {t("queued")}
-          </h1>
-          <p className="provider-result-code">{view.code}</p>
-          <p>
-            {formatColones(locale, queued.draft.totalCrc)} ·{" "}
-            {formatTime(locale, queued.draft.deviceTime, business.timeZone)}
-          </p>
-          {kept?.state === "refused" ? (
-            <p className="field-error" role="alert">
-              {provider("purchases.refused", { reason: refusalMessage(kept.reason ?? "", t) })}
-            </p>
-          ) : (
-            <p className="muted">{signedOut ? t("queuedSignedOut") : t("queuedBody")}</p>
-          )}
-        </section>
-        {signedOut ? (
-          <div className="provider-actions">
-            <Link
-              className="button button-primary"
-              href={`/${locale}/provider/sign-in`}
-              onClick={() => rememberReturnTo(`/${locale}/provider/purchases`)}
-            >
-              {t("signInAgain")}
-            </Link>
-            <Link className="button button-secondary" href={`/${locale}/provider`}>
-              {provider("result.another")}
-            </Link>
-          </div>
-        ) : (
-          nextSteps
-        )}
-      </div>
-    );
+    return <QueuedPurchase draft={queued.draft} reason={queued.reason} view={view} />;
   }
-
   if (registered) {
     return (
-      <div className="provider-column">
-        <section className="card provider-result is-valid" aria-labelledby={`${id}-done`}>
-          <span className="provider-result-icon" aria-hidden="true">
-            <Icon data={check} />
-          </span>
-          <h1 key="title" id={`${id}-done`} ref={doneHeading} tabIndex={-1}>
-            {t("done")}
-          </h1>
-          <p className="provider-result-code">{registered.code}</p>
-          <p>
-            {formatColones(locale, registered.totalCrc)} ·{" "}
-            {formatTime(locale, registered.deviceTime, business.timeZone)}
-          </p>
-          <p>{t("donePoints", { points: provider("points", { count: registered.points }) })}</p>
-          {registered.correctableUntil ? (
-            <p className="muted">
-              {t("correctUntil", {
-                time: formatTime(locale, registered.correctableUntil, business.timeZone),
-              })}
-            </p>
-          ) : null}
-        </section>
-        {nextSteps}
-      </div>
+      <PurchaseDone
+        purchase={registered}
+        onChanged={(next) => {
+          if (!next.cancelled) {
+            setDone(next);
+            return;
+          }
+          // Cancelled: the code is free again, and a new purchase needs a new send id.
+          sendId.current = null;
+          setQueued(null);
+          setDone(null);
+        }}
+      />
     );
   }
 
   const totalCrc = parseColones(total);
   const offer = view.offer;
+  const redeemHref = `/${locale}/provider/validate/${encodeURIComponent(view.code ?? "")}/redeem?v=${view.validationId}`;
   return (
-    <div className="provider-column">
-      <h1>{t("title")}</h1>
-      <dl className="card provider-purchase-code">
-        <div>
-          <dt>{t("code")}</dt>
-          <dd className="provider-result-code">{view.code}</dd>
-          {view.validUntil ? (
-            <dd>{t("validUntil", { date: formatShortDay(locale, view.validUntil) })}</dd>
+    <div className="provider-register">
+      <BackLink href={`/${locale}/provider`} label={t("another")} />
+      <h1 className="provider-register-title">{t("title")}</h1>
+      <div className="provider-register-side">
+        <ValidBanner view={view} locale={locale} timeZone={business.timeZone} bannerRef={banner} />
+        <CodeStats view={view} locale={locale} />
+        {actions.redeem ? <Affordable validationId={view.validationId} /> : null}
+      </div>
+      <form className="provider-register-main" onSubmit={(event) => void submit(event)} noValidate>
+        <div className="card provider-total-card">
+          <label htmlFor={`${id}-total`}>{t("total")}</label>
+          <div className="provider-money-input">
+            <span aria-hidden="true">₡</span>
+            <input
+              id={`${id}-total`}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={12}
+              value={total}
+              aria-invalid={errors.total ? true : undefined}
+              aria-describedby={errors.total ? `${id}-total-error` : undefined}
+              onChange={(event) => {
+                setTotal(event.target.value);
+                setErrors((current) => ({ ...current, total: undefined }));
+              }}
+            />
+          </div>
+          {errors.total ? (
+            <p id={`${id}-total-error`} className="field-error" role="alert">
+              {errors.total}
+            </p>
           ) : null}
+          <div aria-live="polite">
+            <SumRows
+              rows={[
+                {
+                  label: t("guestPays"),
+                  value:
+                    offer && totalCrc !== null
+                      ? formatColones(locale, guestPaysCrc(totalCrc, offer.guestDiscountBp))
+                      : "—",
+                },
+                {
+                  label: t("earns"),
+                  value:
+                    totalCrc !== null
+                      ? provider("points", { count: purchasePoints(totalCrc) })
+                      : "—",
+                },
+              ]}
+            />
+          </div>
         </div>
-      </dl>
-      <form
-        className="card provider-purchase-form"
-        onSubmit={(event) => void submit(event)}
-        noValidate
-      >
-        <label htmlFor={`${id}-total`}>{t("total")}</label>
-        <div className="provider-money-input">
-          <span aria-hidden="true">₡</span>
-          <input
-            id={`${id}-total`}
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={12}
-            value={total}
-            aria-invalid={errors.total ? true : undefined}
-            aria-describedby={`${id}-total-help${errors.total ? ` ${id}-total-error` : ""}`}
-            onChange={(event) => {
-              setTotal(event.target.value);
-              setErrors((current) => ({ ...current, total: undefined }));
+
+        <div className="card provider-checks">
+          <InvoicePhotoInput
+            photo={photo}
+            onPhoto={(next) => {
+              setPhoto(next);
+              setErrors((current) => ({ ...current, photo: undefined }));
             }}
+            error={errors.photo ?? null}
+            locale={locale}
+            timeZone={business.timeZone}
           />
+          <LocationGate state={location} onRequest={() => void locate()} />
         </div>
-        <p id={`${id}-total-help`} className="muted">
-          {t("totalHelp")}
-        </p>
-        {errors.total ? (
-          <p id={`${id}-total-error`} className="field-error" role="alert">
-            {errors.total}
-          </p>
-        ) : null}
-        {offer && totalCrc !== null ? (
-          <p className="provider-guest-pays" aria-live="polite">
-            {t("guestPays", {
-              percent: formatPercent(locale, offer.guestDiscountBp),
-              amount: formatColones(locale, guestPaysCrc(totalCrc, offer.guestDiscountBp)),
-            })}
-          </p>
-        ) : null}
-
-        <InvoicePhotoInput
-          photo={photo}
-          onPhoto={(next) => {
-            setPhoto(next);
-            setErrors((current) => ({ ...current, photo: undefined }));
-          }}
-          error={errors.photo ?? null}
-          locale={locale}
-          timeZone={business.timeZone}
-        />
-
-        <p className="muted">{t("locationNote")}</p>
-        <LocationGate state={location} onRequest={() => void locate()} />
 
         {message ? (
           <p className="alert alert-error" role="alert">
             {message}
           </p>
         ) : null}
-        <button
-          type="submit"
-          className="button button-primary"
-          disabled={busy || location.kind === "blocked" || location.kind === "checking"}
-        >
-          {busy ? t("submitting") : t("submit")}
-        </button>
-        <p className="muted">{t("pointsRule")}</p>
+        <div className="provider-register-actions">
+          <button
+            type="submit"
+            className="button button-primary"
+            disabled={busy || location.kind === "blocked" || location.kind === "checking"}
+          >
+            {busy ? t("submitting") : t("submit")}
+          </button>
+          {actions.redeem ? (
+            <Link className="button button-secondary" href={redeemHref}>
+              <Icon data={gift} size={20} />
+              {provider("result.redeem")}
+            </Link>
+          ) : null}
+        </div>
       </form>
+    </div>
+  );
+}
+
+/** «Le alcanza para» on a computer: the souvenirs the guest's points reach (spec 039 mockups). */
+function Affordable({ validationId }: { validationId: string }) {
+  const t = useTranslations("provider.purchase");
+  const provider = useTranslations("provider");
+  const { business } = useProvider();
+  const [catalog, setCatalog] = useState<ProviderSouvenirs | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    apiFetch<ProviderSouvenirs>(
+      businessPath(business.businessId, `/souvenirs?validationId=${validationId}`),
+    )
+      .then((data) => {
+        if (live) setCatalog(data);
+      })
+      // A computer's extra: without it, «Canjear puntos» still lists the catalog.
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [business.businessId, validationId]);
+
+  const fits = catalog?.souvenirs.filter((item) => item.points <= catalog.balance) ?? [];
+  if (!catalog || fits.length === 0) return null;
+  return (
+    <section className="card provider-affordable" aria-labelledby="provider-affordable-title">
+      <h2 id="provider-affordable-title">{t("fits")}</h2>
+      <ul>
+        {fits.slice(0, 3).map((item: ProviderSouvenir) => (
+          <li key={item.souvenirId}>
+            {item.imageUrl ? <img src={item.imageUrl} alt="" width={46} height={46} /> : null}
+            <span>
+              <strong>{item.name}</strong>
+              <span className="provider-list-detail">
+                {t("fitsPoints", {
+                  points: item.points,
+                  balance: provider("points", { count: catalog.balance }),
+                })}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * «Compra registrada» (spec 039 mockups): what to charge, the total, the points and the photo;
+ * «Validar otro código», the main action at the till (V1 FD 31), and «Corregir» while the
+ * purchase's 30 minutes last (FR-020).
+ */
+function PurchaseDone({
+  purchase,
+  onChanged,
+}: {
+  purchase: ProviderPurchaseView;
+  onChanged: (view: ProviderPurchaseView) => void;
+}) {
+  const t = useTranslations("provider.purchase");
+  const provider = useTranslations("provider");
+  const { locale, business } = useProvider();
+  const id = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [correcting, setCorrecting] = useState(false);
+
+  useEffect(() => heading.current?.focus(), [purchase.purchaseId]);
+
+  return (
+    <div className="provider-column provider-done">
+      <div className="provider-done-head">
+        <span className="provider-done-icon" aria-hidden="true">
+          <Icon data={check} size={34} />
+        </span>
+        <h1 id={`${id}-done`} ref={heading} tabIndex={-1}>
+          {t("done")}
+        </h1>
+      </div>
+      <SumRows
+        className="card"
+        rows={[
+          { label: t("charge"), value: formatColones(locale, purchase.guestPaysCrc) },
+          { label: t("totalBefore"), value: formatColones(locale, purchase.totalCrc) },
+          { label: t("earned"), value: provider("points", { count: purchase.points }) },
+          { label: t("photoShort"), value: purchase.hasPhoto ? t("withPhoto") : t("noPhoto") },
+        ]}
+      />
+      <Link className="button button-primary" href={`/${locale}/provider`}>
+        {provider("result.another")}
+      </Link>
+      {purchase.correctableUntil ? (
+        <>
+          <button
+            type="button"
+            className="button button-secondary"
+            aria-haspopup="dialog"
+            onClick={() => setCorrecting(true)}
+          >
+            {t("correct")}
+          </button>
+          <p className="provider-foot">
+            {t("correctUntil", {
+              time: formatTime(locale, purchase.correctableUntil, business.timeZone),
+            })}
+          </p>
+        </>
+      ) : null}
+      {correcting ? (
+        <CorrectionSheet
+          purchase={purchase}
+          onClose={() => setCorrecting(false)}
+          onSaved={(next) => {
+            setCorrecting(false);
+            onChanged(next);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** «Guardada en el teléfono» (US4): the purchase waits on the phone and is sent from there. */
+function QueuedPurchase({
+  draft,
+  reason,
+  view,
+}: {
+  draft: PurchaseDraft;
+  reason: "offline" | "signed_out";
+  view: ProviderValidationView;
+}) {
+  const t = useTranslations("provider.purchase");
+  const provider = useTranslations("provider");
+  const { locale, business } = useProvider();
+  const queue = useQueue();
+  const id = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const signedOut = reason === "signed_out";
+  const kept = queue.records.find((item) => item.validationId === view.validationId);
+
+  useEffect(() => heading.current?.focus(), []);
+
+  return (
+    <div className="provider-column provider-done">
+      <div className="provider-done-head">
+        <h1 id={`${id}-done`} ref={heading} tabIndex={-1}>
+          {t("queued")}
+        </h1>
+        <p className="provider-code-text">{view.code}</p>
+      </div>
+      <SumRows
+        className="card"
+        rows={[
+          { label: t("totalBefore"), value: formatColones(locale, draft.totalCrc) },
+          { label: t("madeAt"), value: formatTime(locale, draft.deviceTime, business.timeZone) },
+        ]}
+      />
+      {kept?.state === "refused" ? (
+        <p className="field-error" role="alert">
+          {provider("purchases.refused", { reason: t(refusalKey(kept.reason ?? "")) })}
+        </p>
+      ) : (
+        <p className="provider-foot">{signedOut ? t("queuedSignedOut") : t("queuedBody")}</p>
+      )}
+      {signedOut ? (
+        <Link
+          className="button button-primary"
+          href={`/${locale}/provider/sign-in`}
+          onClick={() => rememberReturnTo(`/${locale}/provider/purchases`)}
+        >
+          {t("signInAgain")}
+        </Link>
+      ) : null}
+      <Link
+        className={`button ${signedOut ? "button-secondary" : "button-primary"}`}
+        href={`/${locale}/provider`}
+      >
+        {provider("result.another")}
+      </Link>
     </div>
   );
 }

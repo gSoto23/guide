@@ -22,6 +22,7 @@ type GateState =
       accesses: ProviderAccess[];
       access: ProviderAccess;
       business: ProviderBusiness;
+      person: { name: string; email: string };
       contactEmail: string | null;
     };
 
@@ -53,6 +54,7 @@ export function ProviderGate({ locale, children }: { locale: string; children: R
         accesses: me.accesses,
         access,
         business,
+        person: me.person,
         contactEmail: me.contactEmail,
       });
     } catch (error) {
@@ -85,6 +87,7 @@ export function ProviderGate({ locale, children }: { locale: string; children: R
         accesses: ready.accesses,
         access: ready.access,
         business: ready.business,
+        person: ready.person,
         contactEmail: ready.contactEmail,
         switchBusiness: (businessId, { path = "/provider", replace = false } = {}) => {
           rememberChosenBusiness(businessId);

@@ -113,3 +113,19 @@ export function parseColones(input: string): number | null {
   const value = Number(text.replace(/[ .,]/g, ""));
   return value >= 1 && value <= 5_000_000 ? value : null;
 }
+
+/**
+ * A validation's page, where its purchase is registered (spec 039: the code and the purchase
+ * together); «Vinieron: registrar» and «Registrar» in the lists open it too. Always by a full page
+ * load: its location policy applies only to a document loaded there (spec 029 C18).
+ */
+export function purchaseHref(locale: string, code: string, validationId: string): string {
+  return `/${locale}/provider/validate/${encodeURIComponent(code)}?v=${validationId}`;
+}
+
+/** The message key of a refusal that ends a purchase; anything else may be tried again. */
+export function refusalKey(code: string): "alreadyRegistered" | "expired" | "failed" {
+  if (code === "already_registered") return "alreadyRegistered";
+  if (code === "validation_expired") return "expired";
+  return "failed";
+}

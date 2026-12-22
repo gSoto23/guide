@@ -6308,7 +6308,7 @@ html:has(.save-bar) {
 }
 
 /* P5: a purchase's day stays on one line («10 dic», staging 2026-12-14). */
-.ledger-table .statement-day {
+.provider-statement-table .statement-day {
   white-space: nowrap;
 }
 
@@ -6427,8 +6427,9 @@ html:has(.save-bar) {
 
 .provider-business-button {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   width: 100%;
   min-height: var(--tap-min);
   padding: 4px 8px;
@@ -6443,6 +6444,28 @@ html:has(.save-bar) {
 /* The page gray keeps the muted place line at 4.69:1 under the pointer (V1-03). */
 .provider-business-button:hover {
   background: var(--color-bg);
+}
+
+.provider-business-text {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+
+/* Spec 039: the logo and the person are the rail's, from 1024 px. */
+.provider-brand {
+  display: none;
+}
+
+.provider-menu-person {
+  display: grid;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.provider-menu-person > span:first-child {
+  font-weight: 600;
 }
 
 .provider-business-name {
@@ -6520,33 +6543,187 @@ html:has(.save-bar) {
   max-width: 52rem;
 }
 
-.provider-scan {
-  display: flex;
-  gap: var(--space-4);
-  align-items: center;
+/* Validar (spec 039 mockups): the dark scan card, «Escanear código» and the typed code. */
+.provider-validate h1 {
+  margin: 0;
 }
 
-.provider-scan h2 {
-  margin-bottom: var(--space-1);
-  font-size: 1.0625rem;
+.provider-scan-card {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-lg);
+  background: #12392f;
+  color: #ffffff;
 }
 
-.provider-scan-drawing {
-  flex: none;
-  width: 96px;
-  height: auto;
-  color: var(--color-primary);
+.provider-scan-frame {
+  display: grid;
+  place-items: center;
+  width: 44%;
+  aspect-ratio: 1;
+  background:
+    linear-gradient(currentColor, currentColor) top left / 22% 3px no-repeat,
+    linear-gradient(currentColor, currentColor) top left / 3px 22% no-repeat,
+    linear-gradient(currentColor, currentColor) top right / 22% 3px no-repeat,
+    linear-gradient(currentColor, currentColor) top right / 3px 22% no-repeat,
+    linear-gradient(currentColor, currentColor) bottom left / 22% 3px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom left / 3px 22% no-repeat,
+    linear-gradient(currentColor, currentColor) bottom right / 22% 3px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom right / 3px 22% no-repeat;
 }
 
-.provider-or {
+.provider-scan-button {
+  margin-top: 0;
+}
+
+.provider-scan-note {
   margin: 0;
   color: var(--color-text-muted);
-  text-align: center;
 }
 
 .provider-code-form {
   display: grid;
   gap: var(--space-2);
+  margin-top: 0;
+}
+
+.provider-code-form label {
+  font-weight: 600;
+}
+
+.provider-code-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.provider-code-row .button {
+  width: auto;
+  margin-top: 0;
+}
+
+.provider-code-row .provider-code-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A heading over a card, with an amber count when it holds things to do (spec 039). */
+.provider-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: 1.25rem;
+}
+
+.provider-count {
+  min-width: 1.5rem;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+/* Rows in a card: a code or an amount with a detail under it, and what to do on the right. */
+.provider-list {
+  margin: 0;
+  padding-block: 0;
+  list-style: none;
+}
+
+.provider-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.provider-list-row:last-child {
+  border-bottom: 0;
+}
+
+.provider-list-row > a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  color: inherit;
+  text-decoration: none;
+}
+
+.provider-list-row > a > svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.provider-list-row > a:hover .provider-amount,
+.provider-list-row.is-selected .provider-amount {
+  text-decoration: underline;
+}
+
+.provider-list-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.provider-list-text .badge {
+  justify-self: start;
+}
+
+.provider-list-detail {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.provider-list-row .button {
+  flex: none;
+}
+
+.provider-list-row.is-cancelled .provider-amount {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.provider-code-text {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.provider-amount,
+.provider-list-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.provider-list-value {
+  flex: none;
+}
+
+.provider-foot {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.provider-more {
+  justify-self: start;
+  margin: 0;
+  padding: var(--space-2) 0;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .provider-code-input {
@@ -6559,11 +6736,6 @@ html:has(.save-bar) {
 .provider-code-input::placeholder {
   letter-spacing: normal;
   text-transform: none;
-}
-
-.provider-footnote {
-  font-size: 0.875rem;
-  text-align: center;
 }
 
 .provider-result {
@@ -6656,27 +6828,366 @@ html:has(.save-bar) {
   gap: var(--space-2);
 }
 
-/* Spec 029 P3: «Registrar compra» and Compras. */
-.provider-purchase-code {
+/* Spec 029 P3: «Registrar compra» and Compras; spec 039: the code and the purchase together, two
+   columns from 1024 px (the form, then the code, its stats and «Le alcanza para»). */
+.provider-register {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.provider-register > .back-link {
+  justify-self: start;
+}
+
+.provider-register-title {
   margin: 0;
 }
 
-.provider-purchase-code dt {
+.provider-register-side,
+.provider-register-main {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.provider-register .card,
+.provider-done .card,
+.provider-redeem .card,
+.provider-statement .card,
+.provider-purchases .card,
+.provider-bookings-lists .card,
+.provider-validate .card {
+  margin-top: 0;
+}
+
+.provider-affordable {
+  display: none;
+}
+
+.provider-valid {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-success-bg);
+}
+
+.provider-valid:focus {
+  outline: none;
+}
+
+.provider-valid:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+
+.provider-valid-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+  color: #ffffff;
+}
+
+.provider-valid-text {
+  display: grid;
+  min-width: 0;
+}
+
+.provider-valid-text > strong {
+  color: var(--color-success);
+  font-size: 1.1875rem;
+}
+
+.provider-code-stats {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+}
+
+.provider-code-stats > div {
+  padding: var(--space-3) var(--space-4);
+}
+
+.provider-code-stats > div + div {
+  border-left: 1px solid var(--color-border);
+}
+
+.provider-code-stats dt {
   color: var(--color-text-muted);
   font-size: 0.875rem;
+  font-weight: 600;
 }
 
-.provider-purchase-code dd {
+.provider-code-stats dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.provider-total-card {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-1);
+}
+
+.provider-total-card > label {
+  font-weight: 600;
+}
+
+/* The ₡ inside the field, as drawn: the frame is the wrapper's, and so is the focus ring. */
+.provider-total-card .provider-money-input {
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.provider-total-card .provider-money-input:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.provider-total-card .provider-money-input:has(input[aria-invalid="true"]) {
+  border-color: var(--color-danger);
+}
+
+.provider-total-card .provider-money-input > span {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.provider-total-card .provider-money-input input {
+  min-height: 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.provider-total-card .provider-money-input input:focus-visible {
+  outline: none;
+}
+
+/* «El huésped paga ₡14 400», «Gana 16 puntos»: a label on the left, its value on the right. */
+.provider-sum-rows {
   margin: 0;
 }
 
-.provider-purchase-form {
+.card.provider-sum-rows {
+  padding-block: var(--space-1);
+}
+
+.provider-sum-rows > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-height: 52px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.provider-sum-rows > div:last-child {
+  border-bottom: 0;
+}
+
+.provider-sum-rows dt {
+  color: var(--color-text-muted);
+}
+
+.provider-sum-rows dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* «Foto del recibo» and «Ubicación»: a row each, with its icon, its state and its button. */
+.provider-checks {
+  padding-block: var(--space-1);
+}
+
+.provider-step + .provider-step {
+  border-top: 1px solid var(--color-border);
+}
+
+.provider-step-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) 0;
+}
+
+.provider-step-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.provider-step-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.provider-step-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.provider-step-title {
+  font-weight: 600;
+}
+
+.provider-step-detail {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.provider-step-state:empty {
+  display: none;
+}
+
+.provider-step .field-error {
+  margin: 0 0 var(--space-2);
+}
+
+.provider-step .provider-location {
+  margin-bottom: var(--space-3);
+}
+
+.provider-register-actions {
   display: grid;
   gap: var(--space-2);
 }
 
-.provider-purchase-form > .button-primary {
-  margin-top: var(--space-2);
+.provider-register-actions .button {
+  margin-top: 0;
+}
+
+/* «Compra registrada» and «Canje registrado» (spec 039 mockups). */
+.provider-done-head {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  text-align: center;
+}
+
+.provider-done-head h1 {
+  margin: 0;
+}
+
+.provider-done-head h1:focus {
+  outline: none;
+}
+
+.provider-done-head p {
+  margin: 0;
+}
+
+.provider-done-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+  color: #ffffff;
+}
+
+.provider-done > .button {
+  margin-top: 0;
+}
+
+@media (max-width: 1023px) {
+  /* On a phone the banner says where the cashier is; the title stays for screen readers. */
+  .provider-register-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1024px) {
+  .provider-register {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-areas:
+      "back back"
+      "title title"
+      "main side";
+    gap: var(--space-4) var(--space-6);
+    max-width: 64rem;
+  }
+
+  .provider-register > .back-link {
+    grid-area: back;
+  }
+
+  .provider-register-title {
+    grid-area: title;
+  }
+
+  .provider-register-main {
+    grid-area: main;
+  }
+
+  .provider-register-side {
+    grid-area: side;
+  }
+
+  .provider-affordable {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .provider-affordable h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+  }
+
+  .provider-affordable ul {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .provider-affordable li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .provider-affordable li > span {
+    display: grid;
+  }
+
+  .provider-affordable img {
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+  }
 }
 
 .provider-money-input {
@@ -6697,11 +7208,6 @@ html:has(.save-bar) {
   font-variant-numeric: tabular-nums;
 }
 
-.provider-guest-pays {
-  margin: 0;
-  font-weight: 600;
-}
-
 .invoice-photo {
   display: grid;
   gap: var(--space-2);
@@ -6716,19 +7222,6 @@ html:has(.save-bar) {
   font-weight: 600;
 }
 
-.invoice-photo-taken {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.invoice-photo-taken img {
-  width: 72px;
-  height: 96px;
-  border-radius: var(--radius-md);
-  object-fit: cover;
-}
-
 .provider-location p {
   margin: 0 0 var(--space-2);
 }
@@ -6740,8 +7233,13 @@ html:has(.save-bar) {
   margin: 0 auto;
 }
 
-.provider-purchases-header h1 {
-  margin-bottom: var(--space-1);
+.provider-purchases h1 {
+  margin: 0;
+}
+
+.provider-purchases > .segmented {
+  justify-self: start;
+  margin: 0;
 }
 
 .provider-purchases-columns {
@@ -6750,37 +7248,22 @@ html:has(.save-bar) {
   align-items: start;
 }
 
-.provider-rows {
+.provider-purchases-side,
+.provider-purchases-days {
   display: grid;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-  padding: 0;
-  list-style: none;
+  gap: var(--space-5);
 }
 
-.provider-rows > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
+.provider-purchases-side:empty {
+  display: none;
 }
 
-.provider-rows > li.is-cancelled > span:not(.badge) {
-  color: var(--color-text-muted);
-  text-decoration: line-through;
+.provider-day-title {
+  justify-content: space-between;
 }
 
-.provider-rows .provider-report {
-  flex-basis: 100%;
-}
-
-.provider-totals {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  font-weight: 700;
+.provider-purchases-side > section > .button {
+  margin-top: var(--space-3);
 }
 
 .provider-sheet[open] {
@@ -6803,7 +7286,6 @@ html:has(.save-bar) {
 }
 
 .provider-refused {
-  flex-basis: 100%;
   color: var(--color-danger);
 }
 
@@ -6817,76 +7299,158 @@ html:has(.save-bar) {
   margin: 0;
 }
 
-/* Spec 029 P5: Estado de cuenta. */
+/* Spec 029 P5: Estado; spec 039 mockups: what the month comes to, how, and its purchases beside it
+   from 1024 px. */
 .provider-statement {
   display: grid;
   gap: var(--space-4);
-  max-width: 64rem;
+  max-width: 72rem;
   margin: 0 auto;
 }
 
-.provider-statement-row {
-  grid-template-columns: 1fr auto;
+.provider-statement > .back-link {
+  justify-self: start;
 }
 
-.provider-statement-row > p {
-  font-weight: 700;
+.provider-statement-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.provider-statement-head h1,
+.provider-statement-sub {
+  margin: 0;
+}
+
+.provider-statement-sub,
+.provider-statement-tools {
+  display: none;
+}
+
+.provider-statement-tools {
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.provider-statement-tools .button {
+  width: auto;
+  margin-top: 0;
+}
+
+.provider-month-select {
+  width: auto;
+  min-height: var(--tap-min);
+  border-radius: var(--radius-full);
+}
+
+.provider-statement-columns,
+.provider-statement-main,
+.provider-statement-purchases {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.provider-statement-purchases {
+  gap: var(--space-2);
+}
+
+.provider-owed {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.provider-owed p {
+  margin: 0;
+}
+
+.provider-owed-label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.provider-owed-amount {
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-/* Spec 029 P4: «Canjear puntos». */
-.provider-redeem {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 64rem;
-  margin: 0 auto;
-}
-
-.provider-redeem-header h1 {
-  margin-bottom: var(--space-1);
-}
-
-.provider-redeem-balance {
-  margin: 0;
-}
-
-.provider-redeem-balance dt {
+.provider-owed-note {
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
-.provider-redeem-balance dd {
+.provider-statement-table {
+  padding-block: 0;
+}
+
+.provider-statement-photo {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.provider-statement-photo a {
+  margin-left: var(--space-2);
+}
+
+.provider-statement-photo .badge {
+  white-space: nowrap;
+}
+
+@media (max-width: 1023px) {
+  /* A phone lists the purchases on «Ver las N compras». */
+  .provider-statement-purchases:not(.is-open) > :is(.card, .provider-section-title) {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .provider-statement-sub {
+    display: block;
+  }
+
+  .provider-statement-tools {
+    display: flex;
+  }
+
+  .provider-statement-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .provider-statement-purchases:not(.is-open) tr.is-extra,
+  .provider-statement-purchases.is-short .provider-more {
+    display: none;
+  }
+}
+
+/* Spec 029 P4: «Canjear puntos»; spec 039: a stepper on each souvenir. */
+.provider-redeem h1 {
   margin: 0;
 }
 
-.provider-redeem-points {
-  font-size: 1.75rem;
-  font-weight: 700;
+.provider-redeem > .back-link {
+  justify-self: start;
 }
 
 .provider-redeem-form {
   display: grid;
   gap: var(--space-4);
-  align-items: start;
+}
+
+.provider-redeem-form > .button {
+  margin-top: 0;
 }
 
 .provider-catalog {
   margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.provider-catalog legend {
-  margin-bottom: var(--space-2);
-  padding: 0;
-  font-weight: 600;
-}
-
-.provider-catalog ul {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
+  padding-block: 0;
   list-style: none;
 }
 
@@ -6894,26 +7458,17 @@ html:has(.save-bar) {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 56px;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  cursor: pointer;
+  min-height: 72px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
 }
 
-.souvenir-option:has(input:checked) {
-  border-color: var(--color-primary);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
+.souvenir-option:last-child {
+  border-bottom: 0;
 }
 
-.souvenir-option:has(input:focus-visible) {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.souvenir-option.is-disabled {
-  cursor: not-allowed;
+.souvenir-option.is-disabled img {
+  opacity: 0.55;
 }
 
 .souvenir-option.is-disabled .souvenir-option-name,
@@ -6921,22 +7476,55 @@ html:has(.save-bar) {
   color: var(--color-text-muted);
 }
 
-.souvenir-option input {
-  width: 22px;
-  height: 22px;
+.souvenir-option img,
+.souvenir-option-blank {
+  width: 54px;
+  height: 54px;
   flex: none;
-}
-
-.souvenir-option img {
-  width: 48px;
-  height: 48px;
-  flex: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
   object-fit: cover;
 }
 
-/* The name on its own line, the points and «No alcanza» under it, so a narrow row never squeezes
-   the name or pushes the pill out of the card (V1-07). */
+.souvenir-option-state {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.souvenir-stepper {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.souvenir-stepper button {
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.souvenir-stepper button:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.souvenir-stepper output {
+  min-width: 1ch;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* The name on its own line and the points under it, so a narrow row never squeezes the name (V1-07). */
 .souvenir-option-text {
   display: grid;
   flex: 1;
@@ -6946,39 +7534,6 @@ html:has(.save-bar) {
 
 .souvenir-option-name {
   font-weight: 600;
-}
-
-.souvenir-option-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.provider-redeem-summary {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.provider-redeem-summary p {
-  margin: 0;
-}
-
-.provider-redeemed {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 1024px) {
-  .provider-redeem-form {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  }
-
-  .provider-redeem-summary {
-    position: sticky;
-    top: var(--space-4);
-  }
 }
 
 @media (min-width: 1024px) {
@@ -6999,11 +7554,11 @@ html:has(.save-bar) {
 
 .provider-bookings-lists {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .provider-bookings-lists h1 {
-  margin-bottom: var(--space-1);
+  margin: 0;
 }
 
 .provider-bookings-detail,
@@ -7015,31 +7570,73 @@ html:has(.save-bar) {
   display: block;
 }
 
-.booking-rows > li {
+/* Spec 039 mockups: a booking to answer is a card with its three answers. */
+.booking-cards {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
   padding: 0;
+  list-style: none;
 }
 
-.booking-rows > li > a {
+.booking-card {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.booking-card.is-selected {
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.booking-card p {
+  margin: 0;
+}
+
+.booking-card-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-  width: 100%;
-  min-height: var(--tap-min);
-  padding: var(--space-3) 0;
-  color: inherit;
+  gap: var(--space-2);
+}
+
+.booking-card-when {
+  color: var(--color-text);
+  font-size: 1.125rem;
+  font-weight: 700;
   text-decoration: none;
 }
 
-.booking-rows > li > a:hover .booking-row-when,
-.booking-rows > li.is-selected .booking-row-when {
+.booking-card-when:hover {
   text-decoration: underline;
 }
 
-.booking-row-action {
-  color: var(--color-link);
-  font-weight: 600;
+.booking-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.booking-date {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  width: 48px;
+  padding: 4px 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  line-height: 1.2;
+}
+
+.booking-date > span {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.booking-date > strong {
+  font-size: 1.25rem;
 }
 
 .booking-detail {
@@ -7109,6 +7706,8 @@ html:has(.save-bar) {
 
 .side-item .nav-count {
   margin-left: auto;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
 }
 
 @media (min-width: 1024px) {
@@ -7145,7 +7744,15 @@ html:has(.save-bar) {
   }
 
   .provider-business-menu {
-    inset: 88px auto auto 12px;
+    inset: 132px auto auto 12px;
+  }
+
+  .provider-brand {
+    display: inline-flex;
+  }
+
+  .provider-business-button .avatar {
+    display: none;
   }
 }
 

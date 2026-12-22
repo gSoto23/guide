@@ -6,10 +6,13 @@ import es from "@guidesk/i18n/messages/es.json";
 import type { ProviderValidationView } from "@guidesk/contracts";
 import { codeForPath } from "../components/provider/code-entry";
 import {
+  CodeStats,
   resultActions,
+  ValidBanner,
   ValidationProblem,
   ValidationResult,
 } from "../components/provider/validation-result";
+import { purchaseHref } from "../lib/provider/purchase";
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) =>
@@ -64,16 +67,38 @@ const TZ = "America/Costa_Rica";
 const result = (view: ProviderValidationView, out = false) =>
   render(createElement(ValidationResult, { view, locale: "es", timeZone: TZ, out, now: NOW }));
 
+const banner = (view: ProviderValidationView) =>
+  render(
+    createElement("div", null, [
+      createElement(ValidBanner, { key: "banner", view, locale: "es", timeZone: TZ, now: NOW }),
+      createElement(CodeStats, { key: "stats", view, locale: "es" }),
+    ]),
+  );
+
 describe("the validation result (spec 029 FR-011, FR-012)", () => {
-  it("shows a valid code's last day, place and discount, and the way to register", () => {
-    const html = result(VALID);
+  it("shows a valid code over its purchase: the code, its last day, place and discount (spec 039)", () => {
+    const html = banner(VALID);
     expect(html).toContain("Código válido");
-    expect(html).toContain("16 dic");
-    expect(html).toContain("La Fortuna");
+    expect(html).toContain("LF-7K3Q-M9P2");
+    expect(html).toContain("Vale hasta el 16 dic · La Fortuna");
+    expect(html).toContain("Descuento");
     expect(html).toContain("10");
-    expect(html).toContain("Sin el nombre del huésped");
-    expect(html).toContain(`/es/provider/validate/LF-7K3Q-M9P2/purchase?v=${VALID.validationId}`);
-    expect(html).not.toContain("/redeem");
+    // No balance at a business that isn't a shop.
+    expect(html).not.toContain("Puntos del huésped");
+    expect(banner({ ...VALID, offer: null, balance: 84 })).toContain("Puntos del huésped");
+    // The purchase is registered on the validation's own page (spec 039: code and purchase together).
+    expect(purchaseHref("es", "LF-7K3Q-M9P2", VALID.validationId)).toBe(
+      `/es/provider/validate/LF-7K3Q-M9P2?v=${VALID.validationId}`,
+    );
+    // Once it takes no purchase, the result says why and keeps the facts.
+    const registered = result({
+      ...VALID,
+      purchase: { purchaseId: "p" } as ProviderValidationView["purchase"],
+    });
+    expect(registered).toContain("16 dic");
+    expect(registered).toContain("La Fortuna");
+    expect(registered).toContain("Sin el nombre del huésped");
+    expect(registered).not.toContain("/redeem");
   });
 
   it("explains expired, not yet valid, another country, revoked and unknown", () => {
@@ -164,11 +189,11 @@ describe("the validation result (spec 029 FR-011, FR-012)", () => {
         time: null,
       },
     };
-    const html = result(booking);
+    const html = banner(booking);
     expect(html).toContain("Válido por la reserva");
     expect(html).toContain("venció el 13 dic: vale solo para registrar esta reserva");
-    expect(html).toContain("Sin el nombre del huésped");
-    expect(html).toContain(`/es/provider/validate/LF-7K3Q-M9P2/purchase?v=${VALID.validationId}`);
+    expect(html).toContain("Reserva aquí: 13 dic");
+    expect(html).not.toContain("Puntos del huésped");
     expect(resultActions(booking, false, NOW)).toEqual({
       windowClosed: false,
       register: true,

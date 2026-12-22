@@ -15,8 +15,10 @@ import { ProviderWelcome } from "../components/provider/welcome";
 
 /**
  * Commission visibility in the provider panel (founder decision, 2026-12-10, «Solo el total a
- * pagar del mes»): no rate or commission on the welcome, in Compras or on a purchase; Estado is the
- * Dueño's only, with the month's total to pay; a Caja sees no amount owed anywhere.
+ * pagar del mes»; spec 039, the founder's mockups of 2026-12-21): no rate or commission on the
+ * welcome, in Compras or on a purchase; Estado is the Dueño's only, with the month's total to pay
+ * and how it comes out (sales, commission and its rate, souvenirs' credits), never the split
+ * between Guidesk and the host; a Caja sees no amount owed anywhere.
  */
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) =>
@@ -59,6 +61,7 @@ function context(role: "owner" | "cashier"): ProviderContextValue {
     accesses: [access],
     access,
     business: { ...BUSINESS, role },
+    person: { name: "Ana Prueba", email: "ana@example.com" },
     contactEmail: null,
     switchBusiness: () => undefined,
     refresh: async () => undefined,
@@ -116,29 +119,50 @@ const STATEMENT: ProviderStatement = {
       deviceTime: "2026-12-09T18:00:00.000Z",
       code: "LF-7K3Q-M9P2",
       totalCrc: 18_750,
+      commissionCrc: 1_501,
       hasInvoice: false,
+      hasPhoto: false,
     },
   ],
   adjustments: [],
   redemptions: [],
   reversals: [],
-  totals: { count: 1, salesCrc: 18_750, totalCrc: 1_501 },
+  totals: {
+    count: 1,
+    salesCrc: 18_750,
+    commissionCrc: 1_501,
+    commissionBp: 800,
+    creditsCount: 0,
+    creditsCrc: 0,
+    reversalsCrc: 0,
+    totalCrc: 1_501,
+  },
   issued: null,
   contactEmail: null,
 };
 
-const statement = (data: ProviderStatement, isShop = false) =>
+const NONE = {
+  count: 0,
+  salesCrc: 0,
+  commissionCrc: 0,
+  commissionBp: null,
+  creditsCount: 0,
+  creditsCrc: 0,
+  reversalsCrc: 0,
+};
+
+const statement = (data: ProviderStatement) =>
   render(
     createElement(StatementBody, {
       data,
+      months: [],
       locale: "es",
       businessId: BUSINESS.businessId,
       timeZone: BUSINESS.timeZone,
-      isShop,
     }),
   );
 
-describe("commission visibility (founder decision, 2026-12-10)", () => {
+describe("commission visibility (founder decisions, 2026-12-10 and 2026-12-21)", () => {
   it("gives Estado to the Dueño only", () => {
     const owner = { role: "owner", takesBookings: false } as const;
     expect(providerDestinations(owner).map((place) => place.id)).toEqual([
@@ -171,53 +195,53 @@ describe("commission visibility (founder decision, 2026-12-10)", () => {
     `);
   });
 
-  it("shows the Dueño the month's total to pay, with no commission on any line", () => {
+  it("shows the Dueño the month's total and how it comes out, with each purchase's commission", () => {
     expect(text(statement(STATEMENT))).toMatchInlineSnapshot(`
-      "Estado de cuenta
-      diciembre de 2026
-      Total a pagar del mes, hasta hoy
+      "Estado
+      Lo que pagas y lo que vendiste
+      MesDiciembre de 2026DescargarVas a pagar por diciembre, hasta hoy
       ₡1 501
-      Se cobra al cerrar el mes.
-      Compras
-      1
-      Ventas con Guidesk
+      El total sale el 1 de enero. Se paga antes del 10, por SINPE o transferencia.
+      Cómo sale
+      Ventas · 1 compra
       ₡18 750
-      Compras registradas
-      Compras registradasFecha
-      Código
-      Monto
-      Factura
-      9 dic
-      LF-7K3Q-M9P2
+      Comisión, 8%
+      ₡1 501
+      Compras de diciembre
+      Fecha
+      Venta
+      Comisión
+      Foto
+      9 dic, 12:00 p. m.
       ₡18 750
-      LF-7K3Q-M9P2
-      9 dic · ₡18 750
-      Escríbele a tu contacto de Guidesk con el código y la fecha.
-      Cómo se cobra
-      El mes se paga antes del día 10 del mes siguiente, por transferencia o SINPE Móvil. Guidesk te envía los datos de la cuenta con el estado del mes.
-      Meses anteriores"
+      ₡1 501
+      Sin foto
+      Ver la compra"
     `);
     // Staging, 2026-12-14: the day wrapped to «10 / dic»; its cell keeps one line.
-    expect(statement(STATEMENT)).toContain('<th scope="row" class="statement-day">9 dic</th>');
+    expect(statement(STATEMENT)).toContain('<th scope="row" class="statement-day">9 dic, ');
     const shop = text(
-      statement(
-        {
-          ...STATEMENT,
-          purchases: [],
-          redemptions: [
-            {
-              redemptionId: "r0000000-0000-4000-8000-000000000001",
-              createdAt: "2026-12-09T18:00:00.000Z",
-              points: 40,
-            },
-          ],
-          totals: { count: 0, salesCrc: 0, totalCrc: -5_000 },
-        },
-        true,
-      ),
+      statement({
+        ...STATEMENT,
+        purchases: [],
+        redemptions: [
+          {
+            redemptionId: "r0000000-0000-4000-8000-000000000001",
+            createdAt: "2026-12-09T18:00:00.000Z",
+            points: 40,
+          },
+        ],
+        totals: { ...NONE, creditsCount: 1, creditsCrc: 5_000, totalCrc: -5_000 },
+      }),
     );
-    expect(shop).toContain("Guidesk te paga\n₡5 000");
-    expect(shop).not.toContain("Se cobra al cerrar el mes.");
+    expect(shop).toContain("Guidesk te paga por diciembre, hasta hoy\n₡5 000");
+    expect(shop).toContain("Souvenirs entregados · 1\n− ₡5 000");
+    expect(shop).not.toContain("Se paga antes del 10");
+    // A month with several rates shows the commission without one.
+    const mixed = text(
+      statement({ ...STATEMENT, totals: { ...STATEMENT.totals, commissionBp: null } }),
+    );
+    expect(mixed).toContain("Comisión\n₡1 501");
   });
 
   it("shows a closed month's issued statement and the earlier purchases it bills (spec 031)", () => {
@@ -231,7 +255,9 @@ describe("commission visibility (founder decision, 2026-12-10)", () => {
           deviceTime: "2026-10-31T18:00:00.000Z",
           code: "LF-2W8R-X4N6",
           totalCrc: 20_000,
+          commissionCrc: 1_600,
           hasInvoice: false,
+          hasPhoto: true,
           madeMonth: "2026-10",
           note: "late",
           cancelled: false,
@@ -246,12 +272,12 @@ describe("commission visibility (founder decision, 2026-12-10)", () => {
       },
     };
     const body = text(statement(closed));
-    expect(body).toContain("Total a pagar del mes\n₡1 501");
+    expect(body).toContain("Total de noviembre\n₡1 501");
     expect(body).toContain("Vencido desde el 10 dic");
     expect(body).toContain("Factura simulada SIM-202611-000042.");
     expect(body).toContain("Compras de meses anteriores");
     expect(body).toContain("Llegó después del cierre de octubre de 2026");
-    expect(body).not.toContain("Se cobra al cerrar el mes.");
+    expect(body).not.toContain("hasta hoy");
     const paid = text(
       statement({
         ...closed,
@@ -268,39 +294,39 @@ describe("commission visibility (founder decision, 2026-12-10)", () => {
     const refund = text(
       statement({
         ...closed,
-        totals: { count: 0, salesCrc: 0, totalCrc: -5_000 },
+        totals: { ...NONE, totalCrc: -5_000 },
         issued: { ...closed.issued!, status: "sent" },
       }),
     );
-    expect(refund).toContain("Guidesk te paga\n₡5 000");
+    expect(refund).toContain("Guidesk te paga por noviembre\n₡5 000");
   });
 
-  it("lists a credit Guidesk gives back as an adjustment, with no amount (spec 033b FR-018)", () => {
+  it("lists a credit Guidesk gives back as an adjustment (spec 033b FR-018)", () => {
     const body = text(
-      statement(
-        {
-          ...STATEMENT,
-          purchases: [],
-          reversals: [
-            {
-              redemptionId: "r0000000-0000-4000-8000-000000000002",
-              createdAt: "2026-11-20T18:00:00.000Z",
-              points: 80,
-              madeMonth: "2026-11",
-            },
-          ],
-          totals: { count: 0, salesCrc: 0, totalCrc: 5_000 },
-        },
-        true,
-      ),
+      statement({
+        ...STATEMENT,
+        purchases: [],
+        reversals: [
+          {
+            redemptionId: "r0000000-0000-4000-8000-000000000002",
+            createdAt: "2026-11-20T18:00:00.000Z",
+            points: 80,
+            madeMonth: "2026-11",
+          },
+        ],
+        totals: { ...NONE, reversalsCrc: 5_000, totalCrc: 5_000 },
+      }),
     );
+    expect(body).toContain("Canjes revertidos por Guidesk\n₡5 000");
     expect(body).toContain("Compras de meses anteriores");
-    expect(body).toContain("Canje revertido por Guidesk80 puntosCanjeado en noviembre de 2026");
+    expect(body).toContain("Canje revertido por GuideskCanjeado en noviembre de 202680 puntos");
   });
 
-  it("has no provider message that names a commission, in Spanish or English", () => {
+  it("names a commission on Estado only, and never Guidesk's or the host's share", () => {
     for (const messages of [es.provider, en.provider]) {
-      expect(JSON.stringify(messages)).not.toMatch(/comisi|commission/i);
+      const { statement: estado, ...rest } = messages;
+      expect(JSON.stringify(rest)).not.toMatch(/comisi|commission/i);
+      expect(JSON.stringify(estado)).not.toMatch(/anfitri|host|parte de guidesk|guidesk's share/i);
     }
   });
 });
