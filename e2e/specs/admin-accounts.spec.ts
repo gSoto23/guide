@@ -82,6 +82,8 @@ test("staff look after a host account from «Cuentas»", async ({ page, browser 
   const tools = page.getByRole("dialog", { name: "Cobros y límites" });
   await expect(tools.getByRole("region", { name: "Empezar a cobrar los planes" })).toBeVisible();
   const cap = tools.getByLabel("Ayuda con IA por propiedad (al mes)");
+  // The dialog reads the cap when it opens: wait for it before keeping it.
+  await expect(cap).toHaveValue(/^\d+$/);
   const before = await cap.inputValue();
   const limits = tools.getByRole("region", { name: "Límites" });
   await cap.fill("40");
