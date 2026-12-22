@@ -47,11 +47,14 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
   await signIn(page, uniqueEmail("desktop-layout"));
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  // Onboarding: the primary button is as wide as its label, not the column (FR-001).
+  // Onboarding has the sign-in frame since spec 041 (FR-006): «Continuar» spans its column, as
+  // «Entrar» does, next to the «Lo que sigue» panel.
   await page.goto("/es/onboarding");
   const next = page.getByRole("button", { name: "Continuar" });
   await expect(next).toBeVisible();
-  expect((await box(next)).width).toBeLessThan(320);
+  const column = await box(page.locator(".onboarding-form"));
+  expect((await box(next)).width).toBeGreaterThan(column.width - 2);
+  expect(column.width).toBeLessThan(460);
 
   // Add property: its two icon cards side by side, the recommended pill no wider than its text
   // (FR-015; spec 032b keeps «A mano» and «Con la plantilla»).

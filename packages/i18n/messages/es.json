@@ -112,16 +112,20 @@
   },
   "onboarding": {
     "loading": "Cargando…",
-    "title": "Cuéntanos un poco",
-    "subtitle": "Son 3 preguntas opcionales. Nos ayudan a mostrarte primero lo que necesitas.",
+    "title": "Cuéntanos de tus propiedades",
+    "subtitle": "Tres preguntas cortas y opcionales para preparar tu cuenta.",
     "propertiesQuestion": "¿Cuántas propiedades administras?",
     "buckets": {
       "1_2": "1 o 2",
       "3_10": "De 3 a 10",
       "10_plus": "Más de 10"
     },
-    "pmsQuestion": "¿Usas un sistema de gestión (PMS)?",
-    "pmsOtherLabel": "¿Cuál?",
+    "pmsQuestion": "¿Usas un programa para manejar tus reservas?",
+    "pmsHint": "Por ejemplo, Hostaway, Guesty o Smoobu.",
+    "pmsNo": "No",
+    "pmsYes": "Sí",
+    "pmsWhich": "¿Qué programa usas?",
+    "pmsChoose": "Elige un programa",
     "pms": {
       "hostaway": "Hostaway",
       "guesty": "Guesty",
@@ -134,10 +138,11 @@
       "lodgify": "Lodgify",
       "uplisting": "Uplisting",
       "stays_net": "Stays.net",
-      "other": "Otro",
-      "none": "No uso ninguno"
+      "other": "Otro"
     },
-    "countryQuestion": "¿En qué país están tus propiedades?",
+    "pmsOtherLabel": "Nombre del programa",
+    "countryQuestion": "¿En qué país están?",
+    "countryChoose": "Elige un país",
     "countries": {
       "CR": "Costa Rica",
       "MX": "México",
@@ -151,9 +156,26 @@
       "BR": "Brasil",
       "US": "Estados Unidos"
     },
-    "choose": "Elige una opción",
     "continue": "Continuar",
-    "skip": "Omitir por ahora"
+    "skip": "Omitir por ahora",
+    "next": {
+      "title": "Lo que sigue",
+      "step1Title": "Agrega tu primera propiedad",
+      "step1Body": "Nombre, dirección, ubicación y horarios.",
+      "step2Title": "Completa la guía",
+      "step2Body": "La IA te ayuda a escribirla y a traducirla.",
+      "step3Title": "Comparte el enlace",
+      "step3Body": "Tus huéspedes la abren sin instalar nada."
+    }
+  },
+  "noWorkspace": {
+    "title": "Todavía no tienes propiedades aquí",
+    "bodyStaff": "Entraste como administrador de Guidesk. Para manejar propiedades propias, crea un espacio de trabajo.",
+    "body": "Para manejar propiedades, crea un espacio de trabajo.",
+    "toAdmin": "Ir a Administración",
+    "create": "Crear espacio",
+    "toProvider": "Ir al panel de comercio",
+    "accountFailed": "No pudimos cargar tu cuenta. Revisa tu conexión e inténtalo de nuevo."
   },
   "properties": {
     "loading": "Cargando…",
@@ -981,6 +1003,7 @@
     "nameLabel": "Nombre del nuevo espacio de trabajo",
     "creating": "Creando…",
     "createSubmit": "Crear",
+    "createFailed": "No pudimos crear el espacio de trabajo. Inténtalo de nuevo.",
     "switchFailed": "No pudimos cambiar de espacio de trabajo. Inténtalo de nuevo.",
     "nav": {
       "properties": "Propiedades",
@@ -996,8 +1019,7 @@
       "questions": "Preguntas",
       "extras": "Extras"
     },
-    "loading": "Cargando…",
-    "none": "Sin espacio de trabajo: crea uno"
+    "loading": "Cargando…"
   },
   "settings": {
     "title": "Ajustes",

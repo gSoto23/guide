@@ -12595,3 +12595,247 @@ a.stat-tile-body:hover {
     border-inline-start: 0;
   }
 }
+
+/* Spec 041: onboarding in its own frame (drawings 1 and 2) and accounts with no workspace
+   (drawing 3). ============================================================================== */
+
+/* The logo and «Cerrar sesión» over the form; the sign-in frame's full-width buttons stop here. */
+.onboarding-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  margin-bottom: var(--space-5);
+}
+
+.auth-panel .onboarding-sign-out {
+  width: auto;
+  margin: 0;
+}
+
+.onboarding-subtitle {
+  margin: var(--space-2) 0 0;
+}
+
+.onboarding-form fieldset {
+  margin: var(--space-5) 0 0;
+}
+
+.onboarding-form legend {
+  margin: 0 0 var(--space-2);
+}
+
+.onboarding-form > label {
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+.onboarding-hint {
+  margin: 0 0 var(--space-2);
+}
+
+.onboarding-pms {
+  margin-top: var(--space-2);
+}
+
+/* Answer cards: real radios under the whole card, so a tap anywhere picks it and arrow keys move
+   between them. The chosen one has a thicker border as well as the tint, and the system's
+   highlight in forced colors, so the choice never rests on color alone. */
+.option-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.option-tiles-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.option-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  margin: 0;
+  padding: 12px 6px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.option-tile input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.option-tile-art {
+  color: var(--color-text-muted);
+}
+
+.option-tile:hover {
+  border-color: var(--color-text-muted);
+}
+
+.option-tile:has(input:checked) {
+  padding: 11px 5px;
+  border: 2px solid var(--color-primary);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-strong);
+}
+
+.option-tile:has(input:checked) .option-tile-art {
+  color: var(--color-primary);
+}
+
+.option-tile:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .option-tile:has(input:checked) {
+    padding: 10px 4px;
+    border: 3px solid Highlight;
+  }
+}
+
+.onboarding-continue {
+  margin-top: var(--space-6);
+}
+
+/* Centered under «Continuar» at every width, and only as wide as its words. */
+.auth-panel .onboarding-skip {
+  display: flex;
+  width: fit-content;
+  margin: var(--space-2) auto 0;
+}
+
+/* «Lo que sigue» in the white panel from 1024 px; phones leave the panel out. */
+.next-steps {
+  width: 100%;
+  max-width: 25rem;
+}
+
+.next-steps h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.375rem;
+}
+
+.next-steps ol {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.next-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.next-steps li strong,
+.next-steps li .muted {
+  display: block;
+}
+
+.next-steps li .muted {
+  color: var(--color-text-muted);
+}
+
+.next-step-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-strong);
+  font-weight: 700;
+}
+
+@media (min-width: 1024px) {
+  /* The drawing's form is 28rem wide, the sign-in panel's width without its padding. */
+  .onboarding-shell .auth-panel {
+    align-self: start;
+    max-width: calc(28rem + 2 * var(--space-5));
+  }
+}
+
+/* With no workspace the menu keeps only «Mi cuenta» and «Seguridad». */
+.app-shell:not([data-workspace="none"]) .nav-own,
+.app-shell[data-workspace="none"] .nav-full {
+  display: none;
+}
+
+.app-shell[data-workspace="none"] .bottom-bar > .nav-own {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* The page that needs a workspace, in its place. */
+.no-workspace {
+  display: grid;
+  place-items: center;
+  min-height: 60dvh;
+}
+
+/* From 1024 px the page has no top bar: the window's height less the page padding, so the
+   empty state sits in the middle as drawing 3 shows. */
+@media (min-width: 1024px) {
+  .no-workspace {
+    min-height: calc(100dvh - 2 * var(--space-6) - var(--space-7));
+  }
+}
+
+.no-workspace-box {
+  width: 100%;
+  max-width: 30rem;
+  text-align: center;
+}
+
+.no-workspace-art {
+  margin: 0 auto var(--space-4);
+}
+
+.no-workspace-box h1 {
+  margin: 0 0 var(--space-2);
+}
+
+.no-workspace-actions {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+/* The grid's gap spaces the buttons, without their usual top margin. */
+.no-workspace-actions > .button {
+  margin-top: 0;
+}
+
+.no-workspace .create-workspace {
+  margin-top: var(--space-5);
+  text-align: start;
+}
+
+@media (min-width: 600px) {
+  .no-workspace-actions {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+
+  .no-workspace-actions .button {
+    width: 100%;
+  }
+}

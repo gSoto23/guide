@@ -4,15 +4,48 @@ import type { ReactNode } from "react";
 import { InlineBrandLogo } from "./brand-logo";
 import { DESTINATIONS, type Destination, type DestinationId } from "./shell/destinations";
 import { ExtrasCount } from "./shell/extras-count";
-import { ManagersOnly, MoreButton, NavLink } from "./shell/nav-link";
+import { ManagersOnly, MoreButton, NavLink, PageLink } from "./shell/nav-link";
 import { ShellAccountLink, ShellSwitcher } from "./shell/shell-account";
 import { SignOutButton } from "./shell/sign-out-button";
 
-export type ShellIcons = Record<DestinationId | "more" | "account", ReactNode>;
+export type ShellIcons = Record<DestinationId | "more" | "account" | "security", ReactNode>;
 
 /** Wraps an owners-and-admins entry so the client hides it from invitados (spec 031 FR-024). */
 function gated(destination: Destination, item: ReactNode): ReactNode {
   return destination.managersOnly ? <ManagersOnly key={destination.id}>{item}</ManagersOnly> : item;
+}
+
+/**
+ * The menu of an account with no workspace (spec 041 FR-012): only its own pages, which work
+ * without one. It shows in place of the full lists once the shell is marked `data-workspace="none"`.
+ */
+function OwnPages({
+  locale,
+  icons,
+  itemClass,
+  labels,
+}: {
+  locale: string;
+  icons: ShellIcons;
+  itemClass: string;
+  labels: { account: string; security: string };
+}) {
+  return (
+    <ul className="nav-own">
+      <li>
+        <PageLink href={`/${locale}/settings/account`} className={itemClass}>
+          {icons.account}
+          <span>{labels.account}</span>
+        </PageLink>
+      </li>
+      <li>
+        <PageLink href={`/${locale}/settings/security`} className={itemClass}>
+          {icons.security}
+          <span>{labels.security}</span>
+        </PageLink>
+      </li>
+    </ul>
+  );
 }
 
 /**
@@ -28,6 +61,7 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
   const href = (path: string) => `/${locale}${path}`;
   const bar = DESTINATIONS.filter((destination) => destination.inBar);
   const more = DESTINATIONS.filter((destination) => !destination.inBar);
+  const own = { account: t("nav.account"), security: t("nav.security") };
   return (
     <>
       <header className="app-header">
@@ -38,7 +72,8 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
           <ShellSwitcher />
         </div>
         <nav aria-label="Guidesk" className="side-nav">
-          <ul>
+          <OwnPages locale={locale} icons={icons} itemClass="side-item" labels={own} />
+          <ul className="nav-full">
             {DESTINATIONS.map((destination) =>
               gated(
                 destination,
@@ -56,7 +91,8 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
         </nav>
       </header>
       <nav aria-label="Guidesk" className="bottom-bar">
-        <ul>
+        <OwnPages locale={locale} icons={icons} itemClass="bottom-item" labels={own} />
+        <ul className="nav-full">
           {bar.map((destination) => (
             <li key={destination.id}>
               <NavLink id={destination.id} href={href(destination.path)} className="bottom-item">
