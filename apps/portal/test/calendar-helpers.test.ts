@@ -165,10 +165,24 @@ describe("saved filters (spec 041 FR-020)", () => {
       localStorage: {
         getItem: (key: string) => store.get(key) ?? null,
         setItem: (key: string, value: string) => void store.set(key, value),
+        removeItem: (key: string) => void store.delete(key),
       },
     });
     saveFilters("w1", { propertyId: "p1", channel: "Airbnb", cancelled: true });
     expect(loadFilters("w1")).toEqual({ propertyId: "p1", channel: "Airbnb", cancelled: true });
     expect(loadFilters("w2")).toEqual({ propertyId: "", channel: "", cancelled: false });
+  });
+
+  it("removes the key all workspaces shared before spec 041 (spec 042 FR-012)", () => {
+    const store = new Map([["guidesk.calendar.filters", '{"propertyId":"p1"}']]);
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => void store.set(key, value),
+        removeItem: (key: string) => void store.delete(key),
+      },
+    });
+    expect(loadFilters("w1")).toEqual({ propertyId: "", channel: "", cancelled: false });
+    expect(store.has("guidesk.calendar.filters")).toBe(false);
   });
 });
