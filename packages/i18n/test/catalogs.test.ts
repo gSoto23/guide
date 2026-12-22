@@ -56,6 +56,16 @@ describe("message catalogs (constitution, Principle IX)", () => {
 
   // Spec 039 review: one percent format in the portal, as Intl writes it: «12 %» with a no-break
   // space in Spanish, "12%" in English.
+  // Spec 039 review: the business panel writes Spanish times as Costa Rica does, «12:33 a. m.»,
+  // whose own period ends the sentence: «hasta las 12:33 a. m.», never «a. m..».
+  it("add no period after a time in the business panel's Spanish", () => {
+    const provider = load("es").provider as Catalog;
+    for (const key of keys(provider)) {
+      const text = String(messageAt(provider, key));
+      expect(text, `provider.${key}`).not.toMatch(/\{time\}\./);
+    }
+  });
+
   it("write a percent as Intl does in the portal catalogs", () => {
     const values = (catalog: Catalog): string[] =>
       Object.values(catalog).flatMap((value) =>
