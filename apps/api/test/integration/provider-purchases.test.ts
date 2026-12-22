@@ -704,6 +704,39 @@ describe("GET …/purchases and the invoice (FR-022, FR-043)", () => {
     expect(yesterday.json<ProviderPurchases>().purchases).toEqual([]);
   });
 
+  it("lists a code validated twice once, as its latest validation (spec 039 review)", async () => {
+    const caja = await access(otra, "cashier", "caja-dos-veces");
+    const code = await newCode();
+    const first = await validated(caja, code);
+    const second = await validated(caja, code);
+    const mine = new Set([first, second]);
+    const pendingOf = async () => {
+      const response = await call(caja, "GET", "/purchases");
+      expect(response.statusCode, response.body).toBe(200);
+      return response
+        .json<ProviderPurchases>()
+        .pendingValidations.filter((item) => mine.has(item.validationId))
+        .map((item) => item.validationId);
+    };
+    // A re-scan or a second phone: one row, the latest validation.
+    expect(await pendingOf()).toEqual([second]);
+
+    // Registered from it, the code leaves the list; the earlier validation stays out.
+    const created = await call(
+      caja,
+      "POST",
+      "/purchases",
+      purchaseBody(second, await photo(caja, second)),
+    );
+    expect(created.statusCode, created.body).toBe(201);
+    expect(await pendingOf()).toEqual([]);
+
+    // A later visit is a validation of its own, listed again (one purchase per validation).
+    const third = await validated(caja, code);
+    mine.add(third);
+    expect(await pendingOf()).toEqual([third]);
+  });
+
   it("links to a ready invoice for the business only", async () => {
     const caja = await access(otra, "cashier", "caja-factura");
     const validationId = await validated(caja);

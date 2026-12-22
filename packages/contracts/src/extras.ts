@@ -240,6 +240,8 @@ export interface MemberServiceRequest extends GuestServiceRequest {
   image: { url: string; smallUrl: string | null } | null;
   propertyId: string;
   propertyName: string;
+  /** Spec 039 review: the house's IANA time zone, in which Pedidos says when it expires. */
+  timeZone: string;
   stay: { checkInDate: string; checkoutDate: string; guestName: string | null };
   note: string | null;
   answeredBy: string | null;
@@ -252,3 +254,6 @@ export interface ServiceRequestPage {
   next: string | null;
   waiting: number;
 }
+
+/** Spec 039 review: the menu's count next to «Extras», the same as «Pedidos»'s. */
+export type ServiceRequestsWaiting = Pick<ServiceRequestPage, "waiting">;

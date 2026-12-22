@@ -42,6 +42,7 @@ const BUSINESS: ProviderBusiness = {
   timeZone: "America/Costa_Rica",
   takesBookings: false,
   bookingsToAnswer: 0,
+  hasBookings: false,
 };
 
 function context(role: "owner" | "cashier"): ProviderContextValue {
@@ -164,13 +165,13 @@ const statement = (data: ProviderStatement) =>
 
 describe("commission visibility (founder decisions, 2026-12-10 and 2026-12-21)", () => {
   it("gives Estado to the Dueño only", () => {
-    const owner = { role: "owner", takesBookings: false } as const;
+    const owner = { role: "owner", takesBookings: false, hasBookings: false } as const;
     expect(providerDestinations(owner).map((place) => place.id)).toEqual([
       "validate",
       "purchases",
       "statement",
     ]);
-    const cashier = { role: "cashier", takesBookings: false } as const;
+    const cashier = { role: "cashier", takesBookings: false, hasBookings: false } as const;
     expect(providerDestinations(cashier).map((place) => place.id)).toEqual([
       "validate",
       "purchases",
@@ -218,8 +219,11 @@ describe("commission visibility (founder decisions, 2026-12-10 and 2026-12-21)",
       Sin foto
       Ver la compra"
     `);
-    // Staging, 2026-12-14: the day wrapped to «10 / dic»; its cell keeps one line.
-    expect(statement(STATEMENT)).toContain('<th scope="row" class="statement-day">9 dic, ');
+    // Staging, 2026-12-14: the day wrapped to «10 / dic». It stays whole (a no-break space); in a
+    // narrow column only the time goes under it (spec 039 review, 1280 px).
+    expect(statement(STATEMENT)).toContain(
+      '<th scope="row" class="statement-day">9\u00a0dic, 12:00\u00a0p.\u00a0m.</th>',
+    );
     const shop = text(
       statement({
         ...STATEMENT,

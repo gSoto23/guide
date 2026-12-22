@@ -1,4 +1,5 @@
-import type { HomeExpiry, HomeStay } from "@guidesk/contracts";
+import type { useTranslations } from "next-intl";
+import type { HomeStay } from "@guidesk/contracts";
 import { addDays, todayIn } from "./calendar";
 import { formatLongDay, formatTime } from "./provider/format";
 
@@ -46,10 +47,18 @@ export function relativeDay(day: string, today: string): "today" | "tomorrow" | 
   return day === addDays(today, 1) ? "tomorrow" : "other";
 }
 
+/** When a request expires: the instant, and its house's IANA time zone. */
+export interface RequestExpiry {
+  at: string;
+  timeZone: string;
+  /** With several, every one expires in that same minute. */
+  together?: boolean;
+}
+
 /** When a request expires, in its house's time zone: its day, said from today, and its time. */
 export function expiryParts(
   locale: string,
-  expiry: HomeExpiry,
+  expiry: RequestExpiry,
   now: Date = new Date(),
 ): { day: "today" | "tomorrow" | "other"; date: string; time: string } {
   const date = todayIn(expiry.timeZone, new Date(expiry.at));
@@ -58,6 +67,22 @@ export function expiryParts(
     date: shortWeekday(locale, date),
     time: formatTime(locale, expiry.at, expiry.timeZone),
   };
+}
+
+/**
+ * «Vence hoy, 6:35 p. m.», «Vence mañana, …» or «Vence el mié 23 dic, …», in the house's time
+ * zone: the one rule Inicio and Extras › Pedidos say a request's expiry with (spec 039 review).
+ * For several, whether they expire together or when the first one does (spec 038 FR-012).
+ */
+export function expiryText(
+  t: ReturnType<typeof useTranslations<"home">>,
+  locale: string,
+  expiry: RequestExpiry,
+  count = 1,
+  now: Date = new Date(),
+): string {
+  const key = count === 1 ? "one" : expiry.together ? "together" : "first";
+  return t(`expiry.${key}`, expiryParts(locale, expiry, now));
 }
 
 export interface StripDay {

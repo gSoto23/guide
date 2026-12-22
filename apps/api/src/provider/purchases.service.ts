@@ -184,8 +184,8 @@ export class ProviderPurchasesService {
 
   /**
    * `GET …/purchases`: the day's purchases by device time in the business's zone, the valid
-   * validations still waiting for a purchase, the day's redemptions (spec 039, «Canjes») and the
-   * day's totals (FR-022), in 4 queries.
+   * validations still waiting for a purchase (each code's latest only), the day's redemptions
+   * (spec 039, «Canjes») and the day's totals (FR-022), in 4 queries.
    */
   async list(caller: ProviderCaller, day?: string): Promise<ProviderPurchases> {
     const timeZone = await this.timeZoneOf(caller);
@@ -232,6 +232,14 @@ export class ProviderPurchasesService {
             sql`NOT EXISTS (SELECT 1 FROM purchase p WHERE p.validation_id = ${codeValidation.id}
               AND p.cancelled_at IS NULL)`,
             sql`NOT EXISTS (SELECT 1 FROM redemption r WHERE r.validation_id = ${codeValidation.id})`,
+            // One row per code (spec 039 review): a code validated again here, a re-scan or a
+            // second phone, leaves only its latest validation, whether that one is used or not.
+            sql`NOT EXISTS (SELECT 1 FROM code_validation later
+              WHERE later.business_id = ${codeValidation.businessId}
+                AND later.benefit_code_id = ${codeValidation.benefitCodeId}
+                AND later.result IN ${[...REGISTRABLE_RESULTS]}
+                AND (later.created_at, later.id)
+                  > (${codeValidation.createdAt}, ${codeValidation.id}))`,
           ),
         )
         .orderBy(desc(codeValidation.createdAt)),

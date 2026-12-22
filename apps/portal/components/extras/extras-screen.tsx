@@ -12,6 +12,7 @@ import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { RowMenu } from "@/components/row-menu";
 import { LoadingSkeleton } from "../loading-skeleton";
+import { announceWaiting } from "../shell/extras-count";
 import { ExtrasHeader } from "./extras-header";
 import { HouseFilter, useExtrasHouses } from "./house-filter";
 import { ReasonForm, type ReasonBody } from "./reason-form";
@@ -64,6 +65,8 @@ export function ExtrasScreen({ locale }: { locale: string }) {
     ]);
     setWaiting(nextWaiting);
     setUpcoming(nextUpcoming);
+    // The workspace's count, whatever the house filter: the menu's «Extras» shows it too.
+    announceWaiting(workspace.workspaceId, nextWaiting.waiting);
   }, [workspace, query, propertyId]);
 
   useEffect(() => {

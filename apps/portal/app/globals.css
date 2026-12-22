@@ -7013,11 +7013,6 @@ p.offer-pays.muted {
   }
 }
 
-/* P5: a purchase's day stays on one line («10 dic», staging 2026-12-14). */
-.provider-statement-table .statement-day {
-  white-space: nowrap;
-}
-
 @media (min-width: 1024px) {
   /* Spec 035 FR-030: the one table style, inside a white card. */
   .ledger-table {
@@ -8390,10 +8385,13 @@ p.offer-pays.muted {
   border-radius: var(--radius-full);
 }
 
+/* One track no wider than the column: a table wider than it scrolls in its card instead of running
+   past the page (spec 039 review, 1280 px). */
 .provider-statement-columns,
 .provider-statement-main,
 .provider-statement-purchases {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
 }
@@ -8430,8 +8428,27 @@ p.offer-pays.muted {
   font-size: 0.9375rem;
 }
 
+/* As drawn, the rows run the card's width and the cells keep 16 px from its edges. A purchase's day
+   stays whole («10 dic», staging 2026-12-14; its space is a no-break one); in a narrow column its
+   time goes under it. */
 .provider-statement-table {
-  padding-block: 0;
+  padding: 0;
+}
+
+.provider-statement-table .table-scroll {
+  margin: 0;
+}
+
+.provider-statement-table :is(th, td) {
+  padding-inline: var(--space-2);
+}
+
+.provider-statement-table :is(th, td):first-child {
+  padding-left: var(--space-4);
+}
+
+.provider-statement-table :is(th, td):last-child {
+  padding-right: var(--space-4);
 }
 
 .provider-statement-photo {
@@ -8463,8 +8480,9 @@ p.offer-pays.muted {
     display: flex;
   }
 
+  /* Half the page each, as drawn, but the purchases keep the 23.5 rem their table needs. */
   .provider-statement-columns {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(min(23.5rem, 100%), 1fr);
     gap: var(--space-5);
   }
 
@@ -8748,6 +8766,8 @@ p.offer-pays.muted {
   left: calc(50% + 10px);
 }
 
+/* The host's «Extras» count sits in the «Más» list too (spec 039 review). */
+.more-item .nav-count,
 .side-item .nav-count {
   margin-left: auto;
   background: var(--color-warning-bg);
@@ -10369,6 +10389,11 @@ div + .home-next {
   position: relative;
 }
 
+/* Under «Propiedad», the photo keeps the space a field's label keeps (spec 039 review). */
+.extra-offer > select + .extra-photo-frame {
+  margin-top: var(--space);
+}
+
 .extra-photo-frame > img,
 .extra-photo-none {
   display: block;
@@ -10583,7 +10608,8 @@ div + .home-next {
   margin: var(--space-3) 0 0;
 }
 
-/* «Así lo ve el huésped» needs a third column, so it shows from 1400 px. */
+/* «Así lo ve el huésped»: a third column from 1400 px; from 1024 px, under «Qué ofreces» (spec 039
+   review); a phone leaves it out, as drawn. */
 .extra-preview {
   display: none;
 }
@@ -10860,9 +10886,12 @@ div + .home-next {
     background: none;
   }
 
+  /* The phone's grid starts its items; a card's body and foot take its whole width, so the price
+     and the «…» end at its padding in every card, as drawn (spec 039 review). */
   .extra-card {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     padding: 0;
     border-radius: var(--radius-lg);
     background: var(--color-surface);
@@ -10945,6 +10974,10 @@ div + .home-next {
     margin: 0;
   }
 
+  .extra-actions > .row-menu {
+    margin-right: 0;
+  }
+
   .extra-card > .extra-copy {
     padding: 0 17px 17px;
   }
@@ -10967,6 +11000,7 @@ div + .home-next {
 
   .extra-page-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
     gap: var(--space-4);
   }
 
@@ -10981,6 +11015,16 @@ div + .home-next {
   .extra-photo-frame > img,
   .extra-photo-none {
     height: 190px;
+  }
+
+  /* The rules run down the second column, so the guest's view comes right under the offer; the
+     second row takes what the rules need beyond it. */
+  .extra-page-middle {
+    grid-row: span 2;
+  }
+
+  .extra-preview {
+    display: block;
   }
 }
 
@@ -11024,10 +11068,11 @@ div + .home-next {
 @media (min-width: 1400px) {
   .extra-page-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) 18rem;
+    grid-template-rows: none;
   }
 
-  .extra-preview {
-    display: block;
+  .extra-page-middle {
+    grid-row: auto;
   }
 }
 

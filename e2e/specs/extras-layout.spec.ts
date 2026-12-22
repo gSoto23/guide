@@ -46,7 +46,8 @@ test("Extras fits six widths in both languages, with one short row per request",
   runSql("UPDATE stay SET guest_name = 'Maximiliano Fernández' WHERE id = $1", [otherStay.id]);
   const cleaning = { es: "Limpieza extra", en: "Extra cleaning" };
   const note = "Por la mañana, si es posible.";
-  // Due today, so it says the hour too: «Vence hoy, 6:54 p. m.» takes the most room.
+  // Due today: «Vence hoy, 6:54 p. m.»; the other one, due in 24 hours, «Vence mañana, 6:54 p. m.»,
+  // with the hour too, as Inicio says it.
   seedRequest(guide, stay.id, {
     name: cleaning,
     price: 30,
@@ -120,6 +121,12 @@ test("Extras fits six widths in both languages, with one short row per request",
       const cards = page.locator(".extra-card");
       await expect(cards).toHaveCount(2);
       await expect(page.locator(".tab-count")).toHaveText("2");
+      if (wide) {
+        // Spec 039 review: the menu's «Extras» counts them too, as drawn.
+        await expect(page.locator(".side-item.is-current .nav-count > [aria-hidden]")).toHaveText(
+          "2",
+        );
+      }
       await expectFits(page, where("/extras/catalog"));
       // The extra without a photo shows a tile as big as the photo, so the names stay in line.
       await expect(cards.nth(1).locator("img")).toHaveCount(0);
@@ -135,6 +142,31 @@ test("Extras fits six widths in both languages, with one short row per request",
           wide,
         );
       expect(new Set(places).size, `${where("/extras/catalog")}: names in line`).toBe(1);
+      if (wide) {
+        // Spec 039 review: the price and the «…» end at the card's padding, the same in each card.
+        const ends = await cards.evaluateAll((items) =>
+          items.map((card) => {
+            const right = card.getBoundingClientRect().right;
+            const gap = (selector: string) =>
+              Math.round(right - card.querySelector(selector)!.getBoundingClientRect().right);
+            return [gap(".extra-price"), gap(".row-menu-button")];
+          }),
+        );
+        expect(new Set(ends.flat()).size, `${where("/extras/catalog")}: card ends`).toBe(1);
+
+        // «Así lo ve el huésped» from 1024 px, under «Qué ofreces» until a third column fits; the
+        // photo keeps its distance from «Propiedad» (spec 039 review).
+        await page.goto(`/${locale}/extras/catalog/new`);
+        await expect(page.locator(".extra-offer > select")).toBeVisible();
+        await expect(page.locator(".extra-preview")).toBeVisible();
+        const space = await page.evaluate(() => {
+          const select = document.querySelector(".extra-offer > select")!.getBoundingClientRect();
+          const photo = document.querySelector(".extra-photo-frame")!.getBoundingClientRect();
+          return photo.top - select.bottom;
+        });
+        expect(space, `${where("/extras/catalog/new")}: under «Propiedad»`).toBeGreaterThan(8);
+        await expectFits(page, where("/extras/catalog/new"));
+      }
     }
   }
 });

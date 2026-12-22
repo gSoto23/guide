@@ -2,20 +2,12 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { MemberServiceRequest } from "@guidesk/contracts";
 import { gift, Icon } from "@guidesk/ui";
-import { wholeTimes } from "@guidesk/domain/time-text";
 import { formatStay } from "@/lib/dates";
 import { longWeekday } from "@/lib/extras";
+import { expiryText } from "@/lib/home";
 import { formatMoney, formatTime } from "@/lib/provider/format";
 
 const tag = (lang: "es" | "en") => (lang === "en" ? "en-US" : "es-CR");
-
-/** A calendar day `YYYY-MM-DD` plus `days`, as a day too. */
-const dayAfter = (iso: string, days: number) =>
-  new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
-
-/** The day of an instant in the reader's time zone, `YYYY-MM-DD`. */
-const localDay = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 /** The request's name with its quantity, and its price: the unit's, «c/u» from two on. */
 export function useRequestText(request: MemberServiceRequest, locale: string) {
@@ -86,7 +78,8 @@ function StayLine({
 /**
  * One request waiting for an answer (spec 039, drawings 17 and 21): the extra's photo, its name, the
  * day and time the guest asked for, the house, guest and stay, the guest's note, the price and when
- * it expires. `children` holds «Rechazar», «Aprobar» and the reason form.
+ * it expires, said as Inicio says it, in the house's time zone. `children` holds «Rechazar»,
+ * «Aprobar» and the reason form.
  */
 export function RequestRow({
   locale,
@@ -101,29 +94,16 @@ export function RequestRow({
   children?: ReactNode;
 }) {
   const t = useTranslations("requests");
+  const home = useTranslations("home");
   const lang = locale === "en" ? "en" : "es";
   const { name, price } = useRequestText(request, locale);
-  const expires = new Date(request.expiresAt);
-  const today = localDay(new Date(now));
-  const dueDay = localDay(expires);
-  const due =
-    dueDay === today
-      ? t("expiresToday", {
-          time: wholeTimes(
-            new Intl.DateTimeFormat(tag(lang), { timeStyle: "short" }).format(expires),
-          ),
-        })
-      : dueDay === dayAfter(today, 1)
-        ? t("expiresTomorrow")
-        : t("expires", {
-            day: new Intl.DateTimeFormat(tag(lang), {
-              day: "numeric",
-              month: "short",
-              ...(expires.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" }),
-            })
-              .format(expires)
-              .replace(/\.(?= |$)/g, ""),
-          });
+  const due = expiryText(
+    home,
+    locale,
+    { at: request.expiresAt, timeZone: request.timeZone },
+    1,
+    new Date(now),
+  );
   const time = request.requestedTime
     ? formatTime(locale, `1970-01-01T${request.requestedTime}:00Z`, "UTC")
     : null;
