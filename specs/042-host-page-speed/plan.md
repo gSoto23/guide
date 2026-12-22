@@ -8,9 +8,10 @@ Part A first measures. `scripts/perf-signed-in.sh` migrates a fresh database, st
 the worker, and runs `scripts/perf-signed-in.mjs`. That script signs in synthetic accounts by
 their emailed code (Mailpit), makes one the master administrator, seeds a synthetic host, waits for
 the seeded photos, and runs Lighthouse CI with `lighthouserc.signed-in.json` on the four pages.
-Lighthouse opens each page in a fresh browser and cannot sign in. It sends the host's session
-cookie with each page request, and the portal is built with `API_PROXY_URL` pointing at a small
-relay in the script, which adds the cookie to the browser's own `/api/*` calls. CI runs this as
+Lighthouse opens each page in a fresh browser and cannot sign in. Its browser sends the host's
+session cookie with every request, the page and its own `/api/*` calls alike, and the portal is
+built with `API_PROXY_URL` pointing at the API, as in e2e, so nothing in between changes the
+cookie. The script takes the token out of every report before they are uploaded. CI runs this as
 its own job, `performance-signed-in`, with Postgres and Mailpit services, Lighthouse and Lighthouse
 CI fixed by the lockfile, and Chrome fixed by Playwright's Chrome for Testing.
 
@@ -25,14 +26,32 @@ The coordinator chose the fix on 2026-12-22 (`pr042-speed-note.md` and
 
   The workspace is the one `useWorkspace` will show: `lastWorkspaceId` with an active membership.
   The origin is `API_PROXY_URL`, else `PORTAL_URL`, from configuration. Only the session cookie's
-  own pair is forwarded; the request is a GET with `redirect: "manual"` and `cache: "no-store"`,
-  under one 1 s deadline for the whole request. Anything but a 200 with JSON gives `null`, and the
-  page loads in the browser as before. `MeProvider` takes `initialMe`; `useServerRead` hands a
-  page's data over once, and only for the workspace it was read for.
-- **Leaving (FR-008).** Signing out and a lapsed session leave by `window.location.replace`, which
-  drops the client router's cache. A workspace switch calls `router.refresh()`. A host page
-  restored from the back-forward cache reloads. The service worker handles push only and caches
-  nothing.
+  own pair is forwarded, under the name the API reads there (`__Secure-` when `PORTAL_URL` is
+  HTTPS), with a token's characters and at most 512 of them. The request is a GET with
+  `redirect: "manual"` and `cache: "no-store"`, under one 1 s deadline for the whole request.
+  Anything but a 200 with JSON gives `null`, and the page loads in the browser as before.
+  `MeProvider` takes `initialMe`; `useServerRead` hands a page's data over once, and only to the
+  same user in the same workspace.
+
+  Only what sits inside `ServerDrawn` (`lib/me-context.tsx`) sees the account before React takes
+  over the page: the header and the four pages. Elsewhere `useMeContext` gives no account until
+  then, as before this spec. The first e2e run showed why: «Agregar propiedad» → «Empezar» drew the
+  blank form at once, and React dropped the name typed before it took over; «Ajustes» drew its
+  phone list before its wide layout. A test keeps the list of wrapped files to these five. On the
+  four pages the one field shown at once is Propiedades' search box, which keeps words typed early.
+
+  The read runs on every visit to these pages, in-app navigations included, since the App Router
+  renders a page's server components for those too: two API calls per visit. On production they
+  come from the portal function's addresses, which the CloudFront WAF would count; the
+  implementation plan's §9 lists that as blocking the production launch.
+
+  The guide editor's GET also keeps the stored score current and, for a manager whose guide has no
+  draft yet, starts the AI draft once. That is the same as a browser visit: nothing prefetches the
+  editor, and the signed-in CI job runs the worker with `LLM_MODE: fake` and no model key.
+- **Session changes (FR-008).** Signing in by code or passkey, signing out and a lapsed session go
+  by a full page load (`lib/full-load.ts`), which drops the client router's cache. A workspace
+  switch calls `router.refresh()`. A host page restored from the back-forward cache reloads. The
+  service worker handles push only and caches nothing.
 - **Session (FR-009).** The API's session guard renews a session in the database and drops the
   renewal's cookie, so `/api/v1/*` never sets one; an integration test holds that.
 - **Messages (FR-005).** `lib/i18n/areas.ts` lists each area's namespaces, and `AreaMessages`
@@ -81,8 +100,8 @@ AA; Spanish and English
   `lighthouserc.json`, `docs/architecture/performance.md` §6.2,
   `docs/plans/commission-network-implementation.md` §2.5
 - Part A, the server read: `apps/portal/lib/server-read.ts`, `lib/use-server-read.ts`,
-  `lib/me-context.tsx`, the four pages and `HomeScreen`, `PropertyListView`, `StartOptionsPanel`,
-  `GuideBuilder`; `lib/properties-api.ts` (the shared page size)
+  `lib/me-context.tsx` (`ServerDrawn`), the host layout, the four pages and `HomeScreen`,
+  `PropertyListView`, `StartOptionsPanel`, `GuideBuilder`; `lib/properties-api.ts` (the shared page size)
 - Part A, leaving: `lib/full-load.ts`, `components/shell/history-reload.tsx`, the sign-out buttons,
   the admin and business gates, `lib/use-me.ts`, account settings, the workspace switcher
 - Part A, messages: `lib/i18n/areas.ts`, `components/area-messages.tsx`, the seven area layouts

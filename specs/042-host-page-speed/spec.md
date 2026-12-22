@@ -128,13 +128,17 @@ bottom is above the foot's fade.
     the page loads in the browser as before;
   - the page carries only what the browser receives today for that page and role: no protected
     codes, stay links or other hidden values, checked as «Invitado» too;
-  - nothing is cached between requests or accounts.
-- **FR-007**: The browser MUST use the server's data once, and only while it shows the workspace the
-  data was read for; any later load fetches as before.
+  - nothing is cached between requests or accounts;
+  - only these four pages and the header are drawn with the account before the page is ready;
+    every other page, and any form, still waits for it as before, so nothing typed early is lost.
+- **FR-007**: The browser MUST use the server's data once, and only while it shows the same user in
+  the workspace the data was read for; any later load fetches as before.
 - **FR-008**: After signing out, a lapsed session, another account signing in or a workspace switch,
   neither the browser's Back button, the client router's cache nor the installed app may show
-  another account's or workspace's page: signing out leaves by a full page load, a workspace switch
-  refreshes the router, and a host page restored from the browser's history loads again.
+  another account's or workspace's page, even when both accounts share the workspace (an
+  «Invitado» after its owner): every session change (signing in by code or passkey, signing out, a
+  lapsed session) is a full page load, a workspace switch refreshes the router, and a host page
+  restored from the browser's history loads again.
 - **FR-009**: The server's read MUST NOT sign anyone out or shorten a session, including when the API
   renews the session on that read.
 

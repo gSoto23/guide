@@ -6,8 +6,8 @@
 
 - [x] T001 [US1] `scripts/perf-signed-in.sh` and `scripts/perf-signed-in.mjs`: a fresh database,
   the API and the worker, synthetic accounts signed in by their emailed code, the seed's photos
-  ready, then Lighthouse CI on the four pages with the host's session cookie and the `/api/*` relay
-  (FR-001, FR-002)
+  ready, then Lighthouse CI on the four pages with the host's session cookie on every request, and
+  the token taken out of the reports (FR-001, FR-002)
 - [x] T002 [US1] `lighthouserc.signed-in.json`: the four budgets, the median of three runs
   (FR-001, FR-003)
 - [x] T003 [US1] `.github/workflows/ci.yml`: the `performance-signed-in` job, with Postgres and
@@ -71,3 +71,11 @@
 - [ ] T024 The manual's text from `claude/qa-manual-batch-3` merged into this branch; any text this
   work changes is reported to the coordinator
 - [ ] T025 Screenshots of everything a person sees change, to the coordinator before the PR
+- [x] T026 The auditor's design review: signing in by code or passkey is a full page load; the
+  server's data is kept for the same user in the same workspace; the cookie is read only under the
+  name the API uses there, with a token's characters and length; nothing fully prefetches a page
+  (a guard test); the signed-in job sends the cookie straight to the API and takes the token out of
+  its reports; the portal's API reads and the WAF block the production launch (implementation plan
+  §9); e2e: an «Invitado» signing in after the owner of the same workspace, and the navigation
+  payload; the root layout's files in the messages walk; only the header and the four pages draw
+  the account before the page is ready, with a test that lists them (FR-005 to FR-008)

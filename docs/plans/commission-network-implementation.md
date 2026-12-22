@@ -600,7 +600,14 @@ These go into `docs/architecture/security.md` with their retention:
 - **Migrations:** forward-only. The founder allowed destructive ones in staging for removed features; anything else that drops data still asks first.
 - **Demo workspace:** the command from spec 014 grows with each phase (businesses, offers, codes, purchases, points, bookings and statements), so the product can be demoed end to end. Since spec 039 it is the seed command, with no demo mark.
   - **Follow-up (found in the 026 staging check, 2026-12-09):** the seed stores each demo guide as 100 % complete (`completeness: 100` in `apps/api/src/demo/seed.ts`, since spec 014), but the score computed from the seeded content is lower: the Casa Brisa editor shows 64 %. The property list shows the stored value until the next draft change recomputes it. 026 did not cause it: the score (`packages/domain/src/guides/completeness.ts`) has not changed since spec 003, it does not read the access method, and its one house-data input, whether the property has an address, is set for Casa Brisa. The seed should store the computed score, and seed enough content to reach a realistic one; 032 may also want the seed to fill the new house fields. *Done in spec 039: the seed stores the score the guide screen computes (Casa Brisa 66, Loft Escazú 49, Casa Prueba Completa 100).*
-- **Production:** stays off until the founder says so.
+- **Production:** stays off until the founder says so. These block its launch:
+  - **The portal's own reads of the API and the WAF (spec 042, from the auditor's review).** The
+    portal's function reads the API through `PORTAL_URL` on every visit to Inicio, Propiedades,
+    «Agregar propiedad» and the guide editor: two calls each, on in-app navigations too.
+    `lib/admin-door.ts` already does the same on the admin pages. Production's CloudFront WAF would
+    count all of them under the function's few addresses, so a busy hour could block every host at
+    once. Before launch: an exception in the WAF for those reads, or another path to the API,
+    checked on a production-like stack. Staging has no WAF, so staging cannot show it.
 - **The presentation:** gets a new version at the end of each phase.
 
 ## 10. Autonomy protocol
@@ -684,3 +691,5 @@ While one spec waits, work continues on any spec whose dependencies are met.
 - 2026-12-08, later: the founder said to start now, allowed merges to `main` (staging) including the drops of removed features' data, removed the commission disclosure rule, and set a USD 20 budget for paid eval runs.
 - 2026-12-09: §9 notes a demo seed follow-up: the stored guide completeness does not match the computed one.
 - 2026-12-22: §2.5 adds the follow-up for the LCP of the signed-in portal pages (spec 041).
+- 2026-12-22, later: §2.5 records spec 042's signed-in check; §9 adds the portal's API reads and
+  the WAF as an item that blocks the production launch.
