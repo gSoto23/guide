@@ -14,7 +14,7 @@ import { ApiProblem } from "../common/problem.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
-import { TvLinkSecrets } from "./tv-link-secrets.js";
+import { newTvLink, TvLinkSecrets } from "./tv-link-secrets.js";
 import type { Caller } from "../guides/guide-view.service.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
 
@@ -135,18 +135,17 @@ export class TvScreensService {
     const existing = await this.active(workspaceId, propertyId);
     if (!existing) {
       const id = randomUUID();
-      const created = await this.secrets.create(workspaceId, id);
+      const fresh = newTvLink();
+      const sealed = await this.secrets.seal(workspaceId, id, fresh);
       try {
         await this.handle.db.insert(tvScreen).values({
           id,
           workspaceId,
           propertyId,
-          tokenHash: created.tokenHash,
-          tokenCiphertext: created.tokenCiphertext,
-          dataKeyId: created.dataKeyId,
+          ...sealed,
           createdBy: caller.userId,
         });
-        link = created.link;
+        link = fresh;
       } catch (error) {
         // Another copy created it a moment ago: show that one.
         if (!isUniqueViolation(error)) throw error;
@@ -165,9 +164,11 @@ export class TvScreensService {
    * «Cambiar enlace»: a new link; the old one, every screen paired with it and every QR it drew
    * stop working, in one transaction (D3 condition 5). The new link pairs its first TV freely.
    */
-  async replace(caller: Caller, workspaceId: string, propertyId: string): Promise<TvLinkCopy> {
+  async replaceLink(caller: Caller, workspaceId: string, propertyId: string): Promise<TvLinkCopy> {
     const id = randomUUID();
-    const created = await this.secrets.create(workspaceId, id);
+    // The link comes from random bytes alone; the workspace only binds its ciphertext.
+    const link = newTvLink();
+    const sealed = await this.secrets.seal(workspaceId, id, link);
     const now = new Date();
     const screens = await this.handle.db.transaction(async (tx) => {
       const [old] = await tx
@@ -198,15 +199,13 @@ export class TvScreensService {
         id,
         workspaceId,
         propertyId,
-        tokenHash: created.tokenHash,
-        tokenCiphertext: created.tokenCiphertext,
-        dataKeyId: created.dataKeyId,
+        ...sealed,
         createdBy: caller.userId,
       });
       return ended;
     });
     await this.log("guide.tv_link_replaced", caller, workspaceId, propertyId, { screens });
-    return { url: this.url(created.link) };
+    return { url: this.url(link) };
   }
 
   /** «Conectar otro televisor»: for 10 minutes, one more screen may pair (C2). */

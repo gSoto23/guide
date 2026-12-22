@@ -13,6 +13,11 @@ export function hashTvLink(link: string): string {
   return createHash("sha256").update(link).digest("hex");
 }
 
+/** A new TV link: 80 random bits, made from nothing the request carries. */
+export function newTvLink(): string {
+  return encodeTvLink(randomBytes(TV_LINK_BYTES));
+}
+
 /**
  * The house's TV link (spec 040 FR-I01): generated here, stored as vault ciphertext bound to its
  * row and as a hash, and decrypted only for the host's «Copiar enlace». Never logged.
@@ -33,15 +38,14 @@ export class TvLinkSecrets {
     return { workspaceId, table: "tv_screen", column: "token_ciphertext", rowId };
   }
 
-  async create(workspaceId: string, rowId: string) {
-    const link = encodeTvLink(randomBytes(TV_LINK_BYTES));
+  /** What a new link's row stores: the hash for lookups and the ciphertext bound to the row. */
+  async seal(workspaceId: string, rowId: string, link: string) {
     const encrypted = await this.vault.encrypt(
       createDataKeyStore(this.handle.db),
       this.aad(workspaceId, rowId),
       link,
     );
     return {
-      link,
       tokenHash: hashTvLink(link),
       tokenCiphertext: encrypted.ciphertext,
       dataKeyId: encrypted.dataKeyId,

@@ -255,7 +255,7 @@ export class ShareService {
 
   async replaceTvLink(caller: Caller, workspaceId: string, propertyId: string) {
     await this.target(workspaceId, propertyId);
-    return this.tvScreens.replace(caller, workspaceId, propertyId);
+    return this.tvScreens.replaceLink(caller, workspaceId, propertyId);
   }
 
   async openTvPairing(caller: Caller, workspaceId: string, propertyId: string) {
