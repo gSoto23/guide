@@ -255,11 +255,11 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
 - Solo lectura: la lista. No se pueden crear reservas aquí.
 - Qué probar:
   - Abre «Reservas» en «Soda La Ceiba» → salen las reservas de la soda, aunque las nuevas estén apagadas.
-  - Busca una reserva «Por responder» para hoy o después. Si no hay, pídele al equipo Guidesk que encienda las reservas de la soda y haz una desde la guía de una estadía en curso. Toca «Confirmar» → sale de «Por responder» y baja el número del menú.
+  - Haz una reserva desde la guía de una estadía en curso y búscala en «Por responder». Si la soda no ofrece reservar, pídele al equipo Guidesk que encienda sus reservas. Toca «Confirmar» en la tuya → sale de «Por responder» y baja el número del menú.
   - Mira una reserva propuesta en computadora (1440 px) → «Propuesta: …» se lee en una sola línea.
   - Abre la página en computadora sin elegir reserva → «Elige una reserva de la lista.» en una tarjeta.
   - Comprueba que no salga el nombre del huésped → solo fecha, hora, personas, nota y código.
-- Cuidado: todos los comercios empiezan con las reservas por WhatsApp apagadas. Para recibir reservas nuevas, la cuenta del equipo Guidesk marca «Recibe reservas por WhatsApp» en la ficha del comercio y escribe el «Número de WhatsApp» del propio comercio. Pídeselo al fundador; los mensajes llegan a ese número.
+- Cuidado: todos los comercios empiezan con las reservas por WhatsApp apagadas. Para recibir reservas nuevas, la cuenta del equipo Guidesk marca «Recibe reservas por WhatsApp» en la ficha del comercio y escribe el «Número de WhatsApp» del propio comercio. Pídeselo al fundador; los mensajes llegan a ese número. Responde solo las reservas que hiciste tú.
 
 ![Reservas, en computadora](../img/reservas-comercio-d.jpg)
 
@@ -284,7 +284,7 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Propón una hora a menos de 30 minutos → no se ofrece, o «Esa hora está muy cerca. Elige una más tarde.»
   - No respondas antes de la hora → queda «Sin confirmar».
   - Toca «No llegaron» → «¿Marcar que no llegaron? El huésped verá la reserva como pasada.»
-- Cuidado: «Confirmar» y «No hay espacio» no piden confirmación y no se pueden cambiar desde el panel. No sale ningún correo.
+- Cuidado: «Confirmar» y «No hay espacio» no piden confirmación y no se pueden cambiar desde el panel. No sale ningún correo. Responde solo reservas que hiciste tú desde la guía: las demás son de todos los socios.
 
 ![Una reserva](../img/reserva-comercio-m.jpg)
 
@@ -347,5 +347,5 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
 - Qué probar:
   - Abre un mes → las compras suman lo que dice «Cómo sale».
   - Busca el mes pasado de «Soda La Ceiba» → los datos de prueba lo dejan sin pagar: «Vencido» o «Pendiente», según la fecha.
-  - Cuando el equipo Guidesk marca un mes como pagado en «Cobros», recarga → dice «Pagado el …» con el medio elegido.
+  - Cuando el equipo Guidesk marca un mes como pagado en «Cobros», recarga → dice «Pagado el …» con el medio elegido. <!-- complete -->
   - Entra con un comercio nuevo → «Todavía no hay meses anteriores.»

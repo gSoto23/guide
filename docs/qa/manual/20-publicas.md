@@ -68,15 +68,17 @@ No piden cuenta. Sirven para conocer Guidesk, entrar y crear la cuenta.
 ### Entra a Guidesk
 - URL: `/es/sign-in`
 - Para qué sirve: entrar y también crear una cuenta. No hay una página de registro aparte: un correo nuevo crea la cuenta.
-- Cómo se llega: «Entrar» o «Empieza gratis» en la página de inicio. Con `?to=admin` al final, desde el correo que invita a alguien a ser administrador de Guidesk.
+- Cómo se llega: «Entrar» o «Empieza gratis» en la página de inicio. Con `?to=admin` al final, desde el correo que invita a alguien a ser administrador de Guidesk. <!-- complete -->
+- Cómo se llega: «Entrar» o «Empieza gratis» en la página de inicio. <!-- partners -->
 - Cómo funciona:
   - «Continuar con Google» usa tu cuenta de Google.
   - «Entrar con passkey» usa la huella, la cara o el PIN del equipo (solo si ya agregaste una passkey a tu cuenta).
   - O escribe «Tu correo» y toca «Enviarme un código».
   - Al terminar vas al inicio de tu cuenta, en el último espacio de trabajo que usaste.
   - Si la cuenta es nueva, vas a «Cuéntanos de tus propiedades», las tres preguntas del comienzo. Están en la parte del anfitrión.
-  - Si la cuenta no tiene espacio de trabajo: la cuenta del equipo Guidesk va a la administración, una cuenta de comercio va a su panel y cualquier otra va al inicio, que ofrece «Crear espacio».
-  - Con `?to=admin`, al terminar vas a la administración.
+  - Si la cuenta no tiene espacio de trabajo: la cuenta del equipo Guidesk va a la administración, una cuenta de comercio va a su panel y cualquier otra va al inicio, que ofrece «Crear espacio». <!-- complete -->
+  - Si la cuenta no tiene espacio de trabajo: una cuenta de comercio va a su panel y cualquier otra va al inicio, que ofrece «Crear espacio». <!-- partners -->
+  - Con `?to=admin`, al terminar vas a la administración. <!-- complete -->
 - Datos que muestra y de dónde vienen:
   - Todo el texto → texto fijo
 - Solo lectura: Nada.
@@ -86,7 +88,7 @@ No piden cuenta. Sirven para conocer Guidesk, entrar y crear la cuenta.
   - Toca «Entrar con passkey» y cancela → «No pudimos usar tu passkey. Intenta con Google o con un código por correo.»
   - Busca un campo de contraseña → no hay; dice «Guidesk no usa contraseñas.»
   - Entra con la cuenta de anfitrión → llegas a «Inicio» de «Casas de prueba».
-  - Con la cuenta del equipo Guidesk, abre `/es/sign-in?to=admin` y entra → llegas a la administración.
+  - Con la cuenta del equipo Guidesk, abre `/es/sign-in?to=admin` y entra → llegas a la administración. <!-- complete -->
   - Pide más de 5 códigos en una hora con el mismo correo → «Demasiados intentos. Espera un momento y vuelve a intentarlo.» (deja esta prueba para el final)
 - Cuidado: «Enviarme un código» manda un correo. Entrar desde un equipo nuevo también puede mandar un aviso por correo.
 

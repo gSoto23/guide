@@ -4,7 +4,8 @@ Guidesk tiene tres partes y las tres se prueban aquí:
 
 | Parte | Quién la usa | Dirección |
 |---|---|---|
-| Portal | Anfitriones, comercios y equipo Guidesk | [staging.guidesk.io](https://staging.guidesk.io/es) |
+| Portal | Anfitriones, comercios y equipo Guidesk | [staging.guidesk.io](https://staging.guidesk.io/es) | <!-- complete -->
+| Portal | Anfitriones y comercios | [staging.guidesk.io](https://staging.guidesk.io/es) | <!-- partners -->
 | Guía | Huéspedes | [guia.staging.guidesk.io](https://guia.staging.guidesk.io) |
 | Panel de comercio | Restaurantes, tours y tiendas | [staging.guidesk.io/es/provider](https://staging.guidesk.io/es/provider) |
 
@@ -14,7 +15,11 @@ Guidesk tiene tres partes y las tres se prueban aquí:
 
 **Rol:** «Administrador» en el espacio «Casas de prueba» y «Dueño» en el comercio «Soda La Ceiba».
 
-Con ese rol pruebas casi todo. No puedes cambiar el plan de una casa ni la tarjeta, ni comprar respuestas de IA, ni transferir, eliminar o restaurar el espacio de trabajo. Esos pasos dicen «Solo el dueño». Si quieres probarlos, crea un espacio tuyo: toca el nombre del espacio, arriba → «Crear espacio de trabajo». El portal del equipo Guidesk tampoco es para ti: si no te dieron ese acceso, salta esa parte.
+Con ese rol pruebas casi todo. No puedes cambiar el plan de una casa ni la tarjeta, ni comprar respuestas de IA, ni transferir, eliminar o restaurar el espacio de trabajo. Esos pasos dicen «Solo el dueño».
+
+**Tu propio espacio de trabajo.** Créalo al empezar: toca el nombre del espacio, arriba → «Crear espacio de trabajo». Si Guidesk ya te creó uno vacío al entrar, usa ese. Ahí eres el dueño y tus casas son Free. Úsalo para la ruta 3, los pasos «Solo el dueño» y todo lo que borra, quita o cambia mucho.
+
+El portal del equipo Guidesk no es para socios: si no te dieron ese acceso, salta esa parte. <!-- complete -->
 
 ## Prepara tu cuenta
 
@@ -54,9 +59,11 @@ Muchas pruebas necesitan **una estadía en curso**: una que llegó antes de hoy 
 - **Nunca escribas una tarjeta real.** La página de pago es de prueba: solo eliges una de tres tarjetas. Si una página te pide el número, no sigas y avisa.
 - **No pongas tus datos de pago reales.** Escribe números inventados.
 - **No confirmes un viaje de Uber** ni llames al 911.
-- **No toques casas ni comercios fuera de «Casas de prueba» y «Soda La Ceiba»,** salvo los que hayas creado tú.
-- **No borres las tres casas de prueba** ni cambies sus guías sin necesidad. Las usan los demás socios.
-- **Para pruebas que borran o cambian mucho, crea tu propia casa** con «Agregar propiedad» y bórrala al final.
+- **No toques casas ni comercios fuera de «Casas de prueba» y «Soda La Ceiba»,** salvo tu propio espacio y sus casas.
+- **No borres las tres casas de prueba** ni cambies sus guías sin necesidad. Las usan los demás socios. No publiques Loft Escazú: sus cambios sin publicar son parte de la prueba.
+- **No agregues casas en «Casas de prueba».** Quedarían en Pro para todos. Crea las tuyas en tu propio espacio de trabajo.
+- **Para pruebas que borran, quitan o cambian mucho, usa una casa de tu propio espacio.** En las casas de prueba no toques «Revocar», «Crear enlace nuevo», «Cambiar enlace» ni «Quitar» una pantalla: le quitan el enlace a los demás. Tampoco cambies sus códigos, ni los ajustes, contactos o equipo de «Casas de prueba».
+- **En el comercio, responde solo las reservas que hiciste tú.** Las demás son de todos.
 - **No uses lo último que queda de algo,** como el único pedido por aprobar, si otro socio todavía tiene que probarlo.
 - **No hagas muchas preguntas al chat.** Cada respuesta cuesta dinero. Con unas 10 por persona basta.
 - **No escribas códigos inventados en el comercio** más de 2 o 3 veces.

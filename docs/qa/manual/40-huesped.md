@@ -270,7 +270,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Con una estadía actual o futura → aparece «Pedir».
   - Pide un extra y vuelve a la lista → arriba dice «1 pedido pendiente». Tócalo → baja a «Mis pedidos y reservas».
   - Con el enlace de la casa solo, agrega `/extras` a la dirección → vuelves a la casa sola.
-  - Oculta un extra en el portal → desaparece de la lista en 1 o 2 minutos.
+  - Con el enlace de una estadía de una casa tuya, oculta uno de sus extras en el portal → desaparece de la lista en 1 o 2 minutos.
 
 ### Un servicio extra y su formulario
 - URL: `/g/<link>/es/extras/<id del extra>`
@@ -337,7 +337,8 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Abre «Cómo funciona» para leer los pasos.
 - Datos que muestra y de dónde vienen:
   - Código y «Válido hasta el …» → calculado por Guidesk con las fechas de la estadía
-  - Comercios, fotos y descuentos → red de comercios. Son los mismos que la administración lista en «Comercios» para esa zona
+  - Comercios, fotos y descuentos → red de comercios. Son los mismos que la administración lista en «Comercios» para esa zona <!-- complete -->
+  - Comercios, fotos y descuentos → red de comercios <!-- partners -->
   - Distancia y cantidad de comercios → calculado por Guidesk, en línea recta desde la casa
   - Puntos → actividad del huésped
 - Solo lectura: el código, los descuentos y la lista.
@@ -347,7 +348,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Mueve la barra → la página no salta arriba y el número de comercios cambia.
   - Mira una categoría → el más cercano va primero.
   - Entra a un comercio y vuelve → sigue la distancia que elegiste.
-  - Con la cuenta del equipo Guidesk, compara la lista con «Comercios» en la administración → salen los mismos comercios de la zona.
+  - Con la cuenta del equipo Guidesk, compara la lista con «Comercios» en la administración → salen los mismos comercios de la zona. <!-- complete -->
   - Abre una casa sin punto en el mapa → no existe la pestaña «Beneficios» y la dirección te lleva al inicio.
   - Con el enlace de la casa solo, agrega `/benefits` a la dirección → vuelves a la casa sola.
 
@@ -547,7 +548,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Solo lectura: todo.
 - Qué probar:
   - Cambia una letra de `/g/<link>` → sale esta página.
-  - En el portal, crea un enlace nuevo de la casa y abre el viejo → sale esta página en 1 o 2 minutos.
+  - En una casa tuya, crea un enlace nuevo de la casa en el portal y abre el viejo → sale esta página en 1 o 2 minutos.
   - Revisa el texto → no aparece el nombre de la casa.
 - Cuidado: un enlace nuevo de la casa deja sin servir el del mensaje automático de Airbnb. Hazlo solo en una casa de prueba.
 

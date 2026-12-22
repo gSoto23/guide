@@ -14,8 +14,10 @@
 | Persona | Rutas | Equipo principal | Idioma |
 |---|---|---|---|
 | Una | 1, 2 y 3 | Computadora, y repasa en teléfono | Español |
-| Otra | 4 y 5 | Teléfono, y repasa en computadora | Español, y luego inglés |
-| Otra | 6 y 8 | Teléfono para el comercio, computadora para el equipo | Español |
+| Otra | 4 y 5 | Teléfono, y repasa en computadora | Español, y luego inglés | <!-- complete -->
+| Otra | 6 y 8 | Teléfono para el comercio, computadora para el equipo | Español | <!-- complete -->
+| Otra | 4 y 5 | Teléfono, y repasa en computadora | Español | <!-- partners -->
+| Otra | 6, y luego la 5 otra vez | Teléfono | Español, y la 5 en inglés | <!-- partners -->
 
 ## En todas las páginas, revisa esto
 
@@ -51,7 +53,7 @@ Usa el espacio «Casas de prueba». Es compartido: no uses el último pedido o l
 | 2.4 | Filtra por «Casa Prueba Completa» | Solo quedan sus estadías, cada una con el logo de su plataforma | ☐ | ☐ |
 | 2.5 | Abre la estadía en curso | Ves fechas, huésped, código de descuento y extras | ☐ | ☐ |
 | 2.6 | En «Extras», aprueba un pedido y rechaza otro con un motivo | Pasan a «Historial» y baja el número al lado de «Extras» | ☐ | ☐ |
-| 2.7 | En «Preguntas», abre una y toca «Responder» | Puedes elegir el bloque de la guía y escribir la respuesta | ☐ | ☐ |
+| 2.7 | En «Preguntas», abre una de Casa Brisa o Casa Prueba Completa y toca «Responder» | Puedes elegir el bloque de la guía y escribir la respuesta | ☐ | ☐ |
 | 2.8 | Guárdala con «Guardar en la guía» | «Respuesta guardada.» y la guía del huésped ya la muestra | ☐ | ☐ |
 | 2.9 | En «Ganancias», cambia de mes | Cambian las compras y los totales | ☐ | ☐ |
 | 2.10 | En «Analítica», cambia el periodo y la casa | Cambian los números y el gráfico | ☐ | ☐ |
@@ -59,11 +61,11 @@ Usa el espacio «Casas de prueba». Es compartido: no uses el último pedido o l
 
 ## Ruta 3. Anfitrión: la casa y su guía
 
-Crea tu propia casa para los pasos que cambian o borran. No borres las tres casas de prueba.
+Hazla en tu propio espacio de trabajo, salvo 3.15: ahí eres el dueño y tus casas son Free. No agregues casas en «Casas de prueba», porque quedarían en Pro para todos. Todo lo de esta ruta funciona igual con una casa Free; su guía solo suma «Hecho con Guidesk» al pie.
 
 | # | Haz esto | Debe pasar | Tel | PC |
 |---|---|---|---|---|
-| 3.1 | Crea una casa «Prueba» y tu nombre con «Agregar propiedad» → «A mano» | Se guarda y abre su «Resumen» | ☐ | ☐ |
+| 3.1 | En tu espacio, crea una casa «Prueba» y tu nombre con «Agregar propiedad» → «A mano» | Se guarda y abre su «Resumen» | ☐ | ☐ |
 | 3.2 | Repite sin marcar la ubicación | Te pide marcarla y no guarda | ☐ | ☐ |
 | 3.3 | Sube una foto de portada | Se ve en la casa y en la lista | ☐ | ☐ |
 | 3.4 | En «Datos de la casa» → «Acceso y ubicación» → «Editar», pon Wi-Fi, método de acceso y código | «Datos guardados.» El código no se vuelve a mostrar | ☐ | ☐ |
@@ -77,9 +79,9 @@ Crea tu propia casa para los pasos que cambian o borran. No borres las tres casa
 | 3.12 | En «Ajustes» → «Equipo» → «Invitar», invita a otro socio como «Invitado» a tu propio espacio | Le llega un correo y puede entrar | ☐ | ☐ |
 | 3.13 | Que esa persona busque «Ganancias», «Plan» y los códigos | No los ve | ☐ | ☐ |
 | 3.14 | Elimina tu casa «Prueba» y luego restáurala | Sale en «Propiedades eliminadas» y vuelve a la lista | ☐ | ☐ |
-| 3.15 | En «Ajustes» → «Plan» de «Casas de prueba», mira las respuestas | Las comparten las tres casas, y no hay listas ni botones para el administrador | ☐ | ☐ |
-| 3.16 | **Solo el dueño**, en tu propio espacio: toca «Agregar tarjeta» y elige una tarjeta de prueba | No pide ningún número. Vuelves a «Plan» con «Tarjeta guardada.» | ☐ | ☐ |
-| 3.17 | **Solo el dueño**, en tu propio espacio: toca «Comprar» → «Pagar USD 10» | «Listo, tienes 100 respuestas más». Es una compra de prueba: no se cobra | ☐ | ☐ |
+| 3.15 | Cambia a «Casas de prueba» y mira «Ajustes» → «Plan» | Las comparten las tres casas, y no hay listas ni botones para el administrador | ☐ | ☐ |
+| 3.16 | De vuelta en tu espacio, en «Ajustes» → «Plan», toca «Agregar tarjeta» y elige una tarjeta de prueba | No pide ningún número. Vuelves a «Plan» con «Tarjeta guardada.» | ☐ | ☐ |
+| 3.17 | Toca «Comprar» → «Pagar USD 10» | «Listo, tienes 100 respuestas más». Es una compra de prueba: no se cobra | ☐ | ☐ |
 
 ## Ruta 4. Huésped con el enlace de la casa
 
@@ -133,7 +135,7 @@ Entra desde «Mi cuenta» → «Tus otros accesos» → «Panel de comercio». E
 
 ## Ruta 7. La historia completa
 
-Es la prueba más importante: un mismo dato pasa por las tres partes. Usa dos ventanas, una como huésped y otra como anfitrión y comercio.
+Es la prueba más importante: un mismo dato pasa por las tres partes. Usa dos ventanas, una como huésped y otra como anfitrión y comercio. Del 7.1 al 7.5, el huésped es el de la ruta 5, en Casa Prueba Completa. Del 7.6 al 7.9 todo pasa en tu casa «Prueba» de la ruta 3, en tu propio espacio, para no cortarle el enlace a nadie. Si no hiciste la ruta 3, crea antes esa casa con los pasos 3.1, 3.4 y 3.7: dirección, código de la puerta y guía publicada.
 
 | # | Haz esto | Debe pasar | Tel | PC |
 |---|---|---|---|---|
@@ -142,9 +144,12 @@ Es la prueba más importante: un mismo dato pasa por las tres partes. Usa dos ve
 | 7.3 | **Comercio:** valida su código en «Soda La Ceiba» y registra una compra de ₡20 000 | «El huésped ganó» 20 puntos | ☐ | ☐ |
 | 7.4 | **Huésped:** abre «Mis puntos» | Sube 20 | ☐ | ☐ |
 | 7.5 | **Anfitrión:** abre «Ganancias» | Sale la compra, con «Tu parte» | ☐ | ☐ |
-| 7.6 | **Anfitrión:** cambia un texto de la guía de tu casa y publícalo | El huésped lo ve en 1 o 2 minutos | ☐ | ☐ |
-| 7.7 | **Anfitrión:** en «Compartir» → «Reservas», abre «…» de esa estadía y toca «Revocar» | El huésped ya no ve los códigos | ☐ | ☐ |
+| 7.6 | **Anfitrión:** en tu casa «Prueba» → «Calendario», agrega una estadía a mano con llegada hoy. En «Compartir» → «Reservas», toca «Copiar enlace» en ella | Sale en «Reservas» y el enlace queda copiado | ☐ | ☐ |
+| 7.7 | **Huésped:** abre ese enlace en otra ventana de incógnito | Ves la guía de tu casa, con el código de la puerta | ☐ | ☐ |
+| 7.8 | **Anfitrión:** cambia un texto de la guía de tu casa «Prueba» y publícalo | El huésped de 7.7 lo ve en 1 o 2 minutos | ☐ | ☐ |
+| 7.9 | **Anfitrión:** en «Compartir» → «Reservas» de tu casa «Prueba», abre «…» de esa estadía y toca «Revocar». Nunca en las casas de prueba | El huésped de 7.7 ya no ve los códigos | ☐ | ☐ |
 
+<!-- complete -->
 ## Ruta 8. Equipo Guidesk
 
 Si no te dieron este acceso, salta esta parte. Los datos son de prueba, pero compartidos: deja todo como estaba.
@@ -160,6 +165,7 @@ Si no te dieron este acceso, salta esta parte. Los datos son de prueba, pero com
 | 8.7 | En «Pagos», mira los tres pasos | Se marca el paso actual. No toques «Descargar lista del banco» | ☐ | ☐ |
 | 8.8 | En «Cuentas», abre «Casas de prueba» | Se abre su panel al lado, con sus casas, planes y respuestas | ☐ | ☐ |
 | 8.9 | Abre «Usuarios» | Ves la lista. Si no eres la cuenta principal, no hay botones | ☐ | ☐ |
+<!-- /complete -->
 
 # Cómo reportar un error
 

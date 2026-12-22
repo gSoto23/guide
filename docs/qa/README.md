@@ -15,10 +15,21 @@ guide, what it does, where its data comes from, a test plan by role, and how to 
 Needs `pnpm install` and the Chromium that the end-to-end tests use.
 
 ```bash
-node docs/qa/build/pdf.mjs
+node docs/qa/build/pdf.mjs --edition partners
 ```
 
-It writes `docs/qa/guidesk-guia-qa.pdf`, which git ignores. Pass another path to write it elsewhere.
+```bash
+node docs/qa/build/pdf.mjs --edition complete
+```
+
+Two editions come from the same text. `partners` is for the partners: it leaves out the Guidesk team's
+portal (chapter 60, route 8, its addresses in the index and the lines about it). `complete`, the
+default, is for the founder. Each writes `docs/qa/guidesk-guia-qa-<edition>.pdf`, which git ignores;
+pass another path to write it elsewhere.
+
+In the text, `<!-- edition: complete -->` keeps a whole file out of the partners' edition. Lines
+between `<!-- complete -->` and `<!-- /complete -->`, or a line that ends in `<!-- complete -->`, go
+only in the complete edition; `<!-- partners -->` works the same way for the partners' edition.
 
 ## Keep it current
 
@@ -27,6 +38,9 @@ It writes `docs/qa/guidesk-guia-qa.pdf`, which git ignores. Pass another path to
   `Cuidado`. The address index is made from them.
 - When a route is added, moved or removed, change its page here.
 - No partner emails, stay links or real names.
+- The test data is shared. A step that removes something from the others (revoking, a new link,
+  unpublishing, deleting, workspace settings) goes in the partner's own workspace, never in «Casas de
+  prueba».
 
 ## Give a partner access to the test data
 

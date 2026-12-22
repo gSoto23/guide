@@ -1,3 +1,4 @@
+<!-- edition: complete -->
 <!-- base: https://staging.guidesk.io -->
 # Portal del equipo Guidesk
 

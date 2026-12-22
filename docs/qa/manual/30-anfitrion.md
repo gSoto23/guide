@@ -35,10 +35,10 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - Si ya contestaste u omitiste las preguntas iniciales → «Inicio».
   - Si es tu primera vez → «Cuéntanos de tus propiedades».
   - Si tu cuenta no tiene ningún espacio de trabajo:
-    - del equipo Guidesk → Administración;
+    - del equipo Guidesk → Administración; <!-- complete -->
     - con acceso de comercio → panel de comercio;
     - cualquier otra → «Inicio», que muestra «Todavía no tienes propiedades aquí».
-  - Del equipo Guidesk y con acceso de comercio, sin espacio → Administración.
+  - Del equipo Guidesk y con acceso de comercio, sin espacio → Administración. <!-- complete -->
 - Datos que muestra y de dónde vienen:
   - ninguno
 - Solo lectura: no aplica.
@@ -76,12 +76,13 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
 ### Sin espacio de trabajo
 - URL: cualquier página del portal que necesita un espacio, por ejemplo `/es/home` o `/es/properties/new`.
 - Para qué sirve: decirle a una cuenta sin espacio de trabajo qué puede hacer, en vez de quedarse cargando.
-- Cómo se llega: entrar con una cuenta que no es de ningún espacio. Por ejemplo, alguien que salió de su último espacio, o del equipo Guidesk.
+- Cómo se llega: entrar con una cuenta que no es de ningún espacio. Por ejemplo, alguien que salió de su último espacio, o del equipo Guidesk. <!-- complete -->
+- Cómo se llega: entrar con una cuenta que no es de ningún espacio. Por ejemplo, alguien que salió de su último espacio. <!-- partners -->
 - Cómo funciona:
   - Dice «Todavía no tienes propiedades aquí» y «Para manejar propiedades, crea un espacio de trabajo.».
   - Toca «Crear espacio», escribe el «Nombre del nuevo espacio de trabajo» y toca «Crear». «Cancelar» vuelve a los botones.
   - Con acceso de comercio también sale «Ir al panel de comercio».
-  - Del equipo Guidesk dice «Entraste como administrador de Guidesk…», y el primer botón es «Ir a Administración».
+  - Del equipo Guidesk dice «Entraste como administrador de Guidesk…», y el primer botón es «Ir a Administración». <!-- complete -->
   - El menú solo tiene «Mi cuenta» y «Seguridad», y no hay selector de espacio. Las dos páginas abren normal.
   - En computadora, «Cerrar sesión» está al pie del menú. En el teléfono, debajo de los botones.
 - Datos que muestra y de dónde vienen:
@@ -148,11 +149,11 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - «Respuestas: X de Y este mes» → actividad de huéspedes, calculado por Guidesk
 - Solo lectura: el plan de cada casa (se cambia en «Plan») y el tope de casas.
 - Qué probar:
-  - Abrir la lista de «Casas de prueba» → se ven Casa Prueba Completa, Casa Brisa y Loft Escazú (y las que hayan creado otros socios).
+  - Abrir la lista de «Casas de prueba» → se ven Casa Prueba Completa, Casa Brisa y Loft Escazú.
   - Ver la tarjeta de Loft Escazú → el lugar dice «Escazú» una sola vez.
   - Solo el dueño: en tu propio espacio, tener 2 casas Free y ninguna tarjeta → en vez de «Agregar propiedad» sale «Ya tienes 2 propiedades Free, el máximo por cuenta…» con «Ver plan ›».
   - Entrar como «Invitado» → ve las casas, pero no el botón de agregar ni el plan.
-- Cuidado: en «Casas de prueba» queda un solo lugar Free. La siguiente casa que cree un socio queda en Free; las demás quedan en Pro.
+- Cuidado: no agregues casas en «Casas de prueba»: queda un solo lugar Free y las siguientes quedarían en Pro para todos. Crea las tuyas en tu propio espacio de trabajo.
 
 ### Propiedades eliminadas
 - URL: `/es/properties?view=removed`
@@ -209,7 +210,7 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - Poner 0 o 51 huéspedes → marca error (se acepta de 1 a 50).
   - Repetir la dirección de otra casa → «Ya tienes una propiedad en esta dirección: …» y el botón «Es otra propiedad».
   - Llenar la mitad y recargar la página → lo escrito sigue ahí (en la misma pestaña).
-- Cuidado: con 3 casas o más puede pedir «Confirma que eres tú».
+- Cuidado: con 3 casas o más puede pedir «Confirma que eres tú». Guardar crea la casa: hazlo en tu propio espacio de trabajo.
 
 ### Importar un archivo CSV
 - URL: `/es/properties/new/csv`
@@ -279,7 +280,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Abrir Loft Escazú → «Tienes cambios sin publicar», con «Revisar y publicar».
   - Abrir Casa Prueba Completa → no sale ningún aviso, porque está al 100 %.
   - Buscar el QR de la casa → ya no está. Solo hay enlace, «Copiar enlace» y «Más opciones».
-  - Crear una casa sin Wi-Fi → dice «Guía en borrador», «N de 4 listos» y «Falta agregarlo».
+  - En tu propio espacio, crear una casa sin Wi-Fi → dice «Guía en borrador», «N de 4 listos» y «Falta agregarlo».
   - Tocar «Ver» en «Cómo entrar» → pide confirmar, muestra el código y lo tapa en 60 segundos.
 
 ![Resumen de Casa Prueba Completa](../img/resumen-d.jpg)
@@ -299,8 +300,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - todo → lo escribe el anfitrión
 - Solo lectura: la contraseña y los códigos guardados no se muestran; solo dice «guardada» o «guardado». El invitado ve la página sin poder cambiarla.
 - Qué probar:
-  - Guardar un código nuevo → pide «Confirma que eres tú» y luego «Datos guardados.».
-  - Cambiar solo un horario y guardar → guarda sin pedir confirmación.
+  - En una casa tuya, guardar un código nuevo → pide «Confirma que eres tú» y luego «Datos guardados.».
+  - En una casa tuya, cambiar solo un horario y guardar → guarda sin pedir confirmación.
   - Quitar el pin y guardar → «Marca la ubicación de la casa…».
   - Escribir el código del portón en la nota → «La nota tiene un código guardado de esta casa…».
   - Llenar solo el teléfono del centro de salud → «Escribe el nombre del centro de salud, o borra su teléfono, horario y ubicación.».
@@ -328,8 +329,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Dejar un texto «Por revisar» y publicar → sale en «Quedan fuera porque necesitan revisión» y no llega al huésped.
   - Crear el bloque propio número 11 → «Puedes tener hasta 10 secciones propias.».
   - En computadora, mirar la lista de bloques → los puntos para arrastrar quedan centrados con la foto y el nombre de cada bloque.
-  - «Más» → «Despublicar» → pregunta antes y luego «La guía ya no está publicada.».
-- Cuidado: publicar cambia de inmediato lo que ve el huésped. Si un bloque está compartido, también se publica en las otras casas (el aviso las nombra). Para «Despublicar», usa una casa que creaste tú.
+  - En una casa tuya, «Más» → «Despublicar» → pregunta antes y luego «La guía ya no está publicada.». Vuelve a publicarla.
+- Cuidado: publicar cambia de inmediato lo que ve el huésped. Si un bloque está compartido, también se publica en las otras casas (el aviso las nombra). Cambia y publica en una casa tuya. No publiques Loft Escazú: sus cambios sin publicar son parte de la prueba.
 
 ![Editor de la guía de Casa Prueba Completa](../img/guia-editor-d.jpg)
 
@@ -353,7 +354,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Subir un video de más de 90 segundos → «Archivo rechazado: el video dura más de 90 segundos».
   - Escribir algo como «la clave es 4821» → sale el aviso de código, con «Mover a un campo protegido» y «Dejar como texto».
   - Guardar una recomendación sin contestar lo del beneficio → no deja guardar.
-  - Compartir un bloque con otra casa y cambiarlo → el cambio se ve en las dos.
+  - Compartir un bloque entre dos casas tuyas y cambiarlo → el cambio se ve en las dos.
   - Abrir «Leer el anuncio ›», pegar solo un enlace → «No abrimos enlaces…».
 - Cuidado: «Entrevista», «Leer el anuncio» y «Borrador» gastan una ayuda de IA de la casa cada una. «Leer un manual» no gasta de ese tope, pero también usa IA. «Eliminar bloque» no se puede deshacer. Límites: fotos 10 MB; documento del bloque PDF de 10 MB; manual PDF de 20 MB y 60 páginas.
 
@@ -395,7 +396,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Qué probar:
   - Tocar «Ver» → pide confirmar, muestra la clave y «Se oculta en N s».
   - Después de verla → aparece tu nombre en «Quién los vio».
-  - Eliminar un campo que la guía publicada usa → avisa que los huéspedes verán un espacio vacío.
+  - En una casa tuya, eliminar un campo que la guía publicada usa → avisa que los huéspedes verán un espacio vacío.
   - Entrar como «Invitado» → «Los campos protegidos solo los ven dueños y administradores.», sin «Ver».
 - Cuidado: agregar, ver, cambiar y eliminar piden «Confirma que eres tú». Máximo 20 veces «Ver» por hora por persona; al pasarse, se bloquea y llega un correo al dueño. Para eliminar o cambiar campos, usa una casa que creaste tú.
 
@@ -438,9 +439,9 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - traducción → IA, o lo que corrigió el anfitrión
 - Solo lectura: el original (se cambia en la guía). Los bloques compartidos no salen aquí.
 - Qué probar:
-  - Escribir un texto nuevo en la guía → aquí pasa de «Traduciendo…» a «Traducción automática».
+  - En una casa tuya, escribir un texto nuevo en la guía → aquí pasa de «Traduciendo…» a «Traducción automática».
   - Tocar «Marcar revisada» → pasa a «Revisada».
-  - Cambiar el original de un texto «Revisada» → pasa a «Desactualizada: el original cambió» y tu traducción no se borra.
+  - En esa casa, cambiar el original de un texto «Revisada» → pasa a «Desactualizada: el original cambió» y tu traducción no se borra.
 - Cuidado: traducir usa IA, con un tope diario. Para que el huésped vea la corrección, hay que publicar.
 
 ### Versiones publicadas
@@ -455,8 +456,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - número, fecha y quién publicó → calculado por Guidesk
 - Solo lectura: las versiones no se editan ni se borran. El invitado solo puede «Ver».
 - Qué probar:
-  - Publicar dos veces → salen dos versiones y la última dice «La ven los huéspedes».
-  - Restaurar la anterior → «Restauraste la versión N como borrador…» y el huésped sigue viendo la actual.
+  - En una casa tuya, publicar dos veces → salen dos versiones y la última dice «La ven los huéspedes».
+  - Restaurar la anterior en esa casa → «Restauraste la versión N como borrador…» y el huésped sigue viendo la actual.
 - Cuidado: restaurar reemplaza tu borrador actual. Lo que no publicaste se pierde.
 
 ### Extras de la casa
@@ -475,8 +476,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - extras, fotos y precios → lo escribe el anfitrión
 - Solo lectura: para el invitado, todo: «Solo dueños y administradores pueden cambiar los extras.».
 - Qué probar:
-  - Apagar «Visible» → dice «Oculto» y ya no sale en la guía. Vuelve a prenderlo.
-  - Copiar un extra a otra casa → «Copiado a 1 propiedad.» y el extra sale allá.
+  - En un extra de una casa tuya, apagar «Visible» → dice «Oculto» y ya no sale en la guía.
+  - Copiar un extra a otra casa tuya → «Copiado a 1 propiedad.» y el extra sale allá.
   - En una casa nueva sin extras, tocar «Salida tardía» → abre la página del extra ya llena.
   - Eliminar un extra de una casa que creaste tú → pregunta «¿Eliminar “…”?…» y luego «Extra eliminado.».
 - Cuidado: los cambios llegan al huésped en menos de un minuto, **sin publicar**.
@@ -515,14 +516,15 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Tocar «Ver como huésped» → abre la casa con solo su nombre, su foto y «Emergencias».
   - Tocar «Copiar enlace» en una reserva que no es de Airbnb → pide confirmar y dice «Enlace copiado». Al abrirlo el día de llegada, se ven los códigos.
   - Abrir ese enlace como huésped y recargar «Compartir» → pasa de «Sin abrir» a «Abierto el …», con «1 dispositivo».
-  - Tocar «Revocar» en el menú de una estadía → el estado pasa a «Revocado» y ese enlace deja de mostrar códigos.
-  - Prender «Pedir un código de confirmación» → al copiar el enlace sale «Código de confirmación: …» (6 letras o números). Vuelve a apagarlo.
+  - En una casa tuya, tocar «Revocar» en el menú de una estadía que agregaste → el estado pasa a «Revocado» y ese enlace deja de mostrar códigos.
+  - En una casa tuya, prender «Pedir un código de confirmación» → al copiar el enlace sale «Código de confirmación: …» (6 letras o números).
   - En una casa que creaste tú, tocar «Copiar enlace» en «Pantalla del televisor» → el enlace sale con `/tv/` y aparecen «Cambiar enlace» y «Pantallas conectadas: 0 de 5».
   - Abrir ese enlace en otro navegador y tocar «Usar este televisor» → en Compartir sale «Televisor», «Conectada el …».
   - Abrirlo en un segundo navegador → no se conecta hasta tocar «Conectar otro televisor».
-  - Tocar «Cambiar enlace» y confirmar → el enlace viejo deja de funcionar y se quitan todas las pantallas.
+  - En esa misma casa, tocar «Cambiar enlace» y confirmar → el enlace viejo deja de funcionar y se quitan todas las pantallas.
 - Cuidado:
-  - «Crear un enlace nuevo» **apaga el enlace de la casa, también en tu mensaje automático de Airbnb**. No se puede deshacer. No lo uses en las casas de prueba.
+  - «Crear un enlace nuevo» **apaga el enlace de la casa, también en tu mensaje automático de Airbnb**. No se puede deshacer.
+  - **En las casas de prueba no toques «Crear un enlace nuevo», «Crear enlace nuevo», «Revocar», «Cambiar enlace», «Quitar» una pantalla ni «Pedir un código de confirmación»:** le quitan el enlace o la guía a los demás socios. Pruébalos en una casa tuya.
   - Copiar el enlace de una estadía o del televisor, «Crear enlace nuevo», «Preparar mensaje» y «Conectar otro televisor» piden confirmar identidad.
   - «Incluir los códigos de acceso (queda registrado)». Sin marcarlo, el mensaje tapa cada código con puntos y dice que está en el enlace de estadía.
   - El enlace de estadía muestra códigos desde las 00:00 del día de llegada hasta 2 horas después de la salida, en máximo 30 dispositivos.
@@ -545,7 +547,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Solo lectura: el teléfono de urgencias (se cambia en «Ajustes» → «Contactos y avisos»). Para el invitado, todo.
 - Qué probar:
   - Escribir un teléfono sin código de país → «Escribe un número con código de país, por ejemplo +506 8888 7777.».
-  - Guardar vacío → «Guardado.» y dice que usa el de la cuenta.
+  - En una casa tuya, guardar vacío → «Guardado.» y dice que usa el de la cuenta.
   - En «Eliminar propiedad», escribir mal el nombre → «El nombre no coincide. Escríbelo tal como aparece.».
   - Eliminar una casa que creaste tú → abre «Propiedades eliminadas» con «Se borra en N días».
 - Cuidado: eliminar pide confirmar identidad. La casa se puede restaurar por 30 días; después se borra con sus estadías, su guía y sus códigos. No elimines las tres casas de prueba.
@@ -583,11 +585,11 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Agregar una estadía de una sola noche → su barra muestra el logo de la plataforma, sin letras cortadas.
   - Agregar una estadía con la salida antes de la entrada → «La salida debe ser después de la entrada.».
   - Agregar un enlace que no es calendario → «Ese enlace no es un calendario para exportar (iCal).».
-  - Conectar un iCal bueno → «Calendario de … guardado…» y las estadías salen en «Próximas estadías».
+  - En una casa tuya, conectar un iCal bueno → «Calendario de … guardado…» y las estadías salen en «Próximas estadías».
   - Tocar «Actualizar ahora» dos veces seguidas → la segunda dice «Actualizaste hace poco…» (espera 5 minutos).
   - Pasar al mes siguiente → las flechas no se mueven de lugar y aparece «Hoy».
   - Elegir Casa Brisa y cambiar a tu propio espacio de trabajo → el calendario dice «Todas las propiedades» y no queda vacío.
-  - Cancelar una estadía hecha a mano → desaparece, y vuelve a salir con «Mostrar canceladas».
+  - Cancelar una estadía que agregaste tú a mano → desaparece, y vuelve a salir con «Mostrar canceladas».
   - Un huésped pide un extra → la estadía muestra «N extra por aprobar».
 - Cuidado: con «Todas las propiedades» no salen las estadías en lista ni los calendarios; elige una casa. «Quitar nombre» no se puede deshacer. Máximo 5 calendarios por casa, uno por canal. Se leen solos cada 3 horas. Si uno falla 24 horas seguidas, llega un correo a dueños y administradores. Los filtros quedan guardados en ese dispositivo, para cada espacio de trabajo. Si la casa elegida ya no existe, vuelve a «Todas las propiedades».
 
@@ -613,7 +615,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Solo lectura: fechas, canal y código de reserva. El invitado no edita al huésped ni extiende el código, pero sí aprueba extras.
 - Qué probar:
   - Escribir un nombre y guardar → «Huésped guardado.» y «Escrito por … el …».
-  - Tocar «Extender» y elegir un día → solo acepta del día después de la salida hasta 30 días más. Al guardar: «Listo: el código vale hasta el …».
+  - En una estadía que agregaste tú, tocar «Extender» y elegir un día → solo acepta del día después de la salida hasta 30 días más. Al guardar: «Listo: el código vale hasta el …».
   - Tocar «Quitar la extensión» → vuelve a valer hasta el día de salida.
   - Aprobar un pedido → pasa a «Aprobado» y cambia «Total aprobado».
   - Un pedido que nadie contestó a tiempo → dice «Venció sin respuesta».
@@ -637,7 +639,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Solo lectura: la pregunta y lo ya resuelto. El invitado no ve «Responder», solo «Descartar».
 - Qué probar:
   - Como huésped, preguntar en el chat algo que no está en la guía → sale aquí en «Pendientes».
-  - Contestarla con «Guardar en la guía» → «Respuesta guardada.» con «Ver el bloque», y el huésped ya la ve.
+  - Contestarla con «Guardar en la guía», en una casa que no sea Loft Escazú → «Respuesta guardada.» con «Ver el bloque», y el huésped ya la ve.
   - Escribir una clave en la respuesta → «La respuesta parece tener un código de acceso…» con «Guardar igual».
   - Descartar dos marcadas → pregunta «¿Descartar 2 preguntas?» y luego «2 preguntas descartadas.».
 - Cuidado: «Guardar en la guía» **publica la guía**, junto con cualquier otro cambio pendiente. La respuesta no le llega al huésped que preguntó; queda en la guía para la próxima vez. Las pendientes de más de 90 días dejan de salir. No se puede reabrir una ya resuelta.
@@ -665,7 +667,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Como huésped, pedir un extra → sale en «Por aprobar», sube el número de «Pedidos» y el del menú. Dice cuándo vence, por ejemplo «Vence mañana, 14:00».
   - Tocar «Aprobar» → «Aprobado. El huésped lo ve en la guía; el pago se coordina directo contigo.». El pedido pasa a «Ya aprobados, por cumplir» y sube «Pedidos aprobados».
   - Rechazar con «Otro» sin mensaje → no deja enviar. El mensaje acepta hasta 200 letras.
-  - Cancelar un aprobado desde su «…» → «Cancelado. El huésped ve el motivo en la guía.».
+  - Cancelar un pedido que aprobaste tú, desde su «…» → «Cancelado. El huésped ve el motivo en la guía.».
   - Elegir Casa Brisa en la lista y pasar a «Historial» → sigue elegida Casa Brisa.
   - Dos personas responden el mismo pedido → la segunda ve «Alguien ya respondió esta solicitud. Recargamos la lista.».
   - Sin pedidos → «No hay pedidos por aprobar.».
@@ -824,9 +826,9 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Solo lectura: para el invitado, todo.
 - Qué probar:
   - Poner un enlace o un teléfono en «Instrucciones» → no guarda y dice el motivo («Tienen un enlace.», «Tienen un número de teléfono.»).
-  - Cambiar a «Formal», guardar y probar el chat → le habla de usted al huésped.
+  - En tu propio espacio, cambiar a «Formal», guardar y probar el chat → le habla de usted al huésped.
   - Guardar → «Ajustes guardados.».
-- Cuidado: se aplica a **todas** las casas del espacio. En «Casas de prueba», deja todo como estaba al terminar.
+- Cuidado: se aplica a **todas** las casas del espacio. Pruébalo en tu propio espacio; en «Casas de prueba», no lo cambies.
 
 ### Contactos y avisos
 - URL: `/es/settings/contacts`
@@ -840,11 +842,11 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - todo → lo escribe el anfitrión
 - Solo lectura: para el invitado, todo.
 - Qué probar:
-  - Cambiar un dato y guardar → «Guardado.».
-  - Apagar los pedidos por WhatsApp y por correo → al pie de «Extras» dice «No tienes WhatsApp ni correo activos para los pedidos…». Vuelve a prenderlos.
+  - En tu propio espacio, cambiar un dato y guardar → «Guardado.».
+  - En tu propio espacio, apagar los pedidos por WhatsApp y por correo → al pie de «Extras» dice «No tienes WhatsApp ni correo activos para los pedidos…».
   - En una cuenta sin número, prender los pedidos por WhatsApp → abre el campo del número. Al guardarlo queda prendido.
   - Guardar ese campo vacío → «Escribe el dato para activar este canal.».
-- Cuidado: se aplica a **todas** las casas. Sin teléfono para urgencias, la página de emergencias de la guía muestra tu WhatsApp. Las emergencias siempre avisan también a dueños y administradores.
+- Cuidado: se aplica a **todas** las casas. En «Casas de prueba», no lo cambies: los pedidos de los demás socios dejarían de avisar. Sin teléfono para urgencias, la página de emergencias de la guía muestra tu WhatsApp. Las emergencias siempre avisan también a dueños y administradores.
 
 ![Contactos y avisos](../img/contactos-m.jpg)
 
@@ -928,11 +930,11 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - «Aceptada», «Vencida» o «Revocada», en «Invitaciones anteriores» → calculado por Guidesk
 - Solo lectura: el dueño no se cambia ni se quita aquí. Tampoco puedes cambiarte a ti mismo.
 - Qué probar:
-  - Invitar un correo tuyo de prueba → «Invitación enviada a …» y llega el correo. Al aceptar, deja de decir «Invitación enviada» y queda como una persona más.
+  - En tu propio espacio, invitar un correo tuyo de prueba → «Invitación enviada a …» y llega el correo. Al aceptar, deja de decir «Invitación enviada» y queda como una persona más.
   - Tocar «Reenviar» → llega un enlace nuevo (el plazo sigue siendo el original).
   - Tocar «Revocar» → «Invitación revocada; el enlace dejó de funcionar.» y el enlace ya no sirve.
   - Quitar a alguien que invitaste tú → pierde el acceso de inmediato.
-- Cuidado: invitar, cambiar rol y quitar piden «Confirma que eres tú» y mandan correo. El enlace vence en 7 días. Límites: 3 reenvíos al día por invitación, 20 invitaciones por hora. En «Casas de prueba», no cambies ni quites a otros socios.
+- Cuidado: invitar, cambiar rol y quitar piden «Confirma que eres tú» y mandan correo. El enlace vence en 7 días. Límites: 3 reenvíos al día por invitación, 20 invitaciones por hora. En «Casas de prueba», no invites, cambies ni quites a nadie.
 
 ### Espacio de trabajo
 - URL: `/es/settings/workspace`
@@ -964,7 +966,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - «Correo» → «Cambiar»: escribe el «Nuevo correo» → «Enviar código» → escribe el código de 6 dígitos → «Confirmar».
   - «Alertas en este dispositivo»: «Activar», y luego «Enviar una prueba» o «Desactivar».
   - «Mis datos» → «Descargar» baja un archivo.
-  - «Tus otros accesos» abre el «Panel de comercio» y, si eres del equipo, «Admin Guidesk».
+  - «Tus otros accesos» abre el «Panel de comercio» y, si eres del equipo, «Admin Guidesk». <!-- complete -->
+  - «Tus otros accesos» abre el «Panel de comercio». <!-- partners -->
   - «Eliminar mi cuenta» al final.
 - Datos que muestra y de dónde vienen:
   - correo → lo escribe el anfitrión
