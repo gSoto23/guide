@@ -18,10 +18,11 @@ import type {
 } from "@guidesk/contracts";
 import { guestPaysCrc, JOB_QUEUES, statementDueOn as statementDue } from "@guidesk/domain";
 import { replyLimit, workspaceLimitInputs, type DbHandle } from "@guidesk/db";
-import type { ObjectStoragePort } from "@guidesk/integrations";
+import { SIMULATED_CARDS, type ObjectStoragePort } from "@guidesk/integrations";
 import { startTestDatabase, type TestDatabase } from "@guidesk/testing";
 import { withoutGeneratedIds } from "@guidesk/testing/text";
 import type { Vault } from "@guidesk/vault";
+import { API_CONFIG, type ApiConfig } from "../../src/config/config.js";
 import { DB_HANDLE } from "../../src/database/database.module.js";
 import { RequestDb } from "../../src/database/request-db.js";
 import { StayLinkSecrets } from "../../src/guest/stay-link-secrets.js";
@@ -113,6 +114,7 @@ const footprint = async () => ({
   zones: await count(`SELECT count(*)::int AS n FROM zone`),
   businesses: await count(`SELECT count(*)::int AS n FROM business`),
   accesses: await count(`SELECT count(*)::int AS n FROM business_access`),
+  cards: await count(`SELECT count(*)::int AS n FROM plan_card`),
 });
 
 beforeAll(async () => {
@@ -128,7 +130,10 @@ beforeAll(async () => {
     jobs: ctx.app.get(JobQueueService),
     score: (tx, workspaceId, propertyId) =>
       requestDb.run(tx, () => views.liveCompleteness(workspaceId, propertyId)),
+    // As the seed command reads it; the test app runs the simulated provider.
+    paymentsMode: ctx.app.get<ApiConfig>(API_CONFIG).integrations.payments.mode,
   };
+  expect(deps.paymentsMode).toBe("simulated");
   // R4: the host's account doesn't exist yet, so the seed makes it; the business one does.
   const hostEmail = uniqueEmail("seed-host");
   const shopAccount = await account("seed-shop");
@@ -784,7 +789,8 @@ describe("the public example (spec 039, design D5)", () => {
       { staff_user_id: staff.userId, note: "Casa de ejemplo pasa a Business." },
     ]);
     // The auditor's condition (a): its own plan is the public's ceiling, 200 replies a month, while
-    // no charge of it fails (no billing start is set on a seeded stage).
+    // no charge of it fails. Its simulated card keeps a billing start from failing one, and the
+    // ceiling stays 200 with it.
     const inputs = await workspaceLimitInputs(
       ctx.app.get<DbHandle>(DB_HANDLE).db,
       result.example.workspaceId,
@@ -795,6 +801,48 @@ describe("the public example (spec 039, design D5)", () => {
         result.example.workspaceId,
       ]),
     ).toBe(0);
+  });
+
+  it("has the simulated gateway's approved card, as the product stores one; the host's workspace has none", async () => {
+    const { rows } = await db.query<{
+      workspace_id: string;
+      provider: string;
+      brand: string;
+      last4: string;
+      sealed: boolean;
+      added_by: string;
+      removed_at: Date | null;
+    }>(
+      `SELECT k.workspace_id, k.provider, k.brand, k.last4, k.added_by, k.removed_at,
+              (k.token_ciphertext IS NOT NULL AND k.data_key_id IS NOT NULL) AS sealed
+         FROM plan_card k WHERE k.workspace_id = ANY($1)`,
+      [[result.workspaceId, result.example.workspaceId]],
+    );
+    expect(rows).toEqual([
+      {
+        workspace_id: result.example.workspaceId,
+        provider: "simulated",
+        brand: SIMULATED_CARDS.approved.brand,
+        last4: SIMULATED_CARDS.approved.last4,
+        sealed: true,
+        added_by: host.userId,
+        removed_at: null,
+      },
+    ]);
+    const added = await db.query<{ workspace_id: string; actor_user_id: string }>(
+      `SELECT workspace_id, actor_user_id FROM security_event
+        WHERE type = 'billing.card_added' AND workspace_id = ANY($1)`,
+      [[result.workspaceId, result.example.workspaceId]],
+    );
+    expect(added.rows).toEqual([
+      { workspace_id: result.example.workspaceId, actor_user_id: host.userId },
+    ]);
+    // A card raises no limit: the example's stays at its 200-reply ceiling.
+    const inputs = await workspaceLimitInputs(
+      ctx.app.get<DbHandle>(DB_HANDLE).db,
+      result.example.workspaceId,
+    );
+    expect(replyLimit(inputs!)).toMatchObject({ limit: 200 });
   });
 
   it("has the stage's one example stay, a month in and for a year more, with a link and a code", async () => {
@@ -1747,6 +1795,8 @@ describe("the drawings' states (review findings 2, 5 and 23)", () => {
       { name: "Cabinas Sol (prueba)", brand: "Mastercard", last4: "0002", provider: "simulated" },
       { name: "Casa Tucán (prueba)", brand: "Visa", last4: "4242", provider: "simulated" },
       { name: "Casas del Bosque (prueba)", brand: "Visa", last4: "4242", provider: "simulated" },
+      // The public example's (design D5), so a billing start can't fail its charge.
+      { name: "Guía de ejemplo", brand: "Visa", last4: "4242", provider: "simulated" },
       { name: "Villas Colibrí (prueba)", brand: "Visa", last4: "4242", provider: "simulated" },
     ]);
     const charges = await db.query<{ name: string; status: string }>(
@@ -1967,6 +2017,19 @@ describe("seed refusals (FR-010 to FR-012, AC-SEC-001)", () => {
       expect((error as SeedError).message).not.toContain("@");
     }
     expect(await footprint()).toEqual(before);
+  });
+
+  it("refuses a stage that doesn't run the simulated payment provider, and writes nothing", async () => {
+    const events = () => count(`SELECT count(*)::int AS n FROM security_event`);
+    const before = { ...(await footprint()), events: await events() };
+    const error = await seedStage(
+      { ...deps, paymentsMode: "tilopay" },
+      inputFor({ host: uniqueEmail("tilopay-host"), business: uniqueEmail("tilopay-shop") }),
+    ).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(SeedError);
+    expect(error).toMatchObject({ code: "payments_not_simulated" });
+    expect((error as SeedError).message).toContain("PAYMENTS_MODE=simulated");
+    expect({ ...(await footprint()), events: await events() }).toEqual(before);
   });
 
   it("refuses a stage with no master administrator", async () => {
