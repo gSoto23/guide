@@ -43,6 +43,7 @@ export class PurchasesAuditController {
       month?: string;
       businessId?: string;
       codeId?: string;
+      photo?: "none";
       page?: number;
     },
   ): Promise<AuditPage<AuditPurchaseRow>> {
@@ -51,6 +52,7 @@ export class PurchasesAuditController {
       month: query.month,
       businessId: query.businessId,
       codeId: query.codeId,
+      photo: query.photo,
       page: query.page ?? 1,
     });
   }

@@ -26,6 +26,8 @@ export const auditPurchasesQuerySchema = z
     month: monthSchema.optional(),
     businessId: z.uuid().optional(),
     codeId: z.uuid().optional(),
+    /** Spec 039: `none` keeps the purchases registered without a receipt photo («Sin foto»). */
+    photo: z.enum(["none"]).optional(),
     page: pageSchema,
   })
   .strict();
@@ -254,6 +256,8 @@ export interface AuditPurchaseDetail extends AuditPurchaseRow {
   validatedAt: string;
   /** The business has an active owner to write to (FR-023). */
   businessContact: boolean;
+  /** Spec 039 (drawing 05, «Registrada por»): the role of the access that registered it. */
+  registeredBy: "owner" | "cashier" | null;
   reviewDetail: { by: string | null; at: string; question: string | null } | null;
   /**
    * Spec 033b: Guidesk's and the host's rates, in basis points, for the correction preview; each

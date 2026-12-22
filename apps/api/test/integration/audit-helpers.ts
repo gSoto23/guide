@@ -61,6 +61,8 @@ export interface PurchaseSeed {
   arrivesAfterSeconds?: number;
   /** Spec 033b: the booking the validation was for, so the purchase ties it. */
   bookingId?: string;
+  /** Spec 039 FR-030: registered without a receipt photo. */
+  noPhoto?: boolean;
 }
 
 /**
@@ -90,17 +92,19 @@ export async function aPurchase(
       seed.deviceTime,
     ],
   );
-  const { rows: photos } = await db.query<{ id: string }>(
-    `INSERT INTO invoice_photo (id, business_id, validation_id, business_access_id, declared_type,
+  const { rows: photos } = seed.noPhoto
+    ? { rows: [{ id: null }] }
+    : await db.query<{ id: string }>(
+        `INSERT INTO invoice_photo (id, business_id, validation_id, business_access_id, declared_type,
        declared_size, upload_key)
      VALUES (gen_random_uuid(), $1, $2, $3, 'image/jpeg', 1000, $4) RETURNING id`,
-    [
-      till.businessId,
-      validations[0]!.id,
-      till.accessId,
-      `uploads/${till.businessId}/${randomUUID()}`,
-    ],
-  );
+        [
+          till.businessId,
+          validations[0]!.id,
+          till.accessId,
+          `uploads/${till.businessId}/${randomUUID()}`,
+        ],
+      );
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO purchase (business_id, validation_id, send_id, total_crc, invoice_photo_id,
        latitude, longitude, accuracy_m, device_time, registered_by)
