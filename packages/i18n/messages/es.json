@@ -2703,36 +2703,52 @@
       }
     },
     "businesses": {
-      "title": "Comercios y ofertas",
+      "title": "Comercios",
+      "inNetwork": "{count} en la red",
       "new": "Nuevo comercio",
+      "newShort": "Nuevo",
       "newTitle": "Nuevo comercio",
       "filterLabel": "Filtrar por estado",
       "filters": {
-        "all": "Todos {count}",
-        "active": "Activos {count}",
-        "warned": "Avisados {count}",
-        "out": "Fuera {count}"
+        "all": "Todos",
+        "active": "Activos",
+        "warned": "Con aviso",
+        "incomplete": "Incompletos",
+        "out": "Fuera"
+      },
+      "filtersShort": {
+        "warned": "Aviso"
+      },
+      "zoneLabel": "Zona",
+      "allZones": "Todas las zonas",
+      "search": "Buscar comercio",
+      "columns": {
+        "business": "Comercio",
+        "discount": "Descuento al huésped",
+        "commission": "Comisión",
+        "sales": "Ventas de {month}",
+        "state": "Estado"
       },
       "loading": "Cargando los comercios…",
       "loadFailed": "No pudimos cargar los comercios. Recarga la página.",
       "empty": "Todavía no hay comercios. Agrega el primero.",
-      "emptyFilter": "No hay comercios con este estado.",
-      "truncated": "Mostramos los primeros {count} comercios. Filtra por estado para ver los demás.",
-      "choose": "Elige un comercio de la lista o agrega uno nuevo.",
-      "statuses": {
+      "emptyFilter": "Ningún comercio con estos filtros.",
+      "truncated": "Mostramos los primeros {count} comercios.",
+      "states": {
         "active": "Activo",
-        "warned": "Avisado",
+        "warned": "Con aviso",
+        "incomplete": "Incompleto",
         "out": "Fuera de la red"
       },
-      "missing": {
-        "title": "Faltan datos",
-        "pin": "pin en el mapa",
-        "offer": "oferta",
-        "photo": "foto"
+      "missingLine": "Falta {items}",
+      "missingItems": {
+        "pin": "la ubicación en el mapa",
+        "offer": "la oferta",
+        "photo": "una foto"
       },
       "notFound": "No encontramos este comercio.",
-      "backToList": "Todos los comercios",
-      "contractOn": "contrato firmado el {date}",
+      "backToList": "Comercios",
+      "contractOn": "contrato del {date}",
       "reasonLabel": {
         "warned": "Aviso:",
         "out": "Fuera de la red:"
@@ -2740,6 +2756,7 @@
       "saved": "Cambios guardados.",
       "conflict": "Alguien cambió este comercio mientras lo editabas. Te mostramos los datos actuales.",
       "edit": "Editar",
+      "moreActions": "Más acciones de {name}",
       "actions": {
         "active": "Volver a activar",
         "warned": "Mandar aviso",
@@ -2751,28 +2768,42 @@
         "out": "El comercio salió de la red."
       },
       "sections": {
-        "address": "Dirección",
-        "hours": "Horario",
-        "links": "Redes y fotos",
-        "booking": "Reservas",
+        "data": "Datos del comercio",
         "history": "Historial"
       },
       "noAddress": "Sin dirección escrita.",
-      "pinAt": "Pin en {latitude}, {longitude}",
-      "noPin": "Sin pin en el mapa.",
-      "noLinks": "Sin redes.",
+      "pinSet": "Ubicación en el mapa puesta",
+      "noPin": "Falta la ubicación en el mapa",
+      "noLinks": "Sin redes ni sitio web",
+      "linksShown": "Se muestran en la guía",
       "opensNewTab": "(se abre en otra pestaña)",
-      "bookingOn": "WhatsApp {phone} · pide {asks}",
+      "bookingOn": "Reservas por WhatsApp al {phone}",
+      "bookingAsks": "Pide {asks}",
       "asks": {
         "time": "la hora",
         "party": "cuántas personas",
         "and": " y ",
         "nothing": "solo el mensaje"
       },
-      "bookingOff": "No recibe reservas.",
+      "bookingOff": "Reservas por WhatsApp apagadas",
+      "bookingOffDetail": "Se encienden en «Editar», con el número del comercio",
       "bookingsWithoutPurchase": "{count, plural, =0 {Ninguna reserva confirmada sin compra este mes.} one {# reserva confirmada sin compra este mes.} other {# reservas confirmadas sin compra este mes.}}",
+      "month": {
+        "purchasesLink": "Ver compras",
+        "purchases": "{count, plural, one {# compra} other {# compras}}",
+        "commission": "comisión",
+        "last": "{month}: {total}, {state}",
+        "paidOn": "pagado el {date}",
+        "statement": {
+          "sent": "por cobrar",
+          "overdue": "vencido",
+          "paid": "pagado"
+        }
+      },
       "history": {
         "someone": "Alguien del equipo",
+        "all": "Ver todo",
+        "fewer": "Ver menos",
         "status": {
           "active": "Lo volvió a activar",
           "warned": "Mandó un aviso",
@@ -2788,7 +2819,7 @@
             "removed": "Quitó una foto"
           },
           "offer": {
-            "version_created": "Guardó una oferta",
+            "version_created": "Guardó una oferta nueva",
             "version_cancelled": "Canceló una oferta programada"
           },
           "access": {
@@ -2881,7 +2912,10 @@
         }
       },
       "photos": {
-        "title": "Fotos ({count} de {max})",
+        "title": "Fotos",
+        "count": "{count} de {max}",
+        "manage": "Agregar o quitar",
+        "done": "Listo",
         "empty": "Sin fotos todavía.",
         "alt": "Foto {number}",
         "status": {
@@ -2939,10 +2973,14 @@
     "offers": {
       "title": "Oferta",
       "none": "Sin oferta todavía. Sin oferta, el comercio no aparece en las guías.",
+      "discountTile": "descuento al huésped",
+      "guideskTile": "para Guidesk",
+      "hostTile": "para el anfitrión",
       "discount": "Oferta: {value} de descuento al huésped",
       "guidesk": "Comisión de Guidesk {value}",
       "host": "Parte del anfitrión {value}",
       "pays": "El comercio paga {value}",
+      "paysSince": "El comercio paga {value} de cada compra. Vigente desde el {date}.",
       "paysPending": "El comercio paga: escribe las dos comisiones",
       "inEnglish": "En inglés:",
       "since": "Vigente desde el {date}",
@@ -2989,12 +3027,11 @@
       "savedLater": "Oferta programada."
     },
     "accesses": {
-      "title": "Accesos al panel",
-      "pendingHelp": "Cada acceso entra al panel con su correo, con un código o con Google. Guidesk no manda ningún correo.",
+      "title": "Quién entra al panel",
+      "help": "Entran con Google o con un código al correo. Sin contraseña.",
       "none": "Sin accesos todavía.",
-      "pending": "Pendiente: todavía no entra al panel",
-      "blocked": "Bloqueado mientras el comercio está fuera de la red",
-      "roleOf": "Rol de {email}",
+      "pending": "Pendiente",
+      "blocked": "Bloqueado",
       "roles": {
         "owner": "Dueño",
         "cashier": "Caja"
@@ -3003,12 +3040,15 @@
         "owner": "ve todo el panel",
         "cashier": "registra compras"
       },
+      "roleLine": "{role} · {help}",
+      "moreActions": "Más acciones de {email}",
+      "makeRole": "Cambiar a {role}",
       "remove": "Quitar",
       "removeTitle": "¿Quitar el acceso de {email}?",
       "removeBody": "Ya no podrá entrar al panel de este comercio; sus compras quedan registradas. Puedes agregarlo de nuevo después.",
       "removeConfirm": "Quitar acceso",
       "cancel": "Cancelar",
-      "add": "+ Agregar",
+      "add": "Agregar persona",
       "addConfirm": "Agregar acceso",
       "email": "Correo",
       "role": "Rol",
@@ -3017,8 +3057,8 @@
       "added": "Acceso agregado.",
       "roleChanged": "Rol de {email} cambiado.",
       "removed": "Acceso de {email} quitado.",
-      "active": "Activa",
-      "lastSeen": "Activa · última vez el {date}"
+      "active": "Activo",
+      "lastSeen": "última vez el {date}"
     },
     "souvenirs": {
       "title": "Catálogo de souvenirs",

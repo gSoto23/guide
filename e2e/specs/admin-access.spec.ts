@@ -16,7 +16,7 @@ test("a host gets not found at /es/admin, and nothing of the admin frame", async
   // Signed out (the request fixture shares no cookies with the page): a server 404.
   const signedOut = await request.get("/es/admin/businesses", { maxRedirects: 0 });
   expect(signedOut.status()).toBe(404);
-  expect(await signedOut.text()).not.toMatch(/Admin Guidesk|Comercios y ofertas/);
+  expect(await signedOut.text()).not.toMatch(/Admin Guidesk|Nuevo comercio/);
   await signIn(page, uniqueEmail("admin-host"));
   const response = await page.goto("/es/admin");
   expect(response?.status()).toBe(404);
@@ -30,7 +30,7 @@ test("staff with a passkey land on «Resumen» in the admin frame", async ({ pag
   await signInAsStaff(page, "admin-door");
   const door = await page.goto("/es/admin/businesses");
   expect(door?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Comercios y ofertas" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comercios" })).toBeVisible();
   await openAdmin(page);
   await expect(page.getByText("Admin", { exact: true }).first()).toBeVisible();
   await page.setViewportSize({ width: 375, height: 812 });

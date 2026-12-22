@@ -6031,50 +6031,285 @@ html:has(.save-bar) {
   }
 }
 
-/* «Comercios y ofertas» (spec 027 US2, screen A2) -------------------------------------------- */
+/* «Comercios» (spec 027 US2, screen A2; spec 039 drawings 02, 03 and 12): a table from 768 px,
+   cards with a chevron on a phone; the business is a page of two columns from 1024 px. ------- */
 
-.business-list {
-  display: grid;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-  padding: 0;
-  list-style: none;
+.segmented-count {
+  color: var(--color-text-muted);
+  font-weight: 500;
 }
 
-.business-row {
+.business-thumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--color-fill);
+}
+
+.business-cell,
+.business-card {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.business-cell-text {
   display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.business-cell-text .muted {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.business-table-card {
+  display: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+.business-table th[scope="row"] {
+  font-weight: 600;
+}
+
+/* The whole row opens the business: its name is the link and covers the row. */
+.business-table tbody tr {
+  position: relative;
+}
+
+.business-table tbody tr:hover {
+  background: var(--color-fill);
+}
+
+.business-row-link {
   color: var(--color-text);
   text-decoration: none;
 }
 
-.business-row:hover {
-  border-color: var(--color-border-strong);
+.business-row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
-.business-row[aria-current="page"] {
-  border-color: var(--color-primary);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
+.business-row-link:focus-visible {
+  outline: none;
 }
 
-.business-row-name {
+.business-table tbody tr:has(.business-row-link:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.business-state-detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.business-chevron,
+.business-card-chevron {
+  color: var(--color-text-muted);
+}
+
+.business-cards {
+  display: grid;
+  margin: var(--space-4) 0 0;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.business-cards > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.business-card {
+  padding-block: var(--space-3);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.business-card .business-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+
+.business-card-name {
   font-weight: 600;
 }
 
-.business-row-pills,
-.business-detail-header {
+.business-card-facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
-.business-detail-header h2 {
+.business-card-chevron {
+  flex: none;
+}
+
+@media (max-width: 767px) {
+  .filter-bar .business-search {
+    order: -1;
+    flex-basis: 100%;
+  }
+}
+
+@media (min-width: 768px) {
+  .business-table-card {
+    display: block;
+  }
+
+  .business-cards {
+    display: none;
+  }
+}
+
+.business-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.business-detail-photo {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--color-fill);
+}
+
+.business-detail-heading {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.business-detail-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.business-detail-name h1 {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.business-detail-heading p {
+  margin: var(--space-1) 0 0;
+}
+
+.business-detail-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.business-detail-actions .button {
+  border-radius: var(--radius-full);
+}
+
+.business-column {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.business-columns {
+  align-items: start;
+}
+
+.business-columns .screen-card {
+  margin: 0;
+}
+
+.business-fact-icon {
+  background: var(--color-fill);
+  color: var(--color-primary);
+}
+
+.business-fact-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.business-fact-line {
+  display: block;
+}
+
+.business-month {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+}
+
+.business-month p {
+  display: grid;
+  margin: 0;
+}
+
+.business-month-end {
+  text-align: right;
+}
+
+.business-month-number {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.business-month-last {
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.business-history > li {
+  display: grid;
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.business-history .muted {
+  font-size: 0.8125rem;
+}
+
+.photo-count {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+@media (min-width: 1024px) {
+  .business-detail-photo {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+  }
+
+  .business-columns:has(> :nth-child(2)) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
 }
 
 .business-detail > .card,
@@ -6216,10 +6451,9 @@ html:has(.save-bar) {
   }
 }
 
-/* Offer card and panel accesses (spec 027 US3, US4) ------------------------------------------ */
+/* Offer card and panel accesses (spec 027 US3, US4; spec 039 drawing 03) ---------------------- */
 
-.offer-values,
-.access-list {
+.offer-values {
   display: grid;
   gap: var(--space-1);
   margin: 0 0 var(--space-2);
@@ -6229,6 +6463,38 @@ html:has(.save-bar) {
 
 .offer-pays {
   font-weight: 600;
+}
+
+.offer-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offer-tiles > li {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+}
+
+.offer-tiles strong {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.offer-tiles .muted {
+  font-size: 0.8125rem;
+}
+
+p.offer-pays.muted {
+  margin-bottom: var(--space-1);
+  font-weight: 400;
 }
 
 .offer-scheduled,
@@ -6268,22 +6534,18 @@ html:has(.save-bar) {
   width: 7rem;
 }
 
-.access-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--color-border);
+.access-row > .badge {
+  flex: none;
 }
 
 .access-email {
-  flex: 1 1 14rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.access-row select {
-  width: auto;
+.access-help {
+  margin: var(--space-3) 0 0;
+  font-size: 0.875rem;
 }
 
 /* Admin lists, «Catálogo de souvenirs» (spec 027 US5, A3, C20) and «Cuentas y planes» (US6, A7):

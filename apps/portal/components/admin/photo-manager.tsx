@@ -28,6 +28,8 @@ export function PhotoManager({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<"idle" | "uploading" | "saving">("idle");
   const [message, setMessage] = useState<string | null>(null);
+  /** «Agregar o quitar» shows the add button and each photo's moves; the card is photos alone. */
+  const [managing, setManaging] = useState(false);
   const base = `/api/v1/admin/businesses/${detail.id}`;
   const photos = detail.photos;
   const full = photos.length >= MAX_BUSINESS_PHOTOS;
@@ -114,12 +116,24 @@ export function PhotoManager({
   }
 
   return (
-    <section className="photo-manager" aria-labelledby="business-photos-title">
-      <h3 id="business-photos-title">
-        {t("title", { count: photos.length, max: MAX_BUSINESS_PHOTOS })}
-      </h3>
+    <section className="card screen-card photo-manager" aria-labelledby="business-photos-title">
+      <div className="screen-card-head">
+        <h2 id="business-photos-title">
+          {t("title")}{" "}
+          <span className="photo-count">
+            {t("count", { count: photos.length, max: MAX_BUSINESS_PHOTOS })}
+          </span>
+        </h2>
+        <button
+          type="button"
+          className="button button-link"
+          onClick={() => setManaging((current) => !current)}
+        >
+          {managing ? t("done") : t("manage")}
+        </button>
+      </div>
       {photos.length === 0 ? <p className="muted">{t("empty")}</p> : null}
-      <ol className="photo-grid">
+      <ol className={managing ? "photo-grid photo-grid-managing" : "photo-grid"}>
         {photos.map((photo, index) => (
           <li key={photo.id} className="photo-tile">
             {photo.url ? (
@@ -127,35 +141,37 @@ export function PhotoManager({
             ) : (
               <p className="photo-placeholder">{t(`status.${photo.status}`)}</p>
             )}
-            <div className="photo-actions">
-              <button
-                type="button"
-                className="button button-quiet"
-                disabled={busy !== "idle" || index === 0}
-                onClick={() => void move(index, -1)}
-              >
-                {t("earlier")}
-                <span className="visually-hidden"> {t("alt", { number: index + 1 })}</span>
-              </button>
-              <button
-                type="button"
-                className="button button-quiet"
-                disabled={busy !== "idle" || index === photos.length - 1}
-                onClick={() => void move(index, 1)}
-              >
-                {t("later")}
-                <span className="visually-hidden"> {t("alt", { number: index + 1 })}</span>
-              </button>
-              <button
-                type="button"
-                className="button button-quiet"
-                disabled={busy !== "idle"}
-                onClick={() => void remove(photo.id)}
-              >
-                {t("remove")}
-                <span className="visually-hidden"> {t("alt", { number: index + 1 })}</span>
-              </button>
-            </div>
+            {managing ? (
+              <div className="photo-actions">
+                <button
+                  type="button"
+                  className="button button-quiet"
+                  disabled={busy !== "idle" || index === 0}
+                  onClick={() => void move(index, -1)}
+                >
+                  {t("earlier")}
+                  <span className="visually-hidden"> {t("alt", { number: index + 1 })}</span>
+                </button>
+                <button
+                  type="button"
+                  className="button button-quiet"
+                  disabled={busy !== "idle" || index === photos.length - 1}
+                  onClick={() => void move(index, 1)}
+                >
+                  {t("later")}
+                  <span className="visually-hidden"> {t("alt", { number: index + 1 })}</span>
+                </button>
+                <button
+                  type="button"
+                  className="button button-quiet"
+                  disabled={busy !== "idle"}
+                  onClick={() => void remove(photo.id)}
+                >
+                  {t("remove")}
+                  <span className="visually-hidden"> {t("alt", { number: index + 1 })}</span>
+                </button>
+              </div>
+            ) : null}
           </li>
         ))}
       </ol>
@@ -168,15 +184,19 @@ export function PhotoManager({
         accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
         onChange={(event) => void pick(event)}
       />
-      <button
-        type="button"
-        className="button button-secondary"
-        disabled={busy !== "idle" || full}
-        onClick={() => input.current?.click()}
-      >
-        {busy === "uploading" ? t("uploading") : t("add")}
-      </button>
-      {full ? <p className="muted">{t("full")}</p> : null}
+      {managing ? (
+        <>
+          <button
+            type="button"
+            className="button button-secondary"
+            disabled={busy !== "idle" || full}
+            onClick={() => input.current?.click()}
+          >
+            {busy === "uploading" ? t("uploading") : t("add")}
+          </button>
+          {full ? <p className="muted">{t("full")}</p> : null}
+        </>
+      ) : null}
       <p role="status" className={message ? "alert alert-error" : "visually-hidden"}>
         {message}
       </p>

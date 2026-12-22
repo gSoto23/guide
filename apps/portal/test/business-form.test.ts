@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { BusinessDetail } from "@guidesk/contracts";
+import type { BusinessDetail, BusinessListItem } from "@guidesk/contracts";
 import { closedAllWeek } from "@guidesk/domain";
 import {
   businessBody,
   businessFieldErrors,
   emptyBusinessForm,
+  filterBusinesses,
   formFromDetail,
+  listStateOf,
   missingLabels,
+  NO_ZONE,
   zoneOfPin,
   statusActions,
   statusBadgeClass,
@@ -42,6 +45,8 @@ function detail(overrides: Partial<BusinessDetail> = {}): BusinessDetail {
     offers: [],
     accesses: [],
     history: [],
+    sales: { month: "2026-12", salesCrc: 0, purchases: 0, commissionCrc: 0 },
+    lastStatement: null,
     ...overrides,
   };
 }
@@ -146,5 +151,48 @@ describe("business form", () => {
     expect(statusBadgeClass("warned")).toBe("badge badge-waiting");
     expect(statusBadgeClass("out")).toBe("badge badge-neutral");
     expect(missingLabels(["photo", "pin"])).toEqual(["pin", "photo"]);
+  });
+
+  describe("«Comercios» (spec 039, drawing 02)", () => {
+    const item = (overrides: Partial<BusinessListItem>): BusinessListItem => ({
+      id: "b",
+      name: "Soda La Ceiba",
+      category: "food",
+      zone: { id: ZONE, name: "La Fortuna" },
+      status: "active",
+      statusReason: null,
+      missing: [],
+      photoUrl: null,
+      offer: { guestDiscountBp: 1000, businessPaysBp: 1200 },
+      monthSalesCrc: 16_500,
+      ...overrides,
+    });
+    const items = [
+      item({ id: "1", name: "Café y Cacao La Loma" }),
+      item({ id: "2", name: "Bosque Nuboso Tours", status: "warned", missing: ["photo"] }),
+      item({ id: "3", name: "Volcán Aventura", missing: ["offer"], offer: null }),
+      item({ id: "4", name: "Tienda Vieja", status: "out", zone: null }),
+    ];
+
+    it("shows one state per business: out and warned first, then incomplete, then active", () => {
+      expect(items.map(listStateOf)).toEqual(["active", "warned", "incomplete", "out"]);
+      expect(statusBadgeClass("incomplete")).toBe("badge badge-neutral");
+    });
+
+    it("counts every chip over the whole list and keeps what the chip, zone and search keep", () => {
+      const all = filterBusinesses(items, { state: "all", zone: "", search: "" });
+      expect(all.counts).toEqual({ all: 4, active: 1, warned: 1, incomplete: 1, out: 1 });
+      expect(all.shown).toHaveLength(4);
+      const incomplete = filterBusinesses(items, { state: "incomplete", zone: "", search: "" });
+      expect(incomplete.shown.map((found) => found.id)).toEqual(["3"]);
+      expect(incomplete.counts.all).toBe(4);
+      // Without accents or case, every word.
+      const search = filterBusinesses(items, { state: "all", zone: "", search: "cafe LOMA" });
+      expect(search.shown.map((found) => found.id)).toEqual(["1"]);
+      const noZone = filterBusinesses(items, { state: "all", zone: NO_ZONE, search: "" });
+      expect(noZone.shown.map((found) => found.id)).toEqual(["4"]);
+      const zone = filterBusinesses(items, { state: "active", zone: ZONE, search: "" });
+      expect(zone.shown.map((found) => found.id)).toEqual(["1"]);
+    });
   });
 });

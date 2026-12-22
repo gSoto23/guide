@@ -17,16 +17,74 @@ import type { Problem } from "../api";
 
 export type BusinessStatus = BusinessListItem["status"];
 export type BusinessCategory = BusinessListItem["category"];
-export type StatusFilter = "all" | BusinessStatus;
 
-export const STATUS_FILTERS: readonly StatusFilter[] = ["all", "active", "warned", "out"];
+/**
+ * How «Comercios» shows a business (spec 039, drawing 02): out of the network, warned, active with
+ * a pin, an offer or a photo missing («Incompleto»), or active. Each business is in one chip.
+ */
+export type ListState = "active" | "warned" | "incomplete" | "out";
+export type StatusFilter = "all" | ListState;
+
+export const STATUS_FILTERS: readonly StatusFilter[] = [
+  "all",
+  "active",
+  "warned",
+  "incomplete",
+  "out",
+];
 export const CATEGORIES: readonly BusinessCategory[] = ["food", "tours", "souvenirs"];
 
-/** Status pills by meaning (C3, UI plan §5.3): Avisado waits, Activo is done, Fuera is closed. */
-export function statusBadgeClass(status: BusinessStatus): string {
+export function listStateOf(item: Pick<BusinessListItem, "status" | "missing">): ListState {
+  if (item.status !== "active") return item.status;
+  return item.missing.length > 0 ? "incomplete" : "active";
+}
+
+/**
+ * Status pills by meaning (C3, UI plan §5.3): «Con aviso» waits, Activo is done, Fuera is closed,
+ * and «Incompleto» is gray until its data is in.
+ */
+export function statusBadgeClass(status: ListState): string {
   if (status === "active") return "badge badge-success";
   if (status === "warned") return "badge badge-waiting";
   return "badge badge-neutral";
+}
+
+/** The chips' counts over the whole list, and the businesses one chip, zone and search keep. */
+export function filterBusinesses(
+  items: readonly BusinessListItem[],
+  filter: { state: StatusFilter; zone: string; search: string },
+): { counts: Record<StatusFilter, number>; shown: BusinessListItem[] } {
+  const counts: Record<StatusFilter, number> = {
+    all: 0,
+    active: 0,
+    warned: 0,
+    incomplete: 0,
+    out: 0,
+  };
+  const words = fold(filter.search).split(/\s+/).filter(Boolean);
+  const shown: BusinessListItem[] = [];
+  for (const item of items) {
+    const state = listStateOf(item);
+    counts.all += 1;
+    counts[state] += 1;
+    if (filter.state !== "all" && filter.state !== state) continue;
+    if (filter.zone !== "" && (item.zone?.id ?? NO_ZONE) !== filter.zone) continue;
+    const name = fold(item.name);
+    if (!words.every((word) => name.includes(word))) continue;
+    shown.push(item);
+  }
+  return { counts, shown };
+}
+
+/** The zone filter's value for businesses without a zone («Sin zona»). */
+export const NO_ZONE = "none";
+
+/** Lower case without accents, so «cafe» finds «Café». */
+function fold(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase();
 }
 
 /** The status actions a business offers, in the order the detail shows them (FR-016). */
