@@ -550,7 +550,7 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
   });
 });
 
-describe("commission visibility (founder decision, 2026-12-10; spec 039)", () => {
+describe("commission visibility (founder decisions, 2026-12-10 and 2026-12-21; spec 039)", () => {
   it("sends no commission, credit or rate outside Estado, for the Dueño or the Caja", async () => {
     const dueno = await access(cafeteria, "owner", "dueno-sin-comision");
     const caja = await access(cafeteria, "cashier", "caja-sin-comision");
@@ -578,11 +578,30 @@ describe("commission visibility (founder decision, 2026-12-10; spec 039)", () =>
         "guestDiscountBp",
       ]);
     }
-    // Spec 039: Estado, the Dueño's only, says how the total comes out, never split in two.
+    // Spec 039 (founder, 2026-12-21): Estado, the Dueño's only, says how the total comes out, with
+    // the rate and each purchase's commission, never split in two: no key names Guidesk's or the
+    // host's part, and no value is either part. The offer is 5 % for Guidesk and 3 % for the host,
+    // so ₡12 500 bills ₡1 000, and neither ₡625 nor ₡375 is sent.
     const estado = await call(dueno, "GET", "/statement");
     expect(estado.statusCode, estado.body).toBe(200);
-    expect(estado.json<ProviderStatement>().totals.commissionBp).toBe(800);
-    expect(splitKeys(estado.json())).toEqual([]);
+    const statement = estado.json<ProviderStatement>();
+    expect(statement.totals.commissionBp).toBe(800);
+    const mine = statement.purchases.filter((row) => row.totalCrc === 12_500);
+    expect(mine.length).toBeGreaterThan(0);
+    for (const row of mine) expect(row.commissionCrc).toBe(1_000);
+    expect(splitKeys(statement)).toEqual([]);
+    const numbers = (value: unknown): number[] =>
+      Array.isArray(value)
+        ? value.flatMap(numbers)
+        : value !== null && typeof value === "object"
+          ? Object.values(value).flatMap(numbers)
+          : typeof value === "number"
+            ? [value]
+            : [];
+    expect(numbers(statement)).not.toContain(625);
+    expect(numbers(statement)).not.toContain(375);
+    expect(numbers(statement)).not.toContain(500);
+    expect(numbers(statement)).not.toContain(300);
     expect((await call(caja, "GET", "/statement")).statusCode).toBe(404);
     expect((await call(caja, "GET", "/statement/months")).statusCode).toBe(404);
   });
