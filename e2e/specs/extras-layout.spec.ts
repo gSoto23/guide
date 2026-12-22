@@ -13,11 +13,12 @@ import { drawnPhoto } from "../helpers/photo";
  */
 /**
  * The tallest allowed row or card, by width: a long name, a time and a note included. The row as
- * drawn (spec 039 drawing 17: photo, details, price and two buttons) is about 333 px at 320 px and
- * 168 px from 1280 px, still one row per request.
+ * drawn (spec 039 drawing 17: photo, details, price and two buttons) is about 362 px at 320 px
+ * (the long English name takes three lines beside the photo) and 168 px from 1280 px, still one
+ * row per request.
  */
 const REQUEST_LIMIT: Record<(typeof LAYOUT_WIDTHS)[number], number> = {
-  320: 345,
+  320: 370,
   375: 300,
   800: 300,
   1024: 180,
