@@ -137,7 +137,7 @@ test("a purchase with photo and location, Mis puntos, correction and cancellatio
   await sheet.getByRole("button", { name: "Sí, anular" }).click();
   await expect(row).toContainText("Anulada");
   const pending = caja.locator("section", { hasText: "Falta registrar" });
-  await expect(pending.getByText(code)).toBeVisible();
+  await expect(pending.getByRole("link", { name: `Registrar ${code}` })).toBeVisible();
   await guestPage.reload();
   await expect(entries).toHaveCount(3);
   await expect(entries.filter({ hasText: "+3 puntos" })).toContainText("Corrección");

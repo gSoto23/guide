@@ -12,16 +12,17 @@ import { drawnPhoto } from "../helpers/photo";
  * height limits keep that from coming back unnoticed. Fictional data.
  */
 /**
- * The tallest allowed row or card, by width: a long name, a time and a note included. At 320 px
- * the card as drawn (spec 039 drawing 17: photo, details, price and two buttons) is about 333 px.
+ * The tallest allowed row or card, by width: a long name, a time and a note included. The row as
+ * drawn (spec 039 drawing 17: photo, details, price and two buttons) is about 333 px at 320 px and
+ * 168 px from 1280 px, still one row per request.
  */
 const REQUEST_LIMIT: Record<(typeof LAYOUT_WIDTHS)[number], number> = {
   320: 345,
   375: 300,
   800: 300,
   1024: 180,
-  1280: 150,
-  1440: 150,
+  1280: 180,
+  1440: 180,
 };
 
 async function heights(page: Page, selector: string): Promise<number[]> {
