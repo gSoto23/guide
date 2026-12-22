@@ -303,14 +303,17 @@ function sha256(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-/** A block of content as a segment document; `{door}` and `{wifi}` become locked fields. */
+/**
+ * A block of content as a segment document; `{door}` becomes the locked code. The Wi-Fi network
+ * and password are the block's copy rows, from the house data, so no text repeats them.
+ */
 function toDocument(blocks: readonly SeedBlock[], fields: Record<string, string>): SegDocument {
   const inline = (text: string) =>
     text
-      .split(/(\{door\}|\{wifi\})/)
+      .split(/(\{door\})/)
       .filter((part) => part !== "")
       .map((part) => {
-        const field = part === "{door}" ? fields.door : part === "{wifi}" ? fields.wifi : null;
+        const field = part === "{door}" ? fields.door : null;
         return field
           ? { type: "lockedField" as const, attrs: { fieldId: field } }
           : { type: "text" as const, text: part };
@@ -1004,7 +1007,7 @@ async function buildProperty(
       // A local tip is its name, address and category, with no text of its own.
       const docs = entry.recommendation
         ? null
-        : await writeItemTexts(tx, workspaceId, itemId, entry, { door: doorId, wifi: wifiId });
+        : await writeItemTexts(tx, workspaceId, itemId, entry, { door: doorId });
       if (entry.addedLater) later.set(itemId, section.id);
       if (entry.unpublished) draftOnly.add(itemId);
       items.push({

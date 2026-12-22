@@ -325,6 +325,51 @@ describe("the seeded stage (spec 039 US2)", () => {
     ]);
   });
 
+  it("never writes a house's Wi-Fi network or password in its Wi-Fi block's text", async () => {
+    // The block shows both as copy rows from the house data; its text must not repeat them.
+    const { rows } = await db.query<{
+      name: string;
+      network: string;
+      password: string;
+      text: string;
+    }>(
+      `SELECT p.name, p.wifi_network AS network, w.public_value AS password,
+              coalesce(string_agg(t.doc::text, ' '), '') AS text
+         FROM property p
+         JOIN restricted_value w ON w.id = p.wifi_password_field_id
+         JOIN guide g ON g.property_id = p.id
+         JOIN guide_section s ON s.guide_id = g.id AND s.kind = 'wifi'
+         LEFT JOIN guide_item i ON i.section_id = s.id
+         LEFT JOIN guide_item_text t ON t.item_id = i.id
+        WHERE p.workspace_id = ANY($1::uuid[])
+        GROUP BY p.name, p.wifi_network, w.public_value ORDER BY p.name`,
+      [[result.workspaceId, result.example.workspaceId]],
+    );
+    expect(rows.map((row) => row.name).sort()).toEqual(
+      ["Casa Brisa", "Casa de ejemplo", "Casa Prueba Completa", "Loft Escazú"].sort(),
+    );
+    for (const row of rows) {
+      expect(row.text, row.name).not.toBe("");
+      expect(row.text, row.name).not.toContain(row.network);
+      expect(row.text, row.name).not.toContain(row.password);
+    }
+    const published = await db.query<{ name: string; text: string }>(
+      `SELECT p.name, string_agg(sec::text, ' ') AS text
+         FROM property p JOIN guide g ON g.property_id = p.id
+         JOIN guide_version v ON v.id = g.published_version_id,
+              jsonb_array_elements(v.snapshot->'sections') sec
+        WHERE p.workspace_id = ANY($1::uuid[]) AND sec->>'kind' = 'wifi'
+        GROUP BY p.name`,
+      [[result.workspaceId, result.example.workspaceId]],
+    );
+    expect(published.rows).toHaveLength(4);
+    for (const row of published.rows) {
+      const house = rows.find((entry) => entry.name === row.name)!;
+      expect(row.text, row.name).not.toContain(house.network);
+      expect(row.text, row.name).not.toContain(house.password);
+    }
+  });
+
   it("has past, current and upcoming stays from every channel, with stay links", async () => {
     const { rows } = await db.query<{ past: number; current: number; upcoming: number }>(
       `SELECT count(*) FILTER (WHERE checkout_date < current_date)::int AS past,
