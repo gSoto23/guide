@@ -79,7 +79,8 @@
     "card_in_use": "Para quitar la tarjeta, todas tus propiedades deben estar en Free y no puede quedar nada por cobrar. También puedes cambiarla.",
     "payments_unavailable": "No pudimos abrir la página de la tarjeta. Inténtalo en unos minutos.",
     "charge_not_open": "Este cobro ya está pagado, condonado o en camino. Vuelve a cargar la cuenta.",
-    "month_too_soon": "Elige un mes que empiece dentro de 30 días o más."
+    "month_too_soon": "Elige un mes que empiece dentro de 30 días o más.",
+    "packs_unavailable": "Por ahora no se pueden comprar respuestas."
   },
   "auth": {
     "signInCta": "Entrar o crear cuenta",
@@ -1211,7 +1212,8 @@
           "card_added": "Tarjeta agregada",
           "card_removed": "Tarjeta quitada",
           "card_save_refused": "Intento de guardar una tarjeta",
-          "charge_changed": "Cobro del mes actualizado"
+          "charge_changed": "Cobro del mes actualizado",
+          "reply_pack_bought": "Respuestas de IA compradas"
         },
         "business_access": {
           "activated": "Acceso a un comercio activado"

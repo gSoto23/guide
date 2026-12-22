@@ -79,7 +79,8 @@
     "card_in_use": "To remove the card, all your properties must be on Free with nothing left to charge. You can also change it.",
     "payments_unavailable": "We couldn't open the card page. Try again in a few minutes.",
     "charge_not_open": "This charge is already paid, waived or on its way. Load the account again.",
-    "month_too_soon": "Choose a month that starts at least 30 days from now."
+    "month_too_soon": "Choose a month that starts at least 30 days from now.",
+    "packs_unavailable": "Replies can't be bought yet."
   },
   "auth": {
     "signInCta": "Sign in or create an account",
@@ -1211,7 +1212,8 @@
           "card_added": "Card added",
           "card_removed": "Card removed",
           "card_save_refused": "Attempt to save a card",
-          "charge_changed": "Monthly charge updated"
+          "charge_changed": "Monthly charge updated",
+          "reply_pack_bought": "AI replies bought"
         },
         "business_access": {
           "activated": "Access to a business activated"

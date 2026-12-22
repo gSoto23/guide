@@ -32,6 +32,14 @@ export const PLAN_REPLIES = { freeBase: 50, pro: 100, business: 200 } as const;
 /** List prices per house per month, in USD cents (FR-012). */
 export const LIST_PRICE_CENTS: Record<Plan, number> = { free: 0, pro: 500, business: 1000 };
 
+/**
+ * A pack of AI replies the owner buys (spec 039; founder 2026-12-21, provisional until the real
+ * cost per reply is measured): 100 replies for USD 10, used after the month's own and kept for 12
+ * months like a top-up. One purchase takes from 1 to `REPLY_PACKS_PER_PURCHASE` packs.
+ */
+export const REPLY_PACK = { replies: 100, priceCents: 1_000 } as const;
+export const REPLY_PACKS_PER_PURCHASE = 10;
+
 /** The highest volume price staff may set, per house per month (USD 1,000). */
 export const MAX_PRICE_CENTS = 100_000;
 

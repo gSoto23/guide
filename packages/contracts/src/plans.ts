@@ -22,6 +22,8 @@ export interface PlanProperty {
   name: string;
   plan: Plan;
   priceCents: number;
+  /** Spec 039: the house's cover photo for the list (signed URLs, valid for 15 minutes). */
+  cover: { url: string; smallUrl: string | null } | null;
 }
 
 export interface PlanSummary {
@@ -54,6 +56,14 @@ export interface PlanSummary {
     balance: number;
     items: PlanTopUp[];
   };
+  /** Spec 039: the monthly AI replies each plan gives, for the price list. */
+  planReplies: { freeBase: number; pro: number; business: number };
+  /**
+   * Spec 039: the pack of AI replies the owner may buy, and how many one purchase takes. `available`
+   * is false where the gateway can't sell them yet: only the simulated one does, so never in
+   * production until real billing starts.
+   */
+  packs: { replies: number; priceCents: number; maxPerPurchase: number; available: boolean };
   billing: PlanBilling;
   /** Where to ask for a change; null when Guidesk configured none. */
   contactEmail: string | null;

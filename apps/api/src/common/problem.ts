@@ -150,7 +150,9 @@ export type ProblemCode =
   | "card_in_use"
   | "payments_unavailable"
   | "charge_not_open"
-  | "month_too_soon";
+  | "month_too_soon"
+  // Spec 039: reply packs, sold only by the simulated gateway until real billing.
+  | "packs_unavailable";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

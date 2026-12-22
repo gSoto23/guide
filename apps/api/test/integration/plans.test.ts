@@ -72,7 +72,9 @@ describe("GET plan (spec 034a FR-010 to FR-013; feature 011 FR-014)", () => {
       workspaceId: team.workspaceId,
       changedAt: null,
       contactEmail: "planes@example.com",
-      properties: [{ id: propertyId, name: "Casa Almendro", plan: "free", priceCents: 0 }],
+      properties: [
+        { id: propertyId, name: "Casa Almendro", plan: "free", priceCents: 0, cover: null },
+      ],
       mix: { free: 1, pro: 0, business: 0 },
       prices: { proCents: 500, businessCents: 1000, volume: false },
       totalCents: 0,
@@ -80,6 +82,9 @@ describe("GET plan (spec 034a FR-010 to FR-013; feature 011 FR-014)", () => {
       extraPropertyPlan: null,
       aiReplies: { limit: 50, used: 35, source: "plan" },
       topUps: { balance: 0, items: [] },
+      // Spec 039: what each plan gives, and the packs the simulated gateway sells.
+      planReplies: { freeBase: 50, pro: 100, business: 200 },
+      packs: { replies: 100, priceCents: 1000, maxPerPurchase: 10, available: true },
     });
     // Spec 034b FR-003: the owner manages the card and the plans; an admin only reads them.
     expect(summary.billing).toEqual({
@@ -210,6 +215,35 @@ describe("GET plan (spec 034a FR-010 to FR-013; feature 011 FR-014)", () => {
       [team.workspaceId, house],
     );
     expect(rows[0]).toEqual({ extra: null, plan: "free" });
+  });
+
+  it("gives each house its cover photo, signed, when it has a ready one (spec 039)", async () => {
+    const other = await seedTeam(ctx, db, "plans-covers");
+    const withCover = await insertProperty(other.workspaceId, "pro", "Casa Con Foto");
+    const without = await insertProperty(other.workspaceId, "business", "Casa Sin Foto");
+    const mediaId = randomUUID();
+    const prefix = `media/${other.workspaceId}/${mediaId}/`;
+    await db.query(
+      `INSERT INTO media_object (id, workspace_id, kind, status, object_prefix, variants, bytes, width, height)
+       VALUES ($1, $2, 'image', 'ready', $3, $4, 1000, 1600, 900)`,
+      [
+        mediaId,
+        other.workspaceId,
+        prefix,
+        JSON.stringify({
+          large: { key: `${prefix}large.webp`, bytes: 800, width: 1600, height: 900 },
+          small: { key: `${prefix}small.webp`, bytes: 200, width: 640, height: 360 },
+        }),
+      ],
+    );
+    await db.query(`UPDATE property SET cover_media_id = $1 WHERE id = $2`, [mediaId, withCover]);
+    const response = await wsApi(ctx, other.admin, "GET", other.workspaceId, "/plan");
+    expect(response.statusCode, response.body).toBe(200);
+    const [first, second] = (response.json() as PlanSummary).properties;
+    expect(first).toMatchObject({ id: withCover, plan: "pro", priceCents: 500 });
+    expect(first!.cover!.url).toContain("large.webp");
+    expect(first!.cover!.smallUrl).toContain("small.webp");
+    expect(second).toMatchObject({ id: without, plan: "business", cover: null });
   });
 
   it("shows open top-ups oldest first, their balance, and no notes (feature 019 US4)", async () => {
