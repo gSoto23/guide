@@ -1,5 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 import { GuideBuilder } from "@/components/guide/builder/guide-builder";
+import { ServerDrawn } from "@/lib/me-context";
 import { serverGuide } from "@/lib/server-read";
 
 /** The guide builder (spec 032b US1, screen H6): the block list, and the first block on desktop. */
@@ -18,12 +19,14 @@ export default async function GuidePage({
   const read = await serverGuide(propertyId);
   return (
     <main>
-      <GuideBuilder
-        locale={locale}
-        propertyId={propertyId}
-        restoredVersion={restoredVersion}
-        read={read}
-      />
+      <ServerDrawn>
+        <GuideBuilder
+          locale={locale}
+          propertyId={propertyId}
+          restoredVersion={restoredVersion}
+          read={read}
+        />
+      </ServerDrawn>
     </main>
   );
 }

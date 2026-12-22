@@ -19,8 +19,8 @@ import type { ServerRead } from "./use-server-read";
  * deadline: then the page loads in the browser as before.
  */
 const DEADLINE_MS = 1000;
-/** The session cookie, as the API names it over HTTPS and on this machine. Nothing else is sent. */
-const SESSION_COOKIES = ["__Secure-guidesk.session_token", "guidesk.session_token"] as const;
+/** A session token's value: URL-safe characters, and no longer than any token the API issues. */
+const TOKEN_VALUE = /^[A-Za-z0-9._~%+/=-]{1,512}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The API's origin from configuration, never from the request: the rewrite target, else the portal. */
@@ -37,14 +37,33 @@ function apiOrigin(): string | null {
   return null;
 }
 
-/** The session cookie's own `name=value` pair, exactly as it arrived; never the rest of the header. */
+/**
+ * The session cookie's name as the API reads it here: it uses secure cookies when the portal's
+ * address is HTTPS (`apps/api/src/auth/options.ts`), so only that name counts, and it is sent under
+ * the same name.
+ */
+function sessionCookieName(): string | null {
+  try {
+    const secure = new URL(process.env.PORTAL_URL ?? "").protocol === "https:";
+    return secure ? "__Secure-guidesk.session_token" : "guidesk.session_token";
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The session cookie's own `name=value` pair, exactly as it arrived; never the rest of the header.
+ * Other cookies stay behind. One is the device cookie: these GETs don't need it. Another is the
+ * "don't remember me" cookie: no sign-in sets it today, so the API refreshes the session for this
+ * read as it would for the browser's.
+ */
 export function sessionCookie(header: string | null): string | null {
-  for (const name of SESSION_COOKIES) {
-    const pair = header
-      ?.split(";")
-      .map((part) => part.trim())
-      .find((part) => part.startsWith(`${name}=`));
-    if (pair && pair.length > name.length + 1 && !/[\r\n]/.test(pair)) return pair;
+  const name = sessionCookieName();
+  if (!name || !header) return null;
+  for (const part of header.split(";")) {
+    const pair = part.trim();
+    if (!pair.startsWith(`${name}=`)) continue;
+    return TOKEN_VALUE.test(pair.slice(name.length + 1)) ? pair : null;
   }
   return null;
 }
@@ -81,24 +100,26 @@ export const serverMe = cache(async (): Promise<MeResponse | null> => {
 });
 
 /** The workspace the browser will show (as `useWorkspace`), if it can be read for. */
-async function currentWorkspace(managersOnly = false): Promise<string | null> {
+async function currentWorkspace(
+  managersOnly = false,
+): Promise<{ userId: string; workspaceId: string } | null> {
   const me = await serverMe();
   const membership = me?.memberships.find((m) => m.workspaceId === me.lastWorkspaceId);
-  if (!membership || membership.status !== "active" || !UUID.test(membership.workspaceId)) {
+  if (!me || !membership || membership.status !== "active" || !UUID.test(membership.workspaceId)) {
     return null;
   }
   if (managersOnly && membership.role === "agent") return null;
-  return membership.workspaceId;
+  return { userId: me.user.id, workspaceId: membership.workspaceId };
 }
 
 async function workspaceRead<T>(
   path: (workspace: string) => string,
   managersOnly = false,
 ): Promise<ServerRead<T> | null> {
-  const workspaceId = await currentWorkspace(managersOnly);
-  if (!workspaceId) return null;
-  const data = await read(`/api/v1/workspaces/${workspaceId}${path(workspaceId)}`);
-  return data === null ? null : { workspaceId, data: data as T };
+  const current = await currentWorkspace(managersOnly);
+  if (!current) return null;
+  const data = await read(`/api/v1/workspaces/${current.workspaceId}${path(current.workspaceId)}`);
+  return data === null ? null : { ...current, data: data as T };
 }
 
 /** Inicio's summary (spec 032a US1). */
@@ -118,7 +139,11 @@ export async function serverProperties(): Promise<ServerRead<{
   if (!list || !limits || list.data.nextCursor || list.workspaceId !== limits.workspaceId) {
     return null;
   }
-  return { workspaceId: list.workspaceId, data: { items: list.data.items, limits: limits.data } };
+  return {
+    userId: list.userId,
+    workspaceId: list.workspaceId,
+    data: { items: list.data.items, limits: limits.data },
+  };
 }
 
 /** «Agregar propiedad»'s options, for those who may add a house. */

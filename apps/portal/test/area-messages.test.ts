@@ -28,12 +28,24 @@ const AREA_FOLDERS: Record<Area, string> = {
 const SOURCE = /\.(tsx?|mts)$/;
 const COPY = / \d+\.\w+$/;
 
-function routeFiles(folder: string): string[] {
+function routeFiles(folder: string, deep = true): string[] {
   return readdirSync(folder).flatMap((name) => {
     const path = join(folder, name);
-    if (statSync(path).isDirectory()) return routeFiles(path);
+    if (statSync(path).isDirectory()) return deep ? routeFiles(path) : [];
     return SOURCE.test(name) && !COPY.test(name) ? [path] : [];
   });
+}
+
+/**
+ * An area's route files. The root layout's own files (its layout, and a not-found, error or banner
+ * there) render under the root's messages, which are the public area's, so they count there: a
+ * nested provider replaces its parent's messages instead of adding to them.
+ */
+function areaFiles(area: Area): string[] {
+  const files = routeFiles(join(ROUTES, AREA_FOLDERS[area]));
+  return area === "public"
+    ? [...files, ...routeFiles(ROUTES, false), ...routeFiles(join(ROOT, "app"), false)]
+    : files;
 }
 
 function resolveImport(from: string, specifier: string): string | null {
@@ -110,9 +122,7 @@ function clientNamespaces(entries: string[]): { namespaces: Set<string>; unfixed
 describe("each area sends only its own messages (spec 042 FR-005)", () => {
   for (const area of Object.keys(AREA_FOLDERS) as Area[]) {
     it(`lists exactly the namespaces the ${area} area's client components read`, () => {
-      const { namespaces, unfixed } = clientNamespaces(
-        routeFiles(join(ROUTES, AREA_FOLDERS[area])),
-      );
+      const { namespaces, unfixed } = clientNamespaces(areaFiles(area));
       expect(unfixed).toEqual([]);
       expect([...AREA_NAMESPACES[area]].sort()).toEqual([...namespaces].sort());
     });

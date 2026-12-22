@@ -75,13 +75,23 @@ test("the pages arrive drawn, with nothing more than the browser gets for that r
   ] as const) {
     const html = new Map<string, string>();
     for (const path of pagesOf(guide.propertyId)) {
-      const response = await page.request.get(path);
-      expect(response.status(), `${who} ${path}`).toBe(200);
-      const body = await response.text();
-      expect(body, `${who} ${path}: the lockbox code`).not.toContain(LOCKBOX);
-      expect(body, `${who} ${path}: the Wi-Fi password`).not.toContain(WIFI_PASSWORD);
-      expect(body, `${who} ${path}: the stay link`).not.toContain(token);
-      html.set(path, body);
+      // The raw first load (its HTML and the data inlined in it), and what an in-app navigation
+      // receives: the server read runs for both.
+      for (const [load, headers] of [
+        ["first load", {}],
+        ["navigation", { RSC: "1" }],
+      ] as const) {
+        const response = await page.request.get(path, { headers });
+        expect(response.status(), `${who} ${path} ${load}`).toBe(200);
+        const body = await response.text();
+        expect(body, `${who} ${path} ${load}: the lockbox code`).not.toContain(LOCKBOX);
+        expect(body, `${who} ${path} ${load}: the Wi-Fi password`).not.toContain(WIFI_PASSWORD);
+        expect(body, `${who} ${path} ${load}: the stay link`).not.toContain(token);
+        if (load === "first load") html.set(path, body);
+        else if (path === "/es/home" || path === "/es/properties") {
+          expect(body, `${who} ${path}: drawn on navigation`).toContain(name);
+        }
+      }
     }
     // Drawn on the server: the house and the guide are in the page as it arrives.
     expect(html.get("/es/home"), `${who}: Inicio`).toContain(name);
@@ -167,4 +177,59 @@ test("signing out, another account or a workspace switch never shows the other's
   await expect(page).toHaveURL(/\/es\/home$/);
   await expect(page.getByText(houseB).first()).toBeVisible();
   await expect(page.getByText(houseA)).toHaveCount(0);
+});
+
+test("an «Invitado» who signs in after the owner, in the same workspace, never sees the owner's view", async ({
+  browser,
+}) => {
+  const house = `Casa Compartida ${Date.now().toString().slice(-6)}`;
+  const emailInvitado = uniqueEmail("read-carla");
+  const money = (page: Page) => page.getByRole("link", { name: /^Este mes/ });
+
+  // Carla's account exists; she is an «Invitado» in Ana's workspace, which is her current one.
+  const elsewhere = await desktop(browser);
+  await signIn(elsewhere, emailInvitado);
+  await elsewhere.context().close();
+
+  const page = await desktop(browser);
+  const documents: string[] = [];
+  page.on("response", (response) => {
+    if (response.request().resourceType() === "document") {
+      void response.text().then(
+        (body) => documents.push(body),
+        () => undefined,
+      );
+    }
+  });
+  await signIn(page, uniqueEmail("read-ana-owner"));
+  const guide = await publishGuide(page, { name: house });
+  addMember(guide.workspaceId, emailInvitado, "agent");
+
+  // Ana sees the money on Inicio, and moves to Propiedades inside the app (a server read too).
+  await page.goto("/es/home");
+  await expect(money(page)).toBeVisible();
+  await page.locator(".side-nav").getByRole("link", { name: "Propiedades" }).click();
+  await expect(page).toHaveURL(/\/es\/properties$/);
+  await expect(page.getByText(house)).toBeVisible();
+  await page.locator(".side-nav").getByRole("link", { name: "Inicio" }).click();
+  await expect(money(page)).toBeVisible();
+  await page.locator(".side-nav").getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL(/\/es\/sign-in/);
+  documents.length = 0;
+
+  // Carla signs in on the same browser: the same house, without the money, here and on every
+  // page back.
+  await signInAgain(page, emailInvitado);
+  await page.goto("/es/home");
+  await expect(page.getByText(house).first()).toBeVisible();
+  await expect(money(page)).toHaveCount(0);
+  await page.locator(".side-nav").getByRole("link", { name: "Propiedades" }).click();
+  await expect(page).toHaveURL(/\/es\/properties$/);
+  await expect(page.getByText(house)).toBeVisible();
+  for (let step = 0; step < 6; step += 1) {
+    if (!(await page.goBack())) break;
+    await page.waitForLoadState("networkidle");
+    await expect(money(page)).toHaveCount(0);
+  }
+  expect(documents.join("\n")).not.toContain("generatedThisMonthCrc");
 });

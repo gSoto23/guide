@@ -5,8 +5,10 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { MeResponse } from "@guidesk/contracts";
@@ -21,7 +23,11 @@ interface MeContextValue {
   refresh: () => Promise<void>;
 }
 
-const MeContext = createContext<MeContextValue | null>(null);
+const MeContext = createContext<(MeContextValue & { ready: boolean }) | null>(null);
+/** Inside `ServerDrawn`: the part may draw the account before the page is ready. */
+const DrawnContext = createContext(false);
+
+const never = () => () => {};
 
 /**
  * Loads /api/v1/me once for every signed-in screen and shares it, so the workspace switcher and
@@ -62,9 +68,30 @@ export function MeProvider({
     void refresh();
   }, [refresh]);
 
-  return <MeContext.Provider value={{ me, failed, refresh }}>{children}</MeContext.Provider>;
+  // False on the server and while the page hydrates, true once React has taken over.
+  const ready = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  const value = useMemo(() => ({ me, failed, refresh, ready }), [me, failed, refresh, ready]);
+  return <MeContext.Provider value={value}>{children}</MeContext.Provider>;
+}
+
+/**
+ * The parts the server draws from its read (spec 042 FR-006): the four pages it reads for and the
+ * header. Everywhere else the account arrives once the page is ready, as before: a form drawn
+ * earlier would show before it can take typing, and React would drop what was typed into it.
+ */
+export function ServerDrawn({ children }: { children: ReactNode }) {
+  return <DrawnContext.Provider value={true}>{children}</DrawnContext.Provider>;
 }
 
 export function useMeContext(): MeContextValue | null {
-  return useContext(MeContext);
+  const context = useContext(MeContext);
+  const drawn = useContext(DrawnContext);
+  return useMemo(
+    () => (context && !context.ready && !drawn ? { ...context, me: null } : context),
+    [context, drawn],
+  );
 }

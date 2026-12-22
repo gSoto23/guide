@@ -19,7 +19,7 @@ import { PlanUsageBannerLoader } from "@/components/plan/plan-usage-banner-loade
 import { ImportProgressBanner } from "@/components/properties/import-progress-banner";
 import { HistoryReload } from "@/components/shell/history-reload";
 import { ShellFrame, WorkspaceGate } from "@/components/shell/workspace-gate";
-import { MeProvider } from "@/lib/me-context";
+import { MeProvider, ServerDrawn } from "@/lib/me-context";
 import { serverMe } from "@/lib/server-read";
 import { AreaMessages } from "@/components/area-messages";
 
@@ -58,7 +58,9 @@ export default async function AppLayout({
         <ConfirmProvider>
           <HistoryReload />
           <ShellFrame>
-            <AppHeader locale={locale} icons={ICONS} />
+            <ServerDrawn>
+              <AppHeader locale={locale} icons={ICONS} />
+            </ServerDrawn>
             <div className="app-content">
               <ImportProgressBanner locale={locale} />
               <PlanUsageBannerLoader locale={locale} />

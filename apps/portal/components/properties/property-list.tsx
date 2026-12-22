@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type {
   ConfirmPropertiesResult,
@@ -47,6 +47,10 @@ export function PropertyListView({
   const workspace = useWorkspace();
   const server = useServerRead(read, workspace?.workspaceId);
   const [query, setQuery] = useState("");
+  // The server draws this box (spec 042): words typed before the page was ready stay and count.
+  const keepTyped = useCallback((input: HTMLInputElement | null) => {
+    if (input?.value) setQuery(input.value);
+  }, []);
   const [filter, setFilter] = useState<GridFilter>("all");
   const [items, setItems] = useState<PropertySummary[] | null>(server.initial?.items ?? null);
   const [limits, setLimits] = useState<PropertyLimits | null>(server.initial?.limits ?? null);
@@ -203,6 +207,7 @@ export function PropertyListView({
               <label>
                 {t("list.searchLabel")}
                 <input
+                  ref={keepTyped}
                   type="search"
                   value={query}
                   aria-describedby="property-search-hint"

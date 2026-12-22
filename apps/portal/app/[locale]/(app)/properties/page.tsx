@@ -1,6 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
 import { PropertyListView } from "@/components/properties/property-list";
 import { RemovedProperties } from "@/components/properties/removed-properties";
+import { ServerDrawn } from "@/lib/me-context";
 import { serverProperties } from "@/lib/server-read";
 
 /** Properties of the current workspace (FR-006, T045), or the removed ones (FR-045, T119). */
@@ -21,7 +22,9 @@ export default async function PropertiesPage({
       {view === "removed" ? (
         <RemovedProperties locale={locale} />
       ) : (
-        <PropertyListView locale={locale} read={read} />
+        <ServerDrawn>
+          <PropertyListView locale={locale} read={read} />
+        </ServerDrawn>
       )}
     </main>
   );

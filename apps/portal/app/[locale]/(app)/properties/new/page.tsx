@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { START_OPTION_ICONS } from "@/components/properties/start-option-icons";
 import { StartOptionsPanel } from "@/components/properties/start-options";
+import { ServerDrawn } from "@/lib/me-context";
 import { serverStartOptions } from "@/lib/server-read";
 
 /**
@@ -24,17 +25,19 @@ export default async function NewPropertyPage({
   const read = await serverStartOptions();
   return (
     <main>
-      <StartOptionsPanel
-        locale={locale}
-        icons={START_OPTION_ICONS}
-        read={read}
-        {...(first
-          ? {
-              title: t("firstTitle"),
-              subtitle: t(path === "manager" ? "managerSubtitle" : "individualSubtitle"),
-            }
-          : {})}
-      />
+      <ServerDrawn>
+        <StartOptionsPanel
+          locale={locale}
+          icons={START_OPTION_ICONS}
+          read={read}
+          {...(first
+            ? {
+                title: t("firstTitle"),
+                subtitle: t(path === "manager" ? "managerSubtitle" : "individualSubtitle"),
+              }
+            : {})}
+        />
+      </ServerDrawn>
     </main>
   );
 }

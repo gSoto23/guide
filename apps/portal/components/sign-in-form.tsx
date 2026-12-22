@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
 import { isEmail } from "@/lib/email";
+import { enterSignedIn } from "@/lib/full-load";
 import {
   forgetProviderReturnTo,
   markSignInEntry,
@@ -110,7 +111,7 @@ export function SignInForm({
       setError(t("passkeyFailed"));
       return;
     }
-    router.push(next());
+    enterSignedIn(next());
   }
 
   return (
