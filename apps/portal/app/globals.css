@@ -10878,9 +10878,12 @@ div + .home-next {
     background: none;
   }
 
+  /* The phone's grid starts its items; a card's body and foot take its whole width, so the price
+     and the «…» end at its padding in every card, as drawn (spec 039 review). */
   .extra-card {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     padding: 0;
     border-radius: var(--radius-lg);
     background: var(--color-surface);
@@ -10961,6 +10964,10 @@ div + .home-next {
 
   .extra-actions .button {
     margin: 0;
+  }
+
+  .extra-actions > .row-menu {
+    margin-right: 0;
   }
 
   .extra-card > .extra-copy {

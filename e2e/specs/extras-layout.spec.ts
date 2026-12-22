@@ -136,6 +136,18 @@ test("Extras fits six widths in both languages, with one short row per request",
           wide,
         );
       expect(new Set(places).size, `${where("/extras/catalog")}: names in line`).toBe(1);
+      if (wide) {
+        // Spec 039 review: the price and the «…» end at the card's padding, the same in each card.
+        const ends = await cards.evaluateAll((items) =>
+          items.map((card) => {
+            const right = card.getBoundingClientRect().right;
+            const gap = (selector: string) =>
+              Math.round(right - card.querySelector(selector)!.getBoundingClientRect().right);
+            return [gap(".extra-price"), gap(".row-menu-button")];
+          }),
+        );
+        expect(new Set(ends.flat()).size, `${where("/extras/catalog")}: card ends`).toBe(1);
+      }
     }
   }
 });
