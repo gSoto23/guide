@@ -87,6 +87,9 @@ async function main(): Promise<void> {
         ),
         `  ${counts.stays} stays, ${counts.businesses} businesses, ${counts.bookings} bookings,`,
         `  ${counts.purchases} purchases (${counts.purchasesWithoutPhoto} without a photo).`,
+        // Spec 039: its stay link is never printed; copy it from the portal's Calendario.
+        `Public example: «${result.example.workspaceName}», ${result.example.property.name}: ` +
+          `${result.example.property.plan}, guide score ${result.example.property.score}.`,
       ].join("\n"),
     );
   } catch (error) {
