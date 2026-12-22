@@ -2630,7 +2630,13 @@
         "more": "Más"
       },
       "linkTitle": "Admin Guidesk",
-      "linkBody": "Comercios, souvenirs y cuentas de la red."
+      "linkBody": "Comercios, souvenirs y cuentas de la red.",
+      "waiting": "{count, plural, one {# por atender} other {# por atender}}",
+      "groups": {
+        "network": "Red",
+        "money": "Dinero",
+        "people": "Personas"
+      }
     },
     "access": {
       "loading": "Cargando…",

@@ -2630,7 +2630,13 @@
         "more": "More"
       },
       "linkTitle": "Guidesk Admin",
-      "linkBody": "The network's businesses, souvenirs and accounts."
+      "linkBody": "The network's businesses, souvenirs and accounts.",
+      "waiting": "{count, plural, one {# to look at} other {# to look at}}",
+      "groups": {
+        "network": "Network",
+        "money": "Money",
+        "people": "People"
+      }
     },
     "access": {
       "loading": "Loading…",

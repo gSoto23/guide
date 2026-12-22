@@ -5949,21 +5949,14 @@ html:has(.save-bar) {
   line-height: 1.4;
 }
 
-.admin-back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap-min);
-  margin-left: auto;
-  padding: 0 var(--space-2);
+/* «Portal de anfitrión» (spec 039, drawing 01): at the sidebar's foot, and under «Más» on a phone. */
+.side-item.admin-back,
+.more-item.admin-back {
   color: var(--color-link);
-  font-size: 0.875rem;
-  font-weight: 600;
-  /* Spec 035 (review D): chrome links carry no underline until hovered. */
-  text-decoration: none;
 }
 
-.admin-back:hover {
+.admin-back:hover > span {
+  /* Spec 035 (review D): chrome links carry no underline until hovered. */
   text-decoration: underline;
 }
 
@@ -5975,15 +5968,66 @@ html:has(.save-bar) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+/* The counts of what waits (spec 039): amber in the sidebar and «Más», red over a bar icon. */
+.nav-count.admin-count {
+  margin-left: auto;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.admin-bottom-bar .bottom-item {
+  position: relative;
+}
+
+.bottom-item .nav-count.admin-count {
+  margin: 0;
+  background: var(--color-danger);
+  color: #fff;
+}
+
 .admin-door {
   max-width: 36rem;
   margin: 0 auto;
   padding: var(--space-6) var(--space-4);
 }
 
+/* On a phone the «Admin» pill sits at the header's end, as drawn (drawing 12). */
+@media (max-width: 1023px) {
+  .admin-shell .app-header-brand {
+    flex: 1;
+  }
+
+  .admin-shell .admin-pill {
+    margin-left: auto;
+  }
+}
+
+/* Resumen, then «Red», «Dinero» and «Personas» with their titles; the link back and the staff
+   member at the foot (drawing 01). */
 @media (min-width: 1024px) {
-  .admin-back {
-    margin-left: 0;
+  .admin-shell .side-nav {
+    gap: var(--space-3);
+  }
+
+  .side-group-title {
+    margin: 0;
+    padding: 0 12px var(--space-1);
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .side-foot {
+    display: grid;
+    gap: 2px;
+    margin-top: auto;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .side-foot > .side-account {
+    margin-top: 0;
+    border-top: 0;
   }
 }
 
