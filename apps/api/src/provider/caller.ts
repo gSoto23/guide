@@ -13,6 +13,17 @@ export function providerUserId(request: FastifyRequest): string {
   return auth.user.id;
 }
 
+/** The signed-in person's id, name and email, for `GET v1/provider/me` (spec 039). */
+export function providerPerson(request: FastifyRequest): {
+  id: string;
+  name: string;
+  email: string;
+} {
+  const auth = request.auth;
+  if (!auth) throw new ApiProblem(401, "unauthenticated");
+  return { id: auth.user.id, name: auth.user.name, email: auth.user.email };
+}
+
 /**
  * The person and the access `ProviderAccessGuard` found. Every business route has the guard, so a
  * request without one never reaches a handler; if one did, it gets 404 instead of a crash.

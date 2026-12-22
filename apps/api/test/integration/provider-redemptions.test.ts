@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type {
   ProviderBusiness,
+  ProviderPurchases,
   ProviderRedemptionResult,
   ProviderSouvenirs,
   ProviderValidationView,
@@ -245,6 +246,26 @@ describe("POST …/redemptions (FR-031, FR-032, AC-SEC-008)", () => {
     const again = await call(caja, "POST", "/redemptions", { validationId, souvenirIds: [taza] });
     expect(again.statusCode, again.body).toBe(409);
     expect(again.json<{ code: string }>().code).toBe("already_redeemed");
+    // Spec 039: Compras' «Canjes» lists it for the Caja too, with what the guest took and no cost.
+    const day = await call(caja, "GET", "/purchases");
+    expect(day.statusCode, day.body).toBe(200);
+    const listed = day
+      .json<ProviderPurchases>()
+      .redemptions.find((item) => item.redemptionId === body.redemptionId);
+    expect(listed).toEqual({
+      redemptionId: body.redemptionId,
+      code,
+      createdAt: expect.any(String),
+      points: 100,
+      items: [
+        { name: "Taza", points: 40 },
+        { name: "Mate", points: 60 },
+      ],
+    });
+    // Another shop's day lists none of it.
+    const other = await access(otraTienda, "caja-otra-canjes");
+    const otherDay = (await call(other, "GET", "/purchases")).json<ProviderPurchases>();
+    expect(otherDay.redemptions.map((item) => item.redemptionId)).not.toContain(body.redemptionId);
   });
 
   it("refuses more points than the code has, and souvenirs that are not on sale here", async () => {

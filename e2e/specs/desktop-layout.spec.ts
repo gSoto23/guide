@@ -182,6 +182,6 @@ test("admin and the provider panel use the desktop width, not a phone column (st
   await signInAsAccess(panel, owner);
   await expect(panel).toHaveURL(/\/es\/provider\/welcome$/);
   await panel.getByRole("button", { name: "Empezar a validar" }).click();
-  await expect(panel.getByRole("heading", { name: "Validar código", level: 1 })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Validar", exact: true, level: 1 })).toBeVisible();
   expect((await box(panel.getByRole("main"))).width).toBeGreaterThan(700);
 });

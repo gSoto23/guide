@@ -8,11 +8,13 @@ import type {
   ProviderSouvenirs,
   ProviderValidationView,
 } from "@guidesk/contracts";
-import { check, Icon } from "@guidesk/ui";
+import { check, Icon, plus } from "@guidesk/ui";
 import { ApiError, apiFetch, type Problem } from "@/lib/api";
 import { businessPath } from "@/lib/provider/api";
-import { formatShortDay } from "@/lib/provider/format";
+import { purchaseHref } from "@/lib/provider/purchase";
+import { BackLink } from "../shell/back-link";
 import { useProvider } from "./provider-context";
+import { SumRows } from "./sum-rows";
 import { resultActions, ValidationProblem, ValidationResult } from "./validation-result";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,8 +34,10 @@ const REFUSALS: Record<string, string> = {
 };
 
 /**
- * Canjear puntos (spec 029 P4, FR-030 to FR-032): the shop's catalog as checkbox cards against the
- * code's balance, «No alcanza» on what no longer fits, and the delivery note once registered.
+ * Canjear puntos (spec 029 P4, FR-030 to FR-032; spec 039 mockups): «Tiene 84 puntos», the shop's
+ * catalog with a − 1 + stepper against the code's balance, «No alcanza» on what no longer fits,
+ * «Va a usar» and «Le quedan», and the delivery note once registered. A redemption lists each
+ * souvenir once, so the stepper stops at 1.
  */
 export function RedeemPage({ validationId }: { validationId?: string }) {
   const t = useTranslations("provider.redeem");
@@ -122,45 +126,45 @@ export function RedeemPage({ validationId }: { validationId?: string }) {
     );
   }
 
-  const purchaseHref = `/${locale}/provider/validate/${encodeURIComponent(state.view.code ?? "")}/purchase?v=${state.view.validationId}`;
+  // A full page load to the purchase form, so its location policy applies (spec 029 C18).
+  const purchaseLink = purchaseHref(locale, state.view.code ?? "", state.view.validationId);
   if (state.kind === "done") {
     const { result, view } = state;
     return (
-      <div className="provider-column">
-        <section className="card provider-result is-valid" aria-labelledby={`${id}-done`}>
-          <span className="provider-result-icon" aria-hidden="true">
-            <Icon data={check} />
+      <div className="provider-column provider-done">
+        <div className="provider-done-head">
+          <span className="provider-done-icon" aria-hidden="true">
+            <Icon data={check} size={34} />
           </span>
           <h1 id={`${id}-done`} ref={doneHeading} tabIndex={-1}>
             {t("done")}
           </h1>
-          <p className="provider-result-code">{view.code}</p>
-          <ul className="provider-redeemed">
-            {result.items.map((item) => (
-              <li key={item.name}>
-                {item.name} · {provider("points", { count: item.points })}
-              </li>
-            ))}
-          </ul>
-          <p>{t("left", { points: provider("points", { count: result.balance }) })}</p>
-        </section>
+          <p className="provider-code-text">{view.code}</p>
+        </div>
+        <SumRows
+          className="card"
+          rows={[
+            ...result.items.map((item) => ({
+              label: item.name,
+              value: provider("points", { count: item.points }),
+            })),
+            { label: t("leftLabel"), value: provider("points", { count: result.balance }) },
+          ]}
+        />
         <div className="alert alert-info">
           <p>
             <strong>{t("deliverTitle")}</strong>
           </p>
           <p>{t("deliverBody")}</p>
         </div>
-        <div className="provider-actions">
-          <Link className="button button-primary" href={`/${locale}/provider`}>
-            {provider("result.another")}
-          </Link>
-          {resultActions(view, business.status === "out").register ? (
-            // A full page load, so the purchase page's geolocation policy applies (C18).
-            <a className="button button-secondary" href={purchaseHref}>
-              {t("alsoBought")}
-            </a>
-          ) : null}
-        </div>
+        <Link className="button button-primary" href={`/${locale}/provider`}>
+          {provider("result.another")}
+        </Link>
+        {resultActions(view, business.status === "out").register ? (
+          <a className="button button-secondary" href={purchaseLink}>
+            {t("alsoBought")}
+          </a>
+        ) : null}
       </div>
     );
   }
@@ -170,12 +174,13 @@ export function RedeemPage({ validationId }: { validationId?: string }) {
   const spent = chosen.reduce((sum, souvenirId) => sum + (byId.get(souvenirId)?.points ?? 0), 0);
   const left = catalog.balance - spent;
 
-  function toggle(souvenirId: string) {
+  // One of each souvenir per redemption (a redemption lists a souvenir once).
+  function choose(souvenirId: string, take: boolean) {
     setMessage(null);
     setChosen((current) =>
-      current.includes(souvenirId)
-        ? current.filter((item) => item !== souvenirId)
-        : [...current, souvenirId],
+      take
+        ? [...current.filter((item) => item !== souvenirId), souvenirId]
+        : current.filter((item) => item !== souvenirId),
     );
   }
 
@@ -203,79 +208,87 @@ export function RedeemPage({ validationId }: { validationId?: string }) {
   }
 
   return (
-    <div className="provider-redeem">
-      <header className="provider-redeem-header">
-        <h1>{t("title")}</h1>
-        <p className="provider-result-code">{view.code}</p>
-      </header>
-      <dl className="card provider-redeem-balance">
-        <div>
-          <dt>{t("available")}</dt>
-          <dd className="provider-redeem-points">
-            {provider("points", { count: catalog.balance })}
-          </dd>
-          <dd className="muted">
-            {t("validUntil", { date: formatShortDay(locale, catalog.validUntil) })}
-          </dd>
-        </div>
-      </dl>
+    <div className="provider-column provider-redeem">
+      {resultActions(view, business.status === "out").register ? (
+        <a className="back-link" href={purchaseLink}>
+          {t("back")}
+        </a>
+      ) : (
+        <BackLink href={`/${locale}/provider`} label={provider("purchase.another")} />
+      )}
+      <h1>{t("title")}</h1>
+      <SumRows
+        className="card"
+        rows={[{ label: t("has"), value: provider("points", { count: catalog.balance }) }]}
+      />
       <form className="provider-redeem-form" onSubmit={(event) => void submit(event)} noValidate>
-        <fieldset className="provider-catalog">
-          <legend>{t("catalog")}</legend>
-          {catalog.souvenirs.length === 0 ? <p className="muted">{t("empty")}</p> : null}
-          <ul>
-            {catalog.souvenirs.map((item) => {
-              const selected = chosen.includes(item.souvenirId);
-              const fits = selected || item.points <= left;
-              return (
-                <li key={item.souvenirId}>
-                  <label className={`souvenir-option${fits ? "" : " is-disabled"}`}>
-                    <input
-                      type="checkbox"
-                      checked={selected}
-                      disabled={!fits || busy}
-                      onChange={() => toggle(item.souvenirId)}
-                    />
-                    {item.imageUrl ? <img src={item.imageUrl} alt="" /> : null}
-                    <span className="souvenir-option-text">
-                      <span className="souvenir-option-name">{item.name}</span>
-                      <span className="souvenir-option-meta">
-                        <span className="souvenir-option-points">
-                          {provider("points", { count: item.points })}
-                        </span>
-                        {fits ? null : (
-                          <span className="badge badge-neutral">{t("notEnough")}</span>
-                        )}
-                      </span>
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        </fieldset>
-        <div className="card provider-redeem-summary">
-          <p role="status">
-            {t("summary", {
-              items: t("items", { count: chosen.length }),
-              points: provider("points", { count: spent }),
-              left: provider("points", { count: left }),
-            })}
-          </p>
-          {message ? (
-            <p className="alert alert-error" role="alert">
-              {message}
-            </p>
-          ) : null}
-          <button
-            type="submit"
-            className="button button-primary"
-            disabled={busy || chosen.length === 0}
-          >
-            {busy ? t("submitting") : t("submit", { points: provider("points", { count: spent }) })}
-          </button>
-          <p className="muted">{t("confirmNote")}</p>
+        {catalog.souvenirs.length === 0 ? <p className="muted">{t("empty")}</p> : null}
+        <ul className="card provider-catalog" aria-label={t("catalog")}>
+          {catalog.souvenirs.map((item) => {
+            const count = chosen.includes(item.souvenirId) ? 1 : 0;
+            const fits = count > 0 || item.points <= left;
+            return (
+              <li key={item.souvenirId} className={`souvenir-option${fits ? "" : " is-disabled"}`}>
+                {item.imageUrl ? (
+                  <img src={item.imageUrl} alt="" width={54} height={54} />
+                ) : (
+                  <span className="souvenir-option-blank" aria-hidden="true" />
+                )}
+                <span className="souvenir-option-text">
+                  <span className="souvenir-option-name">{item.name}</span>
+                  <span className="souvenir-option-points">
+                    {provider("points", { count: item.points })}
+                  </span>
+                </span>
+                {fits ? (
+                  <span className="souvenir-stepper">
+                    <button
+                      type="button"
+                      disabled={busy || count === 0}
+                      onClick={() => choose(item.souvenirId, false)}
+                    >
+                      <span aria-hidden="true">−</span>
+                      <span className="visually-hidden">{t("less", { name: item.name })}</span>
+                    </button>
+                    <output aria-label={t("count", { name: item.name })}>{count}</output>
+                    <button
+                      type="button"
+                      disabled={busy || count === 1}
+                      onClick={() => choose(item.souvenirId, true)}
+                    >
+                      <Icon data={plus} size={18} />
+                      <span className="visually-hidden">{t("more", { name: item.name })}</span>
+                    </button>
+                  </span>
+                ) : (
+                  <span className="souvenir-option-state">{t("notEnough")}</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div role="status">
+          <SumRows
+            className="card"
+            rows={[
+              { label: t("using"), value: provider("points", { count: spent }) },
+              { label: t("leftLabel"), value: provider("points", { count: left }) },
+            ]}
+          />
         </div>
+        {message ? (
+          <p className="alert alert-error" role="alert">
+            {message}
+          </p>
+        ) : null}
+        <button
+          type="submit"
+          className="button button-primary"
+          disabled={busy || chosen.length === 0}
+        >
+          {busy ? t("submitting") : t("submit", { points: provider("points", { count: spent }) })}
+        </button>
+        <p className="provider-foot">{t("confirmNote")}</p>
       </form>
     </div>
   );

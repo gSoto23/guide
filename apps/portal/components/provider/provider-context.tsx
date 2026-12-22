@@ -8,6 +8,8 @@ export interface ProviderContextValue {
   accesses: readonly ProviderAccess[];
   access: ProviderAccess;
   business: ProviderBusiness;
+  /** The signed-in person, for the frame (spec 039). */
+  person: { name: string; email: string };
   /** Guidesk's contact address (FR-037), or null. */
   contactEmail: string | null;
   /**

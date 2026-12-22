@@ -5,8 +5,9 @@ import { useTranslations } from "next-intl";
 import type { ProviderValidationView } from "@guidesk/contracts";
 import { ApiError, apiFetch, type Problem } from "@/lib/api";
 import { businessPath } from "@/lib/provider/api";
+import { PurchaseForm } from "./purchase-form";
 import { useProvider } from "./provider-context";
-import { ValidationProblem, ValidationResult } from "./validation-result";
+import { resultActions, ValidationProblem, ValidationResult } from "./validation-result";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -17,7 +18,9 @@ type State =
 
 /**
  * The result page (spec 029 P2): validates the code in the path once, then keeps `?v=` in the
- * address so a reload reads the same validation instead of making another (FR-013).
+ * address so a reload reads the same validation instead of making another (FR-013). While the
+ * validation can take a purchase, the purchase form is on this same page (spec 039 mockups, «Código
+ * y compra, juntos»); otherwise the result says why (registered, window closed, out, refused).
  */
 export function ValidationPage({ code, validationId }: { code: string; validationId?: string }) {
   const t = useTranslations("provider.validate");
@@ -77,12 +80,9 @@ export function ValidationPage({ code, validationId }: { code: string; validatio
       />
     );
   }
+  const out = business.status === "out";
+  if (resultActions(state.view, out).register) return <PurchaseForm view={state.view} />;
   return (
-    <ValidationResult
-      view={state.view}
-      locale={locale}
-      timeZone={business.timeZone}
-      out={business.status === "out"}
-    />
+    <ValidationResult view={state.view} locale={locale} timeZone={business.timeZone} out={out} />
   );
 }

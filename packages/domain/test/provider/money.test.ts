@@ -5,6 +5,7 @@ import {
   isPurchaseTotal,
   MAX_PURCHASE_TOTAL_CRC,
   purchaseCommissionCrc,
+  purchasePoints,
 } from "../../src/index.js";
 
 describe("purchase money (spec 029 FR-016 to FR-018)", () => {
@@ -22,6 +23,12 @@ describe("purchase money (spec 029 FR-016 to FR-018)", () => {
     // 15 × 3% = 0.45 → 0 and 15 × 2% = 0.3 → 0, never round(0.75) = 1.
     expect(purchaseCommissionCrc(15, 300, 200)).toBe(0);
     expect(purchaseCommissionCrc(18_000, 300, 200)).toBe(540 + 360);
+  });
+
+  it("gives the guest 1 point per ₡1 000, rounded down (FR-019)", () => {
+    expect(purchasePoints(999)).toBe(0);
+    expect(purchasePoints(18_750)).toBe(18);
+    expect(purchasePoints(70_000)).toBe(70);
   });
 
   it("says what the guest pays after the discount", () => {

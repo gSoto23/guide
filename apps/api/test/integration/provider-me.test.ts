@@ -96,6 +96,12 @@ describe("GET /v1/provider/me", () => {
         welcomed: false,
       },
     ]);
+    // Spec 039: the frame names the signed-in person, from their own account only.
+    const { rows: users } = await db.query<{ name: string }>(
+      `SELECT name FROM "user" WHERE email = $1`,
+      [email],
+    );
+    expect(first.json<ProviderMe>().person).toEqual({ name: users[0]!.name, email });
     const activated = await accessRow(accessId);
     expect(activated.status).toBe("active");
     expect(activated.activated_at).not.toBeNull();
@@ -255,10 +261,12 @@ describe("GET /v1/provider/me", () => {
   });
 
   it("answers an empty list to a host and 401 without a session", async () => {
-    const host = await signIn(ctx, uniqueEmail("anfitriona"));
+    const email = uniqueEmail("anfitriona");
+    const host = await signIn(ctx, email);
     // No Guidesk contact is configured in tests (FR-037: the panel says whom to write to).
     expect((await providerCall(ctx, host, "GET", "/me")).json<ProviderMe>()).toEqual({
       accesses: [],
+      person: { name: "", email },
       contactEmail: null,
     });
     expect((await providerCall(ctx, "", "GET", "/me")).statusCode).toBe(401);
