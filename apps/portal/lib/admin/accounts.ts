@@ -12,12 +12,34 @@ export const EXTRA_CHOICES: readonly ExtraChoice[] = ["pro", "business", "none"]
 /** Spec 034a FR-002: an account holds at most 2 active Free houses. */
 const FREE_LIMIT = 2;
 
-/** Status pills by meaning (C3, UI plan §5.3): success, waiting, neutral for demo accounts. */
+/** Status pills by meaning (C3, UI plan §5.3): danger, waiting, success. */
 export function accountStatusClass(status: AccountStatus): string {
   if (status === "card_failed" || status === "no_card") return "badge badge-danger";
   if (status === "at_cap") return "badge badge-waiting";
-  if (status === "demo") return "badge badge-neutral";
   return "badge badge-success";
+}
+
+/** «Cuentas»' chips (spec 039 drawing 08): every account, an unpaid card, no replies left. */
+export const ACCOUNT_FILTERS = [undefined, "card_failed", "at_cap"] as const;
+
+/** The active houses per plan, the dearest first: «2 Business, 4 Pro» (spec 039 drawing 08). */
+export function planMixLine(mix: Record<PlanId, number>, name: (plan: PlanId) => string): string {
+  return (["business", "pro", "free"] as const)
+    .filter((plan) => mix[plan] > 0)
+    .map((plan) => `${mix[plan]} ${name(plan)}`)
+    .join(", ");
+}
+
+/** True when the form holds something the account doesn't have yet (the note aside). */
+export function planFormChanged(form: PlanFormState, account: AccountDetail): boolean {
+  const saved = planForm(account);
+  return (
+    Object.entries(form.houses).some(([id, plan]) => saved.houses[id] !== plan) ||
+    form.aiReplies.trim() !== saved.aiReplies ||
+    form.proPrice.trim() !== saved.proPrice ||
+    form.businessPrice.trim() !== saved.businessPrice ||
+    form.extra !== saved.extra
+  );
 }
 
 /** A month's charge (spec 034b FR-023): paid, failed, or neither yet. */

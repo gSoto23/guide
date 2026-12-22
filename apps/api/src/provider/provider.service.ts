@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, lte, sql } from "drizzle-orm";
+import { and, desc, eq, lte, or, sql } from "drizzle-orm";
 import type {
   ProviderAccess as ProviderAccessView,
   ProviderBusiness,
@@ -61,7 +61,8 @@ export class ProviderService {
   }
 
   /** `GET /v1/provider/me`: activates pending accesses and stamps the visit (R2). */
-  async me(userId: string): Promise<ProviderMe> {
+  async me(person: { id: string; name: string; email: string }): Promise<ProviderMe> {
+    const userId = person.id;
     const { rows } = await this.tx.execute<TouchRow>(sql`SELECT * FROM app_provider_touch()`);
     for (const row of rows.filter((candidate) => candidate.activated)) {
       // SEC-16: once the activation is saved; the business and role only, never the email.
@@ -88,6 +89,8 @@ export class ProviderService {
         businessStatus: row.business_status,
         welcomed: row.welcomed,
       })),
+      // Spec 039: the frame names who is signed in; their own name and email only.
+      person: { name: person.name, email: person.email },
       // The same Guidesk contact hosts write to about plans (feature 011).
       contactEmail: this.config.PLAN_CONTACT_EMAIL ?? null,
     };
@@ -142,11 +145,12 @@ export class ProviderService {
       .where(eq(business.id, caller.businessId))
       .limit(1);
     if (!row) throw new ApiProblem(404, "not_found");
-    const [offer, isShop, lock, bookingsToAnswer] = await Promise.all([
+    const [offer, isShop, lock, bookingsToAnswer, hasBookings] = await Promise.all([
       this.currentOffer(caller.businessId),
       this.isShop(caller.businessId),
       this.limits.lockOf(caller),
       this.bookingsToAnswer(caller.businessId),
+      this.hasBookings(caller.businessId),
     ]);
     return {
       businessId: caller.businessId,
@@ -162,6 +166,7 @@ export class ProviderService {
       timeZone: businessTimeZone(row.country),
       takesBookings: row.takesBookings,
       bookingsToAnswer,
+      hasBookings,
     };
   }
 
@@ -172,6 +177,20 @@ export class ProviderService {
       .from(booking)
       .where(and(eq(booking.businessId, businessId), bookingListConditions(new Date()).answer));
     return row?.count ?? 0;
+  }
+
+  /**
+   * Spec 039 review: «Reservas» lists a booking (to answer, upcoming or recently past), so the
+   * panel keeps the tab after the business stops taking new bookings.
+   */
+  async hasBookings(businessId: string): Promise<boolean> {
+    const lists = bookingListConditions(new Date());
+    const [row] = await this.tx
+      .select({ id: booking.id })
+      .from(booking)
+      .where(and(eq(booking.businessId, businessId), or(lists.answer, lists.upcoming, lists.past)))
+      .limit(1);
+    return Boolean(row);
   }
 
   /** «Empezar a validar»: the welcome shows once per access (FR-004). */

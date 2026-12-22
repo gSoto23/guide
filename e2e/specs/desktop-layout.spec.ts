@@ -163,15 +163,17 @@ test("admin and the provider panel use the desktop width, not a phone column (st
   const businessId = await createBusiness(page, `Soda Ancha ${Date.now() % 1_000_000}`, "food");
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  // A business beside the list: the detail column was 72 px when the 480 px phone column held.
+  // A business uses the width (spec 039, drawing 03): its two columns side by side, each wider
+  // than the 72 px the detail column was when the 480 px phone column held.
   await openAdmin(page, `/businesses/${businessId}`);
-  await expect(page.locator(".list-detail-detail")).toBeVisible();
+  const columns = page.locator(".business-columns > .business-column");
+  await expect(columns).toHaveCount(2);
+  await expect(columns.first()).toBeVisible();
   expect((await box(page.getByRole("main"))).width).toBeGreaterThan(900);
-  const pane = await box(page.locator(".list-detail-detail"));
-  expect(pane.width).toBeGreaterThan(450);
-  // The business's name keeps clear of the pane's edge.
-  const name = await box(page.locator(".list-detail-detail").getByRole("heading").first());
-  expect(name.x - pane.x).toBeGreaterThanOrEqual(16);
+  const [left, right] = [await box(columns.nth(0)), await box(columns.nth(1))];
+  expect(left.width).toBeGreaterThan(450);
+  expect(right.width).toBeGreaterThan(300);
+  expect(right.x).toBeGreaterThan(left.x + left.width);
 
   const owner = uniqueEmail("wide-owner");
   createAccess(businessId, owner, "owner");
@@ -182,6 +184,6 @@ test("admin and the provider panel use the desktop width, not a phone column (st
   await signInAsAccess(panel, owner);
   await expect(panel).toHaveURL(/\/es\/provider\/welcome$/);
   await panel.getByRole("button", { name: "Empezar a validar" }).click();
-  await expect(panel.getByRole("heading", { name: "Validar código", level: 1 })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Validar", exact: true, level: 1 })).toBeVisible();
   expect((await box(panel.getByRole("main"))).width).toBeGreaterThan(700);
 });

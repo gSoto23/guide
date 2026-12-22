@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
-  boolean,
   check,
   date,
   index,
@@ -62,8 +61,6 @@ export const businessStatement = pgTable(
     calledAt: timestamp("called_at", { withTimezone: true }),
     calledBy: text("called_by").references(() => user.id, { onDelete: "set null" }),
     callNote: text("call_note"),
-    // Spec 031b (D1, research R1): made by the demo command; copied at insert, fixed after.
-    demo: boolean("demo").notNull().default(false),
   },
   (t) => [
     uniqueIndex("business_statement_month_uq").on(t.businessId, t.month),
@@ -166,8 +163,6 @@ export const hostEarning = pgTable(
     /** The purchase's device time: the 45 business days count from its Costa Rica date. */
     earnedAt: timestamp("earned_at", { withTimezone: true }).notNull(),
     createdAt: createdAt(),
-    // Spec 031b (D1, research R1): made by the demo command; copied at insert, fixed after.
-    demo: boolean("demo").notNull().default(false),
   },
   (t) => [
     uniqueIndex("host_earning_purchase_uq")
@@ -199,8 +194,6 @@ export const payoutBatch = pgTable(
     exportCount: integer("export_count").notNull().default(0),
     lastExportedAt: timestamp("last_exported_at", { withTimezone: true }),
     closedAt: timestamp("closed_at", { withTimezone: true }),
-    // Spec 031b (D1, research R1): made by the demo command; copied at insert, fixed after.
-    demo: boolean("demo").notNull().default(false),
   },
   (t) => [
     uniqueIndex("payout_batch_pending_uq")
@@ -234,8 +227,6 @@ export const payout = pgTable(
     paidOn: date("paid_on"),
     paidBy: text("paid_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),
-    // Spec 031b (D1, research R1): made by the demo command; copied at insert, fixed after.
-    demo: boolean("demo").notNull().default(false),
   },
   (t) => [
     index("payout_batch_idx").on(t.batchId),

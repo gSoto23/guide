@@ -8,7 +8,6 @@ import { apiFetch } from "@/lib/api";
 import { auditHref, formatMoment } from "@/lib/admin/audit";
 import { formatColones, formatShortDay } from "@/lib/provider/format";
 import { useAdminWrite } from "../admin-actions";
-import { DemoBadge } from "../demo";
 import { TextDialog } from "./audit-dialogs";
 import { useAuditPage } from "./use-audit-page";
 
@@ -30,7 +29,6 @@ export function MissingPurchaseItem({
     <article className="card audit-card" aria-label={report.business.name}>
       <p className="audit-card-head">
         <strong>{report.business.name}</strong>
-        {report.business.demo ? <DemoBadge /> : null}
       </p>
       <p>
         {t("missing.row", {
@@ -81,11 +79,9 @@ export function MissingPurchaseItem({
 /** «¿Falta una compra?» (spec 033 US4): pending reports oldest first, or the reviewed ones. */
 export function MissingTab({
   locale,
-  includeDemo,
   onCounts,
 }: {
   locale: string;
-  includeDemo: boolean;
   onCounts: (counts: AuditCounts) => void;
 }) {
   const t = useTranslations("admin.audit");
@@ -94,7 +90,6 @@ export function MissingTab({
   const [reviewing, setReviewing] = useState<MissingReportRow | null>(null);
   const { data, items, failed, reload, more } = useAuditPage<MissingReportRow>(
     `/api/v1/admin/missing-reports?status=${status}`,
-    includeDemo,
     onCounts,
   );
 

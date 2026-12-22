@@ -4,7 +4,6 @@ import type { GuestBenefitsBusiness } from "@guidesk/contracts";
 import { BOOKING_ERRORS, bookingErrorText } from "../src/client/bookings.js";
 import { BOOKING_PAGE_DAYS } from "../src/components/booking.js";
 import { fixtureBenefitsBusiness, fixtureGuide } from "../src/fixtures/guide.js";
-import { BusinessPage } from "../src/pages/benefits-pages.js";
 import { BookingPage } from "../src/pages/booking-page.js";
 import { translator } from "../src/i18n.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
@@ -105,45 +104,6 @@ describe("the booking section on G5 (FR-001, FR-002)", () => {
   });
 });
 
-describe("a demo business (spec 031b FR-005)", () => {
-  const demo: Booking = {
-    asksTime: true,
-    asksParty: true,
-    timeZone: "America/Costa_Rica",
-    demo: true,
-  };
-  const disabled =
-    /<button type="button" class="button-whatsapp button-block" disabled="" aria-describedby="booking-demo-note"><svg [^>]*>.*?<\/svg>Reservar por WhatsApp<\/button>/s;
-  const note =
-    '<p class="muted" id="booking-demo-note">Demo: las reservas por WhatsApp están desactivadas para este comercio.</p>';
-
-  it("shows «Reservar por WhatsApp» disabled with the Demo note on G5, with no sheet or link", () => {
-    const business = fixtureBenefitsBusiness(FIXTURE_PUBLIC_ID, SODA, "es")!;
-    const html = renderToString(
-      <BusinessPage
-        t={t}
-        locale="es"
-        assets={assets}
-        guide={fixtureGuide(FIXTURE_PUBLIC_ID, "es")!}
-        mapsKey={null}
-        business={{ ...business, booking: demo }}
-      />,
-    );
-    expect(html).toMatch(disabled);
-    expect(html).toContain(note);
-    expect(html).not.toContain("booking-sheet");
-    expect(html).not.toContain(`${SODA}/book`);
-    expect(html).not.toMatch(/wa\.me|whatsapp\.com\/send/);
-  });
-
-  it("shows the note instead of the form on G9", () => {
-    const html = bookingPage(demo);
-    expect(html).toMatch(disabled);
-    expect(html).toContain(note);
-    expect(form(html)).toBe("");
-  });
-});
-
 describe("G9 the booking page without script (FR-003 to FR-005, FR-009)", () => {
   it("posts a real form to the API with the guide and the business", async () => {
     const { response, html } = await page(`${base}/benefits/${SODA}/book`);
@@ -195,7 +155,6 @@ describe("G9 the booking page without script (FR-003 to FR-005, FR-009)", () => 
         asksTime: false,
         asksParty: false,
         timeZone: "America/Costa_Rica",
-        demo: false,
       }),
     );
     expect(none).not.toContain('name="time"');
@@ -207,7 +166,6 @@ describe("G9 the booking page without script (FR-003 to FR-005, FR-009)", () => 
         asksTime: false,
         asksParty: true,
         timeZone: "America/Costa_Rica",
-        demo: false,
       }),
     );
     expect(party).not.toContain('name="time"');
@@ -217,7 +175,6 @@ describe("G9 the booking page without script (FR-003 to FR-005, FR-009)", () => 
         asksTime: true,
         asksParty: false,
         timeZone: "America/Costa_Rica",
-        demo: false,
       }),
     );
     expect(time).toContain('name="time"');
@@ -247,13 +204,16 @@ describe("G9 the booking page without script (FR-003 to FR-005, FR-009)", () => 
       asksTime: true,
       asksParty: true,
       timeZone: "America/Costa_Rica",
-      demo: false,
     };
     const alert = /<p class="error" data-booking-error="true" role="alert">([^<]*)<\/p>/.exec(
       bookingPage(booking, "date_outside_code", "2026-12-14"),
     )?.[1];
     expect(decode(alert ?? "")).toBe(
       "Elige una fecha hasta el lunes, 14 de diciembre, mientras tu código vale.",
+    );
+    // Spec 039: the public example guide's form post comes back with `?error=example_stay`.
+    expect(bookingErrorText("example_stay", null, "es", t)).toBe(
+      "En la guía de ejemplo no se envían pedidos.",
     );
     // No refusal, no alert text.
     expect(bookingPage(booking)).toContain(

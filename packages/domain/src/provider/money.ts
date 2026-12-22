@@ -41,6 +41,11 @@ export function purchaseCommissionCrc(
   return commissionCrc(totalCrc, guideskCommissionBp) + commissionCrc(totalCrc, hostCommissionBp);
 }
 
+/** The points a purchase gives the guest: 1 per ₡1 000 (FR-019). */
+export function purchasePoints(totalCrc: number): number {
+  return Math.floor(totalCrc / 1000);
+}
+
 /** What the guest pays after the business's discount (FR-017). */
 export function guestPaysCrc(totalCrc: number, guestDiscountBp: number): number {
   return totalCrc - commissionCrc(totalCrc, guestDiscountBp);

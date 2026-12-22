@@ -5,8 +5,9 @@ import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
 import type { AuditPurchaseRow, AuditWarningRow, MissingReportRow } from "@guidesk/contracts";
 import { AuditWarningCard } from "../components/admin/audit/audit-warning-card";
-import { PurchaseFlags } from "../components/admin/audit/invoices-tab";
+import { PurchaseFlags, PurchaseRow } from "../components/admin/audit/invoices-tab";
 import { MissingPurchaseItem } from "../components/admin/audit/missing-tab";
+import { purchasesExportPath } from "../components/admin/audit/purchases-audit";
 import { auditHref, formatMoment, isAuditTab, isFlagged } from "../lib/admin/audit";
 
 vi.mock("next/navigation", () => ({
@@ -33,7 +34,6 @@ const business = (name: string, id = "b1") => ({
   id,
   name,
   status: "active" as const,
-  demo: false,
 });
 
 const heavyDay: AuditWarningRow = {
@@ -58,6 +58,7 @@ const row: AuditPurchaseRow = {
   late: false,
   location: { kind: "at_business" },
   oddTime: false,
+  hasPhoto: true,
   codeWarned: false,
   state: "registered",
   review: "pending",
@@ -80,13 +81,33 @@ describe("audit helpers", () => {
     expect(isFlagged({ ...row, late: true })).toBe(true);
     expect(isFlagged({ ...row, oddTime: true })).toBe(true);
     expect(isFlagged({ ...row, codeWarned: true })).toBe(true);
+    // Spec 039 FR-032: a purchase without a receipt photo is not an alert.
+    expect(isFlagged({ ...row, hasPhoto: false })).toBe(false);
     expect(isFlagged({ ...row, location: { kind: "no_business_pin" } })).toBe(false);
+  });
+
+  it("exports the purchase list on screen with its filters, and nothing else (spec 039)", () => {
+    expect(purchasesExportPath("invoices", {}, "2026-12")).toBe(
+      "/api/v1/admin/purchases/export?tab=invoices",
+    );
+    expect(purchasesExportPath("invoices", { businessId: "b1", photo: "none" }, "2026-12")).toBe(
+      "/api/v1/admin/purchases/export?tab=invoices&businessId=b1&photo=none",
+    );
+    expect(purchasesExportPath("all", { businessId: "b1" }, "2026-11")).toBe(
+      "/api/v1/admin/purchases/export?tab=all&month=2026-11&businessId=b1",
+    );
+    expect(purchasesExportPath("all", { codeId: "c1" }, "2026-11")).toBe(
+      "/api/v1/admin/purchases/export?tab=all&codeId=c1",
+    );
+    expect(purchasesExportPath("all", { kind: "redemptions" }, "2026-11")).toBeNull();
+    expect(purchasesExportPath("warnings", {}, "2026-11")).toBeNull();
+    expect(purchasesExportPath("missing", {}, "2026-11")).toBeNull();
   });
 
   it("shows times in Costa Rica", () => {
     // 05:30 UTC on 1 December is 23:30 on 30 November in Costa Rica.
-    // ICU versions write the Spanish day period as «p. m.», «p m.» or «p.m.».
-    expect(formatMoment("es", "2026-12-01T05:30:00Z")).toMatch(/^30 nov, 11:30\sp\.?\s?m\.$/);
+    // Spanish is on the 24-hour clock (FR-105).
+    expect(formatMoment("es", "2026-12-01T05:30:00Z")).toBe("30 nov, 23:30");
     expect(formatMoment("en", "2026-12-01T05:30:00Z")).toMatch(/^Nov 30, 11:30\sPM$/);
   });
 });
@@ -151,7 +172,7 @@ describe("PurchaseFlags (FR-018, FR-019)", () => {
         },
       }),
     );
-    expect(html).toContain("Lejos del comercio (240 m)");
+    expect(html).toContain("Lejos del comercio, 240 m");
     expect(html).toContain("Llegó tarde");
     expect(html).toContain("Aclaración pedida");
   });
@@ -160,7 +181,38 @@ describe("PurchaseFlags (FR-018, FR-019)", () => {
     const html = render(
       createElement(PurchaseFlags, { row: { ...row, location: { kind: "away", meters: 67_640 } } }),
     );
-    expect(html).toContain("Lejos del comercio (67,6 km)");
+    expect(html).toContain("Lejos del comercio, 67,6 km");
+  });
+
+  it("says «Sin foto» as a plain fact, not a warning (spec 039 FR-032)", () => {
+    const html = render(createElement(PurchaseFlags, { row: { ...row, hasPhoto: false } }));
+    expect(html).toContain('<span class="badge">Sin foto</span>');
+    expect(html).not.toContain("badge-waiting");
+  });
+
+  it("draws a row as one link: business and amount, then the day and the flags (drawing 05)", () => {
+    const html = render(
+      createElement(
+        PurchaseRow,
+        {
+          href: "/es/admin/purchases/invoices?id=p1",
+          current: true,
+          flagged: true,
+          name: "Bosque Nuboso Tours",
+          amount: "₡33 500",
+          when: "19 dic, 16:20",
+        },
+        createElement(PurchaseFlags, { row: { ...row, location: { kind: "away", meters: 2400 } } }),
+      ),
+    );
+    expect(html).toMatch(/^<a [^>]*class="purchase-row is-flagged"/);
+    expect(html).toContain('aria-current="page"');
+    expect(
+      html
+        .replaceAll(/<[^<>]*>/g, " ")
+        .replaceAll(/\s+/g, " ")
+        .trim(),
+    ).toBe("Bosque Nuboso Tours ₡33 500 19 dic, 16:20 Lejos del comercio, 2,4 km");
   });
 
   it("says «Por revisar» only where every review state mixes («Todas las compras»)", () => {

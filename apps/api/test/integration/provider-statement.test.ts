@@ -20,8 +20,10 @@ import { createTestApp } from "./test-app.js";
  * for the Dueño only, the running month from the month close's own rule and closed months from
  * their issued statements,
  * with the month's total to pay (each stored commission rounded half up, minus the shop's credits)
- * and no commission, credit or rate on any line; months by the phone's time in the business's time
- * zone, and a fixed number of queries. No provider answer carries a commission, a credit or a rate
+ * and, since spec 039 (the founder's mockups of 2026-12-21), how it comes out: each purchase's
+ * commission, the rate and the credits, never the split between Guidesk and the host; months by
+ * the phone's time in the business's time zone, and a fixed number of queries. No other provider
+ * answer carries a commission, a credit or a rate
  * for either role (founder decision, 2026-12-10). Fictional houses and businesses in Bolivia, where
  * no other test file puts any.
  */
@@ -100,6 +102,17 @@ function isAmountKey(key: string): boolean {
   if (AMOUNT_WORDS.some((word) => lower.includes(word))) return true;
   // The guest's discount is the one rate the panel shows.
   return lower.endsWith("bp") && key !== "guestDiscountBp";
+}
+
+/** Keys that would split the commission between Guidesk and the host, or show a cost. */
+function splitKeys(value: unknown, path = ""): string[] {
+  if (Array.isArray(value))
+    return value.flatMap((item, index) => splitKeys(item, `${path}[${index}]`));
+  if (value === null || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([key, item]) => [
+    ...(/guidesk|host|share|cost/i.test(key) ? [`${path}.${key}`] : []),
+    ...splitKeys(item, `${path}.${key}`),
+  ]);
 }
 
 /** Every key in an answer that names a commission, a credit, a cost, a share or a rate. */
@@ -233,15 +246,27 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
       issued: null,
       adjustments: [],
     });
-    expect(body.purchases.map((line) => [line.purchaseId, line.totalCrc])).toEqual([
-      [halves.purchaseId, 18_750],
-      [plain.purchaseId, 10_000],
+    expect(
+      body.purchases.map((line) => [line.purchaseId, line.totalCrc, line.commissionCrc]),
+    ).toEqual([
+      // Newest first (spec 039 FR-111).
+      [plain.purchaseId, 10_000, 800],
+      [halves.purchaseId, 18_750, 1_501],
     ]);
-    expect(body.purchases.every((line) => line.code.length > 0)).toBe(true);
+    expect(body.purchases.every((line) => line.code.length > 0 && line.hasPhoto)).toBe(true);
     expect(body.redemptions).toEqual([]);
-    // ₡1 501 + ₡800: only the total, no commission or credit on any line.
-    expect(body.totals).toEqual({ count: 2, salesCrc: 28_750, totalCrc: 2_301 });
-    expect(amountKeys(body)).toEqual([]);
+    // Spec 039: ₡1 501 + ₡800 at the business's one rate, 8 %, never split in two.
+    expect(body.totals).toEqual({
+      count: 2,
+      salesCrc: 28_750,
+      commissionCrc: 2_301,
+      commissionBp: 800,
+      creditsCount: 0,
+      creditsCrc: 0,
+      reversalsCrc: 0,
+      totalCrc: 2_301,
+    });
+    expect(splitKeys(body)).toEqual([]);
     expect(body.contactEmail).toBe(CONTACT);
     // A Caja never reaches an amount owed.
     expect((await call(caja, "GET", "/statement")).statusCode).toBe(404);
@@ -266,8 +291,18 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
     expect(amountKeys(redeemed.json())).toEqual([]);
     const body = (await call(dueno, "GET", "/statement")).json<ProviderStatement>();
     expect(body.redemptions).toEqual([expect.objectContaining({ points: 40 })]);
-    expect(body.totals).toEqual({ count: 0, salesCrc: 0, totalCrc: -5_000 });
-    expect(amountKeys(body)).toEqual([]);
+    // Spec 039: «Souvenirs entregados · 1», ₡5 000 off; no rate without a purchase.
+    expect(body.totals).toEqual({
+      count: 0,
+      salesCrc: 0,
+      commissionCrc: 0,
+      commissionBp: null,
+      creditsCount: 1,
+      creditsCrc: 5_000,
+      reversalsCrc: 0,
+      totalCrc: -5_000,
+    });
+    expect(splitKeys(body)).toEqual([]);
   });
 
   it("gives back the credit of a redemption Guidesk reversed, without an amount (spec 033b FR-018)", async () => {
@@ -340,11 +375,13 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
       { redemptionId: credited, createdAt: expect.any(String), points: 30, madeMonth: past },
     ]);
     expect(current.totals.totalCrc).toBe(4_000);
-    expect(amountKeys(current)).toEqual([]);
+    // Spec 039: the credit given back has its own figure, apart from the commission.
+    expect(current.totals).toMatchObject({ commissionCrc: 0, creditsCrc: 0, reversalsCrc: 4_000 });
+    expect(splitKeys(current)).toEqual([]);
     const closed = (await call(dueno, "GET", `/statement?month=${past}`)).json<ProviderStatement>();
     expect(closed.redemptions).toEqual([expect.objectContaining({ redemptionId: credited })]);
     expect(closed.reversals).toEqual([]);
-    expect(closed.totals.totalCrc).toBe(-4_000);
+    expect(closed.totals).toMatchObject({ creditsCount: 1, creditsCrc: 4_000, totalCrc: -4_000 });
   });
 
   it("bills an unclosed earlier purchase as late, by its phone time in the business's zone; closed months are issued statements", async () => {
@@ -370,7 +407,13 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
         cancelled: false,
       }),
     ]);
-    expect(current.totals).toEqual({ count: 2, salesCrc: 30_000, totalCrc: 2_400 });
+    expect(current.totals).toMatchObject({
+      count: 2,
+      salesCrc: 30_000,
+      commissionCrc: 2_400,
+      commissionBp: 800,
+      totalCrc: 2_400,
+    });
     // A closed month without a statement has nothing to show.
     expect((await call(dueno, "GET", `/statement?month=${past}`)).statusCode).toBe(404);
 
@@ -393,9 +436,25 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
     expect(before.json<ProviderStatement>()).toMatchObject({
       month: past,
       current: false,
-      purchases: [expect.objectContaining({ purchaseId: late.purchaseId, totalCrc: 20_000 })],
+      purchases: [
+        expect.objectContaining({
+          purchaseId: late.purchaseId,
+          totalCrc: 20_000,
+          commissionCrc: 1_600,
+          hasPhoto: true,
+        }),
+      ],
       adjustments: [],
-      totals: { count: 1, salesCrc: 20_000, totalCrc: 1_600 },
+      totals: {
+        count: 1,
+        salesCrc: 20_000,
+        commissionCrc: 1_600,
+        commissionBp: 800,
+        creditsCount: 0,
+        creditsCrc: 0,
+        reversalsCrc: 0,
+        totalCrc: 1_600,
+      },
       issued: {
         status: "paid",
         paidOn: `${thisMonth()}-10`,
@@ -415,8 +474,14 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
       expect.objectContaining({ purchaseId: late.purchaseId, madeMonth: past, note: "correction" }),
     ]);
     // ₡800 for this month's purchase, ₡800 back for the correction.
-    expect(current.totals).toEqual({ count: 1, salesCrc: 10_000, totalCrc: 0 });
-    expect(amountKeys(current)).toEqual([]);
+    expect(current.totals).toMatchObject({
+      count: 1,
+      salesCrc: 10_000,
+      commissionCrc: 0,
+      totalCrc: 0,
+    });
+    expect(current.adjustments[0]!.commissionCrc).toBe(-800);
+    expect(splitKeys(current)).toEqual([]);
 
     const months = await call(dueno, "GET", "/statement/months");
     expect(months.statusCode, months.body).toBe(200);
@@ -434,6 +499,24 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
         invoiceReference: `SIM-${past.replace("-", "")}-000901`,
       },
     ]);
+
+    // Spec 039 review: a statement still sent after its due day reads overdue, as staff see it,
+    // before the hourly tick marks it.
+    const older = previousMonth(past);
+    await db.query(
+      `INSERT INTO business_statement (business_id, month, purchases_count, sales_crc,
+         commission_crc, credits_crc, total_crc, invoice_reference, status, due_on, issued_at)
+       VALUES ($1, $2, 1, 10000, 800, 0, 800, $3, 'sent', $4, now())`,
+      [pequena, older, `SIM-${older.replace("-", "")}-000902`, `${past}-10`],
+    );
+    expect(
+      (await call(dueno, "GET", "/statement/months"))
+        .json<ProviderStatementMonths>()
+        .statements.find((statement) => statement.month === older),
+    ).toMatchObject({ status: "overdue", dueOn: `${past}-10` });
+    expect(
+      (await call(dueno, "GET", `/statement?month=${older}`)).json<ProviderStatement>().issued,
+    ).toMatchObject({ status: "overdue" });
 
     // AC-SEC-002 and the founder's decision of 2026-12-10: a Caja reaches no Estado at all.
     expect((await call(caja, "GET", `/statement?month=${past}`)).statusCode).toBe(404);
@@ -486,8 +569,8 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
   });
 });
 
-describe("commission visibility (founder decision, 2026-12-10)", () => {
-  it("sends no commission, credit or rate to the panel, for the Dueño or the Caja", async () => {
+describe("commission visibility (founder decisions, 2026-12-10 and 2026-12-21; spec 039)", () => {
+  it("sends no commission, credit or rate outside Estado, for the Dueño or the Caja", async () => {
     const dueno = await access(cafeteria, "owner", "dueno-sin-comision");
     const caja = await access(cafeteria, "cashier", "caja-sin-comision");
     for (const who of [dueno, caja]) {
@@ -514,7 +597,31 @@ describe("commission visibility (founder decision, 2026-12-10)", () => {
         "guestDiscountBp",
       ]);
     }
-    expect((await call(dueno, "GET", "/statement")).statusCode).toBe(200);
+    // Spec 039 (founder, 2026-12-21): Estado, the Dueño's only, says how the total comes out, with
+    // the rate and each purchase's commission, never split in two: no key names Guidesk's or the
+    // host's part, and no value is either part. The offer is 5 % for Guidesk and 3 % for the host,
+    // so ₡12 500 bills ₡1 000, and neither ₡625 nor ₡375 is sent.
+    const estado = await call(dueno, "GET", "/statement");
+    expect(estado.statusCode, estado.body).toBe(200);
+    const statement = estado.json<ProviderStatement>();
+    expect(statement.totals.commissionBp).toBe(800);
+    const mine = statement.purchases.filter((row) => row.totalCrc === 12_500);
+    expect(mine.length).toBeGreaterThan(0);
+    for (const row of mine) expect(row.commissionCrc).toBe(1_000);
+    expect(splitKeys(statement)).toEqual([]);
+    const numbers = (value: unknown): number[] =>
+      Array.isArray(value)
+        ? value.flatMap(numbers)
+        : value !== null && typeof value === "object"
+          ? Object.values(value).flatMap(numbers)
+          : typeof value === "number"
+            ? [value]
+            : [];
+    expect(numbers(statement)).not.toContain(625);
+    expect(numbers(statement)).not.toContain(375);
+    expect(numbers(statement)).not.toContain(500);
+    expect(numbers(statement)).not.toContain(300);
     expect((await call(caja, "GET", "/statement")).statusCode).toBe(404);
+    expect((await call(caja, "GET", "/statement/months")).statusCode).toBe(404);
   });
 });

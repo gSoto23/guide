@@ -41,3 +41,26 @@ export async function expectFitsEverywhere(
   }
   await page.setViewportSize(before);
 }
+
+/**
+ * Spec 039 FR-040: at each computer width the tiles of `list` fill one row or two full rows; a row
+ * of four never breaks three and one.
+ */
+export async function expectFullTileRows(page: Page, list: Locator): Promise<void> {
+  for (const width of [1024, 1180, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const rows = await list.locator(":scope > .stat-tile").evaluateAll((tiles) => {
+      const counts = new Map<number, number>();
+      for (const tile of tiles) {
+        const top = Math.round(tile.getBoundingClientRect().top);
+        counts.set(top, (counts.get(top) ?? 0) + 1);
+      }
+      return [...counts.entries()].sort(([a], [b]) => a - b).map(([, count]) => count);
+    });
+    // Full rows hold the same number of tiles: 4, or 2 + 2, never 3 + 1.
+    expect(
+      rows.every((count) => count === rows[0]),
+      `${width} px: rows ${rows.join(" + ")}`,
+    ).toBe(true);
+  }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type Ref } from "react";
 import { useTranslations } from "next-intl";
 import type { ProviderValidationView } from "@guidesk/contracts";
 import { isRegistrableResult, todayIn } from "@guidesk/domain";
@@ -28,9 +28,72 @@ interface ResultProps {
   now?: number;
 }
 
-/** 029's purchase form for a validation; «Vinieron: registrar» opens it too (spec 030). */
-export function purchaseHref(locale: string, code: string, validationId: string): string {
-  return `/${locale}/provider/validate/${encodeURIComponent(code)}/purchase?v=${validationId}`;
+/**
+ * «Código válido» and the code (spec 039 mockups), or «Válido por la reserva» with the booking it
+ * is tied to. It takes focus when it replaces «Validando…», so a screen reader reads it.
+ */
+export function ValidBanner({
+  view,
+  locale,
+  timeZone,
+  bannerRef,
+  now,
+}: {
+  view: ProviderValidationView;
+  locale: string;
+  timeZone: string;
+  bannerRef?: Ref<HTMLDivElement>;
+  now?: number;
+}) {
+  const t = useTranslations("provider.result");
+  return (
+    <div className="provider-valid" ref={bannerRef} tabIndex={-1}>
+      <span className="provider-valid-icon" aria-hidden="true">
+        <Icon data={check} size={20} />
+      </span>
+      <span className="provider-valid-text">
+        <strong>{view.result === "valid" ? t("valid") : t("booking")}</strong>
+        <span className="provider-code-text">{view.code}</span>
+        {view.validUntil ? (
+          <span>
+            {view.place
+              ? t("validWhere", {
+                  date: formatShortDay(locale, view.validUntil),
+                  place: view.place.zoneName ?? view.place.country,
+                })
+              : t("validOn", { date: formatShortDay(locale, view.validUntil) })}
+          </span>
+        ) : null}
+        {view.result === "booking" && view.lastDay ? (
+          <span>{t("bookingEnded", { date: formatShortDay(locale, view.lastDay) })}</span>
+        ) : null}
+        {view.booking ? (
+          <span>
+            {bookingHere(t, locale, view.booking, todayIn(timeZone, new Date(now ?? Date.now())))}
+          </span>
+        ) : null}
+      </span>
+    </div>
+  );
+}
+
+/** «Descuento 10 %» and, at a shop, «Puntos del huésped 84» (spec 039 mockups). */
+export function CodeStats({ view, locale }: { view: ProviderValidationView; locale: string }) {
+  const t = useTranslations("provider.result");
+  return (
+    <dl className="card provider-code-stats">
+      <div>
+        <dt>{t("discount")}</dt>
+        <dd>{view.offer ? formatPercent(locale, view.offer.guestDiscountBp) : "—"}</dd>
+      </div>
+      {view.result === "valid" && view.balance !== null ? (
+        <div>
+          <dt>{t("guestPoints")}</dt>
+          <dd>{view.balance}</dd>
+        </div>
+      ) : null}
+    </dl>
+  );
 }
 
 /**
@@ -54,9 +117,10 @@ export function resultActions(view: ProviderValidationView, out: boolean, now = 
 }
 
 /**
- * The validation's answer (spec 029 P2, FR-011, FR-012): valid with its last day, place and offer,
- * or why not. Never the guest's name; there is none to show. Spec 030: the booking it is tied to,
- * and the `booking` result of «Vinieron: registrar» after the code ended (R2).
+ * The validation's answer when it takes no purchase (spec 029 P2, FR-011, FR-012): why not, or a
+ * valid code whose purchase is registered, whose 24 hours passed, or at a shop that only redeems.
+ * Never the guest's name; there is none to show. Spec 030: the booking it is tied to. A validation
+ * that takes a purchase shows the purchase form instead (spec 039, `PurchaseForm`).
  */
 export function ValidationResult({ view, locale, timeZone, out, now }: ResultProps) {
   const t = useTranslations("provider.result");
@@ -68,7 +132,6 @@ export function ValidationResult({ view, locale, timeZone, out, now }: ResultPro
   // The answer replaces «Validando…»: focus moves to it so a screen reader reads it.
   useEffect(() => heading.current?.focus(), [view.validationId]);
   const path = `/${locale}/provider/validate/${encodeURIComponent(view.code ?? "")}`;
-  const query = `?v=${view.validationId}`;
   const reason = {
     valid: null,
     booking: view.lastDay
@@ -145,21 +208,8 @@ export function ValidationResult({ view, locale, timeZone, out, now }: ResultPro
       ) : null}
 
       <div className="provider-actions">
-        {actions.register ? (
-          // A full page load: the purchase page's geolocation policy applies only to its own
-          // document (spec 029 C18), so a client-side move would keep this page's `geolocation=()`.
-          <a
-            className="button button-primary"
-            href={purchaseHref(locale, view.code ?? "", view.validationId)}
-          >
-            {t("register")}
-          </a>
-        ) : null}
         {actions.redeem ? (
-          <Link
-            className={`button ${actions.register ? "button-secondary" : "button-primary"}`}
-            href={`${path}/redeem${query}`}
-          >
+          <Link className="button button-primary" href={`${path}/redeem?v=${view.validationId}`}>
             {t("redeem")}
           </Link>
         ) : null}
@@ -167,7 +217,6 @@ export function ValidationResult({ view, locale, timeZone, out, now }: ResultPro
           {t("another")}
         </Link>
       </div>
-      {actions.register ? <p className="muted">{t("ifNot")}</p> : null}
     </div>
   );
 }

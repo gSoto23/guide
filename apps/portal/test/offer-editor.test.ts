@@ -66,16 +66,24 @@ const FORM: OfferFormState = {
 
 /** The offer card and editor (spec 027 T036, FR-021 to FR-024). */
 describe("offer editor", () => {
-  it("reads the current offer with «El comercio paga» and a decimal comma", () => {
+  it("reads the current offer in three tiles and «El comercio paga», with a decimal comma", () => {
     const html = render([
       version({ hostCommissionBp: 250, businessPaysBp: 550, conditionEn: "Food and drinks only" }),
     ]);
-    expect(html).toContain("Oferta: 10 % de descuento al huésped");
-    expect(html).toContain("Comisión de Guidesk 3 %");
-    expect(html).toContain("Parte del anfitrión 2,5 %");
-    expect(html).toContain("El comercio paga 5,5 %");
-    expect(html).toContain("En consumo de comida y bebida, no aplica a licores");
-    expect(html).toContain('lang="en"');
+    const text = html.replaceAll(/<[^<>]*>/g, " ").replaceAll(/\s+/g, " ");
+    expect(text).toContain("10 % descuento al huésped");
+    expect(text).toContain("3 % para Guidesk");
+    expect(text).toContain("2,5 % para el anfitrión");
+    expect(text).toMatch(
+      /El comercio paga 5,5 % de cada compra\. Vigente desde el \d+ \w+ \d{4}\./,
+    );
+    // Spec 039 review: the condition and its English text are two lines, not one run of text.
+    expect(html).toContain(
+      '<p class="muted">En consumo de comida y bebida, no aplica a licores</p>',
+    );
+    expect(html).toContain(
+      '<p class="muted">En inglés: <span lang="en">Food and drinks only</span></p>',
+    );
     expect(html).toContain("Cambiar oferta");
   });
 

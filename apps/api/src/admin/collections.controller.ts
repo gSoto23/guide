@@ -12,7 +12,6 @@ import {
 } from "@nestjs/common";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
-  collectionsListQuerySchema,
   collectionsQuerySchema,
   statementCallSchema,
   statementPaymentSchema,
@@ -39,13 +38,9 @@ export class CollectionsController {
   @Get("collections")
   @Header("Cache-Control", "no-store")
   list(
-    @Query(new ZodValidationPipe(collectionsListQuerySchema))
-    query: {
-      month?: string;
-      includeDemo?: "true" | "false";
-    },
+    @Query(new ZodValidationPipe(collectionsQuerySchema)) query: { month?: string },
   ): Promise<AdminCollections> {
-    return this.collections.list(query.month, query.includeDemo === "true");
+    return this.collections.list(query.month);
   }
 
   @Get("collections/export")

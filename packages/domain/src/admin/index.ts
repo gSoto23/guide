@@ -19,6 +19,7 @@ export const ADMIN_ACTIONS = [
   "account.plan_changed",
   "account.top_up_added",
   "account.top_up_corrected",
+  // Spec 027: a demo account was made. History only since spec 039 removed the demo (research R3).
   "account.demo_created",
   "setting.ai_help_cap_changed",
   // Spec 031: collections (A5) and payouts (A6).
@@ -43,6 +44,13 @@ export const ADMIN_ACTIONS = [
   "charge.retried",
   "charge.waived",
   "setting.billing_start_changed",
+  // Spec 039: the master adds and removes administrators on «Usuarios».
+  "staff.invited",
+  "staff.invitation_removed",
+  "staff.added",
+  "staff.removed",
+  // Spec 039 review: «Exportar» on «Compras».
+  "purchases.exported",
 ] as const;
 export type AdminActionType = (typeof ADMIN_ACTIONS)[number];
 
@@ -62,6 +70,9 @@ export const ADMIN_TARGET_KINDS = [
   "missing_report",
   "redemption",
   "charge",
+  // Spec 039: an administrator's account, and an invitation to be one.
+  "user",
+  "staff_invitation",
 ] as const;
 export type AdminTargetKind = (typeof ADMIN_TARGET_KINDS)[number];
 

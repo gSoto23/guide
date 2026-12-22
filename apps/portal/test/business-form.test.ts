@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
-import type { BusinessDetail } from "@guidesk/contracts";
+import { createTranslator } from "next-intl";
+import es from "@guidesk/i18n/messages/es.json";
+import type { BusinessDetail, BusinessListItem } from "@guidesk/contracts";
 import { closedAllWeek } from "@guidesk/domain";
 import {
   businessBody,
   businessFieldErrors,
   emptyBusinessForm,
+  filterBusinesses,
   formFromDetail,
+  lastStatementLine,
+  listStateOf,
   missingLabels,
+  NO_ZONE,
   zoneOfPin,
   statusActions,
   statusBadgeClass,
@@ -42,7 +48,8 @@ function detail(overrides: Partial<BusinessDetail> = {}): BusinessDetail {
     offers: [],
     accesses: [],
     history: [],
-    demo: false,
+    sales: { month: "2026-12", salesCrc: 0, purchases: 0, commissionCrc: 0 },
+    lastStatement: null,
     ...overrides,
   };
 }
@@ -57,7 +64,6 @@ describe("business form", () => {
       codePrefix: "LF",
       center: { latitude: 10.47089, longitude: -84.64535 },
       radiusKm: 10,
-      demo: false,
     };
     const near = {
       ...fortuna,
@@ -82,21 +88,19 @@ describe("business form", () => {
     expect(zoneOfPin([fortuna], null)).toBeNull();
   });
 
-  it("matches zones of the business's kind only, as the database does (spec 031b R2)", () => {
-    const real = {
+  it("matches every zone alike, as the database does since spec 039", () => {
+    const fortuna = {
       id: ZONE,
       slug: "la-fortuna",
       name: "La Fortuna",
       codePrefix: "LF",
       center: { latitude: 10.47089, longitude: -84.64535 },
       radiusKm: 10,
-      demo: false,
     };
-    const demo = { ...real, id: "z-demo", slug: "demo", name: "Zona Demo", codePrefix: "DEM" };
+    const same = { ...fortuna, id: "z-other", slug: "otra", name: "Otra zona", codePrefix: "AA" };
     const pin = { latitude: 10.4755, longitude: -84.6185 };
-    expect(zoneOfPin([{ ...demo, demo: true }, real], pin)?.name).toBe("La Fortuna");
-    expect(zoneOfPin([{ ...demo, demo: true }, real], pin, true)?.name).toBe("Zona Demo");
-    expect(zoneOfPin([real], pin, true)).toBeNull();
+    // Same center and radius: the lower code prefix wins, whichever zone was made first.
+    expect(zoneOfPin([fortuna, same], pin)?.name).toBe("Otra zona");
   });
 
   it("sends no address without a distrito, and blanks as null", () => {
@@ -150,5 +154,88 @@ describe("business form", () => {
     expect(statusBadgeClass("warned")).toBe("badge badge-waiting");
     expect(statusBadgeClass("out")).toBe("badge badge-neutral");
     expect(missingLabels(["photo", "pin"])).toEqual(["pin", "photo"]);
+  });
+
+  describe("«Comercios» (spec 039, drawing 02)", () => {
+    const item = (overrides: Partial<BusinessListItem>): BusinessListItem => ({
+      id: "b",
+      name: "Soda La Ceiba",
+      category: "food",
+      zone: { id: ZONE, name: "La Fortuna" },
+      status: "active",
+      statusReason: null,
+      missing: [],
+      photoUrl: null,
+      offer: { guestDiscountBp: 1000, businessPaysBp: 1200 },
+      monthSalesCrc: 16_500,
+      ...overrides,
+    });
+    const items = [
+      item({ id: "1", name: "Café y Cacao La Loma" }),
+      item({ id: "2", name: "Bosque Nuboso Tours", status: "warned", missing: ["photo"] }),
+      item({ id: "3", name: "Volcán Aventura", missing: ["offer"], offer: null }),
+      item({ id: "4", name: "Tienda Vieja", status: "out", zone: null }),
+    ];
+
+    it("shows one state per business: out and warned first, then incomplete, then active", () => {
+      expect(items.map(listStateOf)).toEqual(["active", "warned", "incomplete", "out"]);
+      expect(statusBadgeClass("incomplete")).toBe("badge badge-neutral");
+    });
+
+    it("counts every chip over the whole list and keeps what the chip, zone and search keep", () => {
+      const all = filterBusinesses(items, { state: "all", zone: "", search: "" });
+      expect(all.counts).toEqual({ all: 4, active: 1, warned: 1, incomplete: 1, out: 1 });
+      expect(all.shown).toHaveLength(4);
+      const incomplete = filterBusinesses(items, { state: "incomplete", zone: "", search: "" });
+      expect(incomplete.shown.map((found) => found.id)).toEqual(["3"]);
+      expect(incomplete.counts.all).toBe(4);
+      // Without accents or case, every word.
+      const search = filterBusinesses(items, { state: "all", zone: "", search: "cafe LOMA" });
+      expect(search.shown.map((found) => found.id)).toEqual(["1"]);
+      const noZone = filterBusinesses(items, { state: "all", zone: NO_ZONE, search: "" });
+      expect(noZone.shown.map((found) => found.id)).toEqual(["4"]);
+      const zone = filterBusinesses(items, { state: "active", zone: ZONE, search: "" });
+      expect(zone.shown.map((found) => found.id)).toEqual(["1"]);
+    });
+  });
+});
+
+describe("a business's newest statement (spec 039 FR-107)", () => {
+  const t = createTranslator({
+    locale: "es",
+    messages: es,
+    namespace: "admin.businesses",
+  }) as unknown as (key: string, values?: Record<string, string | number>) => string;
+  const format = {
+    month: "Noviembre",
+    money: (crc: number) => `₡${crc}`,
+    day: (value: string) => (value === "2026-12-08" ? "8 dic" : value),
+  };
+  const last = { month: "2026-11", paidOn: null } as const;
+
+  it("says what the business pays, and when it paid", () => {
+    expect(lastStatementLine(t, { ...last, totalCrc: 25440, status: "sent" }, format)).toBe(
+      "Noviembre: ₡25440, por cobrar",
+    );
+    expect(
+      lastStatementLine(
+        t,
+        { ...last, totalCrc: 25440, status: "paid", paidOn: "2026-12-08" },
+        format,
+      ),
+    ).toBe("Noviembre: ₡25440, pagado el 8 dic");
+  });
+
+  it("says Guidesk pays when souvenirs outweigh the commission, as Cobros does", () => {
+    const owed = lastStatementLine(t, { ...last, totalCrc: -9500, status: "sent" }, format);
+    expect(owed).toBe("Noviembre: Guidesk le paga ₡9500");
+    expect(owed).not.toContain("-");
+    expect(
+      lastStatementLine(
+        t,
+        { ...last, totalCrc: -9500, status: "paid", paidOn: "2026-12-08" },
+        format,
+      ),
+    ).toBe("Noviembre: Guidesk le pagó ₡9500 el 8 dic");
   });
 });

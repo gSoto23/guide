@@ -21,23 +21,41 @@ import {
   isPlan,
   monthBounds,
   monthlyTotalCents,
+  PLAN_REPLIES,
   priceCents,
+  REPLY_PACK,
+  REPLY_PACKS_PER_PURCHASE,
   type Role,
 } from "@guidesk/domain";
+import type { PaymentPort } from "@guidesk/integrations";
 import { ApiProblem } from "../common/problem.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { RequestDb } from "../database/request-db.js";
+import { PAYMENTS } from "../integrations/integrations.module.js";
+import { PhotosService } from "../photos/photos.service.js";
+
+/**
+ * Whether reply packs are on sale (spec 039): only with the simulated gateway, which the production
+ * stage refuses (spec 034b FR-026). A real charge for packs isn't built, so real customers can't buy
+ * them until billing starts with one.
+ */
+export function packsOnSale(payments: PaymentPort): boolean {
+  return payments.provider === "simulated";
+}
 
 /**
  * The account's plans and usage for owners and admins (spec 034a FR-010, FR-011; feature 011
- * FR-014, research R9): each house's plan and price, the total, the Free houses, the reply cap and
- * the top-ups. Every read runs under the member's RLS context; nothing here writes a plan.
+ * FR-014, research R9): each house's plan, price and cover photo, the total, the Free houses, the
+ * reply cap, the top-ups and the reply packs on sale (spec 039). Every read runs under the member's
+ * RLS context; nothing here writes a plan.
  */
 @Injectable()
 export class PlansService {
   constructor(
     private readonly requestDb: RequestDb,
+    private readonly photos: PhotosService,
     @Inject(API_CONFIG) private readonly config: ApiConfig,
+    @Inject(PAYMENTS) private readonly payments: PaymentPort,
   ) {}
 
   async summary(workspaceId: string, role: Role): Promise<PlanSummary> {
@@ -48,10 +66,16 @@ export class PlansService {
     const prices = pricesFor(inputs);
     const cap = replyLimit(inputs);
     // One request transaction runs one query at a time, so these are awaited in turn.
-    const houses = await tx.execute<{ id: string; name: string; plan: string }>(sql`
-      SELECT id, name, plan FROM property
+    const houses = await tx.execute<{
+      id: string;
+      name: string;
+      plan: string;
+      cover_media_id: string | null;
+    }>(sql`
+      SELECT id, name, plan, cover_media_id FROM property
        WHERE workspace_id = ${workspaceId}::uuid AND status = 'active'
        ORDER BY created_at, id`);
+    const covers = await this.photos.memberImages(houses.rows.map((house) => house.cover_media_id));
     const changed = await tx.execute<{ plan_changed_at: Date | null }>(
       sql`SELECT plan_changed_at FROM workspace WHERE id = ${workspaceId}::uuid`,
     );
@@ -65,7 +89,14 @@ export class PlansService {
       changedAt: changedAt ? new Date(changedAt).toISOString() : null,
       properties: houses.rows.map((house) => {
         const plan = isPlan(house.plan) ? house.plan : "free";
-        return { id: house.id, name: house.name, plan, priceCents: priceCents(plan, prices) };
+        const cover = house.cover_media_id ? covers.get(house.cover_media_id) : undefined;
+        return {
+          id: house.id,
+          name: house.name,
+          plan,
+          priceCents: priceCents(plan, prices),
+          cover: cover ? { url: cover.url, smallUrl: cover.smallUrl } : null,
+        };
       }),
       mix: inputs.mix,
       prices,
@@ -88,6 +119,12 @@ export class PlansService {
           addedAt,
           expiresAt,
         })),
+      },
+      planReplies: { ...PLAN_REPLIES },
+      packs: {
+        ...REPLY_PACK,
+        maxPerPurchase: REPLY_PACKS_PER_PURCHASE,
+        available: packsOnSale(this.payments),
       },
       billing: await this.billing(workspaceId, role, now),
       contactEmail: this.config.PLAN_CONTACT_EMAIL ?? null,

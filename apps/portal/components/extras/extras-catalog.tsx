@@ -3,40 +3,68 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { PropertyList, ServiceRequestPage } from "@guidesk/contracts";
+import type { ServiceRequestPage } from "@guidesk/contracts";
 import { useWorkspace } from "@/lib/use-workspace";
 import { LoadingSkeleton } from "../loading-skeleton";
 import { ExtrasHeader } from "./extras-header";
-import { PropertyExtras } from "./property-extras";
+import { HouseFilter, useExtrasHouses } from "./house-filter";
+import { HouseExtras, type ExtrasMessage } from "./house-extras";
+
+/** What the form leaves for the page it goes back to: «Guardado…», shown once. */
+const SAVED_KEY = "guidesk.extras.saved";
+
+export function rememberSaved(text: string): void {
+  try {
+    window.sessionStorage.setItem(SAVED_KEY, text);
+  } catch {
+    // Without storage the page just doesn't say it.
+  }
+}
+
+/** The message the form left, if any; it is shown once. */
+export function useSavedMessage(set: (message: ExtrasMessage) => void): void {
+  useEffect(() => {
+    try {
+      const text = window.sessionStorage.getItem(SAVED_KEY);
+      if (!text) return;
+      window.sessionStorage.removeItem(SAVED_KEY);
+      set({ kind: "success", text });
+    } catch {
+      // Nothing to show.
+    }
+  }, [set]);
+}
+
+/** The page's messages, polite, above the content. */
+export function ExtrasStatus({ message }: { message: ExtrasMessage | null }) {
+  return (
+    <div role="status" aria-live="polite">
+      {message && (
+        <p className={`alert ${message.kind === "success" ? "alert-success" : "alert-error"}`}>
+          {message.text}
+        </p>
+      )}
+    </div>
+  );
+}
 
 /**
- * Extras › Lo que ofreces (spec 032a FR-034, redesigned 2026-12-16): pick a house, then edit its
- * extras as the house's own Extras tab does. `?propertyId=` preselects one.
+ * Extras › Lo que ofreces (spec 039, drawings 18 and 21): each house's extras under its name, or
+ * the chosen house's only. `?propertyId=` chooses one.
  */
 export function ExtrasCatalog({ locale }: { locale: string }) {
   const t = useTranslations("requests");
+  const extras = useTranslations("extras");
   const workspace = useWorkspace();
+  const { houses, propertyId, choose } = useExtrasHouses(workspace);
   const id = useId();
-  const [houses, setHouses] = useState<{ id: string; name: string }[] | null>(null);
-  const [propertyId, setPropertyId] = useState("");
   const [waiting, setWaiting] = useState<number | null>(null);
-  // «Agregar un extra» belongs to the house's catalog but sits on the house select's line.
-  const [addSlot, setAddSlot] = useState<HTMLElement | null>(null);
+  const [message, setMessage] = useState<ExtrasMessage | null>(null);
+  useSavedMessage(setMessage);
 
   useEffect(() => {
     if (!workspace) return;
     const controller = new AbortController();
-    workspace.api
-      .get<PropertyList>("/properties?limit=100", controller.signal)
-      .then((list) => {
-        const active = list.items
-          .filter((item) => item.status === "active")
-          .map(({ id: houseId, name }) => ({ id: houseId, name }));
-        const asked = new URLSearchParams(window.location.search).get("propertyId");
-        setHouses(active);
-        setPropertyId(active.find((house) => house.id === asked)?.id ?? active[0]?.id ?? "");
-      })
-      .catch(() => setHouses([]));
     workspace.api
       .get<ServiceRequestPage>("/service-requests?status=waiting", controller.signal)
       .then((page) => setWaiting(page.waiting))
@@ -44,46 +72,41 @@ export function ExtrasCatalog({ locale }: { locale: string }) {
     return () => controller.abort();
   }, [workspace]);
 
+  if (!workspace) return null;
+  const shown =
+    propertyId === null
+      ? null
+      : (houses?.filter((house) => !propertyId || house.id === propertyId) ?? null);
+
   return (
     <section aria-labelledby={`${id}-title`}>
-      <ExtrasHeader locale={locale} current="catalog" waiting={waiting} titleId={`${id}-title`} />
-      {houses === null ? <LoadingSkeleton label={t("catalog.loading")} /> : null}
-      {houses?.length === 0 ? (
+      <ExtrasHeader
+        locale={locale}
+        current="catalog"
+        waiting={waiting}
+        titleId={`${id}-title`}
+        propertyId={propertyId ?? ""}
+        canAdd={workspace.canManage}
+        filter={<HouseFilter houses={houses} propertyId={propertyId ?? ""} onChoose={choose} />}
+      />
+      {workspace.canManage ? null : <p className="muted">{extras("readOnly")}</p>}
+      <ExtrasStatus message={message} />
+      {shown === null ? <LoadingSkeleton label={t("catalog.loading")} /> : null}
+      {shown?.length === 0 ? (
         <p>
           {t("catalog.none")} <Link href={`/${locale}/properties`}>{t("catalog.properties")}</Link>
         </p>
       ) : null}
-      {houses && houses.length > 0 ? (
-        <>
-          <div className="extras-bar extras-bar-house">
-            <div>
-              <label className="visually-hidden" htmlFor={`${id}-house`}>
-                {t("filterProperty")}
-              </label>
-              <select
-                id={`${id}-house`}
-                value={propertyId}
-                onChange={(event) => setPropertyId(event.target.value)}
-              >
-                {houses.map((house) => (
-                  <option key={house.id} value={house.id}>
-                    {house.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div ref={setAddSlot} />
-          </div>
-          {propertyId ? (
-            <PropertyExtras
-              key={propertyId}
-              locale={locale}
-              propertyId={propertyId}
-              addSlot={addSlot}
-            />
-          ) : null}
-        </>
-      ) : null}
+      {shown?.map((house) => (
+        <HouseExtras
+          key={house.id}
+          locale={locale}
+          house={house}
+          from={propertyId ? "house" : "catalog"}
+          heading
+          onMessage={setMessage}
+        />
+      ))}
     </section>
   );
 }

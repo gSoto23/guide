@@ -109,6 +109,15 @@ export function buildAuthOptions({ db, config, sendOtp, events }: AuthDependenci
       additionalFields: {
         preferredLanguage: { type: "string", required: false, defaultValue: "es", input: true },
         isStaff: { type: "boolean", required: false, defaultValue: false, input: false },
+        // Spec 039: never set through the library and never in a session or user response;
+        // only the terminal command writes it and only «Usuarios» shows it.
+        isMaster: {
+          type: "boolean",
+          required: false,
+          defaultValue: false,
+          input: false,
+          returned: false,
+        },
         lastWorkspaceId: { type: "string", required: false, input: false },
         deletedAt: { type: "date", required: false, input: false },
         purgeAfter: { type: "date", required: false, input: false },

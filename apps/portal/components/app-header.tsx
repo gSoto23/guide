@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { InlineBrandLogo } from "./brand-logo";
 import { DESTINATIONS, type Destination, type DestinationId } from "./shell/destinations";
+import { ExtrasCount } from "./shell/extras-count";
 import { ManagersOnly, MoreButton, NavLink } from "./shell/nav-link";
 import { ShellAccountLink, ShellSwitcher } from "./shell/shell-account";
 import { SignOutButton } from "./shell/sign-out-button";
@@ -18,8 +19,8 @@ function gated(destination: Destination, item: ReactNode): ReactNode {
  * The signed-in shell's navigation (FR-022; feature 015 contract portal-shell): a top bar and a
  * bottom bar on phones and tablets, a sidebar from 1024 px. It renders on the server, so the logo
  * and every destination show before the account loads (feature 017 FR-020) and the lists add no
- * JavaScript; only the current-page marks, the More button, the workspace switcher, and the account
- * link are client islands. The logo is drawn inline, so it needs no request and is not an image
+ * JavaScript; only the current-page marks, the More button, the workspace switcher, the account
+ * link and the count of extras requests to approve (spec 039 review) are client islands. The logo is drawn inline, so it needs no request and is not an image
  * candidate for the page's Largest Contentful Paint.
  */
 export async function AppHeader({ locale, icons }: { locale: string; icons: ShellIcons }) {
@@ -45,6 +46,7 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
                   <NavLink id={destination.id} href={href(destination.path)} className="side-item">
                     {icons[destination.id]}
                     <span>{t(`nav.${destination.id}`)}</span>
+                    {destination.id === "extras" ? <ExtrasCount /> : null}
                   </NavLink>
                 </li>,
               ),
@@ -79,6 +81,7 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
                   <NavLink id={destination.id} href={href(destination.path)} className="more-item">
                     {icons[destination.id]}
                     <span>{t(`nav.${destination.id}`)}</span>
+                    {destination.id === "extras" ? <ExtrasCount /> : null}
                   </NavLink>
                 </li>,
               ),

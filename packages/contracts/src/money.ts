@@ -11,16 +11,6 @@ const daySchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])
 
 export const collectionsQuerySchema = z.object({ month: monthSchema.optional() });
 
-/** `GET v1/admin/collections` (spec 031b FR-021): the list shows demo statements too. */
-export const collectionsListQuerySchema = collectionsQuerySchema.extend({
-  includeDemo: z.enum(["true", "false"]).optional(),
-});
-
-/** `GET v1/admin/payouts` (spec 031b FR-021): the batches list shows demo batches too. */
-export const payoutsQuerySchema = z
-  .object({ includeDemo: z.enum(["true", "false"]).optional() })
-  .strict();
-
 /** «Marcar pagado»: the day the money arrived (or left, when Guidesk pays a shop) and how. */
 export const statementPaymentSchema = z
   .object({ paidOn: daySchema, method: z.enum(["transfer", "sinpe_movil"]) })
@@ -40,6 +30,8 @@ export type StatementDisplay =
 export interface AdminStatementRow {
   id: string;
   business: { id: string; name: string };
+  /** The month's sales the commission was worked out from, as the close stored them (spec 039). */
+  salesCrc: number;
   commissionCrc: number;
   creditsCrc: number;
   /** Negative when Guidesk pays the shop. */
@@ -55,8 +47,6 @@ export interface AdminStatementRow {
   call: { at: string; by: string; note: string } | null;
   /** False when the business has no owner access to email. */
   hasOwnerEmail: boolean;
-  /** Spec 031b: a demo network statement, listed only with «Incluir demo». */
-  demo: boolean;
 }
 
 export interface AdminCollectionsTile {
@@ -158,16 +148,20 @@ export interface AdminPayoutHost {
   name: string;
   /** The masked payout details, or null when the host has none. */
   hint: string | null;
+  /**
+   * The row's purchases and amount: what is payable at the payout, or, for a host that waits for
+   * businesses, every share due by then, `waitingCrc` of it not yet paid by them (spec 039 review).
+   */
   purchases: number;
   amountCrc: number;
   waitingCrc: number;
   status: HostPayoutStatus;
   waitingFor: string | null;
+  /** Every business the host still waits for, once each (spec 039 drawing 07). */
+  waitingBusinesses: string[];
   /** «2027-01», the month a total under ₡5,000 passes to. */
   rollsTo: string | null;
   detailsRequestedAt: string | null;
-  /** Spec 031b: a demo host, listed only with «Incluir demo» and never paid. */
-  demo: boolean;
 }
 
 export interface AdminPayoutRow {
@@ -194,12 +188,11 @@ export interface AdminPayoutBatch {
   lastExportedAt: string | null;
   closedAt: string | null;
   payouts: AdminPayoutRow[];
-  /** Spec 031b: a demo batch, listed only with «Incluir demo». */
-  demo: boolean;
 }
 
 export interface AdminPayouts {
   payoutOn: string;
+  /** Each the sum of its rows' `amountCrc`, by status. */
   tiles: {
     ready: { amountCrc: number; count: number };
     waiting: { amountCrc: number; count: number };

@@ -339,6 +339,11 @@ Each entry lists what the spec must cover beyond the pages, which the UI plan al
 
 ### D1 Demo network data
 
+*Replaced by spec 039 (2026-12-21): staging holds test data only, so the demo mark, the demo kind
+rules and every demo filter are gone, and every house sees one network. The demo command became
+a seed for three existing accounts (host, business, staff), and a separate reset empties a test
+stage but one staff account. What follows is the history.*
+
 Moved out of 031 (T036) on 2026-12-10: the demo workspace had no network data from 028–030 either, so one follow-up seeds all of it. The 014 demo command (`apps/api/src/demo/seed.ts`) gains businesses, a zone, codes, purchases, bookings, statements, earnings in each status and a paid payout.
 
 - **Marked demo.** Demo businesses, zones, codes, purchases, statements and payouts carry a demo mark. They stay out of A5 and A6 totals and lists by default, out of the payout run and the bank CSV, out of reminder emails and out of the pilot report. Where staff see them, a clear «Demo» label shows.
@@ -583,8 +588,8 @@ These go into `docs/architecture/security.md` with their retention:
 - **Local:** docker-compose, and never the founder's Postgres on port 5432.
 - **Staging:** deploys automatically from `main`. After each merge the implementer runs a staging smoke test with synthetic data.
 - **Migrations:** forward-only. The founder allowed destructive ones in staging for removed features; anything else that drops data still asks first.
-- **Demo workspace:** the command from spec 014 grows with each phase (businesses, offers, codes, purchases, points, bookings and statements), so the product can be demoed end to end.
-  - **Follow-up (found in the 026 staging check, 2026-12-09):** the seed stores each demo guide as 100 % complete (`completeness: 100` in `apps/api/src/demo/seed.ts`, since spec 014), but the score computed from the seeded content is lower: the Casa Brisa editor shows 64 %. The property list shows the stored value until the next draft change recomputes it. 026 did not cause it: the score (`packages/domain/src/guides/completeness.ts`) has not changed since spec 003, it does not read the access method, and its one house-data input, whether the property has an address, is set for Casa Brisa. The seed should store the computed score, and seed enough content to reach a realistic one; 032 may also want the seed to fill the new house fields.
+- **Demo workspace:** the command from spec 014 grows with each phase (businesses, offers, codes, purchases, points, bookings and statements), so the product can be demoed end to end. Since spec 039 it is the seed command, with no demo mark.
+  - **Follow-up (found in the 026 staging check, 2026-12-09):** the seed stores each demo guide as 100 % complete (`completeness: 100` in `apps/api/src/demo/seed.ts`, since spec 014), but the score computed from the seeded content is lower: the Casa Brisa editor shows 64 %. The property list shows the stored value until the next draft change recomputes it. 026 did not cause it: the score (`packages/domain/src/guides/completeness.ts`) has not changed since spec 003, it does not read the access method, and its one house-data input, whether the property has an address, is set for Casa Brisa. The seed should store the computed score, and seed enough content to reach a realistic one; 032 may also want the seed to fill the new house fields. *Done in spec 039: the seed stores the score the guide screen computes (Casa Brisa 66, Loft Escazú 49, Casa Prueba Completa 100).*
 - **Production:** stays off until the founder says so.
 - **The presentation:** gets a new version at the end of each phase.
 

@@ -4,31 +4,38 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AuditPurchaseDetail } from "@guidesk/contracts";
 import { formatDistance } from "@guidesk/domain";
+import { check, Icon } from "@guidesk/ui";
 import { apiFetch } from "@/lib/api";
+import { formatClockAt, formatDayAndClock, MEDIUM_DAY } from "@/lib/clock";
 import { formatMoment } from "@/lib/admin/audit";
 import { formatColones } from "@/lib/provider/format";
 import { Modal } from "../../modal";
+import { RowMenu } from "../../row-menu";
 import { useAdminAccessCheck, useAdminWrite } from "../admin-actions";
-import { DemoBadge } from "../demo";
 import { TextDialog, useAuditProblemText } from "./audit-dialogs";
 import { CorrectDialog } from "./staff-change-dialogs";
 import { BackLink } from "../../shell/back-link";
 
 /**
  * One purchase for staff (spec 033 FR-018, FR-019, FR-021 to FR-023, UI plan A4
- * `InvoiceReviewPanel`): the photo through a short-lived link, viewable full size; the amount to
- * compare with it; each check paired with text; both times; and «Factura correcta» or «Pedir
- * aclaración», which reaches the business's owners by email. Spec 033b (FR-014): «Corregir monto»
- * and «Anular compra» for a live purchase, and Guidesk's changes newest first.
+ * `InvoiceReviewPanel`; spec 039 drawing 05): the receipt beside the amount to compare with it,
+ * viewable full size; what is odd as a sentence; the code, commission, validation and who
+ * registered it; and «La foto coincide» or «Pedir aclaración», which reaches the business's owners
+ * by email. A purchase without a photo is «Sin foto» and closes with «Marcar revisada». Spec 033b
+ * (FR-014): «Corregir monto» and «Anular compra» in «…» for a live purchase, and Guidesk's
+ * changes newest first.
  */
 export function InvoiceReviewPanel({
   locale,
   purchaseId,
+  position = null,
   backHref,
   onChanged,
 }: {
   locale: string;
   purchaseId: string;
+  /** «1 de 4»: where it is in the list beside it. */
+  position?: { index: number; total: number } | null;
   backHref: string;
   onChanged: () => void;
 }) {
@@ -144,58 +151,101 @@ export function InvoiceReviewPanel({
   const name = detail.business.name;
   const live = detail.state !== "cancelled";
   const open = live && detail.review !== "correct";
+  const localeTag = locale === "en" ? "en-US" : "es-CR";
+  const when = formatDayAndClock(
+    localeTag,
+    locale,
+    detail.deviceTime,
+    MEDIUM_DAY,
+    "America/Costa_Rica",
+  ).replace(".", "");
+  const clock = (iso: string) => formatClockAt(locale, iso, "America/Costa_Rica");
+  const odd = [
+    detail.location.kind === "away"
+      ? t("panel.away", { distance: formatDistance(detail.location.meters, locale) })
+      : null,
+    detail.late
+      ? t("panel.late", {
+          made: formatMoment(locale, detail.deviceTime),
+          arrived: formatMoment(locale, detail.receivedAt),
+        })
+      : null,
+    detail.oddTime ? t("panel.oddTime") : null,
+    detail.codeWarned ? t("panel.codeWarned") : null,
+  ].filter((line): line is string => line !== null);
+  const facts: [string, string][] = [
+    [t("panel.code"), detail.code.masked],
+    [t("panel.commission"), money(detail.commissionCrc)],
+    [t("panel.validated"), clock(detail.validatedAt)],
+    ...(detail.registeredBy
+      ? [[t("panel.registeredBy"), t(`panel.roles.${detail.registeredBy}`)] as [string, string]]
+      : []),
+    ...(detail.location.kind === "away"
+      ? []
+      : [
+          [t("location.label"), t(`location.${detail.location.kind}`, { distance: "" })] as [
+            string,
+            string,
+          ],
+        ]),
+  ];
   return (
     <section className="card invoice-panel" aria-labelledby="invoice-panel-title">
       {back}
-      <h2 id="invoice-panel-title">{t("panel.title")}</h2>
-      <p>
-        <strong>{name}</strong>
-        {detail.business.demo ? <DemoBadge /> : null} · {t("code", { code: detail.code.masked })}
-      </p>
-      <p className="muted">
-        {formatMoment(locale, detail.deviceTime)} · {money(detail.totalCrc)}
-      </p>
-      {detail.photo ? (
-        <div className="invoice-photo">
-          <img src={detail.photo.url} alt={t("panel.photoAlt", { name })} />
-          <button type="button" className="button button-quiet" onClick={() => setZoom(true)}>
-            {t("panel.zoom")}
-          </button>
+      <div className="invoice-head">
+        <div>
+          <h2 id="invoice-panel-title">{name}</h2>
+          <p className="muted">{position ? t("panel.when", { when, ...position }) : when}</p>
         </div>
-      ) : (
-        <p className="muted">{t("panel.photoMissing")}</p>
-      )}
-      <ul className="invoice-checks">
-        <li>
-          <strong>{t("panel.amount", { amount: money(detail.totalCrc) })}</strong>{" "}
-          <span className="muted">{t("panel.compare")}</span>
-        </li>
-        <li>
-          {t("location.label")}:{" "}
-          <span className={detail.location.kind === "away" ? "badge badge-waiting" : undefined}>
-            {t(`location.${detail.location.kind}`, {
-              distance:
-                detail.location.kind === "away"
-                  ? formatDistance(detail.location.meters, locale)
-                  : "",
-            })}
-          </span>
-        </li>
-        <li>
-          {t("panel.times", {
-            made: formatMoment(locale, detail.deviceTime),
-            arrived: formatMoment(locale, detail.receivedAt),
-          })}
-          {detail.late ? <span className="badge badge-waiting">{t("flags.late")}</span> : null}
-        </li>
-        <li className="muted">
-          {t("panel.validated", { time: formatMoment(locale, detail.validatedAt) })}
-        </li>
-        {detail.oddTime ? <li>{t("panel.oddTime")}</li> : null}
-        {detail.codeWarned ? <li>{t("panel.codeWarned")}</li> : null}
-        <li className="muted">{t("panel.commission", { amount: money(detail.commissionCrc) })}</li>
-        {detail.state !== "registered" ? <li>{t(`states.${detail.state}`)}</li> : null}
-      </ul>
+        {live ? (
+          <RowMenu
+            label={t("panel.more")}
+            items={[
+              { label: t("change.correct"), onSelect: () => setChanging("correct") },
+              { label: t("change.cancel"), danger: true, onSelect: () => setChanging("cancel") },
+            ]}
+          />
+        ) : null}
+      </div>
+      <div className="invoice-body">
+        {detail.photo ? (
+          <button
+            type="button"
+            className="invoice-receipt"
+            aria-label={t("panel.zoom")}
+            onClick={() => setZoom(true)}
+          >
+            <img src={detail.photo.url} alt={t("panel.photoAlt", { name })} />
+          </button>
+        ) : (
+          <p className="invoice-receipt invoice-receipt-empty">
+            <span className="badge">{t("flags.noPhoto")}</span>
+            <span className="muted">
+              {t(detail.hasPhoto ? "panel.photoMissing" : "panel.noPhoto")}
+            </span>
+          </p>
+        )}
+        <div className="invoice-facts">
+          <p className="muted">{t("panel.amountLabel")}</p>
+          <p className="invoice-amount">{money(detail.totalCrc)}</p>
+          {odd.map((line) => (
+            <p key={line} className="alert alert-warning">
+              {line}
+            </p>
+          ))}
+          {detail.state !== "registered" ? (
+            <p className="alert alert-info">{t(`states.${detail.state}`)}</p>
+          ) : null}
+          <dl className="invoice-rows">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt className="muted">{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
       {detail.reviewDetail ? (
         <p className="audit-review">
           <span className="badge">{t(`review.${detail.review}`)}</span>{" "}
@@ -245,16 +295,8 @@ export function InvoiceReviewPanel({
         </p>
       ) : null}
       {open ? (
-        <>
+        <div className="invoice-actions">
           <div className="row-actions">
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={() => void markCorrect()}
-            >
-              {t("panel.correct")}
-            </button>
             {detail.review === "pending" ? (
               <button
                 type="button"
@@ -265,32 +307,21 @@ export function InvoiceReviewPanel({
                 {t("panel.clarify")}
               </button>
             ) : null}
+            <button
+              type="button"
+              className="button button-primary"
+              disabled={busy}
+              onClick={() => void markCorrect()}
+            >
+              <Icon data={check} size={18} />
+              {detail.hasPhoto ? t("panel.correct") : t("panel.reviewed")}
+            </button>
           </div>
           {detail.review === "pending" ? (
             <p className="muted">
               {detail.businessContact ? t("panel.byEmail") : t("panel.noOwner")}
             </p>
           ) : null}
-        </>
-      ) : null}
-      {live ? (
-        <div className="row-actions staff-change-actions">
-          <button
-            type="button"
-            className="button button-secondary"
-            disabled={busy}
-            onClick={() => setChanging("correct")}
-          >
-            {t("change.correct")}
-          </button>
-          <button
-            type="button"
-            className="button button-danger-quiet"
-            disabled={busy}
-            onClick={() => setChanging("cancel")}
-          >
-            {t("change.cancel")}
-          </button>
         </div>
       ) : null}
       {zoom && detail.photo ? (

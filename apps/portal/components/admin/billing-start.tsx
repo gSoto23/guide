@@ -17,7 +17,7 @@ function chargedOn(month: string): string {
 
 /**
  * «Empezar a cobrar desde» (spec 034b B1, FR-018): the first month the plans are charged, or none.
- * Every save has a note and needs the passkey.
+ * Every save has a note and needs the passkey. In Cuentas' «Cobros y límites» (spec 039 drawing 08).
  */
 export function BillingStartForm({ locale }: { locale: string }) {
   const t = useTranslations("admin.collections.planStart");
@@ -81,7 +81,7 @@ export function BillingStartForm({ locale }: { locale: string }) {
 
   return (
     <section className="card" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{t("title")}</h2>
+      <h3 id={`${id}-title`}>{t("title")}</h3>
       {start ? (
         <>
           <p>

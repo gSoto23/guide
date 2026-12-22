@@ -38,6 +38,8 @@ const ERRORS = [
   "not_requestable",
   "no_session",
   "not_waiting",
+  // Spec 039: the public example guide sends no request.
+  "example_stay",
   "offline",
   "generic",
 ];

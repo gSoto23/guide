@@ -8,6 +8,10 @@ export interface StatementSourcePurchase extends BillablePurchase {
   deviceTime: Date;
   code: string;
   hasInvoice: boolean;
+  /** Spec 039: a receipt photo was given, whatever its state. */
+  hasPhoto: boolean;
+  /** Guidesk's plus the host's rate as stored on the purchase, never apart (spec 039). */
+  commissionBp: number;
 }
 
 export interface StatementSourceRedemption extends CreditableRedemption {
@@ -51,9 +55,12 @@ export async function statementSources(
     device_time: Date | string;
     code: string;
     has_invoice: boolean;
+    has_photo: boolean;
+    commission_bp: number;
   }>(sql`
     SELECT p.id, to_char(p.device_time AT TIME ZONE ${timeZone}, 'YYYY-MM') AS made_month,
-      p.total_crc, p.code, p.device_time,
+      p.total_crc, p.code, p.device_time, p.invoice_photo_id IS NOT NULL AS has_photo,
+      p.guidesk_commission_bp + p.host_commission_bp AS commission_bp,
       EXISTS (SELECT 1 FROM invoice_photo ph WHERE ph.id = p.invoice_photo_id AND ph.status = 'ready')
         AS has_invoice,
       CASE WHEN p.cancelled_at IS NULL THEN p.guidesk_commission_crc + p.host_commission_crc ELSE 0 END
@@ -115,6 +122,8 @@ export async function statementSources(
       deviceTime: new Date(row.device_time),
       code: row.code,
       hasInvoice: row.has_invoice,
+      hasPhoto: row.has_photo,
+      commissionBp: Number(row.commission_bp),
     })),
     redemptions: redemptions.rows.map((row) => ({
       redemptionId: row.id,

@@ -5,7 +5,6 @@ import {
   adminSettingsSchema,
   billingStartSchema,
   chargeActionSchema,
-  demoAccountSchema,
   planChangeSchema,
   topUpCorrectionSchema,
   topUpSchema,
@@ -15,7 +14,6 @@ import {
   type AdminSettings,
   type BillingStart,
   type BillingStartBody,
-  type DemoAccountResult,
   type PlanChangeBody,
 } from "@guidesk/contracts";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
@@ -47,16 +45,6 @@ export class AccountsController {
     @Query(new ZodValidationPipe(accountsQuerySchema)) query: AccountsQuery,
   ): Promise<AccountList> {
     return this.accounts.list(query);
-  }
-
-  @Post("accounts/demo")
-  @AdminStepUp()
-  @Idempotent()
-  createDemo(
-    @Req() request: FastifyRequest,
-    @Body(new ZodValidationPipe(demoAccountSchema)) body: { email: string },
-  ): Promise<DemoAccountResult> {
-    return this.accounts.createDemo(staffCaller(request), body.email);
   }
 
   @Get("accounts/:workspaceId")

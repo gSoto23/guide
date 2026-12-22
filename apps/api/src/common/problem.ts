@@ -85,12 +85,12 @@ export type ProblemCode =
   | "offer_changed"
   | "offer_started"
   | "access_exists"
+  // Spec 039 «Usuarios».
+  | "master_required"
+  | "already_admin"
+  | "master_protected"
   | "too_many_images"
   | "shop_out"
-  | "demo_not_allowed"
-  | "unknown_account"
-  | "unverified_account"
-  | "demo_exists"
   | "plan_changed"
   | "free_limit_reached"
   | "already_queued"
@@ -121,8 +121,6 @@ export type ProblemCode =
   | "too_late"
   | "not_over"
   | "code_ended"
-  // Spec 031b FR-005: a demo business takes no bookings.
-  | "demo_business"
   // Spec 031 (contracts/money-api.md).
   | "already_paid"
   | "not_paid"
@@ -156,7 +154,11 @@ export type ProblemCode =
   | "card_in_use"
   | "payments_unavailable"
   | "charge_not_open"
-  | "month_too_soon";
+  | "month_too_soon"
+  // Spec 039: reply packs, sold only by the simulated gateway until real billing.
+  | "packs_unavailable"
+  // Spec 039 (design D5): the public example stay refuses what would reach a person or change it.
+  | "example_stay";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

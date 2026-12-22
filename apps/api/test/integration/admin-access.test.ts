@@ -32,7 +32,6 @@ const STEP_UP_ROUTES = [
   "POST /api/v1/admin/businesses/:businessId/accesses",
   "PATCH /api/v1/admin/businesses/:businessId/accesses/:accessId",
   "DELETE /api/v1/admin/businesses/:businessId/accesses/:accessId",
-  "POST /api/v1/admin/accounts/demo",
   "PUT /api/v1/admin/accounts/:workspaceId/plan",
   "POST /api/v1/admin/accounts/:workspaceId/top-ups",
   "PATCH /api/v1/admin/accounts/:workspaceId/top-ups/:topUpId",
@@ -58,6 +57,7 @@ const STEP_UP_ROUTES = [
 /** Reads whose query has a required field (spec 033: the purchases list needs its tab). */
 const READ_QUERIES: Record<string, string> = {
   "/api/v1/admin/purchases": "?tab=invoices",
+  "/api/v1/admin/purchases/export": "?tab=invoices",
 };
 
 function adminRoutes(): Route[] {
@@ -192,7 +192,7 @@ describe("admin access (T015)", () => {
       expect(response.statusCode, `${route.url} ${response.body}`).toBe(200);
     }
     const me = await call({ method: "GET", url: "/api/v1/admin/me", hasParams: false }, fresh);
-    expect(me.json()).toMatchObject({ demoAllowed: true });
+    expect(Object.keys(me.json<object>()).sort()).toEqual(["email", "name"]);
     const zones = await call(
       { method: "GET", url: "/api/v1/admin/zones", hasParams: false },
       fresh,

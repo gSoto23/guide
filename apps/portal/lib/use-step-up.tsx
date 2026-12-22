@@ -13,19 +13,21 @@ const StepUpDialog = dynamic(
 
 /**
  * Runs an API action; if the API asks for re-authentication (FR-011), shows the step-up dialog
- * and retries once it succeeds. Resolves to undefined when the user cancels.
+ * and retries once it succeeds. Resolves to undefined when the user cancels. `body` says what the
+ * confirmation is for, in place of the dialog's general line.
  */
 export function useStepUp(): {
-  run: <T>(action: () => Promise<T>) => Promise<T | undefined>;
+  run: <T>(action: () => Promise<T>, body?: string) => Promise<T | undefined>;
   dialog: ReactNode;
 } {
   const [pending, setPending] = useState<{
     methods: StepUpMethod[];
+    body?: string;
     done: () => void;
     cancel: () => void;
   } | null>(null);
 
-  async function run<T>(action: () => Promise<T>): Promise<T | undefined> {
+  async function run<T>(action: () => Promise<T>, body?: string): Promise<T | undefined> {
     try {
       return await action();
     } catch (error) {
@@ -34,6 +36,7 @@ export function useStepUp(): {
       return new Promise<T | undefined>((resolve, reject) => {
         setPending({
           methods,
+          body,
           done: () => {
             setPending(null);
             action().then(resolve, reject);
@@ -48,7 +51,12 @@ export function useStepUp(): {
   }
 
   const dialog = pending ? (
-    <StepUpDialog methods={pending.methods} onDone={pending.done} onCancel={pending.cancel} />
+    <StepUpDialog
+      methods={pending.methods}
+      body={pending.body}
+      onDone={pending.done}
+      onCancel={pending.cancel}
+    />
   ) : null;
   return { run, dialog };
 }

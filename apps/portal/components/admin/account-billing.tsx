@@ -96,8 +96,9 @@ function ChargeActionForm({
 }
 
 /**
- * The account's card and its months (spec 034b US5, FR-023): brand and last digits, never a token;
- * each charge with its state, tries and receipt; an unpaid month can be tried again or waived.
+ * The account's card and its months (spec 034b US5, FR-023; spec 039 drawing 08): brand and last
+ * digits, never a token, with «Ver cobros»; each charge with its state, tries and receipt; an
+ * unpaid month can be tried again or waived. The months show at once when one is unpaid.
  */
 export function AccountBilling({
   account,
@@ -112,6 +113,7 @@ export function AccountBilling({
   const id = useId();
   const [open, setOpen] = useState<{ charge: string; action: Action } | null>(null);
   const { card, charges } = account.billing;
+  const [shown, setShown] = useState(() => charges.some((charge) => chargeOpen(charge.state)));
 
   const detail = (charge: AccountCharge) =>
     [
@@ -126,71 +128,96 @@ export function AccountBilling({
       .join(" · ");
 
   return (
-    <section className="card" aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`} tabIndex={-1} data-focus={`${id}-title`}>
-        {t("billing.title")}
-      </h3>
-      <p>
-        {card ? t("billing.card", { last4: card.last4, brand: card.brand }) : t("billing.noCard")}
-      </p>
-      {charges.length === 0 ? <p className="muted">{t("billing.none")}</p> : null}
-      <ul className="top-up-list">
-        {charges.map((charge) => {
-          const month = formatMonth(locale, charge.month);
-          return (
-            <li key={charge.id} data-charge={charge.month}>
-              <p>
-                <strong>
-                  {t("billing.row", { month, amount: formatUsd(locale, charge.totalCents) })}
-                </strong>{" "}
-                <span className={chargeStateClass(charge.state)}>
-                  {t(`billing.states.${charge.state}`)}
-                </span>
-              </p>
-              <p className="muted">{detail(charge)}</p>
-              {open?.charge === charge.id ? (
-                <ChargeActionForm
-                  key={open.action}
-                  account={account}
-                  charge={charge}
-                  action={open.action}
-                  locale={locale}
-                  onSaved={(saved) => {
-                    onSaved(
-                      saved,
-                      t(open.action === "retry" ? "billing.retried" : "billing.waived"),
-                    );
-                    setOpen(null);
-                    focusSoon(`${id}-title`);
-                  }}
-                  onCancel={() => {
-                    focusSoon(`charge-${charge.id}-${open.action}`);
-                    setOpen(null);
-                  }}
-                />
-              ) : chargeOpen(charge.state) ? (
-                <div className="actions">
-                  {(["retry", "waive"] as const).map((action) => (
-                    <button
-                      key={action}
-                      type="button"
-                      className="button button-quiet"
-                      aria-label={t("billing.forMonth", { action: t(`billing.${action}`), month })}
-                      data-focus={`charge-${charge.id}-${action}`}
-                      onClick={() => {
-                        setOpen({ charge: charge.id, action });
-                        focusSoon(`charge-${charge.id}-note`);
-                      }}
-                    >
-                      {t(`billing.${action}`)}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+    <section className="account-billing" aria-labelledby={`${id}-title`}>
+      <div className="account-line">
+        <div>
+          <h3
+            id={`${id}-title`}
+            className="account-line-title"
+            tabIndex={-1}
+            data-focus={`${id}-title`}
+          >
+            {t("billing.title")}
+          </h3>
+          <p className="muted">
+            {card
+              ? t("billing.card", { last4: card.last4, brand: card.brand })
+              : t("billing.noCard")}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="button button-link"
+          aria-expanded={shown}
+          aria-controls={`${id}-charges`}
+          onClick={() => setShown(!shown)}
+        >
+          {shown ? t("billing.hide") : t("billing.show")}
+        </button>
+      </div>
+      <div id={`${id}-charges`} hidden={!shown}>
+        {charges.length === 0 ? <p className="muted">{t("billing.none")}</p> : null}
+        <ul className="top-up-list">
+          {charges.map((charge) => {
+            const month = formatMonth(locale, charge.month);
+            return (
+              <li key={charge.id} data-charge={charge.month}>
+                <p>
+                  <strong>
+                    {t("billing.row", { month, amount: formatUsd(locale, charge.totalCents) })}
+                  </strong>{" "}
+                  <span className={chargeStateClass(charge.state)}>
+                    {t(`billing.states.${charge.state}`)}
+                  </span>
+                </p>
+                <p className="muted">{detail(charge)}</p>
+                {open?.charge === charge.id ? (
+                  <ChargeActionForm
+                    key={open.action}
+                    account={account}
+                    charge={charge}
+                    action={open.action}
+                    locale={locale}
+                    onSaved={(saved) => {
+                      onSaved(
+                        saved,
+                        t(open.action === "retry" ? "billing.retried" : "billing.waived"),
+                      );
+                      setOpen(null);
+                      focusSoon(`${id}-title`);
+                    }}
+                    onCancel={() => {
+                      focusSoon(`charge-${charge.id}-${open.action}`);
+                      setOpen(null);
+                    }}
+                  />
+                ) : chargeOpen(charge.state) ? (
+                  <div className="actions">
+                    {(["retry", "waive"] as const).map((action) => (
+                      <button
+                        key={action}
+                        type="button"
+                        className="button button-quiet"
+                        aria-label={t("billing.forMonth", {
+                          action: t(`billing.${action}`),
+                          month,
+                        })}
+                        data-focus={`charge-${charge.id}-${action}`}
+                        onClick={() => {
+                          setOpen({ charge: charge.id, action });
+                          focusSoon(`charge-${charge.id}-note`);
+                        }}
+                      >
+                        {t(`billing.${action}`)}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </section>
   );
 }

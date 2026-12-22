@@ -7,9 +7,9 @@ import { signInAsStaff } from "../helpers/staff";
 /**
  * Feature 011 US3 and US4 (quickstart 3 and 4, T019), with plans per property (spec 034a US1, US2):
  * staff move a Free house to Business at a volume price from «Cuentas y planes»; «Plan» in Ajustes
- * shows each house's plan and price, the total, the replies of the mix with their renewal, where
- * new houses go and the workspace ID; the house grid shows the pill; the security log shows the
- * change by Guidesk; an agent can't open the plan. Fictional data.
+ * shows each house's plan and price, the total, the replies of the mix with their renewal and the
+ * price of each plan (spec 039); the house grid shows the pill; the security log shows the change
+ * by Guidesk; an agent can't open the plan. Fictional data.
  */
 test("quickstart 3 and 4: plans set by staff, «Plan» and the house pills", async ({
   page,
@@ -27,20 +27,25 @@ test("quickstart 3 and 4: plans set by staff, «Plan» and the house pills", asy
   await expect(card.getByText("Plan de cada propiedad")).toBeVisible();
   // Spec 034b: the owner sees each house's plan as a list they can change.
   const plan = card.getByLabel(`Plan de ${house}`);
-  const row = card.locator(".setting-row").filter({ hasText: house });
+  const row = card.locator(".plan-house").filter({ hasText: house });
   const total = card.getByRole("region", { name: "Total al mes" });
-  const replies = card.getByRole("region", { name: "Respuestas de IA", exact: true });
+  // Spec 039: the month's name follows, «Respuestas de IA, diciembre».
+  const replies = card.getByRole("region", { name: /^Respuestas de IA, / });
+  const prices = card.getByRole("region", { name: "Precio al mes, por casa" });
   await expect(plan).toHaveValue("free");
-  await expect(row).toContainText("USD 0 al mes");
+  // Spec 039 FR-111: Free's replies are for all time, «50 respuestas en total · USD 0».
+  await expect(row).toContainText("50 respuestas en total · USD\u00a00");
   await expect(total).toContainText("USD 0");
   // Spec 034b B6: the pilot charges nothing, and the total says so.
   await expect(total).toContainText("Durante el piloto no se cobra.");
   await expect(replies).toContainText("0 de 50");
-  // Everything behind the figures is in «Cómo se calcula» (founder 2026-12-16).
-  await card.getByRole("button", { name: /^Cómo se calcula/ }).click();
-  await expect(card.getByText(/Te avisamos 30 días antes de empezar a cobrar\./)).toBeVisible();
-  await expect(card.getByText("Free: 1 de 2")).toBeVisible();
-  await expect(card.getByText(workspaceId)).toBeVisible();
+  await expect(total).toContainText("1 casa.");
+  // Spec 039: «Cómo se calcula» is gone (founder 2026-12-21); the price list says what each plan
+  // costs and gives.
+  await expect(card.getByRole("button", { name: /^Cómo se calcula/ })).toHaveCount(0);
+  await expect(prices).toContainText("50 respuestas en total");
+  await expect(prices).toContainText("Hasta 2 casas por cuenta");
+  await expect(prices).toContainText("USD 10");
 
   const staffContext = await browser.newContext({ locale: "es-CR" });
   const staff = await staffContext.newPage();
@@ -79,9 +84,11 @@ test("quickstart 3 and 4: plans set by staff, «Plan» and the house pills", asy
   const nextMonth = new Intl.DateTimeFormat("es", { month: "long", timeZone: "UTC" }).format(
     new Date(Date.UTC(year, month, 1)),
   );
-  await expect(card.getByText(`Se renuevan el 1 de ${nextMonth}.`)).toBeVisible();
-  await card.getByRole("button", { name: /^Cómo se calcula/ }).click();
-  await expect(card.getByText(/después de las 2 Free quedan en Business/)).toBeVisible();
+  await expect(replies).toContainText(
+    `Se renuevan el 1 de ${nextMonth}. Las comparten todas tus casas.`,
+  );
+  // The volume price is the price list's too.
+  await expect(prices).toContainText("USD 8");
   await page.goto("/es/properties");
   await expect(page.locator(".property-card").filter({ hasText: house })).toContainText(
     "Business",

@@ -479,10 +479,36 @@ describe("the «Reservas» tab (FR-010)", () => {
     expect(await read(business, cookie)).toMatchObject({
       takesBookings: true,
       bookingsToAnswer: 2,
+      hasBookings: true,
     });
     expect(await read(other, who.otherCashier)).toMatchObject({
       takesBookings: false,
       bookingsToAnswer: 0,
+      hasBookings: false,
     });
+    // Spec 039 review: with bookings off, the tab stays while its lists show a booking.
+    await db.query(`UPDATE business SET booking_enabled = false WHERE id = $1`, [business]);
+    expect(await read(business, cookie)).toMatchObject({
+      takesBookings: false,
+      bookingsToAnswer: 2,
+      hasBookings: true,
+    });
+  });
+
+  it("says a business with bookings off has none to see once they leave the lists (spec 039 review)", async () => {
+    const business = await insertBusiness(db, {
+      name: "Fish Fry Oistins",
+      country: "BB",
+      latitude: 13.1,
+      longitude: -59.5,
+      hours: always(),
+    });
+    await enableBookings(business);
+    const { cookie } = await accessCookie(business, "owner", "bkoff");
+    // Never answered and past its time: no list shows it.
+    await pastItsTime(await aBooking(business));
+    await db.query(`UPDATE business SET booking_enabled = false WHERE id = $1`, [business]);
+    const read = (await call(cookie, "GET", `/businesses/${business}`)).json<ProviderBusiness>();
+    expect(read).toMatchObject({ takesBookings: false, bookingsToAnswer: 0, hasBookings: false });
   });
 });

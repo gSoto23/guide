@@ -431,6 +431,7 @@ export function createBenefits({
           if (problem.code === "report_limit") message = text("benefits.missingLimit");
           else if (problem.code === "rate_limited") message = text("benefits.missingTooMany");
           else if (problem.code === "code_not_valid") message = text("benefits.missingExpired");
+          else if (problem.code === "example_stay") message = text("benefits.missingExample");
         } catch {
           // Offline or the request failed: the generic message.
         }

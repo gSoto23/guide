@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { AssistantTest } from "@guidesk/contracts";
-import { wholeTimes } from "@guidesk/domain/time-text";
 import { TEST_QUESTION_MAX } from "@/lib/assistant";
+import { formatClockAt } from "@/lib/clock";
 import { problemOf, problemString } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 
@@ -38,7 +38,7 @@ export function TestChat({
 }) {
   const t = useTranslations("guide.testChat");
   const errors = useTranslations("errors");
-  const format = useFormatter();
+  const locale = useLocale();
   const workspace = useWorkspace();
   const id = useId();
   const [question, setQuestion] = useState("");
@@ -95,9 +95,7 @@ export function TestChat({
         failed:
           problem?.code === "tests_paused"
             ? t("paused", {
-                time: resetsAt
-                  ? wholeTimes(format.dateTime(resetsAt, { hour: "numeric", minute: "2-digit" }))
-                  : "—",
+                time: resetsAt ? formatClockAt(locale, resetsAt) : "—",
               })
             : problem?.code === "guide_not_published"
               ? t("publishFirst")

@@ -117,7 +117,7 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Registra ₡18 000 con foto y ubicación → «Compra registrada» y «El huésped ganó 18 puntos».
   - Deja el monto vacío → «Escribe el monto.»
   - Escribe 0 o 5 000 001 → «Entre ₡1 y ₡5 000 000, sin decimales.»
-  - Intenta sin foto → «Toma la foto de la factura.»
+  - Registra sin foto → «Compra registrada»: la foto del recibo es opcional.
   - Niega la ubicación → «Sin ubicación no se puede registrar» y el botón queda apagado.
   - Pon el teléfono en modo avión antes de tocar «Registrar compra» → «Guardada en el teléfono». Sin cerrar la página, vuelve a conectarte → se envía sola y la misma página cambia a «Compra registrada». Mientras tanto no sale «1 compra por enviar» ahí, salvo que haya otra esperando.
 - Cuidado: suma puntos al huésped y comisión al estado de cuenta. Hay 30 minutos para corregirla o anularla. Si sales de la cuenta con compras por enviar, se pierden.

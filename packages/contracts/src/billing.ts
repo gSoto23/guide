@@ -19,6 +19,15 @@ export interface SetPropertyPlanBody {
   plan: Plan;
 }
 
+/**
+ * Spec 039: the owner buys packs of AI replies (1 to 10 at a time; the domain's
+ * `REPLY_PACKS_PER_PURCHASE`). The answer is the account's new summary.
+ */
+export const buyReplyPacksSchema = z.object({ packs: z.int().min(1).max(10) }).strict();
+export interface BuyReplyPacksBody {
+  packs: number;
+}
+
 export interface PlanCardView {
   brand: string;
   last4: string;

@@ -61,7 +61,7 @@ describe("the property grid (spec 032a US2, T015)", () => {
     expect(published).toContain("Guía publicada");
     const draft = render(createElement(PropertyCard, { locale: "es", item: DRAFT }));
     expect(draft).toContain("Zapote, San José");
-    expect(draft).toContain("Guía al 60 %");
+    expect(draft).toContain("Guía al 60\u00a0%");
     expect(draft).not.toContain("badge-neutral");
     // Spec 034a FR-010: those who manage the account see the house's plan as a pill.
     const pro = render(createElement(PropertyCard, { locale: "es", item: BASE, plan: "pro" }));

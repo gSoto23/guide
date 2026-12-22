@@ -100,7 +100,10 @@ export class ProviderPurchasesService {
     if (!isRegistrable(validation.createdAt, clamp.deviceTime)) {
       throw new ApiProblem(409, "validation_expired");
     }
-    const photo = await this.photos.usable(caller, body.photoId, body.validationId);
+    // Spec 039 FR-030: the photo is optional; one that is given must be usable.
+    const photo = body.photoId
+      ? await this.photos.usable(caller, body.photoId, body.validationId)
+      : null;
     const [offer] = await this.tx
       .select()
       .from(businessOffer)
@@ -120,7 +123,7 @@ export class ProviderPurchasesService {
         guideskCommissionBp: offer!.guideskCommissionBp,
         hostCommissionBp: offer!.hostCommissionBp,
         totalCrc: body.totalCrc,
-        invoicePhotoId: photo.id,
+        invoicePhotoId: photo?.id ?? null,
         latitude: body.latitude,
         longitude: body.longitude,
         accuracyM: Math.round(body.accuracyM),
@@ -137,8 +140,8 @@ export class ProviderPurchasesService {
       return this.replay(winner, body.sendId, caller);
     }
     // A device time before the validation or ahead of the server: the ledger trigger warns staff.
-    this.photos.process(photo);
-    return { created: true, view: purchaseView(row, photo.status, caller) };
+    if (photo) this.photos.process(photo);
+    return { created: true, view: purchaseView(row, photo?.status ?? null, caller) };
   }
 
   /** `PATCH …/purchases/:id`: the total, the photo or both, within 30 minutes (FR-020). */
@@ -181,7 +184,8 @@ export class ProviderPurchasesService {
 
   /**
    * `GET …/purchases`: the day's purchases by device time in the business's zone, the valid
-   * validations still waiting for a purchase, and the day's totals (FR-022), in 3 queries.
+   * validations still waiting for a purchase (each code's latest only), the day's redemptions
+   * (spec 039, «Canjes») and the day's totals (FR-022), in 4 queries.
    */
   async list(caller: ProviderCaller, day?: string): Promise<ProviderPurchases> {
     const timeZone = await this.timeZoneOf(caller);
@@ -192,7 +196,7 @@ export class ProviderPurchasesService {
     const from = zonedTimeToInstant(theDay, "00:00", timeZone);
     const to = zonedTimeToInstant(addDays(theDay, 1), "00:00", timeZone);
     const now = new Date();
-    const [rows, pending] = await Promise.all([
+    const [rows, pending, redeemed] = await Promise.all([
       this.tx
         .select({ purchase, photoStatus: invoicePhoto.status })
         .from(purchase)
@@ -228,9 +232,34 @@ export class ProviderPurchasesService {
             sql`NOT EXISTS (SELECT 1 FROM purchase p WHERE p.validation_id = ${codeValidation.id}
               AND p.cancelled_at IS NULL)`,
             sql`NOT EXISTS (SELECT 1 FROM redemption r WHERE r.validation_id = ${codeValidation.id})`,
+            // One row per code (spec 039 review): a code validated again here, a re-scan or a
+            // second phone, leaves only its latest validation, whether that one is used or not.
+            sql`NOT EXISTS (SELECT 1 FROM code_validation later
+              WHERE later.business_id = ${codeValidation.businessId}
+                AND later.benefit_code_id = ${codeValidation.benefitCodeId}
+                AND later.result IN ${[...REGISTRABLE_RESULTS]}
+                AND (later.created_at, later.id)
+                  > (${codeValidation.createdAt}, ${codeValidation.id}))`,
           ),
         )
         .orderBy(desc(codeValidation.createdAt)),
+      // What the guest took, never what Guidesk pays the shop for it (no cost).
+      this.tx.execute<{
+        id: string;
+        code: string;
+        created_at: Date | string;
+        points: number;
+        items: Array<{ name: string; points: number }>;
+      }>(sql`
+        SELECT r.id, r.code, r.created_at, r.points,
+          (SELECT coalesce(json_agg(json_build_object('name', i.name, 'points', i.points)
+             ORDER BY i.points, i.name), '[]'::json)
+           FROM redemption_item i WHERE i.redemption_id = r.id) AS items
+        FROM redemption r
+        WHERE r.business_id = ${caller.businessId} AND r.created_at >= ${from}
+          AND r.created_at < ${to}
+        ORDER BY r.created_at DESC, r.id
+      `),
     ]);
     const purchases = rows.map((item) =>
       purchaseView(item.purchase, item.photoStatus, caller, now),
@@ -247,6 +276,13 @@ export class ProviderPurchasesService {
           item.createdAt,
           item.result === "booking" ? item.bookingOverAt : null,
         ).toISOString(),
+      })),
+      redemptions: redeemed.rows.map((row) => ({
+        redemptionId: row.id,
+        code: row.code,
+        createdAt: new Date(row.created_at).toISOString(),
+        points: Number(row.points),
+        items: row.items.map((item) => ({ name: item.name, points: Number(item.points) })),
       })),
       totals: {
         count: live.length,
@@ -321,7 +357,8 @@ export class ProviderPurchasesService {
     return row;
   }
 
-  private async photoStatus(photoId: string) {
+  private async photoStatus(photoId: string | null) {
+    if (photoId === null) return null;
     const [row] = await this.tx
       .select({ status: invoicePhoto.status })
       .from(invoicePhoto)

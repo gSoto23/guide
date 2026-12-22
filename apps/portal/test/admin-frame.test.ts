@@ -23,16 +23,16 @@ function render(): string {
       timeZone: "America/Costa_Rica",
       children: createElement(AdminFrame, {
         locale: "es",
-        me: { name: "Ana Staff", email: "ana@example.com", demoAllowed: true },
+        me: { name: "Ana Staff", email: "ana@example.com" },
         children: createElement("main", null, "contenido"),
       }),
     }),
   );
 }
 
-/** The admin frame (spec 027 T016, FR-006, FR-007; spec 033 T033, FR-029). */
+/** The admin frame (spec 027 T016, FR-006, FR-007; spec 033 T033, FR-029; spec 039 «Usuarios»). */
 describe("admin frame", () => {
-  it("lists the seven destinations in the plan's order in the sidebar, three in the bar and four under «Más»", () => {
+  it("lists the eight destinations in the plan's order in the sidebar, three in the bar and five under «Más»", () => {
     expect(ADMIN_DESTINATIONS.map((item) => item.id)).toEqual([
       "summary",
       "businesses",
@@ -41,20 +41,48 @@ describe("admin frame", () => {
       "collections",
       "payouts",
       "accounts",
+      "users",
     ]);
     const html = render();
     const labels = [
       ...html.matchAll(
-        /<span>(Resumen|Comercios|Souvenirs|Compras|Cobros|Pagos|Cuentas|Más)<\/span>/g,
+        /<span>(Resumen|Comercios|Souvenirs|Compras|Cobros|Pagos|Cuentas|Usuarios|Más)<\/span>/g,
       ),
     ].map((m) => m[1]);
     expect(labels).toEqual([
-      ...["Resumen", "Comercios", "Souvenirs", "Compras", "Cobros", "Pagos", "Cuentas"],
+      ...["Resumen", "Comercios", "Souvenirs", "Compras", "Cobros", "Pagos", "Cuentas", "Usuarios"],
       ...["Resumen", "Comercios", "Compras", "Más"],
-      ...["Souvenirs", "Cobros", "Pagos", "Cuentas"],
+      ...["Souvenirs", "Cobros", "Pagos", "Cuentas", "Usuarios"],
     ]);
     expect(html).toMatch(/popovertarget="admin-more-menu"/i);
     expect(html).toContain('id="admin-more-menu"');
+  });
+
+  it("groups the sidebar under «Red», «Dinero» and «Personas» after Resumen (spec 039)", () => {
+    const html = render();
+    const sidebar = html.slice(0, html.indexOf("bottom-bar"));
+    const order = [
+      ...sidebar.matchAll(/<p class="side-group-title"[^>]*>([^<]+)<\/p>|<span>([^<]+)<\/span>/g),
+    ]
+      .map((m) => m[1] ?? m[2])
+      .filter((text) => text !== "Admin");
+    expect(order.slice(0, 12)).toEqual([
+      "Resumen",
+      "Red",
+      ...["Comercios", "Souvenirs", "Compras"],
+      "Dinero",
+      ...["Cobros", "Pagos"],
+      "Personas",
+      ...["Cuentas", "Usuarios"],
+      "Portal de anfitrión",
+    ]);
+    expect(html).toContain('<ul aria-labelledby="admin-group-money">');
+  });
+
+  it("puts the link back under «Más» on a phone, before «Cerrar sesión»", () => {
+    const html = render();
+    const more = html.slice(html.indexOf('id="admin-more-menu"'));
+    expect(more).toMatch(/href="\/es\/start"[^>]*>.*Portal de anfitrión.*Cerrar sesión/);
   });
 
   it("shows the «Admin» pill, the team line and the link back, with no workspace switcher", () => {
@@ -99,6 +127,7 @@ describe("admin frame", () => {
     ["/es/admin/accounts/abc", "accounts"],
     ["/es/admin/collections", "collections"],
     ["/es/admin/payouts", "payouts"],
+    ["/es/admin/users", "users"],
     ["/es/admin/businessesx", null],
     ["/es/properties", null],
   ])("%s belongs to %s", (path, expected) => {

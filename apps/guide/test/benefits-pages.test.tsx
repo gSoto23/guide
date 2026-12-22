@@ -402,7 +402,7 @@ describe("G5 one business and the code page (FR-014 to FR-016)", () => {
     expect(nowhere).not.toContain("business-address");
   });
 
-  it("says when to book next to the WhatsApp button, demo or not (spec 038 FR-004)", async () => {
+  it("says when to book next to the WhatsApp button (spec 038 FR-004)", async () => {
     const { html } = await page(`${base}/benefits/${SODA}`);
     const booking = html.slice(html.indexOf('class="booking-callout"'));
     expect(booking.slice(0, booking.indexOf("</section>"))).toMatch(

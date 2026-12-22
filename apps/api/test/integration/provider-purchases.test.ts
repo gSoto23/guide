@@ -514,6 +514,97 @@ describe("POST …/purchases (FR-015 to FR-019, FR-029, AC-SEC-005, AC-SEC-006)"
 });
 
 describe("corrections and cancellations (FR-020, AC-SEC-007)", () => {
+  it("registers without a photo, keeps the location required, and takes one later (spec 039)", async () => {
+    const caja = await access(picanteria, "cashier", "caja-sin-foto");
+    const code = await newCode();
+    const validationId = await validated(caja, code);
+    const { photoId: _photoId, ...noPhoto } = purchaseBody(validationId, "");
+    const { latitude: _latitude, ...noLocation } = noPhoto;
+    const refused = await call(caja, "POST", "/purchases", noLocation);
+    expect(refused.statusCode, refused.body).toBe(422);
+    expect(refused.json<{ code: string }>().code).toBe("validation_failed");
+
+    const created = await call(caja, "POST", "/purchases", noPhoto);
+    expect(created.statusCode, created.body).toBe(201);
+    const view = created.json<ProviderPurchaseView>();
+    expect(view).toMatchObject({
+      totalCrc: 18_000,
+      points: 18,
+      hasInvoice: false,
+      hasPhoto: false,
+    });
+    expect(await pointsOf(code)).toEqual([18]);
+    const stored = async () =>
+      (
+        await db.query<{ photo: string | null }>(
+          `SELECT invoice_photo_id AS photo FROM purchase WHERE id = $1`,
+          [view.purchaseId],
+        )
+      ).rows[0]!.photo;
+    expect(await stored()).toBeNull();
+
+    // Staff see it in every list, with «Sin foto» and no photo link (FR-032), and «Facturas por
+    // revisar» lists it like any other purchase still to review.
+    const staff = (await staffAccount(ctx, db, { passkey: true })).cookie;
+    const toReview = await adminCall(
+      ctx,
+      staff,
+      "GET",
+      `/purchases?tab=invoices&businessId=${picanteria}`,
+    );
+    expect(toReview.statusCode, toReview.body).toBe(200);
+    expect(
+      toReview
+        .json<{ items: { id: string; hasPhoto: boolean; review: string }[] }>()
+        .items.find((item) => item.id === view.purchaseId),
+    ).toMatchObject({ hasPhoto: false, review: "pending" });
+    const detail = await adminCall(ctx, staff, "GET", `/purchases/${view.purchaseId}`);
+    expect(detail.statusCode, detail.body).toBe(200);
+    expect(detail.json<{ hasPhoto: boolean; photo: unknown }>()).toMatchObject({
+      hasPhoto: false,
+      photo: null,
+    });
+
+    // A photo of another validation is still refused; this validation's own is taken (FR-031).
+    const foreign = await photo(caja, await validated(caja));
+    const wrong = await call(caja, "PATCH", `/purchases/${view.purchaseId}`, { photoId: foreign });
+    expect(wrong.statusCode, wrong.body).toBe(422);
+    const own = await photo(caja, validationId);
+    const added = await call(caja, "PATCH", `/purchases/${view.purchaseId}`, { photoId: own });
+    expect(added.statusCode, added.body).toBe(200);
+    // Spec 039: the panel's «Sin foto» goes once a photo is given, before the worker cleans it.
+    expect(added.json<ProviderPurchaseView>()).toMatchObject({ hasPhoto: true, hasInvoice: false });
+    expect(await stored()).toBe(own);
+    const after = await adminCall(ctx, staff, "GET", `/purchases/${view.purchaseId}`);
+    expect(after.json<{ hasPhoto: boolean }>().hasPhoto).toBe(true);
+  });
+
+  it("still refuses a rejected photo, when registering and in a correction (spec 039 AC-SEC-003)", async () => {
+    const caja = await access(picanteria, "cashier", "caja-foto-rechazada");
+    const validationId = await validated(caja);
+    const rejected = await photo(caja, validationId);
+    await db.query(
+      `UPDATE invoice_photo SET status = 'rejected', reject_reason = 'unreadable' WHERE id = $1`,
+      [rejected],
+    );
+
+    const refused = await call(caja, "POST", "/purchases", purchaseBody(validationId, rejected));
+    expect(refused.statusCode, refused.body).toBe(422);
+    expect(refused.json<{ code: string }>().code).toBe("validation_failed");
+
+    const { photoId: _photoId, ...noPhoto } = purchaseBody(validationId, "");
+    const created = await call(caja, "POST", "/purchases", noPhoto);
+    expect(created.statusCode, created.body).toBe(201);
+    const path = `/purchases/${created.json<ProviderPurchaseView>().purchaseId}`;
+    const corrected = await call(caja, "PATCH", path, { photoId: rejected });
+    expect(corrected.statusCode, corrected.body).toBe(422);
+    const stored = await db.query<{ photo: string | null }>(
+      `SELECT invoice_photo_id AS photo FROM purchase WHERE validation_id = $1`,
+      [validationId],
+    );
+    expect(stored.rows).toEqual([{ photo: null }]);
+  });
+
   it("lets the registering access and a Dueño correct and cancel for 30 minutes", async () => {
     const caja = await access(picanteria, "cashier", "caja-corrige");
     const otraCaja = await access(picanteria, "cashier", "caja-mira");
@@ -594,6 +685,11 @@ describe("GET …/purchases and the invoice (FR-022, FR-043)", () => {
     });
     expect(list!.day).toBe(dayIn(LIMA, 0));
     expect(list!.purchases.map((item) => item.purchaseId)).toContain(created.purchaseId);
+    expect(list!.purchases.find((item) => item.purchaseId === created.purchaseId)?.hasPhoto).toBe(
+      true,
+    );
+    // Spec 039: «Canjes» is empty at a business that redeemed nothing.
+    expect(list!.redemptions).toEqual([]);
     expect(list!.pendingValidations.map((item) => item.validationId)).toEqual([pending]);
     expect(list!.totals).toEqual({
       count: list!.purchases.filter((item) => !item.cancelled).length,
@@ -602,9 +698,43 @@ describe("GET …/purchases and the invoice (FR-022, FR-043)", () => {
     const baseline = await count(() =>
       call(dueno, "GET", `/validations/00000000-0000-4000-8000-000000000000`),
     );
-    expect(queries - (baseline - 1)).toBeLessThanOrEqual(4);
+    // Spec 039 adds the day's redemptions: one more query.
+    expect(queries - (baseline - 1)).toBeLessThanOrEqual(5);
     const yesterday = await call(dueno, "GET", `/purchases?day=${dayIn(LIMA, -1)}`);
     expect(yesterday.json<ProviderPurchases>().purchases).toEqual([]);
+  });
+
+  it("lists a code validated twice once, as its latest validation (spec 039 review)", async () => {
+    const caja = await access(otra, "cashier", "caja-dos-veces");
+    const code = await newCode();
+    const first = await validated(caja, code);
+    const second = await validated(caja, code);
+    const mine = new Set([first, second]);
+    const pendingOf = async () => {
+      const response = await call(caja, "GET", "/purchases");
+      expect(response.statusCode, response.body).toBe(200);
+      return response
+        .json<ProviderPurchases>()
+        .pendingValidations.filter((item) => mine.has(item.validationId))
+        .map((item) => item.validationId);
+    };
+    // A re-scan or a second phone: one row, the latest validation.
+    expect(await pendingOf()).toEqual([second]);
+
+    // Registered from it, the code leaves the list; the earlier validation stays out.
+    const created = await call(
+      caja,
+      "POST",
+      "/purchases",
+      purchaseBody(second, await photo(caja, second)),
+    );
+    expect(created.statusCode, created.body).toBe(201);
+    expect(await pendingOf()).toEqual([]);
+
+    // A later visit is a validation of its own, listed again (one purchase per validation).
+    const third = await validated(caja, code);
+    mine.add(third);
+    expect(await pendingOf()).toEqual([third]);
   });
 
   it("links to a ready invoice for the business only", async () => {

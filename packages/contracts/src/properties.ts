@@ -398,6 +398,8 @@ export interface HouseData {
     hours: string | null;
     pin: Pin | null;
   } | null;
+  /** Spec 039: the house holds the public example stay, so anyone can see its locked values. */
+  publicExample: boolean;
   version: string;
 }
 

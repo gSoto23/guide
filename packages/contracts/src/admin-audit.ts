@@ -6,21 +6,17 @@ import { z } from "zod";
  * staff member looked one up (FR-032), and locations are verdicts, never coordinates (FR-018).
  */
 const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
-const includeDemoSchema = z.enum(["true", "false"]).optional();
 const pageSchema = z.coerce.number().int().min(1).max(10_000).optional();
 const noteSchema = z.string().trim().min(1).max(500);
 
 // --- Queries and bodies ---
 
-export const adminSummaryQuerySchema = z
-  .object({ month: monthSchema.optional(), includeDemo: includeDemoSchema })
-  .strict();
+export const adminSummaryQuerySchema = z.object({ month: monthSchema.optional() }).strict();
 
 export const auditWarningsQuerySchema = z
   .object({
     status: z.enum(["open", "reviewed"]).optional(),
     page: pageSchema,
-    includeDemo: includeDemoSchema,
   })
   .strict();
 
@@ -30,16 +26,22 @@ export const auditPurchasesQuerySchema = z
     month: monthSchema.optional(),
     businessId: z.uuid().optional(),
     codeId: z.uuid().optional(),
+    /** Spec 039: `none` keeps the purchases registered without a receipt photo («Sin foto»). */
+    photo: z.enum(["none"]).optional(),
     page: pageSchema,
-    includeDemo: includeDemoSchema,
   })
   .strict();
+
+/**
+ * Spec 039 review: «Exportar» on «Compras» downloads the list it shows, every page of it, with the
+ * same filters.
+ */
+export const auditPurchasesExportQuerySchema = auditPurchasesQuerySchema.omit({ page: true });
 
 export const missingReportsQuerySchema = z
   .object({
     status: z.enum(["pending", "reviewed"]).optional(),
     page: pageSchema,
-    includeDemo: includeDemoSchema,
   })
   .strict();
 
@@ -83,7 +85,6 @@ export const auditRedemptionsQuerySchema = z
     businessId: z.uuid().optional(),
     codeId: z.uuid().optional(),
     page: pageSchema,
-    includeDemo: includeDemoSchema,
   })
   .strict();
 
@@ -104,7 +105,6 @@ export interface AuditBusinessRef {
   id: string;
   name: string;
   status: "active" | "warned" | "out";
-  demo: boolean;
 }
 
 export interface AuditCounts {
@@ -139,20 +139,59 @@ export interface AdminSummary {
     commissionCrc: number;
     businessesActive: number;
     businessesInNetwork: number;
+    /** Spec 039 (drawing 01): «1 con aviso». */
+    businessesWarned: number;
+    /** Spec 039: active businesses with a pin, an offer or a photo missing («1 incompleto»). */
+    businessesIncomplete: number;
+    /** Spec 039: «Cuentas de anfitriones», active accounts and their active houses. */
+    hostAccounts: number;
+    hostProperties: number;
   };
   /** As of now, whatever the month chosen (FR-004). */
   pending: {
-    overdue: { count: number; totalCrc: number };
+    /**
+     * Unpaid past their due day in Costa Rica. `count` and `totalCrc` are per statement;
+     * `businesses`: the first two businesses by their oldest late statement, then by name, each
+     * once, of `businessCount` (spec 039 FR-109); `month`: the oldest one's, the month «Ver cobros»
+     * opens; null with none.
+     */
+    overdue: {
+      count: number;
+      businessCount: number;
+      totalCrc: number;
+      businesses: string[];
+      month: string | null;
+    };
     warnings: number;
-    invoices: { count: number; flagged: number };
+    /** Spec 039: the newest open warning, for its sentence under the count. */
+    latestWarning: Pick<AuditWarningRow, "rule" | "detail"> | null;
+    /** `away`: of those, registered away from the business (spec 039). */
+    invoices: { count: number; flagged: number; away: number };
     missing: number;
+    /** Spec 039: the oldest pending report, for its business and amount under the count. */
+    oldestMissing: { business: string; approxAmountCrc: number } | null;
     notRegistering: number;
+    /** Spec 039: accounts whose card was declined, and the first by name with its next try. */
+    cardFailed: {
+      count: number;
+      first: { workspaceId: string; name: string; nextAttemptOn: string | null } | null;
+    };
   };
   sales: {
     top: { business: AuditBusinessRef; salesCrc: number }[];
     others: { count: number; salesCrc: number } | null;
   };
   split: { hostCrc: number; guideskCrc: number };
+}
+
+/** Spec 039: the menu's counts, as of now (drawings 01 to 08). */
+export interface AdminBadges {
+  /** Purchases to review, open warnings and pending reports together. */
+  purchases: number;
+  /** Statements unpaid past their due day, as «Resumen» counts them. */
+  collections: number;
+  /** Accounts whose card was declined. */
+  accounts: number;
 }
 
 // --- A4: warnings ---
@@ -217,6 +256,8 @@ export interface AuditPurchaseRow {
   receivedAt: string;
   late: boolean;
   location: AuditLocationVerdict;
+  /** Spec 039 FR-032: the business gave a receipt photo; «Sin foto» otherwise (not an alert). */
+  hasPhoto: boolean;
   oddTime: boolean;
   codeWarned: boolean;
   state: "registered" | "corrected" | "cancelled";
@@ -224,11 +265,16 @@ export interface AuditPurchaseRow {
 }
 
 export interface AuditPurchaseDetail extends AuditPurchaseRow {
-  /** A signed link that lasts minutes; null while the photo is not ready or was purged. */
+  /**
+   * A signed link that lasts minutes; null while the photo is not ready, was purged, or was never
+   * given (`hasPhoto` false).
+   */
   photo: { url: string } | null;
   validatedAt: string;
   /** The business has an active owner to write to (FR-023). */
   businessContact: boolean;
+  /** Spec 039 (drawing 05, «Registrada por»): the role of the access that registered it. */
+  registeredBy: "owner" | "cashier" | null;
   reviewDetail: { by: string | null; at: string; question: string | null } | null;
   /**
    * Spec 033b: Guidesk's and the host's rates, in basis points, for the correction preview; each

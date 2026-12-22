@@ -232,7 +232,8 @@ for the closed month after, and the A4 details as staff.
   total before and after, the reason, the staff member and the time, and MUST never be edited or
   deleted.
 - **FR-006**: Staff MUST NOT be able to replace a purchase's invoice photo; only the business can,
-  within its window.
+  within its window. *(2026-12-21, spec 039 FR-031: the same holds for adding a photo to a purchase
+  registered without one.)*
 
 **Redemption reversals**
 

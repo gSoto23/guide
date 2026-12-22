@@ -1,53 +1,87 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Icon, plus } from "@guidesk/ui";
+import { extraHref, withHouse } from "@/lib/extras";
+
+export type ExtrasTab = "requests" | "catalog" | "history";
+
+const PATHS: Record<ExtrasTab, string> = {
+  requests: "/extras",
+  catalog: "/extras/catalog",
+  history: "/extras/history",
+};
 
 /**
- * The header of Extras' two tabs, «Pedidos» and «Lo que ofreces» (spec 032a FR-028, redesigned
- * 2026-12-16): the title with the tabs on its line from 1024 px, and under it on a phone. Both tabs
- * show how many requests wait for an answer; none at 0 or while it loads.
+ * The header of Extras' three tabs (spec 039, drawings 17 to 19 and 21): the title with «+ Nuevo
+ * extra» for those who edit the catalog, then «Pedidos» with how many wait for an answer (none at 0
+ * or while it loads), «Lo que ofreces» and «Historial», and the house filter at the end of that
+ * line. The tabs and «Nuevo extra» keep the chosen house.
  */
 export function ExtrasHeader({
   locale,
   current,
   waiting,
   titleId,
+  propertyId,
+  canAdd,
+  filter,
 }: {
   locale: string;
-  current: "requests" | "catalog";
+  current: ExtrasTab;
   waiting: number | null;
   titleId: string;
+  propertyId: string;
+  /** Owners and admins; an «invitado» sees the catalog without changing it. */
+  canAdd: boolean;
+  filter?: ReactNode;
 }) {
   const t = useTranslations("requests");
+  const tab = (name: ExtrasTab, label: ReactNode) => (
+    <Link
+      className="button"
+      href={withHouse(`/${locale}${PATHS[name]}`, propertyId)}
+      aria-current={current === name ? "page" : undefined}
+    >
+      {label}
+    </Link>
+  );
   return (
     <header className="extras-header">
       <h1 id={titleId}>{t("title")}</h1>
+      {canAdd ? (
+        <Link
+          className="button button-primary extras-new"
+          href={extraHref(locale, { propertyId, from: propertyId ? "house" : "catalog" })}
+          // A phone shows «Nuevo»; the name stays «Nuevo extra» at every width.
+          aria-label={t("newExtra")}
+        >
+          <Icon data={plus} size={18} />
+          <span className="extras-new-long">{t("newExtra")}</span>
+          <span className="extras-new-short">{t("newShort")}</span>
+        </Link>
+      ) : null}
       <nav className="extras-tabs" aria-label={t("tabs.label")}>
         <div className="segmented">
-          <Link
-            className="button"
-            href={`/${locale}/extras`}
-            aria-current={current === "requests" ? "page" : undefined}
-          >
-            {t("tabs.requests")}
-            {waiting ? (
-              <>
-                <span className="tab-count" aria-hidden="true">
-                  {waiting}
-                </span>
-                <span className="visually-hidden">{t("tabs.waiting", { count: waiting })}</span>
-              </>
-            ) : null}
-          </Link>
-          <Link
-            className="button"
-            href={`/${locale}/extras/catalog`}
-            aria-current={current === "catalog" ? "page" : undefined}
-          >
-            {t("tabs.catalog")}
-          </Link>
+          {tab(
+            "requests",
+            <>
+              {t("tabs.requests")}
+              {waiting ? (
+                <>
+                  <span className="tab-count" aria-hidden="true">
+                    {waiting}
+                  </span>
+                  <span className="visually-hidden">{t("tabs.waiting", { count: waiting })}</span>
+                </>
+              ) : null}
+            </>,
+          )}
+          {tab("catalog", t("tabs.catalog"))}
+          {tab("history", t("tabs.history"))}
         </div>
       </nav>
-      <p className="extras-intro">{t(current === "requests" ? "introRequests" : "introCatalog")}</p>
+      {filter}
     </header>
   );
 }

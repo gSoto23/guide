@@ -1,15 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AuditRedemptionDetail, AuditRedemptionRow } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { auditHref, formatMoment } from "@/lib/admin/audit";
 import { useAdminAccessCheck, useAdminWrite } from "../admin-actions";
-import { DemoBadge } from "../demo";
 import { AllFilters, allFilters, allPath, useAllMonths, type AllTabProps } from "./all-filters";
 import { TextDialog } from "./audit-dialogs";
+import { PurchaseRow } from "./invoices-tab";
 import { useAuditPage } from "./use-audit-page";
 import { BackLink } from "../../shell/back-link";
 
@@ -18,13 +17,12 @@ import { BackLink } from "../../shell/back-link";
  * business or code, each with the shop, the masked code, the points, the date and «Revertido»,
  * with a redemption's panel beside them.
  */
-export function RedemptionsAll({ locale, query, includeDemo, onCounts }: AllTabProps) {
+export function RedemptionsAll({ locale, query, onCounts }: AllTabProps) {
   const t = useTranslations("admin.audit");
   const { month } = useAllMonths(query);
   const filters = allFilters(query);
   const { data, items, failed, reload, more } = useAuditPage<AuditRedemptionRow>(
     allPath("/api/v1/admin/redemptions", query, month),
-    includeDemo,
     onCounts,
   );
 
@@ -32,11 +30,14 @@ export function RedemptionsAll({ locale, query, includeDemo, onCounts }: AllTabP
     <>
       {/* Spec 035 R4: the filters above the split; a phone shows them with the list only. */}
       <div className={query.id ? "list-detail-wide-only" : undefined}>
-        <AllFilters locale={locale} query={query} includeDemo={includeDemo} />
+        <AllFilters locale={locale} query={query} />
       </div>
       <div className="list-detail" data-view={query.id ? "detail" : "list"}>
-        <section className="list-detail-list" aria-labelledby="audit-redemptions">
-          <h2 id="audit-redemptions">
+        <section
+          className="list-detail-list purchase-list-card"
+          aria-labelledby="audit-redemptions"
+        >
+          <h2 id="audit-redemptions" className="purchase-list-title">
             {query.codeId && items[0]
               ? t("redemptions.forCode", { code: items[0].code.masked })
               : t("redemptions.title")}
@@ -48,27 +49,20 @@ export function RedemptionsAll({ locale, query, includeDemo, onCounts }: AllTabP
             </p>
           ) : null}
           {data && items.length === 0 ? <p className="muted">{t("redemptions.empty")}</p> : null}
-          <ul className="business-list">
+          <ul className="purchase-list">
             {items.map((row) => (
               <li key={row.id}>
-                <Link
+                <PurchaseRow
                   href={auditHref(locale, "all", { ...filters, id: row.id })}
-                  aria-current={row.id === query.id ? "page" : undefined}
-                  className="business-row"
+                  current={row.id === query.id}
+                  name={row.business.name}
+                  amount={t("redemptions.points", { count: row.points })}
+                  when={`${formatMoment(locale, row.createdAt)} · ${row.code.masked}`}
                 >
-                  <span className="business-row-name">
-                    {row.business.name} {row.business.demo ? <DemoBadge /> : null}
-                  </span>
-                  <span className="muted">
-                    {formatMoment(locale, row.createdAt)} ·{" "}
-                    {t("redemptions.points", { count: row.points })} · {row.code.masked}
-                  </span>
                   {row.reversed ? (
-                    <span className="business-row-pills">
-                      <span className="badge badge-waiting">{t("redemptions.reversed")}</span>
-                    </span>
+                    <span className="badge badge-waiting">{t("redemptions.reversed")}</span>
                   ) : null}
-                </Link>
+                </PurchaseRow>
               </li>
             ))}
           </ul>
@@ -187,8 +181,7 @@ function RedemptionPanel({
       {back}
       <h2 id="redemption-panel-title">{t("redemptions.panelTitle")}</h2>
       <p>
-        <strong>{name}</strong>
-        {detail.business.demo ? <DemoBadge /> : null} · {t("code", { code: detail.code.masked })}
+        <strong>{name}</strong> · {t("code", { code: detail.code.masked })}
       </p>
       <p className="muted">{formatMoment(locale, detail.createdAt)}</p>
       <h3>{t("redemptions.items")}</h3>

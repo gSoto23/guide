@@ -96,12 +96,12 @@ export async function locatedPhone(browser: Browser): Promise<Page> {
 
 /** Validates the code on a signed-in cashier's phone and registers a purchase of `total`. */
 export async function registerPurchase(caja: Page, code: string, total: string): Promise<void> {
+  // Spec 039: the code's page is the purchase form.
   await caja.goto(`/es/provider/validate/${code}`);
-  await caja.getByRole("link", { name: "Registrar la compra" }).click();
-  await caja.getByLabel("Monto total, antes del descuento").fill(total);
+  await caja.getByLabel("Total de la compra, sin el descuento").fill(total);
   await caja
     .locator('input[type="file"]')
-    .setInputFiles({ name: "factura.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(caja) });
+    .setInputFiles({ name: "recibo.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(caja) });
   await caja.getByRole("button", { name: "Registrar compra" }).click();
   await expect(caja.getByRole("heading", { name: "Compra registrada", level: 1 })).toBeVisible();
 }

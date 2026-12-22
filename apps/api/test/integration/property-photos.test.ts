@@ -188,9 +188,11 @@ describe("extras photos (US2)", () => {
     expect(extra.mediaId).toBe(mediaId);
     expect(extra.media?.url).toBeTruthy();
 
+    // Spec 039 FR-071: a guest reads an extra's photo by id only with a stay session.
+    const cookie = await houseSession(ctx, team, db, published.publicId);
     const guestList = (
       await guest(ctx, "GET", `/api/v1/guest/guides/${published.publicId}/extras?lang=es`, {
-        cookie: await houseSession(ctx, team, db, published.publicId),
+        cookie,
       })
     ).json() as GuestExtras;
     const shown = guestList.extras.find((item) => item.id === extra.id);
@@ -198,7 +200,8 @@ describe("extras photos (US2)", () => {
       url: `/api/v1/guest/media/${published.publicId}/${mediaId}/large`,
       width: 1600,
     });
-    expect((await guest(ctx, "GET", shown!.image!.url)).statusCode).toBe(302);
+    expect((await guest(ctx, "GET", shown!.image!.url, { cookie })).statusCode).toBe(302);
+    expect((await guest(ctx, "GET", shown!.image!.url)).statusCode).toBe(404);
 
     // Removing the photo hides it from guests.
     const updated = await wsApi(
@@ -211,7 +214,7 @@ describe("extras photos (US2)", () => {
     );
     expect(updated.statusCode, updated.body).toBe(200);
     expect((updated.json() as MemberExtra).media).toBeNull();
-    expect((await guest(ctx, "GET", shown!.image!.url)).statusCode).toBe(404);
+    expect((await guest(ctx, "GET", shown!.image!.url, { cookie })).statusCode).toBe(404);
   });
 
   it("refuses a photo from another workspace", async () => {

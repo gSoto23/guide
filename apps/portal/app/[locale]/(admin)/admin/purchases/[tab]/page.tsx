@@ -7,7 +7,7 @@ type Query = Record<string, string | string[] | undefined>;
 const one = (value: string | string[] | undefined) =>
   typeof value === "string" ? value : undefined;
 
-/** «Compras y auditoría» (spec 033, screen A4): `/warnings`, `/invoices`, `/missing`, `/all`. */
+/** «Compras» (spec 033, screen A4; spec 039): `/invoices`, `/warnings`, `/missing`, `/all`. */
 export default async function PurchasesTabRoute({
   params,
   searchParams,
@@ -29,6 +29,7 @@ export default async function PurchasesTabRoute({
         businessId: one(query.businessId),
         codeId: one(query.codeId),
         kind: one(query.kind),
+        photo: one(query.photo) === "none" ? "none" : undefined,
       }}
     />
   );

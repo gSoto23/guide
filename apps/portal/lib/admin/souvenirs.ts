@@ -1,4 +1,4 @@
-import type { SouvenirView } from "@guidesk/contracts";
+import type { SouvenirShop, SouvenirView } from "@guidesk/contracts";
 
 /** What staff type in the souvenir form (spec 027 US5). Numbers stay text until saved. */
 export interface SouvenirFormState {
@@ -64,4 +64,42 @@ export function souvenirBody(form: SouvenirFormState) {
     active: form.active,
     imageId: form.imageId,
   };
+}
+
+export interface SouvenirGroup {
+  shop: SouvenirShop;
+  items: SouvenirView[];
+  total: number;
+  /** The shop left the network: its souvenirs stay listed, and no new one goes to it. */
+  out: boolean;
+  /** «Agregar a esta tienda»: only shops in the network take a new souvenir. */
+  addable: boolean;
+}
+
+/**
+ * «Souvenirs» by shop (spec 039, drawing 04), shops by name: every shop in the network, with or
+ * without souvenirs, and the shops out of the network that still have some.
+ */
+export function souvenirGroups(
+  items: readonly SouvenirView[],
+  shops: readonly SouvenirShop[],
+  locale: string,
+): SouvenirGroup[] {
+  const groups = new Map<string, SouvenirGroup>();
+  for (const shop of shops) {
+    groups.set(shop.id, { shop, items: [], total: 0, out: false, addable: true });
+  }
+  for (const item of items) {
+    const group = groups.get(item.shop.id) ?? {
+      shop: { id: item.shop.id, name: item.shop.name },
+      items: [],
+      total: 0,
+      out: item.shop.status === "out",
+      addable: false,
+    };
+    group.items.push(item);
+    group.total += 1;
+    groups.set(item.shop.id, group);
+  }
+  return [...groups.values()].sort((a, b) => a.shop.name.localeCompare(b.shop.name, locale));
 }

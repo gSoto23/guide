@@ -53,6 +53,16 @@ carry. The staff audit screens (A4) come in spec 033; this spec stores everythin
   confirms it (coordinator, 2026-12-10). This replaces the earlier wording of US1, US2 scenario 8, US5, US6, FR-004, FR-022,
   FR-031, FR-033 to FR-035 and AC-SEC-002.
 
+### Session 2026-12-21
+
+- Founder decision (2026-12-21, through the coordinator), replacing «Solo el total a pagar del
+  mes» above for Estado only: Estado (still the Dueño's only) shows how the month's total comes
+  out, with the sales, the commission and its rate, each purchase's commission, and the souvenirs'
+  credits and reversals. Guidesk's and the host's parts still never reach the panel or the provider
+  API, and the rest of the 2026-12-10 rule stands: no commission or rate on the welcome, in Compras
+  or on a purchase, and nothing owed for a Caja. Spec 039 FR-081 holds the details. FR-035's and
+  AC-SEC-002's «no rate, no commission per purchase» for Estado read with this change.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A business access signs in and sees its welcome (Priority: P1)
@@ -154,8 +164,9 @@ see it in Compras with today's totals; the guest's «Mis puntos» shows the poin
 2. **Given** location permission is denied, unavailable or times out, **When** the cashier tries to
    register, **Then** «Registrar compra» stays blocked, a notice explains how to turn location on
    (iOS and Android) with «Reintentar», and the amount and photo stay filled in.
-3. **Given** no photo, **When** the cashier tries to register, **Then** the form asks for the
-   invoice photo and saves nothing.
+3. **Given** no photo, **When** the cashier registers, **Then** the purchase is saved without one,
+   with its total and location. *(2026-12-21, spec 039 FR-030: until then the form asked for the
+   photo and saved nothing.)*
 4. **Given** a validation that already has a purchase, **When** a second registration arrives for
    it (another tap, another phone, a retry), **Then** no second purchase is created: a retry from
    the same send returns the saved purchase, and a different phone is told it was already
@@ -391,9 +402,10 @@ its purchases still name it.
 - **FR-015**: A purchase MUST follow a valid validation of the same business made within the last 24
   hours (device time for a queued purchase), and each validation MUST have at most one purchase.
 - **FR-016**: A purchase MUST have the total before the discount in whole colones (from ₡1 to
-  ₡5 000 000), an invoice photo, and the phone's location with its accuracy taken at registration.
-  Without a location, registration MUST be blocked (C18); the notice MUST explain how to turn
-  location on in iOS and Android, offer «Reintentar», and keep the amount and photo.
+  ₡5 000 000), an optional invoice photo, and the phone's location with its accuracy taken at
+  registration. Without a location, registration MUST be blocked (C18); the notice MUST explain how
+  to turn location on in iOS and Android, offer «Reintentar», and keep the amount and photo.
+  *(2026-12-21, spec 039 FR-030: the photo is optional; the location stays required.)*
 - **FR-017**: The form MUST show what the guest pays after the business's discount, and that the guest
   earns 1 point per ₡1 000.
 - **FR-018**: A purchase MUST keep a copy of the offer that was current at its validation (guest
@@ -512,7 +524,7 @@ its purchases still name it.
   active (with the first and last sign-in) or removed.
 - **Code validation**: one attempt by an access at a business: the code matched (or the capped typed
   text), the result, the time. A valid one can lead to one purchase or redemption within 24 hours.
-- **Purchase**: one per validation; total before the discount in colones, invoice photo, location
+- **Purchase**: one per validation; total before the discount in colones, invoice photo if any, location
   and accuracy, offer snapshot (three rates), registered by, device time, arrival time, corrected
   or cancelled time, status.
 - **Points entry** (from 028): the code's ledger, now credited by purchases, adjusted by
@@ -534,7 +546,8 @@ its purchases still name it.
 - **SC-002**: A cashier can register a purchase (amount, photo, confirm) in under 45 seconds after a
   valid result, on the first try, in usability checks with three people who have not seen the
   panel.
-- **SC-003**: No purchase can be saved without a valid validation, a photo and a location, and no
+- **SC-003**: No purchase can be saved without a valid validation and a location (a photo is
+  optional since spec 039), and no
   validation ever has two purchases, proven by tests that retry, race and replay.
 - **SC-004**: For every role (Dueño, Caja, an access of another business, a host, a guest, staff) the
   tests prove each page and action allows or refuses exactly as the role matrix says, with zero

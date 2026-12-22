@@ -115,7 +115,7 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
 
   // Spec 040 FR-H05: anyone with the house's QR gets the house and Emergencias, nothing else.
-  await views.selectOption({ label: "Cualquiera con el QR de la casa" });
+  await views.selectOption({ label: "Con el enlace de la casa" });
   await expect(page).toHaveURL(/view=property/);
   await expect(guest.getByText("Abre el enlace que te envió tu anfitrión")).toBeVisible();
   await expect(guest.locator("details.arrival")).toHaveCount(0);
@@ -172,7 +172,7 @@ test("on a desktop the guest page is a phone beside the controls", async ({ page
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/es/properties/${guide.propertyId}/guide/preview?view=stay`);
   const guests = page.getByRole("group", { name: "Ver como" });
-  await guests.getByRole("radio", { name: "Cualquiera con el QR de la casa" }).check();
+  await guests.getByRole("radio", { name: "Con el enlace de la casa" }).check();
   await expect(page).toHaveURL(/view=property/);
   // Spec 040 FR-H05: the house's QR alone shows the house, with no «Llegada».
   await expect(guest.getByText("Abre el enlace que te envió tu anfitrión")).toBeVisible();
@@ -190,7 +190,7 @@ test("on a desktop the guest page is a phone beside the controls", async ({ page
     await route.continue().catch(() => undefined);
   });
   const asked = page.waitForRequest(first);
-  await guests.getByRole("radio", { name: "Cualquiera con el QR de la casa" }).check();
+  await guests.getByRole("radio", { name: "Con el enlace de la casa" }).check();
   const request = await asked;
   const cancelled = page.waitForEvent("requestfailed", (failed) => failed === request);
   await guests.getByRole("radio", { name: "Huésped durante su estadía" }).check();

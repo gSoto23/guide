@@ -110,7 +110,7 @@ describe("admin accounts (T047)", () => {
     expect((await adminCall(ctx, staff, "GET", "/accounts?page=0")).statusCode).toBe(422);
   });
 
-  it("marks demo accounts and accounts at their monthly cap", async () => {
+  it("marks accounts at their monthly cap", async () => {
     const capped = (await newOwner(ctx, `${tag}-cap`)).workspaceId;
     await db.query(`UPDATE workspace SET ai_reply_monthly_limit = 3 WHERE id = $1`, [capped]);
     const propertyId = await insertProperty(db, capped, { name: "Cabina Tope" });
@@ -167,32 +167,29 @@ describe("admin accounts (T047)", () => {
     );
     expect(atCap.items.every((item) => item.status === "at_cap")).toBe(true);
     expect(atCap.totals.accounts).toBe(6);
+    // Spec 039: the «Al tope» chip counts what the filter lists (the cap's SQL and its status agree).
+    expect(atCap.counts.atCap).toBe(6);
+    expect(atCap.counts.all).toBeGreaterThanOrEqual(9);
     for (const id of [freeBelow, proBelow, toppedUp]) {
       expect((await account(id)).status).toBe("ok");
     }
 
-    await db.query(`UPDATE workspace SET demo = true WHERE id = $1`, [capped]);
-    expect((await account(capped)).status).toBe("demo");
-    // Spec 035 FR-012: the list and its totals leave demo out unless «Incluir demo» is ticked.
+    // Spec 039 FR-001: «Incluir demo» is gone, so its query parameter is refused.
     const q = encodeURIComponent(`${tag}-cap`);
-    const real = (await adminCall(ctx, staff, "GET", `/accounts?q=${q}`)).json<AccountList>();
-    expect(real.items.map((item) => item.workspaceId)).not.toContain(capped);
-    expect(real.totals.accounts).toBe(real.items.length);
-    const withDemo = (
-      await adminCall(ctx, staff, "GET", `/accounts?q=${q}&includeDemo=true`)
-    ).json<AccountList>();
-    expect(withDemo.items.map((item) => item.workspaceId)).toContain(capped);
-    expect(withDemo.totals.accounts).toBe(withDemo.items.length);
+    expect(
+      (await adminCall(ctx, staff, "GET", `/accounts?q=${q}&includeDemo=true`)).statusCode,
+    ).toBe(422);
   });
 
   it("sets each house's plan, the cap, prices and extra houses, refusing a stale page", async () => {
     const first = await insertProperty(db, workspaceId, { name: "Casa Uno" });
     const second = await insertProperty(db, workspaceId, { name: "Casa Dos" });
     const opened = await account();
+    // By name, not by when they were added (spec 039 FR-111): «Casa Dos» before «Casa Uno».
     expect(opened).toMatchObject({
       houses: [
-        { id: first, name: "Casa Uno", plan: "free", status: "active" },
         { id: second, name: "Casa Dos", plan: "free", status: "active" },
+        { id: first, name: "Casa Uno", plan: "free", status: "active" },
       ],
       custom: { aiReplies: null },
       prices: { proCents: null, businessCents: null },
@@ -341,7 +338,7 @@ describe("admin accounts (T047)", () => {
     expect(await lastRecord("account.top_up_added")).toMatchObject({
       staff_user_id: staffUserId,
       target_id: topUp!.id,
-      after: { workspaceId, replies: 50, note: "Recarga de prueba", demo: false },
+      after: { workspaceId, replies: 50, note: "Recarga de prueba" },
     });
     expect(await lastEvent("workspace.ai_top_up_added")).toMatchObject({
       actor_user_id: staffUserId,

@@ -108,7 +108,10 @@ describe("admin businesses (T023)", () => {
       accesses: [],
     });
     expect(created.history).toEqual([
-      expect.objectContaining({ action: "business.created", staffName: expect.any(String) }),
+      expect.objectContaining({
+        action: "business.created",
+        staffName: expect.stringMatching(/\S/),
+      }),
     ]);
     const [record] = await records(created.id);
     expect(record).toMatchObject({
@@ -213,7 +216,7 @@ describe("admin businesses (T023)", () => {
       revision: 0,
     });
     const all = (await adminCall(ctx, staff, "GET", "/businesses")).json<BusinessList>();
-    // Spec 035 FR-012: without «Incluir demo» the list and the counts are real businesses only.
+    // Spec 035 FR-012: the list and the counts read the same rows.
     expect(all.counts.all).toBe(all.items.length);
     expect(all.counts.warned).toBeGreaterThanOrEqual(1);
     expect(all.counts.all).toBe(all.counts.active + all.counts.warned + all.counts.out);
@@ -232,27 +235,90 @@ describe("admin businesses (T023)", () => {
     expect(bad.statusCode).toBe(422);
   });
 
-  it("counts exactly the businesses it lists, with or without «Incluir demo» (spec 035 D-03)", async () => {
-    const demoId = await insertBusiness(db, { name: "AAA Demo Soda", country: "CR", demo: true });
-    const real = (await adminCall(ctx, staff, "GET", "/businesses")).json<BusinessList>();
-    expect(real.items.map((item) => item.id)).not.toContain(demoId);
-    expect(real.items.every((item) => !item.demo)).toBe(true);
-    expect(real.counts.all).toBe(real.items.length);
-    const withDemo = (
-      await adminCall(ctx, staff, "GET", "/businesses?includeDemo=true")
-    ).json<BusinessList>();
-    expect(withDemo.items.find((item) => item.id === demoId)).toMatchObject({ demo: true });
-    expect(withDemo.counts.all).toBe(withDemo.items.length);
-    // Other files' demo businesses may share this database.
-    const { rows } = await db.query<{ n: number }>(
-      `SELECT count(*)::int AS n FROM business WHERE demo AND status = 'active'`,
-    );
-    expect(rows[0]!.n).toBeGreaterThanOrEqual(1);
-    expect(withDemo.counts.active).toBe(real.counts.active + rows[0]!.n);
+  it("counts exactly the businesses it lists, every business alike (spec 035 D-03, spec 039)", async () => {
+    const added = await insertBusiness(db, { name: "AAA Soda Una Red", country: "CR" });
+    const all = (await adminCall(ctx, staff, "GET", "/businesses")).json<BusinessList>();
+    expect(all.items.map((item) => item.id)).toContain(added);
+    expect(all.counts.all).toBe(all.items.length);
     const active = (
       await adminCall(ctx, staff, "GET", "/businesses?status=active")
     ).json<BusinessList>();
-    expect(active.items.length).toBe(real.counts.active);
+    expect(active.items.length).toBe(all.counts.active);
+    // Spec 039 FR-001: «Incluir demo» is gone, so its query parameter is refused.
+    expect((await adminCall(ctx, staff, "GET", "/businesses?includeDemo=true")).statusCode).toBe(
+      422,
+    );
+  });
+
+  it("gives each row its offer, reason, photo and month's sales, and the detail its money (spec 039)", async () => {
+    const shop = await insertBusiness(db, {
+      name: "AAA Cafetería Dibujo",
+      country: "CR",
+      latitude: 10.4713,
+      longitude: -84.6453,
+      discountBp: 1500,
+    });
+    await db.query(`UPDATE business SET status = 'warned', status_reason = $2 WHERE id = $1`, [
+      shop,
+      "No registró 3 compras",
+    ]);
+    const all = (await adminCall(ctx, staff, "GET", "/businesses")).json<BusinessList>();
+    expect(all.month).toMatch(/^\d{4}-\d{2}$/);
+    // The helper's offer: 15 % off, 5 % for Guidesk and 3 % for the host, so the business pays 8 %.
+    expect(all.items.find((item) => item.id === shop)).toMatchObject({
+      status: "warned",
+      statusReason: "No registró 3 compras",
+      offer: { guestDiscountBp: 1500, businessPaysBp: 800 },
+      photoUrl: null,
+      monthSalesCrc: 0,
+      missing: ["photo"],
+    });
+    const fresh = await create({ name: "AAA Cafetería Sin Oferta" });
+    const listed = (await adminCall(ctx, staff, "GET", "/businesses")).json<BusinessList>();
+    expect(listed.items.find((item) => item.id === fresh.id)).toMatchObject({
+      offer: null,
+      statusReason: null,
+    });
+
+    const before = (
+      await adminCall(ctx, staff, "GET", `/businesses/${shop}`)
+    ).json<BusinessDetail>();
+    expect(before.sales).toEqual({
+      month: all.month,
+      salesCrc: 0,
+      purchases: 0,
+      commissionCrc: 0,
+    });
+    expect(before.lastStatement).toBeNull();
+    for (const [month, status, paidOn] of [
+      ["2022-10", "paid", "2022-11-08"],
+      ["2022-11", "sent", null],
+    ] as const) {
+      await db.query(
+        `INSERT INTO business_statement (business_id, month, purchases_count, sales_crc,
+           commission_crc, credits_crc, total_crc, invoice_reference, status, due_on, paid_on,
+           paid_method)
+         VALUES ($1, $2, 1, 10000, 800, 0, 800, $3, $4, '2022-12-10', $5, $6)`,
+        [
+          shop,
+          month,
+          `SIM-${month}-${shop.slice(0, 8)}`,
+          status,
+          paidOn,
+          paidOn ? "transfer" : null,
+        ],
+      );
+    }
+    const after = (
+      await adminCall(ctx, staff, "GET", `/businesses/${shop}`)
+    ).json<BusinessDetail>();
+    // Spec 039 review: still sent, but past its due day, so it reads overdue as in «Cobros».
+    expect(after.lastStatement).toEqual({
+      month: "2022-11",
+      totalCrc: 800,
+      status: "overdue",
+      paidOn: null,
+    });
   });
 
   it("follows the status rules, and asks for a fresh passkey to take a business out", async () => {

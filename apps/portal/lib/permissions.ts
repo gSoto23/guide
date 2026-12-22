@@ -25,8 +25,12 @@ export const PICKER_ROUTES = [
   "/:locale/admin/businesses/:businessId",
 ] as const;
 
-/** next.config.ts source of «Registrar compra», where a purchase needs the phone's location. */
-export const PURCHASE_ROUTE = "/:locale/provider/validate/:code/purchase";
+/**
+ * next.config.ts source of a validation's page, where its purchase is registered and needs the
+ * phone's location (spec 029 C18). Spec 039 put the purchase form on the result page itself («Código
+ * y compra, juntos»), so the result page is the one page of the panel with the location.
+ */
+export const PURCHASE_ROUTE = "/:locale/provider/validate/:code";
 
 /**
  * next.config.ts source of the provider pages with a benefit code in the URL: the result,

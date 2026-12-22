@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Header, HttpCode, Post, Query, Req } from "@nestjs/common";
-import type { FastifyRequest } from "fastify";
+import { Body, Controller, Get, Header, HttpCode, Post, Query, Req, Res } from "@nestjs/common";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import {
+  auditPurchasesExportQuerySchema,
   auditPurchasesQuerySchema,
   codeLookupSchema,
   purchaseCancellationSchema,
@@ -43,8 +44,8 @@ export class PurchasesAuditController {
       month?: string;
       businessId?: string;
       codeId?: string;
+      photo?: "none";
       page?: number;
-      includeDemo?: "true" | "false";
     },
   ): Promise<AuditPage<AuditPurchaseRow>> {
     return this.purchases.list({
@@ -52,9 +53,30 @@ export class PurchasesAuditController {
       month: query.month,
       businessId: query.businessId,
       codeId: query.codeId,
+      photo: query.photo,
       page: query.page ?? 1,
-      includeDemo: query.includeDemo === "true",
     });
+  }
+
+  /** Spec 039 review: «Exportar», the list with the same filters as a CSV. Declared before `:id`. */
+  @Get("purchases/export")
+  async exportCsv(
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Query(new ZodValidationPipe(auditPurchasesExportQuerySchema))
+    query: {
+      tab: "invoices" | "all";
+      month?: string;
+      businessId?: string;
+      codeId?: string;
+      photo?: "none";
+    },
+  ): Promise<string> {
+    const { name, csv } = await this.purchases.exportCsv(staffCaller(request), query);
+    reply.header("content-type", "text/csv; charset=utf-8");
+    reply.header("content-disposition", `attachment; filename="guidesk-compras-${name}.csv"`);
+    reply.header("cache-control", "no-store");
+    return csv;
   }
 
   @Get("purchases/:purchaseId")

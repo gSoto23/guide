@@ -51,8 +51,7 @@ const share = (numerator: number, denominator: number): Share => ({
 
 /**
  * The cohort: users who signed up between `from` and `to` (Costa Rica days, inclusive; spec 035
- * FR-037). Demo workspaces (feature 014) are left out of every metric, and so are users whose only
- * workspaces are demo ones.
+ * FR-037).
  */
 export async function pilotMetrics(
   db: Database,
@@ -63,17 +62,9 @@ export async function pilotMetrics(
   const users = sql`
     SELECT u.id, u.created_at FROM "user" u
      WHERE u.created_at >= (${cohort.from}::date)::timestamp AT TIME ZONE ${COSTA_RICA_TIME_ZONE}
-       AND u.created_at < (${cohort.to}::date + 1)::timestamp AT TIME ZONE ${COSTA_RICA_TIME_ZONE}
-       AND NOT (
-         EXISTS (SELECT 1 FROM membership m WHERE m.user_id = u.id)
-         AND NOT EXISTS (
-           SELECT 1 FROM membership m JOIN workspace w ON w.id = m.workspace_id
-            WHERE m.user_id = u.id AND NOT w.demo
-         )
-       )`;
+       AND u.created_at < (${cohort.to}::date + 1)::timestamp AT TIME ZONE ${COSTA_RICA_TIME_ZONE}`;
   const owned = sql`
     SELECT DISTINCT m.workspace_id FROM membership m
-      JOIN workspace w ON w.id = m.workspace_id AND NOT w.demo
      WHERE m.role = 'owner' AND m.user_id IN (SELECT id FROM (${users}) c)`;
 
   const [activation] = (
@@ -82,7 +73,6 @@ export async function pilotMetrics(
       SELECT count(*)::int AS total,
              count(*) FILTER (WHERE EXISTS (
                SELECT 1 FROM membership m
-                 JOIN workspace w ON w.id = m.workspace_id AND NOT w.demo
                  JOIN property p ON p.workspace_id = m.workspace_id
                  JOIN guide_open_daily g ON g.property_id = p.id
                 WHERE m.user_id = c.id AND m.role = 'owner'
@@ -98,7 +88,6 @@ export async function pilotMetrics(
         SELECT c.id, min(v.published_at) AS first_publish, c.created_at
           FROM c
           JOIN membership m ON m.user_id = c.id AND m.role = 'owner'
-          JOIN workspace w ON w.id = m.workspace_id AND NOT w.demo
           JOIN guide gd ON gd.workspace_id = m.workspace_id
           JOIN guide_version v ON v.guide_id = gd.id AND v.cause = 'publish'
          GROUP BY c.id, c.created_at

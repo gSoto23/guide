@@ -132,7 +132,8 @@ export const api = new sst.aws.Service("Api", {
   link: linked,
   environment: {
     NODE_ENV: "production",
-    // Spec 027: the admin portal's demo-account endpoint reads STAGE and refuses production.
+    // Spec 039: the seed and reset commands, run as one-off API tasks, read STAGE and refuse
+    // production.
     STAGE: $app.stage,
     PORT: "4000",
     PORTAL_URL: portalUrl,

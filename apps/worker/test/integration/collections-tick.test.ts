@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { createDb, type DbHandle } from "@guidesk/db";
+import { costaRicaDate, statementStatusOn } from "@guidesk/domain";
 import type { EmailMessage } from "@guidesk/integrations";
 import {
   createCollectionsTickHandler,
@@ -116,6 +117,25 @@ describe("collections-tick (spec 031 US2)", () => {
     const state = await stateOf(id);
     expect(state.reminder_1_at).not.toBeNull();
     expect(state.reminder_2_at).not.toBeNull();
+  });
+
+  it("marks overdue at the same instant as the screens' rule: the due day is not, from midnight in Costa Rica it is (spec 039 FR-095)", async () => {
+    const cases = [
+      { at: "2026-12-10T18:00:00Z", expected: "sent" }, // the due day, noon in Costa Rica
+      { at: "2026-12-11T05:59:59Z", expected: "sent" }, // 23:59:59 on the due day
+      { at: "2026-12-11T06:00:01Z", expected: "overdue" }, // 00:00:01 the day after
+    ] as const;
+    for (const { at, expected } of cases) {
+      const id = await aStatement(await aShop(`Soda Medianoche ${at}`), { commission: 3_000 });
+      await tick(at);
+      const stored = (await stateOf(id)).status;
+      const shown = statementStatusOn(
+        { status: "sent", totalCrc: 3_000, dueOn: "2026-12-10" },
+        costaRicaDate(new Date(at)),
+      );
+      expect([at, stored]).toEqual([at, expected]);
+      expect([at, shown]).toEqual([at, expected]);
+    }
   });
 
   it("reminds a statement whose payment was undone after the due date (audit S6)", async () => {

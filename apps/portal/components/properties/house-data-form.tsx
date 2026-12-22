@@ -146,6 +146,10 @@ export function HouseDataForm({
     const key = `fields.${field.split(".")[0]}`;
     return t.has(key) ? t(key) : field;
   };
+  // Spec 039 (the auditor's condition 4): the public example stay's house shows its codes to anyone.
+  const publicExample = saved.publicExample ? (
+    <p className="field-warning">{t("publicExample")}</p>
+  ) : null;
 
   return (
     <form onSubmit={save} className="house-form" noValidate>
@@ -197,6 +201,7 @@ export function HouseDataForm({
       </FormSection>
 
       <FormSection title={t("wifi")} description={t("sections.wifiHelp")} disabled={readOnly}>
+        {publicExample}
         <label>
           {t("network")}
           <input
@@ -237,6 +242,7 @@ export function HouseDataForm({
       </FormSection>
 
       <FormSection title={t("sections.access")} description={t("sections.accessHelp")}>
+        {publicExample}
         <AccessMethodField
           method={form.accessMethod}
           onMethod={(accessMethod) => set({ accessMethod })}

@@ -43,7 +43,9 @@ frame and the placeholder showed under it.
   copy, whose frames carry `data-src` instead of `src` (026 FR-006). The sheets restore `src` when
   they open, but the «Llegada» page and a business page only did so on an `online` event, which
   never comes when the phone was online all along. That copy shows the banner «Sin conexión. Copia
-  guardada de las …». Whether that is what the founder saw is an open question for the coordinator.
+  guardada de las …». On 2026-12-21 the founder confirmed the map loads on their iPhone on staging
+  at c7fac57, so the fix is confirmed. They didn't say whether that banner was there when it
+  failed before, so the original cause stays unconfirmed.
 
 ### User Story 1: A sheet opens cleanly on a phone (Priority: P1)
 

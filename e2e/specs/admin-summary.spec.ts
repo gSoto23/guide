@@ -8,7 +8,7 @@ import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
  * Spec 033 US1 and US6 (T034): «Resumen» shows the month's network from a seed (two purchases at
  * a business of this run, read as deltas, since earlier specs leave purchases behind), what waits
  * for staff, and sales by business; a past month drops this month's sales. On a phone the bar
- * holds Resumen, Comercios and Compras, and «Más» the other four. Axe at 390 and 1280 px.
+ * holds Resumen, Comercios and Compras, and «Más» the other four and the link back (spec 039). Axe at 390 and 1280 px.
  * All data is fictional.
  */
 
@@ -51,50 +51,54 @@ test("staff read the month's network in «Resumen» and reach every destination 
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await openAdmin(page);
-  await expect(page.getByText(/^La red · .+, al día \d+$/)).toBeVisible();
+  await expect(page.getByText(/^La red en .+, al día \d+$/)).toBeVisible();
   const tiles = page.getByRole("list", { name: "El mes en números" });
-  await expect(tiles.locator(".stat-tile").filter({ hasText: "Compras del mes" })).toContainText(
-    String(before.tiles.purchases + 2),
-  );
-  await expect(tiles.locator(".stat-tile").filter({ hasText: "Ventas en la red" })).toContainText(
-    money(before.tiles.salesCrc + 7_000_000),
-  );
-  const sales = page.getByRole("list", { name: /^Ventas por comercio · / });
+  const salesTile = tiles.locator(".stat-tile").filter({ hasText: "Ventas en la red" });
+  await expect(salesTile).toContainText(money(before.tiles.salesCrc + 7_000_000));
+  await expect(salesTile).toContainText(`${before.tiles.purchases + 2} compras`);
+  const sales = page.getByRole("list", { name: "Ventas por comercio" });
   await expect(sales.getByRole("listitem").filter({ hasText: soda })).toContainText(
     money(7_000_000),
   );
   // Two purchases within 10 minutes at one business open a warning; both invoices await review.
-  const pending = page.getByRole("region", { name: "Pendientes" });
-  await expect(pending.getByRole("link", { name: /Avisos de códigos/ })).toBeVisible();
-  await expect(pending.getByRole("link", { name: /Facturas por revisar/ })).toBeVisible();
+  const pending = page.getByRole("region", { name: "Por atender" });
+  await expect(pending.getByRole("link", { name: /avisos? de códigos/ })).toBeVisible();
+  await expect(pending.getByRole("link", { name: /compras? por revisar/ })).toBeVisible();
   await expectNoViolations(page, "admin summary at 1280 px");
 
   // A past month: no «al día», and this run's sales are not in it.
   const month = page.getByRole("combobox", { name: "Mes" });
   await month.selectOption({ index: 1 });
-  await expect(page.getByText(/^La red · [^,]+$/)).toBeVisible();
-  await expect(page.getByRole("region", { name: /^Ventas por comercio · / })).not.toContainText(
+  await expect(page.getByText(/^La red en [^,]+$/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Ventas por comercio" })).not.toContainText(
     soda,
   );
-  // «Incluir demo» says the figures count the demo too.
-  await page.getByRole("checkbox", { name: "Incluir demo" }).check();
-  await expect(page.getByText(/^Marcada, la lista y sus cifras incluyen la demo\./)).toBeVisible();
+  // One network: no «Incluir demo» (spec 039 FR-001).
+  await expect(page.getByRole("checkbox", { name: "Incluir demo" })).toHaveCount(0);
 
-  // Pendientes leads into A4.
+  // «Por atender» leads into A4.
   await month.selectOption({ index: 0 });
-  await pending.getByRole("link", { name: /Facturas por revisar/ }).click();
+  await pending.getByRole("link", { name: /compras? por revisar/ }).click();
   await expect(page).toHaveURL(/\/es\/admin\/purchases\/invoices$/);
-  await expect(page.getByRole("heading", { name: "Compras y auditoría", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Compras", level: 1 })).toBeVisible();
 
   // On a phone: three destinations and «Más» in the bar; the other four under «Más».
   await page.setViewportSize({ width: 390, height: 844 });
   await openAdmin(page);
   const bar = page.locator(".admin-bottom-bar");
-  await expect(bar.getByRole("link")).toHaveText(["Resumen", "Comercios", "Compras"]);
+  // Compras may carry its count («7 por atender»), so each name starts the link's text.
+  await expect(bar.getByRole("link")).toHaveText([/^Resumen/, /^Comercios/, /^Compras/]);
   await expectNoViolations(page, "admin summary at 390 px");
   await bar.getByRole("button", { name: "Más" }).click();
   const more = page.locator("#admin-more-menu");
-  await expect(more.getByRole("link")).toHaveText(["Souvenirs", "Cobros", "Pagos", "Cuentas"]);
+  await expect(more.getByRole("link")).toHaveText([
+    /^Souvenirs/,
+    /^Cobros/,
+    /^Pagos/,
+    /^Cuentas/,
+    "Usuarios",
+    "Portal de anfitrión",
+  ]);
   await more.getByRole("link", { name: "Cobros" }).click();
   await expect(page).toHaveURL(/\/es\/admin\/collections$/);
   await expect(bar.getByRole("button", { name: "Más" })).toHaveClass(/is-current/);

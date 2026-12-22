@@ -4,7 +4,18 @@
  * Generated from `getAuthTables()` for our options (email OTP, two-factor, passkey, database
  * rate limiting, Guidesk additional fields). Regenerate when plugins or fields change.
  */
-import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
@@ -13,22 +24,34 @@ const updatedAt = () =>
     .defaultNow()
     .$onUpdate(() => new Date());
 
-export const user = pgTable("user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  image: text("image"),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-  twoFactorEnabled: boolean("two_factor_enabled").default(false),
-  // Guidesk additional fields (spec 001 data model §1)
-  preferredLanguage: text("preferred_language").default("es"),
-  isStaff: boolean("is_staff").default(false),
-  lastWorkspaceId: text("last_workspace_id"),
-  deletedAt: timestamp("deleted_at", { withTimezone: true }),
-  purgeAfter: timestamp("purge_after", { withTimezone: true }),
-});
+export const user = pgTable(
+  "user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    twoFactorEnabled: boolean("two_factor_enabled").default(false),
+    // Guidesk additional fields (spec 001 data model §1)
+    preferredLanguage: text("preferred_language").default("es"),
+    isStaff: boolean("is_staff").default(false),
+    // Spec 039: the one administrator who adds and removes the others. Never read or written by the
+    // request role or through the auth library; only the terminal command sets it.
+    isMaster: boolean("is_master").notNull().default(false),
+    lastWorkspaceId: text("last_workspace_id"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    purgeAfter: timestamp("purge_after", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("user_one_master")
+      .on(t.isMaster)
+      .where(sql`${t.isMaster}`),
+    check("user_master_is_staff", sql`NOT ${t.isMaster} OR ${t.isStaff} IS TRUE`),
+  ],
+);
 
 export const session = pgTable(
   "session",

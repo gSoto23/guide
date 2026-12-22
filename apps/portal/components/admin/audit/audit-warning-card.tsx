@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import type { AuditWarningRow } from "@guidesk/contracts";
 import { auditHref, formatMoment } from "@/lib/admin/audit";
 import { formatShortDay } from "@/lib/provider/format";
-import { DemoBadge } from "../demo";
 
 /**
  * One warning (spec 033 FR-014 to FR-016, UI plan A4 `AuditWarningCard`): the rule in words, the
@@ -53,7 +52,6 @@ export function AuditWarningCard({
           <span key={business.id}>
             {index > 0 ? ", " : null}
             {business.name}
-            {business.demo ? <DemoBadge /> : null}
           </span>
         ))}
       </p>

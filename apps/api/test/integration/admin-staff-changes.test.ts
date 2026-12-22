@@ -35,10 +35,8 @@ let pool: pg.Pool;
 let staff: { email: string; cookie: string; userId: string };
 let other: { email: string; cookie: string; userId: string };
 let place: AuditPlace;
-let demoPlace: AuditPlace;
 let shop: Till;
 let ownerless: Till;
-let demoShop: Till;
 const OWNER = uniqueEmail("dueno-cambios");
 
 const BRIDGETOWN = { latitude: 13.0975, longitude: -59.6167 };
@@ -66,8 +64,7 @@ async function queuedEmails(template: string, to: string) {
 }
 
 async function anOldPurchase(till = shop, totalCrc = 10_000) {
-  // A demo business only takes codes from demo houses (spec 031b FR-004).
-  const code = await aCode(db, till === demoShop ? demoPlace : place);
+  const code = await aCode(db, place);
   const purchaseId = await aPurchase(db, till, code, {
     deviceTime: TWO_HOURS_AGO(),
     totalCrc,
@@ -94,17 +91,6 @@ beforeAll(async () => {
     [team.workspaceId, BRIDGETOWN.latitude, BRIDGETOWN.longitude, team.owner.userId],
   );
   place = { workspaceId: team.workspaceId, propertyId: rows[0]!.id };
-  const demoTeam = await seedTeam(ctx, db, "cambios-demo");
-  await db.query(`UPDATE workspace SET demo = true WHERE id = $1`, [demoTeam.workspaceId]);
-  const { rows: demoHouse } = await db.query<{ id: string }>(
-    `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source, country,
-       time_zone, latitude, longitude, created_by)
-     VALUES ($1, 'Casa Demo BB', ARRAY['es'], 'ready', 'manual', 'BB',
-       'America/Barbados', $2, $3, $4)
-     RETURNING id`,
-    [demoTeam.workspaceId, BRIDGETOWN.latitude, BRIDGETOWN.longitude, demoTeam.owner.userId],
-  );
-  demoPlace = { workspaceId: demoTeam.workspaceId, propertyId: demoHouse[0]!.id };
   shop = await aTill(
     db,
     await insertBusiness(db, { name: "Cou-cou Corregido", country: "BB", ...BRIDGETOWN }),
@@ -112,10 +98,6 @@ beforeAll(async () => {
   ownerless = await aTill(
     db,
     await insertBusiness(db, { name: "Sin Dueño BB", country: "BB", ...BRIDGETOWN }),
-  );
-  demoShop = await aTill(
-    db,
-    await insertBusiness(db, { name: "Demo BB", country: "BB", demo: true, ...BRIDGETOWN }),
   );
   await db.query(
     `INSERT INTO business_access (business_id, email, role, status, activated_at)
@@ -308,11 +290,9 @@ describe("«Anular compra» (US3)", () => {
 });
 
 describe("«Canjes» and «Revertir canje» (US2)", () => {
-  it("lists redemptions by month, business and code, leaving demo businesses out", async () => {
+  it("lists redemptions by month, business and code", async () => {
     const { code } = await anOldPurchase(shop, 20_000);
     const first = await aRedemption(pool, shop, code, 5, 2_500);
-    const demo = await anOldPurchase(demoShop, 20_000);
-    const demoRedemption = await aRedemption(pool, demoShop, demo.code, 5, 2_500);
     const listed = await call("GET", `/redemptions?businessId=${shop.businessId}`);
     expect(listed.statusCode, listed.body).toBe(200);
     const page = listed.json<AuditPage<AuditRedemptionRow>>();
@@ -324,11 +304,7 @@ describe("«Canjes» and «Revertir canje» (US2)", () => {
       code: { codeId: code.codeId, masked: expect.stringMatching(/^BGI-••••-/) },
     });
     const all = (await call("GET", "/redemptions")).json<AuditPage<AuditRedemptionRow>>();
-    expect(all.items.map((row) => row.id)).not.toContain(demoRedemption);
-    const withDemo = (await call("GET", "/redemptions?includeDemo=true")).json<
-      AuditPage<AuditRedemptionRow>
-    >();
-    expect(withDemo.items.map((row) => row.id)).toContain(demoRedemption);
+    expect(all.items.map((row) => row.id)).toContain(first);
     const byCode = (await call("GET", `/redemptions?codeId=${code.codeId}`)).json<
       AuditPage<AuditRedemptionRow>
     >();

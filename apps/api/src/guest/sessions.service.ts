@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type { BookingChannel, GuestSession, StayExchangeResponse } from "@guidesk/contracts";
 import {
   calendarFeed,
@@ -13,6 +13,7 @@ import {
   workspace,
 } from "@guidesk/db";
 import {
+  EXAMPLE_STAY,
   handoffChannelOf,
   endedBy,
   isStayToken,
@@ -41,6 +42,13 @@ import { hashToken, StayLinkSecrets } from "./stay-link-secrets.js";
 const EXCHANGES_PER_HOUR = 60;
 const EXCHANGE_BUCKETS = { token: "guest-exchange", tv: "guest-tv-ticket" } as const;
 const LAST_SEEN_EVERY_MS = 5 * 60 * 1000;
+/** Spec 039: how long a device session on the public example stay lasts, cookie and row. */
+const EXAMPLE_SESSION_MS = EXAMPLE_STAY.sessionHours * 3_600_000;
+
+/** Whether a device session on this stay is too old to use (the public example stay's 24 hours). */
+function expiredExample(stayRow: Pick<typeof stay.$inferSelect, "publicExample">, createdAt: Date) {
+  return stayRow.publicExample && Date.now() - createdAt.getTime() >= EXAMPLE_SESSION_MS;
+}
 
 /** A stay link ready to open a session: from its token (`/s/`) or from a reservation (spec 040). */
 export interface SessionLink {
@@ -59,6 +67,8 @@ export interface GuestDevice {
   sessionId: string;
   stayLinkId: string;
   stayId: string;
+  /** Spec 039: the session is on the stage's public example stay. */
+  publicExample: boolean;
   verified: boolean;
   lockedUntil: Date | null;
   context: LockContext;
@@ -143,7 +153,7 @@ export class GuestSessions {
       .where(eq(stayLink.tokenHash, hashToken(token)))
       .limit(1);
     if (!row) throw unavailable();
-    return this.open(row, cookieHeader);
+    return this.open(row, cookieHeader, ipKey);
   }
 
   /** One exchange of this address: a stay link's token, or a TV QR's ticket (spec 040 FR-I05). */
@@ -216,11 +226,15 @@ export class GuestSessions {
 
   /**
    * Starts a device session on a stay link, or reuses this device's (research R5): the same cookie,
-   * device limit, window and «ended» notice for a stay link and a reservation (spec 040 FR-H02).
+   * device limit, window and «ended» notice for a stay link, a reservation (spec 040 FR-H02) and the
+   * TV's QR (FR-I05). The public example stay (spec 039, the auditor's condition 1) has no device
+   * limit: each new session costs one of its network address's hourly allowance instead, and lasts
+   * 24 hours.
    */
   async open(
     row: SessionLink,
     cookieHeader: string | undefined,
+    ipKey: string,
   ): Promise<{ body: StayExchangeResponse; setCookie?: string }> {
     const db = this.context.db;
     const guideUrl = `/g/${row.publicId}`;
@@ -238,6 +252,7 @@ export class GuestSessions {
       const notice = endedBy(context, new Date()) === "stay" ? "ended" : "inactive";
       return { body: { guideUrl, notice } };
     }
+    const example = row.stay.publicExample;
     const existing = this.cookieValue(cookieHeader);
     if (existing) {
       const [reused] = await db
@@ -247,17 +262,24 @@ export class GuestSessions {
           and(
             eq(guideSession.cookieHash, sha256Hex(existing)),
             eq(guideSession.stayLinkId, row.linkId),
+            ...(example
+              ? [gt(guideSession.createdAt, new Date(Date.now() - EXAMPLE_SESSION_MS))]
+              : []),
           ),
         )
         .limit(1);
       if (reused) return { body: { guideUrl, notice: null } };
     }
-    const [devices] = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(guideSession)
-      .where(eq(guideSession.stayLinkId, row.linkId));
-    if ((devices?.count ?? 0) >= STAY_LINK_DEVICE_LIMIT) {
-      return { body: { guideUrl, notice: "device_limit" } };
+    if (example) {
+      await this.countExampleDevice(ipKey);
+    } else {
+      const [devices] = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(guideSession)
+        .where(eq(guideSession.stayLinkId, row.linkId));
+      if ((devices?.count ?? 0) >= STAY_LINK_DEVICE_LIMIT) {
+        return { body: { guideUrl, notice: "device_limit" } };
+      }
     }
     const value = randomBytes(32).toString("base64url");
     await db.insert(guideSession).values({
@@ -271,8 +293,43 @@ export class GuestSessions {
       .update(stay)
       .set({ guideOpenedAt: new Date() })
       .where(and(eq(stay.id, row.stay.id), isNull(stay.guideOpenedAt)));
-    const maxAge = (state.window!.closesAt.getTime() - Date.now()) / 1000;
+    const untilClose = state.window!.closesAt.getTime() - Date.now();
+    const maxAge = (example ? Math.min(untilClose, EXAMPLE_SESSION_MS) : untilClose) / 1000;
     return { body: { guideUrl, notice: null }, setCookie: this.cookie(value, maxAge) };
+  }
+
+  /**
+   * Spec 039 (design D5 §3): one new device session on the public example stay from this network
+   * address (an IPv6 address by its /64, hashed like every guest limit), at most 10 an hour.
+   */
+  private async countExampleDevice(ipKey: string): Promise<void> {
+    const limit = await this.rateLimit.consume(
+      `guide-example:ip:${ipKey}`,
+      EXAMPLE_STAY.devicesPerNetworkHour,
+      3600,
+    );
+    if (!limit.allowed) {
+      throw new ApiProblem(429, "rate_limited", undefined, {
+        retryAfterSeconds: limit.retryAfterSeconds,
+      });
+    }
+  }
+
+  /**
+   * Spec 039 (the auditor's answer (b)): whether this request's guest cookie is a device session on
+   * the public example stay, whose guest writes are refused but for a few.
+   */
+  async onExampleStay(cookieHeader: string | undefined): Promise<boolean> {
+    const value = this.cookieValue(cookieHeader);
+    if (!value) return false;
+    const [row] = await this.context.db
+      .select({ id: guideSession.id })
+      .from(guideSession)
+      .innerJoin(stayLink, eq(stayLink.id, guideSession.stayLinkId))
+      .innerJoin(stay, eq(stay.id, stayLink.stayId))
+      .where(and(eq(guideSession.cookieHash, sha256Hex(value)), eq(stay.publicExample, true)))
+      .limit(1);
+    return row !== undefined;
   }
 
   /**
@@ -293,6 +350,7 @@ export class GuestSessions {
     const [row] = await this.context.db
       .select({
         sessionId: guideSession.id,
+        createdAt: guideSession.createdAt,
         lastSeenAt: guideSession.lastSeenAt,
         verifiedAt: guideSession.verifiedAt,
         stayLinkId: stayLink.id,
@@ -311,7 +369,8 @@ export class GuestSessions {
         ),
       )
       .limit(1);
-    if (!row) return null;
+    // Spec 039: a session on the public example stay counts as none after its 24 hours.
+    if (!row || expiredExample(row.stay, row.createdAt)) return null;
     if (Date.now() - row.lastSeenAt.getTime() > LAST_SEEN_EVERY_MS) {
       await this.context.db
         .update(guideSession)
@@ -322,6 +381,7 @@ export class GuestSessions {
       sessionId: row.sessionId,
       stayLinkId: row.stayLinkId,
       stayId: row.stay.id,
+      publicExample: row.stay.publicExample,
       verified: row.verifiedAt !== null,
       lockedUntil: row.lockedUntil,
       context: {

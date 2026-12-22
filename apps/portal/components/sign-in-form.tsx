@@ -36,9 +36,12 @@ function useScriptReady(): boolean {
 export function SignInForm({
   locale,
   variant = "host",
+  toAdmin = false,
 }: {
   locale: string;
   variant?: "host" | "provider";
+  /** From an administrator's invitation (spec 039): come back to the admin after signing in. */
+  toAdmin?: boolean;
 }) {
   const t = useTranslations("auth");
   const provider = useTranslations("provider.signIn");
@@ -64,7 +67,8 @@ export function SignInForm({
   useEffect(() => {
     if (!isProvider) forgetProviderReturnTo();
     else if (!readReturnTo()) rememberReturnTo(`/${locale}/provider`);
-  }, [isProvider, locale]);
+    if (toAdmin) rememberReturnTo(`/${locale}/admin`);
+  }, [isProvider, locale, toAdmin]);
 
   async function sendCode(event: FormEvent) {
     event.preventDefault();

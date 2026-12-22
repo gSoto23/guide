@@ -73,6 +73,18 @@ describe("PurchaseQueue", () => {
     expect(await add(big, draft(20, 500 * 1024))).toBe("queued");
   });
 
+  it("keeps and sends a purchase without a photo (spec 039 FR-030)", async () => {
+    const store = memoryStore();
+    const sent: (Blob | null)[] = [];
+    const queue = new PurchaseQueue(store, async (item) => {
+      sent.push(item.photo);
+    });
+    expect(await add(queue, { ...draft(1), photo: null })).toBe("queued");
+    expect(await queue.sendAll()).toBe(1);
+    expect(sent).toEqual([null]);
+    expect(store.records.size).toBe(0);
+  });
+
   it("sends oldest first, one at a time, and removes what the server took", async () => {
     const store = memoryStore();
     const sent: string[] = [];

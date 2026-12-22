@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { and, eq, sql } from "drizzle-orm";
 import {
@@ -8,12 +9,15 @@ import {
   conversation,
   createDb,
   property,
+  stay,
   workspace,
   type DbHandle,
 } from "@guidesk/db";
+import { EXAMPLE_STAY, EXAMPLE_STAY_CHAT_LIMIT_TEXT } from "@guidesk/domain";
 import { recordUsage, usageToday } from "../../src/jobs/assistant-pipeline.js";
 import { runAssistantTest } from "../../src/jobs/assistant-test.js";
 import {
+  assistantMessages,
   deps,
   guestSays,
   methods,
@@ -286,6 +290,114 @@ describe("top-ups after the month's allowance (feature 019 US3)", () => {
       "sent",
     );
     expect(await topUpUsed(id)).toBe(0);
+  });
+});
+
+/**
+ * Makes the fixture's workspace the public example's: its house on Business and the example stay,
+ * which the fixture's conversation is on. Returns the stay, to delete after the test.
+ */
+async function asExample(s: Seeded): Promise<string> {
+  await handle.db.update(property).set({ plan: "business" }).where(eq(property.id, s.propertyId));
+  const [row] = await handle.db
+    .insert(stay)
+    .values({
+      workspaceId: s.workspaceId,
+      propertyId: s.propertyId,
+      source: "manual",
+      checkInDate: "2026-11-21",
+      checkoutDate: "2027-12-21",
+      channel: "Directo",
+      publicExample: true,
+    })
+    .returning({ id: stay.id });
+  await handle.db
+    .update(conversation)
+    .set({ stayId: row!.id })
+    .where(eq(conversation.id, s.conversationId));
+  return row!.id;
+}
+
+/** Another device's conversation on the same house and stay. */
+async function otherDevice(s: Seeded, stayId: string): Promise<Seeded> {
+  const [row] = await handle.db
+    .insert(conversation)
+    .values({
+      workspaceId: s.workspaceId,
+      propertyId: s.propertyId,
+      cookieHash: randomUUID().replaceAll("-", "").padEnd(64, "0"),
+      language: "es",
+      stayId,
+    })
+    .returning({ id: conversation.id });
+  return { ...s, conversationId: row!.id };
+}
+
+async function monthReplies(s: Seeded): Promise<number> {
+  const [row] = await handle.db
+    .select({ n: sql<number>`coalesce(sum(${chatUsageDaily.replies}), 0)::int` })
+    .from(chatUsageDaily)
+    .where(eq(chatUsageDaily.workspaceId, s.workspaceId));
+  return Number(row?.n ?? 0);
+}
+
+/**
+ * Spec 039 (the founder's decision of 2026-12-21): the public example's workspace gets at most 200
+ * AI replies a month, a hard ceiling that no custom cap, pack or replies given by staff lift.
+ */
+describe("the public example's month ceiling (spec 039)", () => {
+  it("answers past it with the fixed text and no model call, whatever the caps and top-ups", async () => {
+    const s = await seed();
+    const exampleId = await asExample(s);
+    try {
+      await onPlan(s, { aiReplyMonthlyLimit: 1000 });
+      const pack = await topUp(s, 100, { note: "Paquete de prueba" });
+      const given = await topUp(s, 500, { note: "Respuestas de prueba dadas por Guidesk" });
+      await used(s, EXAMPLE_STAY.repliesPerMonth);
+      const id = await guestSays(s, "¿A qué hora es la salida?");
+      const { deps: d, llm, emails, pushes } = deps();
+      expect(await run(s, d, id)).toBe("held");
+      expect(methods(llm)).toEqual([]);
+      expect((await assistantMessages(s)).at(-1)).toMatchObject({
+        kind: "pause",
+        body: EXAMPLE_STAY_CHAT_LIMIT_TEXT.month.es,
+      });
+      // Nothing counted, no top-up spent, and no one notified.
+      expect(await monthReplies(s)).toBe(EXAMPLE_STAY.repliesPerMonth);
+      expect([await topUpUsed(pack), await topUpUsed(given)]).toEqual([0, 0]);
+      expect(emails).toEqual([]);
+      expect(pushes).toEqual([]);
+    } finally {
+      // One example stay per database: leave none for the other tests.
+      await handle.db.delete(stay).where(eq(stay.id, exampleId));
+    }
+  });
+
+  it("counts a reply before its model call, so two at once from 199 give one answer", async () => {
+    const s = await seed();
+    const exampleId = await asExample(s);
+    try {
+      const pack = await topUp(s, 100, { note: "Paquete de prueba" });
+      await used(s, EXAMPLE_STAY.repliesPerMonth - 1);
+      const other = await otherDevice(s, exampleId);
+      const asked = [
+        { s, id: await guestSays(s, "¿A qué hora es la salida?"), run: deps({ delayMs: 200 }) },
+        { s: other, id: await guestSays(other, "¿Hay parqueo?"), run: deps({ delayMs: 200 }) },
+      ];
+      await Promise.all(asked.map((entry) => run(entry.s, entry.run.deps, entry.id)));
+      const answered = asked.filter((entry) => methods(entry.run.llm).length > 0);
+      expect(answered).toHaveLength(1);
+      const stopped = asked.find((entry) => methods(entry.run.llm).length === 0)!;
+      expect((await assistantMessages(stopped.s)).at(-1)).toMatchObject({
+        kind: "pause",
+        body: EXAMPLE_STAY_CHAT_LIMIT_TEXT.month.es,
+      });
+      // The answer was reply 200, counted once; the pack is untouched.
+      expect(await monthReplies(s)).toBe(EXAMPLE_STAY.repliesPerMonth);
+      expect(await topUpUsed(pack)).toBe(0);
+    } finally {
+      await handle.db.delete(stay).where(eq(stay.id, exampleId));
+    }
   });
 });
 

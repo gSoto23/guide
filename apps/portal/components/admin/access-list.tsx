@@ -8,50 +8,15 @@ import { apiFetch } from "@/lib/api";
 import { focusSoon } from "@/lib/admin/focus";
 import { formatDay } from "@/lib/plan";
 import { problemOf } from "@/lib/properties-api";
-import { Modal } from "../modal";
+import { Avatar } from "../avatar";
+import { RowMenu } from "../row-menu";
 import { useAdminWrite } from "./admin-actions";
 
-/** Confirms removing an access (spec 027 US4 scenario 4). */
-function RemoveDialog({
-  access,
-  busy,
-  onConfirm,
-  onCancel,
-}: {
-  access: BusinessAccess;
-  busy: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const t = useTranslations("admin.accesses");
-  const id = useId();
-  return (
-    <Modal titleId={`${id}-title`} onClose={onCancel}>
-      <h2 id={`${id}-title`} tabIndex={-1}>
-        {t("removeTitle", { email: access.email })}
-      </h2>
-      <p>{t("removeBody")}</p>
-      <div className="actions">
-        <button type="button" className="button button-danger" disabled={busy} onClick={onConfirm}>
-          {t("removeConfirm")}
-        </button>
-        <button
-          type="button"
-          className="button button-secondary"
-          disabled={busy}
-          onClick={onCancel}
-        >
-          {t("cancel")}
-        </button>
-      </div>
-    </Modal>
-  );
-}
-
 /**
- * «Accesos al panel» (spec 027 US4, FR-026, FR-027): one access per email per business, as Dueño
- * or Caja. Pending until the first panel visit, then active with the last visit (spec 029); blocked
- * while the business is out of the network.
+ * «Quién entra al panel» (spec 027 US4, FR-026, FR-027; spec 039 drawing 03): one access per
+ * email per business, as Dueño or Caja. Pending until the first panel visit, then active with the
+ * last visit (spec 029); blocked while the business is out of the network. The role and «Quitar»
+ * are in each row's «…»; «Quitar» asks first.
  */
 export function AccessList({
   detail,
@@ -69,7 +34,6 @@ export function AccessList({
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<BusinessAccessRole>("owner");
   const [emailError, setEmailError] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<BusinessAccess | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const base = `/api/v1/admin/businesses/${detail.id}/accesses`;
@@ -135,7 +99,6 @@ export function AccessList({
         return true;
       });
       if (!done) return;
-      setRemoving(null);
       onChanged(t("removed", { email: access.email }));
       focusSoon(`${id}-add`);
     } catch (caught) {
@@ -146,71 +109,70 @@ export function AccessList({
   }
 
   return (
-    <section className="card" aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`}>{t("title")}</h3>
-      <p className="muted">{t("pendingHelp")}</p>
+    <section className="card screen-card" aria-labelledby={`${id}-title`}>
+      <div className="screen-card-head">
+        <h2 id={`${id}-title`}>{t("title")}</h2>
+        {adding ? null : (
+          <button
+            type="button"
+            className="button button-link"
+            data-focus={`${id}-add`}
+            onClick={() => {
+              setAdding(true);
+              focusSoon(`${id}-email`);
+            }}
+          >
+            {t("add")}
+          </button>
+        )}
+      </div>
       {detail.accesses.length === 0 ? <p className="muted">{t("none")}</p> : null}
-      <ul className="access-list">
+      <ul className="home-rows access-list">
         {detail.accesses.map((access) => (
-          <li key={access.id} className="access-row">
-            <span className="access-email">{access.email}</span>
-            <label>
-              <span className="visually-hidden">{t("roleOf", { email: access.email })}</span>
-              <select
-                value={access.role}
-                disabled={busy}
-                onChange={(event) =>
-                  void changeRole(access, event.target.value as BusinessAccessRole)
-                }
-              >
-                {BUSINESS_ACCESS_ROLES.map((value) => (
-                  <option key={value} value={value}>
-                    {t(`roles.${value}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span
-              className={
-                access.blocked
-                  ? "badge badge-neutral"
-                  : access.status === "active"
-                    ? "badge badge-success"
-                    : "badge badge-waiting"
-              }
-            >
-              {access.blocked
-                ? t("blocked")
-                : access.status === "active"
-                  ? access.lastSeenAt
-                    ? t("lastSeen", { date: formatDay(locale, access.lastSeenAt) })
-                    : t("active")
-                  : t("pending")}
+          <li key={access.id} className="home-task access-row">
+            <Avatar name={null} email={access.email} size={40} />
+            <span className="home-task-text">
+              {/* FR-110: one line, the whole address on hover and to screen readers; the state
+                  goes under it, so the address keeps the row's width. */}
+              <span className="access-email truncate-name" title={access.email}>
+                {access.email}
+              </span>
+              <AccessState access={access} />
+              <span className="home-task-detail">
+                {t("roleLine", {
+                  role: t(`roles.${access.role}`),
+                  help: t(`roleHelp.${access.role}`),
+                })}
+                {access.lastSeenAt && !access.blocked
+                  ? ` · ${t("lastSeen", { date: formatDay(locale, access.lastSeenAt) })}`
+                  : null}
+              </span>
             </span>
-            <button
-              type="button"
-              className="button button-quiet"
-              disabled={busy}
-              data-focus={`${id}-remove-${access.id}`}
-              onClick={() => setRemoving(access)}
-            >
-              {t("remove")}
-              <span className="visually-hidden"> {access.email}</span>
-            </button>
+            <RowMenu
+              label={t("moreActions", { email: access.email })}
+              items={[
+                ...BUSINESS_ACCESS_ROLES.filter((value) => value !== access.role).map((value) => ({
+                  label: t("makeRole", { role: t(`roles.${value}`) }),
+                  disabled: busy,
+                  onSelect: () => changeRole(access, value),
+                })),
+                {
+                  label: t("remove"),
+                  danger: true,
+                  disabled: busy,
+                  confirm: {
+                    title: t("removeTitle", { email: access.email }),
+                    body: t("removeBody"),
+                    action: t("removeConfirm"),
+                  },
+                  onSelect: () => remove(access),
+                },
+              ]}
+            />
           </li>
         ))}
       </ul>
-      {removing ? (
-        <RemoveDialog
-          access={removing}
-          busy={busy}
-          onConfirm={() => void remove(removing)}
-          onCancel={() => {
-            setRemoving(null);
-            focusSoon(`${id}-remove-${removing.id}`);
-          }}
-        />
-      ) : null}
+      <p className="muted access-help">{t("help")}</p>
       <p role="status" className={message ? "alert alert-error" : "visually-hidden"}>
         {message}
       </p>
@@ -267,19 +229,25 @@ export function AccessList({
             </button>
           </div>
         </form>
-      ) : (
-        <button
-          type="button"
-          className="button button-secondary"
-          data-focus={`${id}-add`}
-          onClick={() => {
-            setAdding(true);
-            focusSoon(`${id}-email`);
-          }}
-        >
-          {t("add")}
-        </button>
-      )}
+      ) : null}
     </section>
+  );
+}
+
+/** An access's state: «Pendiente» until the first visit, then «Activo», or «Bloqueado». */
+function AccessState({ access }: { access: BusinessAccess }) {
+  const t = useTranslations("admin.accesses");
+  return (
+    <span
+      className={
+        access.blocked
+          ? "badge badge-neutral"
+          : access.status === "active"
+            ? "badge badge-success"
+            : "badge badge-waiting"
+      }
+    >
+      {access.blocked ? t("blocked") : access.status === "active" ? t("active") : t("pending")}
+    </span>
   );
 }

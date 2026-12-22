@@ -118,7 +118,7 @@ Entra desde «Mi cuenta» → «Panel de comercio». Elige «Artesanía El Guaya
 |---|---|---|---|---|
 | 6.1 | Escribe el código del huésped y toca «Validar» | «Código válido», el 10 % de descuento y sus puntos. Nunca su nombre | ☐ | ☐ |
 | 6.2 | Escanea el QR con la cámara del teléfono | Abre el panel con el mismo resultado | ☐ | |
-| 6.3 | Toca «Registrar la compra» sin foto | «Toma la foto de la factura.» | ☐ | ☐ |
+| 6.3 | Registra una compra sin foto | «Compra registrada»: la foto es opcional. En el panel de Guidesk sale en «Por revisar» con «Sin foto» | ☐ | ☐ |
 | 6.4 | Registra ₡12 900 con una foto de un papel en blanco y tu ubicación | «Compra registrada» y 12 puntos, no 13 | ☐ | ☐ |
 | 6.5 | Corrige el monto antes de 30 minutos | Cambian el monto y los puntos | ☐ | ☐ |
 | 6.6 | Valida otra vez y toca «Canjear puntos» | Lo que cuesta más de lo que tiene dice «No alcanza» | ☐ | ☐ |

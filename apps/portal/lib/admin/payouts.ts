@@ -1,5 +1,8 @@
 import type { HostPayoutStatus } from "@guidesk/contracts";
 
+/** «Pagos»' three steps (spec 039 drawing 07): the bank list, the bank, then marking them paid. */
+export const PAYOUT_STEPS = ["download", "pay", "mark"] as const;
+
 /** A6's status badges (spec 031 FR-031): ready is good news, the rest wait for something. */
 export function payoutStatusClass(status: HostPayoutStatus): string {
   if (status === "ready") return "badge badge-success";

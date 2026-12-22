@@ -79,7 +79,9 @@
     "card_in_use": "To remove the card, all your properties must be on Free with nothing left to charge. You can also change it.",
     "payments_unavailable": "We couldn't open the card page. Try again in a few minutes.",
     "charge_not_open": "This charge is already paid, waived or on its way. Load the account again.",
-    "month_too_soon": "Choose a month that starts at least 30 days from now."
+    "month_too_soon": "Choose a month that starts at least 30 days from now.",
+    "packs_unavailable": "Replies can't be bought yet.",
+    "example_stay": "This is the public example stay: only its link can be changed."
   },
   "auth": {
     "signInCta": "Sign in or create an account",
@@ -423,6 +425,7 @@
       "guests": "{count, plural, one {# guest} other {# guests}}",
       "direct": "Direct",
       "mayBeBlock": "May be a block",
+      "publicExample": "Public example",
       "possiblyOutdated": "Possibly out of date",
       "possiblyOutdatedNote": "Its calendar isn't updating, so this stay may have changed.",
       "overlaps": "This stay overlaps another stay of this property.",
@@ -662,7 +665,7 @@
       "guideBody": "{percent}% complete. We only ask what is missing.",
       "guideAction": "Build my guide",
       "publish": "Publish the guide",
-      "publishBody": "Guests open it with the link or the QR code.",
+      "publishBody": "Guests open it with their booking link.",
       "publishAction": "Review and publish",
       "progress": "{done} of {total} done"
     },
@@ -679,11 +682,12 @@
       "passwordSaved": "saved",
       "passwordHelp": "Stored protected, like the codes.",
       "passwordReplace": "Leave it empty to keep the saved one, or type a new one.",
-      "passwordPublic": "Show the password on the property link, without a stay link",
+      "passwordPublic": "Show the password as soon as the guest opens their link",
+      "publicExample": "Public example: anyone can see these values",
       "note": "Check-in note",
-      "noteHelp": "It shows on the guide's check-in card, also without a stay link. Don't write codes here.",
+      "noteHelp": "It shows on the check-in card as soon as the guest opens their link, even before arrival. Don't write codes here.",
       "noteLeft": "{count} of {limit} characters left",
-      "noteHasCode": "The note has a saved code of this house. Anyone with the property link would see it: take it out of the note.",
+      "noteHasCode": "The note has a saved code of this house. Guests would see it as soon as they open their link, even before arrival: take it out of the note.",
       "addressTitle": "Address",
       "country": "Country",
       "line1": "Address",
@@ -786,7 +790,8 @@
     },
     "summary": {
       "link": {
-        "title": "Share the guide",
+        "title": "House link",
+        "body": "Shows only the house and its Emergency page. Each booking's link is in More options.",
         "more": "More options"
       },
       "today": {
@@ -1169,7 +1174,7 @@
           "published": "Guide published",
           "unpublished": "Guide unpublished",
           "version_restored": "Guide version restored",
-          "property_link_regenerated": "Property link replaced with a new one",
+          "property_link_regenerated": "House link replaced with a new one",
           "stay_link_copied": "Stay link copied",
           "stay_link_regenerated": "Stay link replaced with a new one",
           "stay_link_revoked": "Stay link revoked",
@@ -1205,13 +1210,17 @@
         },
         "staff": {
           "granted": "Guidesk staff access granted",
-          "revoked": "Guidesk staff access removed"
+          "revoked": "Guidesk staff access removed",
+          "invited": "Administrator invitation sent",
+          "invitation_removed": "Administrator invitation removed",
+          "master_set": "Main administrator changed"
         },
         "billing": {
           "card_added": "Card added",
           "card_removed": "Card removed",
           "card_save_refused": "Attempt to save a card",
-          "charge_changed": "Monthly charge updated"
+          "charge_changed": "Monthly charge updated",
+          "reply_pack_bought": "AI replies bought"
         },
         "business_access": {
           "activated": "Access to a business activated"
@@ -1618,8 +1627,8 @@
       "delete": "Delete",
       "deleteConfirm": "Delete this locked field?",
       "referenced": "The published guide uses this field. If you delete it, guests will see a blank until you publish again. Delete anyway?",
-      "publicWifi": "Show to anyone with the guide link",
-      "publicWifiWarning": "Anyone with the guide's link or QR code will see the Wi-Fi password. Continue?",
+      "publicWifi": "Show the password as soon as the guest opens their link",
+      "publicWifiWarning": "Guests will see the Wi-Fi password as soon as they open their booking link, even before arrival. Continue?",
       "isPublic": "Public",
       "locked": "Locked",
       "agentNotice": "Only owners and admins see locked fields.",
@@ -1687,7 +1696,7 @@
       "viewAs": "View as",
       "views": {
         "stay": "Guest during their stay",
-        "property": "Anyone with the house QR code",
+        "property": "Anyone with the house link",
         "outside": "Guest who has left"
       },
       "content": "Content",
@@ -1961,7 +1970,7 @@
     },
     "regenerate": {
       "action": "Create a new link",
-      "confirm": "The current link and printed QR codes will stop working. Create a new link?",
+      "confirm": "The current house link will stop working, including in your Airbnb automated message: you'll need to put the new one there. Create a new link?",
       "done": "Done: the new link works and the old one stopped working."
     },
     "template": {
@@ -1996,6 +2005,7 @@
       "body": "Airbnb bookings open with the automated message. Send the others their personal link, which shows the codes from the check-in day until 2 hours after checkout.",
       "empty": "No upcoming stays. Connect your calendar or add a stay by hand on the property.",
       "mayBeBlock": "May be a block",
+      "publicExample": "Public example",
       "copy": "Copy link",
       "more": "More link actions for {dates}",
       "copied": "Link copied",
@@ -2110,9 +2120,12 @@
   },
   "extras": {
     "title": "Extras",
+    "loading": "Loading the extra…",
     "intro": "Optional services your guests can request from the guide, such as an airport pickup. You confirm each request and arrange payment with the guest; nothing is charged in the guide.",
     "readOnly": "Only owners and admins can change the extras.",
+    "missing": "This extra no longer exists.",
     "empty": "No extras yet.",
+    "count": "{count, plural, one {# extra} other {# extras}}",
     "suggestionsTitle": "Start from a suggestion",
     "suggestionsHint": "Each one opens a filled-in form; set your price and save.",
     "suggestions": {
@@ -2141,13 +2154,12 @@
         "enDescription": "Stay later on your checkout day, if the house is free."
       }
     },
-    "add": "Add an extra",
-    "edit": "Edit",
+    "editNamed": "Edit<h> “{name}”</h>",
     "more": "More actions for “{name}”",
-    "editTitle": "Edit “{name}”",
     "newTitle": "New extra",
-    "hide": "Hide",
-    "show": "Show",
+    "visible": "Visible",
+    "visibleNamed": "Visible<h> “{name}”</h>",
+    "addPhoto": "Add a photo<h> to “{name}”</h>",
     "hidden": "Hidden",
     "moveUp": "Move “{name}” up",
     "moveDown": "Move “{name}” down",
@@ -2167,45 +2179,45 @@
     "changed": "Someone else changed this extra. We reloaded the current version.",
     "free": "Free",
     "fields": {
-      "sourceLanguage": "Written in",
+      "property": "Property",
+      "name": "Name",
+      "description": "Description",
       "nameEs": "Name in Spanish",
       "nameEn": "Name in English",
       "descriptionEs": "Description in Spanish",
       "descriptionEn": "Description in English",
       "nameHint": "Up to 80 characters. Guests see the other language's text when a translation is missing.",
       "price": "Price",
-      "priceHint": "0 shows “Free”. Up to two decimals.",
       "currency": "Currency",
-      "leadTime": "Hours of notice",
-      "leadTimeHint": "How long before the requested time the guest must ask (0 to 720).",
-      "weekdays": "Days it's offered",
-      "when": "When the guest asks",
-      "whenNone": "No date (for example, a welcome basket)",
-      "whenDate": "The guest picks a date",
-      "whenDateTime": "The guest picks a date and a time",
+      "leadTime": "Asked at least",
+      "weekdays": "Days",
       "whenEarly": "Early check-in (on the arrival day)",
       "whenLate": "Late checkout (on the departure day)",
-      "turnoverHint": "Guests can't request it when another stay ends or starts that same day.",
       "timeWithTurnover": "The guest also picks a time",
       "dateRange": "Dates allowed",
       "dateRangeStay": "During the stay",
       "dateRangeBefore": "From now until check-in (arrival services)",
       "maxPerStay": "Most per stay",
-      "preApproved": "Confirm requests automatically when they meet the rules",
-      "preApprovedHint": "Otherwise each request waits for you or your team.",
-      "visible": "Show it to guests",
-      "photo": "Photo (optional)",
-      "photoHint": "A photo helps guests understand the service, for example the pickup vehicle.",
-      "photoAdd": "Add a photo",
+      "preApproved": "Approve without asking me",
+      "preApprovedHint": "When it meets the rules",
+      "visible": "Visible in the guide",
+      "photoAdd": "Add photo",
       "photoChange": "Change photo",
-      "photoRemove": "Remove photo"
+      "photoRemove": "Remove photo",
+      "in": {
+        "es": "In Spanish",
+        "en": "In English"
+      },
+      "untranslated": "Not translated",
+      "translate": "Edit<h> {language}</h>",
+      "turnoverDay": "Which day",
+      "leadOption": "{hours, plural, =0 {No notice} one {# hour before} other {# hours before}}",
+      "visibleHint": "Guests can already ask for it"
     },
     "errorsForm": {
       "name": "Write a name in the language it's written in.",
       "price": "Enter a price from 0 to 100,000 with up to two decimals.",
-      "leadTime": "Enter whole hours from 0 to 720.",
-      "weekdays": "Choose at least one day.",
-      "maxPerStay": "Enter a number from 1 to 10."
+      "weekdays": "Choose at least one day."
     },
     "weekdayNames": {
       "1": "Mon",
@@ -2216,28 +2228,64 @@
       "6": "Sat",
       "7": "Sun"
     },
+    "weekdayLong": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "weekdayLetters": {
+      "1": "M",
+      "2": "T",
+      "3": "W",
+      "4": "T",
+      "5": "F",
+      "6": "S",
+      "7": "S"
+    },
     "rules": {
-      "notice": "{hours, plural, =0 {No notice} one {# hour of notice} other {# hours of notice}}",
-      "everyDay": "Every day",
-      "days": "Days: {days}",
-      "noDate": "No date",
-      "date": "Guest picks a date",
-      "dateTime": "Guest picks date and time",
-      "early_check_in": "Early check-in",
-      "late_checkout": "Late checkout",
+      "notice": "{hours, plural, =0 {no notice} other {# h ahead}}",
+      "span": "{from} to {to}",
+      "max": "up to {count} per stay",
       "beforeArrival": "before arrival",
-      "max": "Up to {count} per stay",
-      "preApproved": "Confirmed automatically"
+      "preApproved": "approved automatically",
+      "turnover": "if the house is free"
+    },
+    "card": {
+      "dateTime": "Picks date and time",
+      "date": "Picks a date",
+      "early_check_in": "On arrival day",
+      "late_checkout": "On checkout day",
+      "none": "No date"
+    },
+    "form": {
+      "offer": "What you offer",
+      "picks": "What the guest picks",
+      "rules": "Rules",
+      "preview": "How the guest sees it",
+      "ask": "Request"
+    },
+    "picks": {
+      "dateTime": "Date and time",
+      "dateTimeHint": "Transfers, classes",
+      "date": "Date only",
+      "dateHint": "Cleaning",
+      "turnover": "Early check-in or late checkout",
+      "turnoverHint": "Only if the house is free that day",
+      "none": "Nothing",
+      "noneHint": "A welcome basket"
     },
     "policy": "Extras are always optional: don't use them for fees the stay requires, and they never change the reservation's dates or guests."
   },
   "requests": {
     "title": "Extras",
-    "introRequests": "Your guests ask from the guide. Approve or decline here, and they see your answer in the guide.",
-    "introCatalog": "The services your guests can ask for in each house.",
+    "newExtra": "New extra",
+    "newShort": "New",
     "filterProperty": "Property",
     "allProperties": "All properties",
-    "allShort": "All",
     "more": "Show more",
     "status": {
       "waiting": "Pending",
@@ -2245,7 +2293,7 @@
       "declined": "Declined",
       "cancelled": "Cancelled by the guest",
       "host_cancelled": "Cancelled by you",
-      "expired": "Expired"
+      "expired": "Expired without an answer"
     },
     "reasons": {
       "unavailable": "Not available",
@@ -2254,25 +2302,14 @@
       "other": "Other",
       "stay": "The stay was cancelled"
     },
-    "channels": {
-      "whatsapp": "WhatsApp",
-      "email": "email"
-    },
-    "for": "For",
     "stay": "stay <d>{dates}</d>",
-    "guestStay": "{guest}, stay <d>{dates}</d>",
-    "received": "received {ago}",
-    "via": "by {channel}",
     "noDate": "No date",
     "free": "Free",
     "note": "Guest's note",
     "quote": "“{note}”",
-    "expires": "Expires {day}",
-    "expiresToday": "Expires today, {time}",
-    "answeredBy": "{status} by {name}, {at}",
     "confirm": "Approve",
     "decline": "Decline",
-    "cancelConfirmed": "Cancel",
+    "cancelRequest": "Cancel the request",
     "reasonLegend": "Reason",
     "reasonText": "Message for the guest (optional)",
     "reasonTextRequired": "Message for the guest (required with “Other”)",
@@ -2299,18 +2336,20 @@
       "label": "Extras sections",
       "requests": "Requests",
       "catalog": "What you offer",
+      "history": "History",
       "waiting": "{count} to approve"
     },
-    "pendingTitle": "To approve ({count})",
+    "pending": "To approve",
+    "upcoming": "Approved, still to do",
+    "upcomingMore": "More actions for “{name}”",
     "emptyWaiting": "No requests to approve.",
+    "emptyUpcoming": "No approved requests still to do.",
     "emptyDecided": "No approved or rejected requests yet.",
     "noCommission": "Guidesk doesn't charge a commission on extras.",
     "month": {
-      "title": "This month",
-      "total": "{count, plural, one {<b>#</b> request} other {<b>#</b> requests}}",
-      "approved": "{count, plural, one {<b>#</b> approved} other {<b>#</b> approved}}",
-      "rejected": "{count, plural, one {<b>#</b> rejected} other {<b>#</b> rejected}}",
-      "amounts": "<b>{amounts}</b> approved",
+      "approved": "Approved",
+      "approvedCount": "Approved requests",
+      "rejected": "Rejected",
       "noAmounts": "Nothing approved yet"
     },
     "catalog": {
@@ -2319,20 +2358,22 @@
       "properties": "Go to Properties"
     },
     "loading": "Loading requests…",
-    "view": {
-      "label": "Requests you see"
-    },
-    "pendingShort": "To approve",
-    "history": "History",
     "historyLoading": "Loading the history…",
-    "route": {
-      "whatsapp": "Requests reach you on <b>WhatsApp</b> at {number}",
-      "email": "Requests reach you by <b>email</b> at {email}",
-      "both": "Requests reach you on <b>WhatsApp</b> at {number} and by <b>email</b> at {email}",
-      "none": "WhatsApp and email are both off for requests: your guests can only ask in the houses that have their own contact",
-      "change": "Change in Settings"
+    "historyApproved": "{amounts} approved",
+    "columns": {
+      "asked": "Requested on",
+      "extra": "Extra",
+      "where": "House and guest",
+      "answer": "Answer",
+      "price": "Price"
     },
-    "guestDates": "{guest}, <d>{dates}</d>",
+    "route": {
+      "whatsapp": "Requests reach you on WhatsApp.",
+      "email": "Requests reach you by email.",
+      "both": "Requests reach you on WhatsApp and by email.",
+      "none": "WhatsApp and email are both off for requests: your guests can only ask in the houses that have their own contact.",
+      "change": "Change"
+    },
     "priceEach": "{price}\u00a0each",
     "sendDecline": "Send rejection",
     "sendCancel": "Send cancellation"
@@ -2434,44 +2475,23 @@
       "business": "Business"
     },
     "custom": "A limit agreed with Guidesk.",
-    "resets": "They renew on {date}.",
-    "whatCountsTitle": "What counts as an AI reply?",
-    "whatCounts": "Every reply the assistant writes with AI: in the guide chat and in assistant tests. Fixed messages, like the reply that sends guests to you, don't count. When the month's replies are used up, the AI keeps going with your top-ups; without one, guests are asked to write to you on their booking platform. Your guides always keep working.",
-    "contact": "Write to {email}",
     "noContact": "Reply to any Guidesk email to ask.",
-    "workspaceId": "Workspace ID",
     "link": "See plan ›",
     "bannerWarning": "{left} of {limit} AI replies left this month.",
     "bannerReached": "This month's AI replies are used up and you have no top-ups. The AI is back on {date}; you can ask for more replies.",
-    "fromTopUps": "{count, plural, one {# reply this month came from a top-up.} other {# replies this month came from top-ups.}}",
-    "topUpsTitle": "Top-ups",
-    "topUpsIntro": "When the month's replies are used up, the AI keeps answering with your top-ups, oldest first. Each top-up lasts 12 months.",
-    "topUpsBalance": "You have {balance, plural, one {# top-up reply} other {# top-up replies}} left.",
-    "topUpsNone": "You have no top-ups. Without one, when the month's replies are used up the AI pauses until the 1st; your guides keep working.",
-    "topUpItem": "{remaining} of {granted} left · expires {date}",
     "askMore": "Ask for more replies",
     "askMoreSubject": "More AI replies for workspace {workspaceId}",
     "bannerTopUp": "This month's AI replies are used up; your top-up keeps answering ({left} left).",
-    "replies": "AI replies",
     "perHouseTitle": "Each property's plan",
     "price": "{amount} a month",
     "pilotNote": "No charges during the pilot. We'll tell you 30 days before charging starts.",
     "volume": "Volume prices agreed with Guidesk.",
-    "free": "Free: {used} of {limit}",
     "freeHint": "Each account has up to 2 Free properties, no card needed.",
-    "extra": "New properties after the 2 Free ones go on {plan}.",
-    "extraNone": "To have more than 2 properties, add a card and choose Pro or Business.",
     "noHouses": "No active properties yet.",
-    "repliesRule": "50 a month if you have any Free property, plus 100 per Pro and 200 per Business property.",
-    "changed": "Last changed: {date}",
-    "extraChoose": "You choose each new property's plan when you create it.",
     "chargesFrom": "We charge from {date}.",
     "chargesMonthly": "On the 1st of each month we charge for the days used the month before.",
-    "estimate": "Estimate for {month}: {amount}, for each plan's days.",
     "repliesUnpaid": "The limit went down because a month is unpaid. It goes back to your plans' once that is paid.",
     "cardNeeded": "Add a card to use Pro or Business.",
-    "howChargedTitle": "How are you charged?",
-    "howCharged": "Each property counts the days it was active on Pro or Business. On the 1st we add up the month before and charge once, in US dollars. Free costs nothing.",
     "bannerUnpaid": "We couldn't charge your plan ({amount}).",
     "bannerUnpaidCap": "Meanwhile you have {limit} AI replies a month; your guides keep working.",
     "bannerChangeCard": "Change the card ›",
@@ -2489,7 +2509,6 @@
       "removed": "Card removed.",
       "saved": "Card saved.",
       "failed": "We couldn't save the card. Try again.",
-      "keep": "To remove it, all your properties must be on Free with nothing left to charge.",
       "safe": "You type the card on the secure payment page; Guidesk never sees the number.",
       "ownerOnly": "Only the account's owner changes the card and the plans."
     },
@@ -2510,7 +2529,9 @@
       "daysUsed": "The days it already used this month on a paid plan are charged.",
       "action": "Change plan",
       "saved": "{name} is on {plan}.",
-      "freeFull": "You already have {limit} Free properties, the most an account can hold."
+      "freeFull": "You already have {limit} Free properties, the most an account can hold.",
+      "replies": "{count} replies · {amount}",
+      "freeReplies": "{count} replies in all · {amount}"
     },
     "newHouse": {
       "label": "This property's plan",
@@ -2521,11 +2542,44 @@
     "pilotShort": "No charges during the pilot.",
     "repliesUsed": "{used} <of>of {limit}</of>",
     "moreTitle": "More AI replies",
-    "topUpsEmpty": "You have none. They are used when the month's run out, and last 12 months.",
-    "howToAsk": "How to ask",
-    "how": "How it's worked out",
-    "howHint": "The month's estimate, Free properties, replies per plan and history.",
-    "freeTitle": "Free properties"
+    "repliesOf": "AI replies, {month}",
+    "left": "{count} left",
+    "resetsShared": "They renew on {date}. All your properties share them.",
+    "houses": "{count, plural, one {# property.} other {# properties.}}",
+    "pack": {
+      "offer": "{replies} more replies for {amount}",
+      "hint": "Used when the month's run out. They last 12 months.",
+      "buy": "Buy",
+      "extra": "+ {count} extra",
+      "until": "They last until {date}",
+      "firstUntil": "The first ones expire on {date}",
+      "buyMore": "Buy more",
+      "cardNeeded": "Add a card to buy replies.",
+      "bought": "Done, you have {count} more replies"
+    },
+    "buy": {
+      "title": "Buy replies",
+      "close": "Close",
+      "packs": "Packs of {replies}",
+      "each": "{amount} each",
+      "less": "One pack less",
+      "more": "One pack more",
+      "count": "{count, plural, one {# pack} other {# packs}}",
+      "get": "You get",
+      "replies": "{count} replies",
+      "until": "They last until",
+      "card": "Card",
+      "today": "You pay today",
+      "pay": "Pay {amount}",
+      "simulated": "A test purchase: nothing is charged."
+    },
+    "pricesTitle": "Price a month, per property",
+    "prices": {
+      "freeReplies": "{count} replies in all",
+      "freeHouses": "Up to {limit} properties per account",
+      "replies": "{count} replies per property",
+      "unlimited": "No limit on properties"
+    }
   },
   "calendar": {
     "title": "Calendar",
@@ -2604,6 +2658,8 @@
     "devices": "{count, plural, =0 {Not opened} one {Opened on # device} other {Opened on # devices}}",
     "valuesShown": "{count, plural, =0 {Codes not viewed} one {Codes viewed # time} other {Codes viewed # times}}",
     "share": "Copy the link or message on Share",
+    "publicExample": "Public example",
+    "publicExampleHelp": "Anyone with the link can open this guide.",
     "services": "Services",
     "noServices": "No add-on requests. Share the stay link so the guest sees your extras.",
     "totals": "Approved total: {confirmed}",
@@ -2612,12 +2668,7 @@
     "openRequests": "Open in Extras"
   },
   "admin": {
-    "demo": {
-      "label": "Demo",
-      "include": "Include demo",
-      "help": "When ticked, the list and its figures include the demo. Exports and payouts never do.",
-      "filters": "Filters"
-    },
+    "filters": "Filters",
     "frame": {
       "home": "Guidesk Admin, home",
       "pill": "Admin",
@@ -2632,10 +2683,17 @@
         "payouts": "Payouts",
         "summary": "Summary",
         "purchases": "Purchases",
-        "more": "More"
+        "more": "More",
+        "users": "Users"
       },
       "linkTitle": "Guidesk Admin",
-      "linkBody": "The network's businesses, souvenirs and accounts."
+      "linkBody": "The network's businesses, souvenirs and accounts.",
+      "waiting": "{count, plural, one {# to look at} other {# to look at}}",
+      "groups": {
+        "network": "Network",
+        "money": "Money",
+        "people": "People"
+      }
     },
     "access": {
       "loading": "Loading…",
@@ -2648,73 +2706,106 @@
     },
     "summary": {
       "title": "Summary",
-      "subtitle": "The network · {month}",
-      "subtitleToday": "The network · {month}, as of day {day}",
+      "subtitle": "The network in {month}",
+      "subtitleToday": "The network in {month}, as of the {day, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
       "month": "Month",
       "loading": "Loading the summary…",
       "loadFailed": "We couldn't load the summary.",
       "tiles": {
         "label": "The month in numbers",
-        "purchases": "Purchases this month",
-        "sales": "Sales in the network",
+        "sales": "Network sales",
+        "purchases": "{count, plural, one {# purchase} other {# purchases}}",
         "commission": "Commissions",
-        "businesses": "Businesses in the network",
-        "businessesValue": "{active} of {total}"
+        "share": "{percent} of sales",
+        "businesses": "Active businesses",
+        "businessesValue": "{active} of {total}",
+        "warned": "{count} warned",
+        "incomplete": "{count} incomplete",
+        "accounts": "Host accounts",
+        "houses": "{count, plural, one {# house} other {# houses}}"
       },
       "pending": {
-        "title": "Waiting for you",
-        "help": "As of today, whatever the month.",
-        "none": "Nothing waiting",
-        "overdue": "Overdue statements",
-        "overdueDetail": "{count, plural, one {# business} other {# businesses}} · {total}",
-        "warnings": "Code warnings",
-        "warningsDetail": "{count, plural, one {# open warning} other {# open warnings}}",
-        "invoices": "Invoices to review",
-        "invoicesDetail": "{count, plural, one {# invoice} other {# invoices}}, {flagged, plural, =0 {none flagged} other {# flagged}}",
-        "missing": "Missing a purchase?",
-        "missingDetail": "{count, plural, one {# guest report} other {# guest reports}}",
-        "notRegistering": "Businesses that don't register",
-        "notRegisteringDetail": "{count, plural, one {# business this month} other {# businesses this month}}"
+        "title": "To look at",
+        "today": "Today",
+        "none": "Nothing to look at.",
+        "overdue": "{count, plural, one {# overdue statement} other {# overdue statements}}",
+        "overdueDetail": "{names} · {total}",
+        "namesMore": "{names} and {count} more",
+        "overdueAction": "See statements",
+        "invoices": "{count, plural, one {# purchase to review} other {# purchases to review}}",
+        "away": "{count} away from the business",
+        "odd": "{count} with something odd",
+        "invoicesAction": "Review",
+        "warnings": "{count, plural, one {# code warning} other {# code warnings}}",
+        "warningsAction": "See warnings",
+        "missing": "{count, plural, one {# guest says a purchase is missing} other {# guests say a purchase is missing}}",
+        "missingDetail": "{business} · about {amount}",
+        "missingAction": "{count, plural, one {See report} other {See reports}}",
+        "notRegistering": "{count, plural, one {# business doesn't register its purchases} other {# businesses don't register their purchases}}",
+        "notRegisteringDetail": "Codes validated or bookings with no purchase this month",
+        "cardFailed": "{count, plural, one {# account with a declined card} other {# accounts with a declined card}}",
+        "cardFailedNext": "{name} · next try on {day}",
+        "cardFailedAction": "{count, plural, one {See account} other {See accounts}}"
       },
       "sales": {
-        "title": "Sales by business · {month}",
-        "others": "{count, plural, one {One other business} other {# other businesses}}",
+        "title": "Sales by business",
+        "others": "{count, plural, other {# other businesses}}",
         "emptyCurrent": "No purchases this month yet.",
         "emptyPast": "There were no purchases this month."
       },
-      "split": "For hosts {host} · Guidesk {guidesk} before the cost of redemptions"
+      "split": {
+        "title": "How the commission is shared",
+        "guidesk": "Guidesk",
+        "hosts": "Hosts"
+      }
     },
     "businesses": {
-      "title": "Businesses and offers",
+      "title": "Businesses",
+      "inNetwork": "{count} in the network",
       "new": "New business",
+      "newShort": "New",
       "newTitle": "New business",
       "filterLabel": "Filter by status",
       "filters": {
-        "all": "All {count}",
-        "active": "Active {count}",
-        "warned": "Warned {count}",
-        "out": "Out {count}"
+        "all": "All",
+        "active": "Active",
+        "warned": "Warned",
+        "incomplete": "Incomplete",
+        "out": "Out"
+      },
+      "filtersShort": {
+        "warned": "Warned"
+      },
+      "zoneLabel": "Zone",
+      "allZones": "All zones",
+      "search": "Search businesses",
+      "columns": {
+        "business": "Business",
+        "discount": "Guest discount",
+        "commission": "Commission",
+        "sales": "{month} sales",
+        "state": "Status"
       },
       "loading": "Loading the businesses…",
       "loadFailed": "We couldn't load the businesses. Reload the page.",
       "empty": "No businesses yet. Add the first one.",
-      "emptyFilter": "No businesses with this status.",
-      "truncated": "Showing the first {count} businesses. Filter by status to see the rest.",
-      "choose": "Choose a business from the list or add a new one.",
-      "statuses": {
+      "emptyFilter": "No businesses match these filters.",
+      "truncated": "Showing the first {count} businesses.",
+      "states": {
         "active": "Active",
         "warned": "Warned",
+        "incomplete": "Incomplete",
         "out": "Out of the network"
       },
-      "missing": {
-        "title": "Missing details",
-        "pin": "map pin",
-        "offer": "offer",
-        "photo": "photo"
+      "missingLine": "Missing {items}",
+      "missingItems": {
+        "pin": "the map location",
+        "offer": "the offer",
+        "photo": "a photo"
       },
       "notFound": "We couldn't find this business.",
-      "backToList": "All businesses",
-      "contractOn": "contract signed on {date}",
+      "backToList": "Businesses",
+      "contractOn": "contract of {date}",
       "reasonLabel": {
         "warned": "Warning:",
         "out": "Out of the network:"
@@ -2722,6 +2813,7 @@
       "saved": "Changes saved.",
       "conflict": "Someone changed this business while you were editing. Here are the current details.",
       "edit": "Edit",
+      "moreActions": "More actions for {name}",
       "actions": {
         "active": "Make active again",
         "warned": "Send a warning",
@@ -2733,28 +2825,45 @@
         "out": "The business left the network."
       },
       "sections": {
-        "address": "Address",
-        "hours": "Hours",
-        "links": "Links and photos",
-        "booking": "Bookings",
+        "data": "Business details",
         "history": "History"
       },
       "noAddress": "No written address.",
-      "pinAt": "Pin at {latitude}, {longitude}",
-      "noPin": "No map pin.",
-      "noLinks": "No links.",
+      "pinSet": "Map location set",
+      "noPin": "No map location yet",
+      "noLinks": "No social media or website",
+      "linksShown": "Shown in the guide",
       "opensNewTab": "(opens in a new tab)",
-      "bookingOn": "WhatsApp {phone} · asks for {asks}",
+      "bookingOn": "WhatsApp bookings at {phone}",
+      "bookingAsks": "Asks for {asks}",
       "asks": {
         "time": "the time",
         "party": "the party size",
         "and": " and ",
         "nothing": "just the message"
       },
-      "bookingOff": "Takes no bookings.",
+      "bookingOff": "WhatsApp bookings off",
+      "bookingOffDetail": "Turn them on in «Edit», with the business's number",
       "bookingsWithoutPurchase": "{count, plural, =0 {No confirmed bookings without a purchase this month.} one {# confirmed booking without a purchase this month.} other {# confirmed bookings without a purchase this month.}}",
+      "month": {
+        "purchasesLink": "See purchases",
+        "purchases": "{count, plural, one {# purchase} other {# purchases}}",
+        "commission": "commission",
+        "last": "{month}: {total}, {state}",
+        "paidOn": "paid on {date}",
+        "lastGuideskPays": "{month}: Guidesk pays them {total}",
+        "lastGuideskPaid": "{month}: Guidesk paid them {total} on {date}",
+        "statement": {
+          "sent": "to collect",
+          "overdue": "overdue",
+          "paid": "paid"
+        }
+      },
       "history": {
         "someone": "Someone on the team",
+        "all": "See all",
+        "fewer": "See fewer",
+        "empty": "No changes yet.",
         "status": {
           "active": "Made it active again",
           "warned": "Sent a warning",
@@ -2770,7 +2879,7 @@
             "removed": "Removed a photo"
           },
           "offer": {
-            "version_created": "Saved an offer",
+            "version_created": "Saved a new offer",
             "version_cancelled": "Cancelled a scheduled offer"
           },
           "access": {
@@ -2863,7 +2972,10 @@
         }
       },
       "photos": {
-        "title": "Photos ({count} of {max})",
+        "title": "Photos",
+        "count": "{count} of {max}",
+        "manage": "Add or remove",
+        "done": "Done",
         "empty": "No photos yet.",
         "alt": "Photo {number}",
         "status": {
@@ -2921,10 +3033,14 @@
     "offers": {
       "title": "Offer",
       "none": "No offer yet. Without an offer, the business doesn't show in guides.",
+      "discountTile": "guest discount",
+      "guideskTile": "for Guidesk",
+      "hostTile": "for the host",
       "discount": "Offer: {value} guest discount",
       "guidesk": "Guidesk commission {value}",
       "host": "Host's share {value}",
       "pays": "The business pays {value}",
+      "paysSince": "The business pays {value} of each purchase. In force since {date}.",
       "paysPending": "The business pays: enter both commissions",
       "inEnglish": "In English:",
       "since": "In force since {date}",
@@ -2971,12 +3087,11 @@
       "savedLater": "Offer scheduled."
     },
     "accesses": {
-      "title": "Panel accesses",
-      "pendingHelp": "Each access signs in to the panel with its email, with a code or with Google. Guidesk sends no email.",
+      "title": "Who signs in to the panel",
+      "help": "They sign in with Google or a code sent to their email. No password.",
       "none": "No accesses yet.",
-      "pending": "Pending: hasn't opened the panel yet",
-      "blocked": "Blocked while the business is out of the network",
-      "roleOf": "Role of {email}",
+      "pending": "Pending",
+      "blocked": "Blocked",
       "roles": {
         "owner": "Owner",
         "cashier": "Cashier"
@@ -2985,12 +3100,15 @@
         "owner": "sees the whole panel",
         "cashier": "registers purchases"
       },
+      "roleLine": "{role} · {help}",
+      "moreActions": "More actions for {email}",
+      "makeRole": "Make {role}",
       "remove": "Remove",
       "removeTitle": "Remove {email}'s access?",
       "removeBody": "They can no longer sign in to this business's panel; their purchases stay recorded. You can add them again later.",
       "removeConfirm": "Remove access",
       "cancel": "Cancel",
-      "add": "+ Add",
+      "add": "Add a person",
       "addConfirm": "Add access",
       "email": "Email",
       "role": "Role",
@@ -3000,27 +3118,29 @@
       "roleChanged": "{email}'s role changed.",
       "removed": "{email}'s access removed.",
       "active": "Active",
-      "lastSeen": "Active · last seen {date}"
+      "lastSeen": "last seen {date}"
     },
     "souvenirs": {
-      "title": "Souvenir catalog",
-      "help": "What guests will trade points for at the network's shops. Redemptions and shop payments come later.",
+      "title": "Souvenirs",
+      "help": "What guests exchange for points",
       "new": "New souvenir",
+      "filterLabel": "Filter by status",
+      "filters": {
+        "all": "All",
+        "active": "Active",
+        "paused": "Paused"
+      },
+      "allShops": "All shops",
       "loading": "Loading the catalog…",
       "loadFailed": "We couldn't load the catalog. Reload the page.",
       "empty": "No souvenirs yet. Add the first one.",
+      "emptyFilter": "No souvenirs match these filters.",
       "truncated": "Showing the first {count} souvenirs.",
       "conflict": "Someone changed that souvenir while you were editing. Here are the current details.",
-      "columns": {
-        "souvenir": "Souvenir",
-        "shop": "Shop",
-        "points": "Points",
-        "cost": "Agreed cost",
-        "status": "Status",
-        "actions": "Actions"
-      },
       "pointsValue": "{value} points",
-      "costShort": "cost {value}",
+      "pays": "Guidesk pays {value}",
+      "count": "{count, plural, one {# souvenir} other {# souvenirs}}",
+      "addToShop": "Add to this shop",
       "statuses": {
         "active": "Active",
         "paused": "Paused"
@@ -3065,16 +3185,19 @@
       "saved": "Changes to {name} saved."
     },
     "audit": {
-      "title": "Purchases and audit",
+      "title": "Purchases",
+      "help": "Check what businesses register",
+      "export": "Export",
       "loading": "Loading…",
       "loadFailed": "We couldn't load this list.",
       "loadMore": "Load more",
       "tabs": {
-        "label": "Purchases and audit sections",
-        "warnings": "Warnings ({count})",
-        "invoices": "Invoices to review ({count})",
-        "missing": "Missing a purchase? ({count})",
-        "all": "All purchases"
+        "label": "Purchase sections",
+        "invoices": "To review",
+        "warnings": "Warnings",
+        "missing": "Missing",
+        "all": "All",
+        "redemptions": "Redemptions"
       },
       "filters": {
         "label": "Show",
@@ -3144,37 +3267,48 @@
       "location": {
         "label": "Location",
         "at_business": "At the business ✓",
-        "away": "Away from the business ({distance})",
+        "away": "Away from the business, {distance}",
         "no_business_pin": "The business has no location",
         "purged": "Location deleted (over 12 months)"
       },
       "flags": {
         "late": "Arrived late",
         "oddTime": "Odd time",
-        "codeWarned": "Code with a warning"
+        "codeWarned": "Code with a warning",
+        "noPhoto": "No photo"
       },
       "invoices": {
         "title": "Invoices to review",
-        "help": "Flagged ones first: away from the business, arrived late, odd time or a code with a warning.",
-        "empty": "No invoices to review."
+        "help": "Odd ones first",
+        "empty": "No invoices to review.",
+        "onlyNoPhoto": "Without a photo only"
       },
       "panel": {
-        "title": "Invoice to review",
         "back": "Back to the list",
         "select": "Choose a purchase to see its invoice.",
-        "amount": "Amount registered {amount}",
-        "compare": "Compare it with the amount in the photo.",
-        "commission": "Commission {amount}",
+        "when": "{when} · {index} of {total}",
+        "more": "More actions for this purchase",
+        "amountLabel": "Amount registered",
+        "away": "Registered {distance} from the business.",
+        "late": "Arrived late: made {made}, arrived {arrived}.",
+        "code": "Code",
+        "commission": "Commission",
         "photoAlt": "Photo of {name}'s invoice",
         "photoMissing": "The photo isn't available.",
+        "noPhoto": "Registered without the receipt photo.",
         "zoom": "See the photo full size",
         "zoomTitle": "{name}'s invoice",
         "close": "Close",
-        "times": "Made {made} · Arrived {arrived}",
-        "validated": "Code validated {time}",
+        "validated": "Validated",
+        "registeredBy": "Registered by",
+        "roles": {
+          "owner": "Owner",
+          "cashier": "Cashier"
+        },
         "oddTime": "The phone's time doesn't match the validation or the arrival.",
         "codeWarned": "The code has an open warning.",
-        "correct": "Invoice correct",
+        "correct": "The photo matches",
+        "reviewed": "Mark as reviewed",
         "clarify": "Ask for clarification",
         "byEmail": "The business gets it by email.",
         "noOwner": "This business has no one to write to.",
@@ -3210,8 +3344,7 @@
         "clearCode": "Clear the code",
         "codeNotFound": "We couldn't find that code.",
         "forCode": "Purchases with code {code}",
-        "empty": "No purchases with these filters.",
-        "commission": "Commission"
+        "empty": "No purchases with these filters."
       },
       "change": {
         "correct": "Correct amount",
@@ -3239,9 +3372,6 @@
         "cancel": "Keep it"
       },
       "redemptions": {
-        "switch": "Show purchases or redemptions",
-        "purchases": "Purchases",
-        "redemptions": "Redemptions",
         "title": "Redemptions",
         "forCode": "Redemptions with code {code}",
         "empty": "No redemptions match these filters.",
@@ -3265,10 +3395,10 @@
       }
     },
     "accounts": {
-      "title": "Accounts and plans",
-      "help": "Host accounts: their plan, this month's AI replies and top-ups.",
-      "totals": "{accounts, plural, one {# account} other {{accountsText} accounts}} · {properties, plural, one {# property} other {{propertiesText} properties}}",
+      "title": "Accounts",
+      "totals": "{accounts, plural, one {# host account} other {{accountsText} host accounts}} · {properties, plural, one {# house} other {{propertiesText} houses}}",
       "search": "Search account or email",
+      "filterLabel": "Show accounts",
       "loading": "Loading accounts…",
       "loadFailed": "We couldn't load the accounts. Reload the page.",
       "empty": "No accounts yet.",
@@ -3279,12 +3409,11 @@
       },
       "columns": {
         "account": "Account",
-        "properties": "Homes",
-        "plan": "Plan",
+        "properties": "Houses and plan",
         "replies": "Replies this month",
-        "status": "Status",
-        "actions": "Actions"
+        "status": "Status"
       },
+      "houses": "{count, plural, one {# house} other {# houses}}",
       "noOwner": "No owner",
       "plans": {
         "free": "Free",
@@ -3292,21 +3421,22 @@
         "business": "Business"
       },
       "repliesValue": "{used} of {limit}",
-      "rowSummary": "{properties, plural, one {# home} other {# homes}} · {plan} · {replies}",
+      "rowSummary": "{houses} · {plan}",
+      "repliesLine": "{replies} replies this month",
       "statuses": {
         "ok": "Up to date",
         "at_cap": "Reached the cap",
-        "demo": "Demo",
         "card_failed": "Card failed",
         "no_card": "No card"
       },
-      "open": "Open",
       "close": "Close",
+      "closeAccount": "Close {name}",
       "pagination": "Account pages",
       "previous": "Previous",
       "next": "Next",
       "pageOf": "Page {page} of {pages}",
-      "summary": "{mix} · {replies} replies a month · {total} a month",
+      "perMonth": "a month",
+      "repliesOf": "replies in {month}",
       "note": "Note (why)",
       "noteRule": "Write a note of 1 to 200 characters.",
       "fixErrors": "Check the marked fields.",
@@ -3320,7 +3450,14 @@
         "removedHouse": "{name} · archived",
         "extra": "New homes after the 2 Free ones",
         "extraNone": "None can be added",
-        "custom": "Own cap and prices",
+        "custom": "Own cap and price",
+        "listValues": "List cap and prices",
+        "ownCap": "Cap of {replies} replies",
+        "ownPrice": "{plan} at {price}",
+        "newHouses": "new houses on {plan}",
+        "noNewHouses": "new homes on Free, up to 2",
+        "change": "Change",
+        "closeCustom": "Close",
         "customHelp": "Blank uses the plans' sum and the list prices: USD\u00a05 Pro and USD\u00a010 Business a home a month.",
         "replies": "AI replies a month",
         "planValue": "Plans'",
@@ -3334,15 +3471,16 @@
         "changed": "Someone changed this account's plans or their settings while you were editing them. We loaded the current values."
       },
       "topUps": {
-        "title": "Reply top-up",
-        "usage": "{name} has used {used} of {limit} replies this month.",
+        "title": "Give replies",
+        "help": "To make up for a problem",
+        "quick": "+100",
+        "quickFor": "replies to {name}",
         "amount": "Amount",
         "other": "Other amount",
         "otherLabel": "Replies (1 to 100,000)",
         "amountRule": "Write a whole number from 1 to 100,000.",
-        "add": "Add top-up",
+        "add": "Give",
         "added": "Top-up of {replies} replies added.",
-        "priceTbd": "The top-up price is still to be defined.",
         "open": "Open top-ups",
         "row": "{remaining} of {granted} left · expires {expires}",
         "correct": "Correct",
@@ -3352,35 +3490,25 @@
         "corrected": "Top-up corrected: {remaining} left."
       },
       "tools": {
-        "title": "Limits and tools",
+        "title": "Limits",
+        "open": "Billing and limits",
         "cap": "AI help per property (a month)",
         "capHelp": "Now: {cap} a month. Interviews and blocks drafted again count; a change applies at once and counts what was already used this month.",
         "capLoading": "Loading the current value…",
         "capRule": "Write a whole number from 1 to 1,000.",
         "capSave": "Save",
         "capSaved": "AI help: {cap} a month per property.",
-        "saving": "Saving…",
-        "demo": "Demo account: the account's email",
-        "demoHelp": "Creates a demo workspace with three sample homes for an existing account with a verified email. Each account has one at a time.",
-        "demoEmailRule": "Write a valid email.",
-        "demoCreate": "Create",
-        "demoCreating": "Creating…",
-        "demoCreated": "{name} created. Its guides:",
-        "demoGuide": "{name} guide",
-        "demoErrors": {
-          "demo_not_allowed": "Demo accounts are not created on production.",
-          "unknown_account": "There is no account with that email.",
-          "unverified_account": "That account has not verified its email yet.",
-          "demo_exists": "That account already has a demo. To make another, delete that workspace in Settings first."
-        }
+        "saving": "Saving…"
       },
       "noActiveHouses": "no active homes",
       "allStatuses": "All",
       "billing": {
-        "title": "Card and charges",
-        "card": "Card •••• {last4} · {brand}",
+        "title": "Card",
+        "card": "{brand} •••• {last4}",
         "noCard": "No card",
         "none": "No charges yet.",
+        "show": "See charges",
+        "hide": "Hide charges",
         "row": "{month} · {amount}",
         "reference": "Receipt {reference}",
         "attempts": "{count, plural, =0 {No tries} one {1 try} other {# tries}}",
@@ -3407,58 +3535,88 @@
       }
     },
     "collections": {
-      "title": "Collections from businesses",
-      "help": "The month's statements: who paid, who owes and whom to call.",
+      "title": "Collections",
+      "help": "What each business pays Guidesk for {month}",
       "month": "Month",
-      "issued": "Statements sent on {date} · due on the 10th",
+      "export": "Export",
       "notIssued": "This month has no statements yet.",
       "loading": "Loading collections…",
       "loadFailed": "We couldn't load the collections.",
       "tiles": {
-        "commissions": "Commissions · {count, plural, one {# business} other {# businesses}}",
-        "collected": "Collected · {count, plural, one {# business} other {# businesses}}",
-        "overdue": "Overdue · {count, plural, one {# business} other {# businesses}}"
+        "owed": "To collect",
+        "owedDue": "{count, plural, one {# business} other {# businesses}}, due {date}",
+        "owedLate": "{count, plural, one {# business} other {# businesses}}, overdue since {date}",
+        "nothingOwed": "Nothing to collect",
+        "collected": "Collected",
+        "businesses": "{count, plural, one {# business} other {# businesses}}",
+        "guidesk": "Guidesk pays",
+        "shops": "{count, plural, one {# souvenir shop} other {# souvenir shops}}"
       },
+      "filterLabel": "Show collections",
+      "filters": {
+        "all": "All",
+        "owed": "To collect",
+        "paid": "Paid",
+        "guidesk": "Guidesk pays"
+      },
+      "emptyFilter": "No collections with this filter.",
+      "caption": "Collections for {month}",
       "columns": {
         "business": "Business",
+        "sales": "Sales",
         "commission": "Commission",
         "credits": "Redemptions",
         "total": "Total",
         "status": "Status",
         "actions": "Actions"
       },
+      "noCredits": "No redemptions",
       "display": {
-        "due": "To pay · due {date}",
+        "due": "To collect",
         "overdue": "Overdue",
-        "call": "Call",
-        "paid": "Paid on {date}",
+        "call": "Overdue",
+        "paid": "Paid",
         "guidesk_pays": "Guidesk pays them",
-        "guidesk_paid": "Guidesk paid them on {date}",
+        "guidesk_paid": "Guidesk paid them",
         "settled_zero": "Nothing due"
       },
-      "reminders": "{count, plural, =0 {No reminders} one {1 reminder sent} other {# reminders sent}}",
-      "called": "Called on {date} by {name}: {note}",
+      "dueOn": "Due {date}",
+      "reminders": "{count, plural, =0 {No reminders} one {1 reminder} other {# reminders}}",
+      "callNow": "{count, plural, one {1 reminder} other {# reminders}}, time to call",
+      "called": "Called on {date}: {note}",
+      "paidLine": "{date} · {method}",
+      "methods": {
+        "sinpe_movil": "SINPE Móvil",
+        "transfer": "bank transfer"
+      },
       "noOwner": "No owner with an email",
-      "rowSummary": "Commission {commission} · Redemptions {credits} · Total {total}",
-      "markPaid": "Mark paid",
-      "markGuideskPaid": "Record Guidesk's payment",
-      "undo": "Undo payment",
+      "rowSales": "Sales {amount}",
+      "rowCommission": "Commission {amount}",
+      "rowCredits": "Redemptions {amount}",
+      "recordPayment": "Record payment",
       "recordCall": "Record a call",
-      "export": "Export for accounting",
-      "remindersTitle": "Reminders",
-      "remindersBody": "An email on the 11th and the 15th; then a call.",
-      "invoiceTitle": "Electronic invoice",
-      "invoiceBody": "Waits for the legal entity. SIM- references are simulated.",
+      "view": "View",
+      "undo": "Undo payment",
+      "remindersNote": "Reminders go out on their own on the 11th and the 15th. After that, it's time to call.",
       "empty": "No statements this month.",
+      "viewDialog": {
+        "month": "Collection for {month}",
+        "payment": "Payment",
+        "reference": "Invoice",
+        "call": "Call",
+        "callLine": "{date}, {name}: {note}",
+        "simulated": "The electronic invoice waits for the legal entity: SIM- references are simulated.",
+        "close": "Close"
+      },
       "pay": {
-        "title": "Mark paid: {name}",
+        "title": "Record payment: {name}",
         "titleGuidesk": "Guidesk paid {name}",
         "body": "Total {amount}. It stays in the history with your name.",
         "date": "Payment date",
         "method": "Method",
         "transfer": "Bank transfer",
         "sinpe_movil": "SINPE Móvil",
-        "confirm": "Mark paid",
+        "confirm": "Record payment",
         "cancel": "Cancel"
       },
       "undoDialog": {
@@ -3497,16 +3655,24 @@
       }
     },
     "payouts": {
-      "title": "Host payouts",
-      "help": "What Guidesk pays each host on the month's last business day.",
-      "payoutOn": "Payout of {date}",
+      "title": "Payouts",
+      "help": "What Guidesk pays the hosts on {date}",
       "loading": "Loading payouts…",
       "loadFailed": "We couldn't load the payouts.",
-      "tiles": {
-        "ready": "Ready to pay · {count, plural, one {# host} other {# hosts}}",
-        "waiting": "Waiting for businesses · {count, plural, one {# host} other {# hosts}}",
-        "rollsOver": "Passes to next month · {count, plural, one {# host} other {# hosts}}"
+      "steps": {
+        "label": "Payout steps",
+        "download": "Download the list for the bank",
+        "pay": "Pay at the bank",
+        "mark": "Mark them paid",
+        "done": "(done)"
       },
+      "tiles": {
+        "ready": "Ready to pay",
+        "missing": "Details missing",
+        "waiting": "Waiting for businesses",
+        "hosts": "{count, plural, one {# host} other {# hosts}}"
+      },
+      "caption": "Payout of {date}",
       "columns": {
         "host": "Host",
         "details": "Payout details",
@@ -3518,30 +3684,32 @@
       "noDetails": "No payout details",
       "status": {
         "ready": "Ready",
-        "waiting": "Waiting for {business}",
+        "waiting": "Waiting for {count, plural, one {# business} other {# businesses}}",
         "rolls_over": "Passes to {month}",
         "missing_details": "Details missing"
       },
+      "notPaid": "{names} {count, plural, one {hasn't paid} other {haven't paid}}",
       "requestDetails": "Ask for details",
       "requested": "Details asked on {date}",
       "requestedNotice": "We asked {name} for payout details.",
       "rowSummary": "{details} · {purchases, plural, one {# purchase} other {# purchases}} · {amount}",
       "empty": "No host has a payout this month.",
-      "export": "Export the bank list",
+      "export": "Download the bank list",
       "exportHelp": "Freezes the ready payouts in a batch and downloads the list with the full details. Asks for your passkey.",
       "exported": "List downloaded.",
       "pending": {
         "title": "Batch of {date}",
         "summary": "{count, plural, one {# payout} other {# payouts}} · {amount} · {exports, plural, one {downloaded # time} other {downloaded # times}}",
+        "help": "Pay at the bank with the list, then mark them paid: each host gets an email. The ones you leave unchecked return to the next payout.",
         "markPaid": "Mark as paid",
         "download": "Download the list again",
         "detailsChanged": "Not in the list because their payout details changed after the batch was frozen: {names}. If you already paid them from an earlier list, mark them paid. If not, leave them unchecked and they move to the next payout with the new details.",
         "deletedHost": "Deleted account"
       },
       "batches": {
-        "title": "Earlier batches",
-        "row": "{date}: {count, plural, one {# payout} other {# payouts}} · {amount}",
-        "none": "No closed batches yet."
+        "title": "Earlier payouts",
+        "hosts": "{count, plural, one {# host} other {# hosts}}",
+        "none": "No earlier payouts yet."
       },
       "paidDialog": {
         "title": "Mark as paid",
@@ -3553,8 +3721,6 @@
         "cancel": "Cancel",
         "detailsChanged": "Their payout details changed: not in the list"
       },
-      "rulesTitle": "How it works",
-      "rulesBody": "Exporting freezes the ready payouts in a batch, and no purchase enters another one. Marking them paid emails the hosts; unchecked ones return to the next payout.",
       "problems": {
         "details_not_needed": "This host no longer needs payout details. Reload the list.",
         "details_requested_recently": "We already asked for the details in the last 7 days.",
@@ -3564,6 +3730,88 @@
         "invalid_paid_on": "The date must be between the batch's day and today."
       },
       "paidNotice": "{count, plural, =0 {Batch closed with no payouts.} one {# payout marked as paid.} other {# payouts marked as paid.}}"
+    },
+    "users": {
+      "title": "Users",
+      "help": "The people who run Guidesk",
+      "add": "Add administrator",
+      "onlyMaster": "Only {name} can add or remove administrators.",
+      "loading": "Loading users…",
+      "loadFailed": "Couldn't load the users. Try again.",
+      "columns": {
+        "person": "Person",
+        "addedBy": "Added by",
+        "actions": "Actions"
+      },
+      "master": "Main",
+      "pending": "Pending",
+      "expired": "Expired",
+      "pendingHint": "Signs in with this email and adds a passkey",
+      "expiredHint": "7 days went by without a sign-in",
+      "fromStart": "Main from the start",
+      "noInviter": "From the terminal",
+      "addedOn": "{name} · {date}",
+      "today": "today",
+      "locked": "Can't be removed",
+      "remove": "Remove access",
+      "removeLabel": "Remove access for {name}",
+      "inviteAgain": "Invite again",
+      "inviteAgainLabel": "Invite {email} again",
+      "removeConfirm": {
+        "title": "Remove {name}'s access?",
+        "body": "They stop being an administrator and all their sessions end.",
+        "action": "Remove access"
+      },
+      "removeInvitationConfirm": {
+        "title": "Remove the invitation for {email}?",
+        "body": "That email won't be able to enter the admin.",
+        "action": "Remove invitation"
+      },
+      "stepUp": {
+        "add": "You're giving {email} administrator access to Guidesk.",
+        "remove": "You're removing {name}'s administrator access.",
+        "removeInvitation": "You're removing the invitation for {email}."
+      },
+      "dialog": {
+        "title": "Add administrator",
+        "email": "Email",
+        "hint": "They'll be able to see and change businesses, purchases, collections, payouts and accounts. They won't be able to add administrators.",
+        "continue": "Continue"
+      },
+      "done": {
+        "invited": "We sent an email to {email}.",
+        "removed": "{name} is no longer an administrator.",
+        "invitationRemoved": "We removed the invitation for {email}."
+      },
+      "errors": {
+        "already_admin": "That email is already an administrator.",
+        "already_invited": "That email already has a pending invitation.",
+        "validation_failed": "Enter a valid email.",
+        "master_required": "Only the main account can add or remove administrators.",
+        "master_protected": "The main account can't be removed.",
+        "rate_limited": "Too many changes in a row. Try again in an hour.",
+        "not_found": "That person or invitation is gone. We refreshed the list.",
+        "internal_error": "Couldn't save. Try again."
+      },
+      "roles": {
+        "title": "Who creates each user",
+        "staff": {
+          "title": "Guidesk administrator",
+          "body": "Only the main account, on this page."
+        },
+        "business": {
+          "title": "Business",
+          "body": "Any administrator, on the business's page."
+        },
+        "host": {
+          "title": "Host",
+          "body": "Signs up on their own. Then invites their team."
+        },
+        "guest": {
+          "title": "Guest",
+          "body": "Has no user: enters with their booking."
+        }
+      }
     }
   },
   "address": {
@@ -3669,7 +3917,12 @@
       "switchBusiness": "Switch business",
       "signOut": "Sign out",
       "back": "Back",
-      "toAnswer": "{count, plural, one {# booking to answer} other {# bookings to answer}}"
+      "toAnswer": "{count, plural, one {# booking to answer} other {# bookings to answer}}",
+      "logo": "Guidesk",
+      "roles": {
+        "owner": "Owner",
+        "cashier": "Cashier"
+      }
     },
     "gate": {
       "loading": "Loading the panel…",
@@ -3692,7 +3945,7 @@
       "stepsTitle": "At the till, this is how it works",
       "step1": "The guest shows you their code or QR.",
       "step2": "You validate it with the phone's camera or type it here.",
-      "step3": "You apply your discount and register the purchase with a photo of the invoice.",
+      "step3": "You apply your discount and register the purchase; the receipt photo is optional.",
       "noticeTitle": "Register every purchase",
       "noticeBody": "If you don't, the first time you get a warning and the second time you leave the network.",
       "installTitle": "Put it on your home screen",
@@ -3702,17 +3955,17 @@
       "start": "Start validating"
     },
     "validate": {
-      "title": "Validate a code",
-      "scanTitle": "Scan with the phone's camera",
-      "scanBody": "Point the camera at the guest's QR and tap the link: the code is validated here.",
-      "scanDrawing": "A phone pointing at a QR code",
-      "or": "or type the code",
-      "field": "Code",
-      "fieldHelp": "The whole code, or only the 8 characters after the zone.",
+      "title": "Validate",
+      "scan": "Scan code",
+      "scanning": "Reading the code…",
+      "scanFailed": "We couldn't find a code in the photo. Take another one or type the code.",
+      "scanWithCamera": "This browser can't read the code: open the phone's camera, point it at the guest's QR and tap the link.",
+      "field": "Can't read it? Type the code",
       "submit": "Validate",
       "validating": "Validating…",
       "required": "Type the code.",
-      "footnote": "It's only for discounts and points; it doesn't open the door or show the name."
+      "pendingTitle": "Purchase still to register",
+      "register": "Register"
     },
     "result": {
       "valid": "Valid code",
@@ -3731,14 +3984,16 @@
       },
       "validUntil": "Valid until",
       "house": "House in",
+      "validWhere": "Valid until {date} · {place}",
+      "validOn": "Valid until {date}",
+      "discount": "Discount",
+      "guestPoints": "Guest's points",
       "noName": "Without the guest's name",
       "applyOffer": "Apply your offer at the till: {percent} off.",
       "noOffer": "Guidesk hasn't loaded your offer yet: you can't register purchases.",
       "balance": "Has {points}",
-      "register": "Register the purchase",
       "redeem": "Redeem points",
       "another": "Validate another code",
-      "ifNot": "If you don't register it, it stays in Purchases as validated, not registered.",
       "registered": "Purchase registered with this validation",
       "redeemed": "Redemption registered with this validation",
       "windowClosed": "More than 24 hours have passed since the validation: validate the code again.",
@@ -3757,22 +4012,23 @@
     },
     "purchase": {
       "title": "Register purchase",
-      "code": "Code",
-      "validUntil": "Valid until {date}",
-      "total": "Total amount, before the discount",
-      "totalHelp": "In colones, no decimals.",
-      "guestPays": "With your {percent}, the guest pays {amount}",
-      "photo": "Invoice photo",
-      "takePhoto": "Take the photo",
+      "another": "Validate another",
+      "total": "Purchase total, before the discount",
+      "guestPays": "The guest pays",
+      "earns": "Earns",
+      "photo": "Receipt photo",
+      "photoOptional": "Optional",
+      "takePhoto": "Take photo",
       "retake": "Take another",
-      "photoTaken": "Photo taken · {time}",
-      "photoAlt": "The invoice photo",
+      "photoTaken": "Taken at {time}",
+      "photoAlt": "The receipt photo",
       "photoError": "We couldn't use that photo. Take another one.",
-      "locationNote": "Guidesk keeps the time and the location.",
-      "locationAsk": "To register purchases, the panel needs the phone's location. It's kept only with each purchase.",
-      "locationAllow": "Allow location",
-      "locating": "Finding the location…",
-      "locationReady": "Location ready",
+      "location": "Location",
+      "locationDetail": "Kept with the purchase",
+      "locationAllow": "Allow",
+      "locating": "Finding…",
+      "locationReady": "Ready",
+      "locationBlockedShort": "No location",
       "locationBlocked": "Without the location you can't register",
       "locationDenied": "Location is blocked for this page.",
       "locationUnavailable": "The phone couldn't find the location.",
@@ -3781,53 +4037,58 @@
       "locationRetry": "Try again",
       "submit": "Register purchase",
       "submitting": "Registering…",
-      "pointsRule": "The guest earns 1 point for every ₡1,000",
+      "fits": "Their points reach",
+      "fitsPoints": "{points} of their {balance}",
       "done": "Purchase registered",
-      "donePoints": "The guest earned {points}",
-      "correctUntil": "Correct · Until {time}",
+      "charge": "Charge the guest",
+      "totalBefore": "Total before the discount",
+      "earned": "The guest earned",
+      "photoShort": "Photo",
+      "withPhoto": "With photo",
+      "noPhoto": "No photo",
+      "correct": "Correct",
+      "correctUntil": "You can correct it until {time}.",
       "queued": "Saved on the phone",
+      "madeAt": "Made at",
       "queuedBody": "It's sent on its own when the connection is back with the panel open.",
       "queuedSignedOut": "Your session ended. Sign in again and it sends on its own.",
       "signInAgain": "Sign in again",
       "queueFull": "There are {count} purchases waiting: connect to send them.",
       "totalRequired": "Enter the amount.",
       "totalRange": "Between ₡1 and ₡5,000,000, no decimals.",
-      "photoRequired": "Take the photo of the invoice.",
       "alreadyRegistered": "It was already registered from another phone.",
       "expired": "More than 24 hours have passed since the validation: validate again.",
-      "failed": "It couldn't be registered. Try again.",
-      "toPurchases": "See in Purchases"
+      "failed": "It couldn't be registered. Try again."
     },
     "purchases": {
       "title": "Purchases",
-      "today": "Today, {date}",
-      "registered": "Registered today · {count}",
-      "none": "No purchases yet today.",
-      "pending": "Validated, not registered",
-      "pendingRow": "Validated at {time}",
-      "pendingStatus": "Not registered",
-      "registerLink": "Register",
-      "row": "{amount} · {time}",
-      "withInvoice": "with invoice",
+      "tabs": {
+        "purchases": "Registered",
+        "redemptions": "Redemptions"
+      },
+      "pending": "Still to register",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "none": "No purchases yet.",
+      "noRedemptions": "No redemptions yet.",
+      "noPhoto": "No photo",
       "cancelled": "Cancelled",
-      "points": "{points}",
-      "dayTotal": "Today's total {amount}",
+      "invoice": "Invoice",
       "correct": "Correct",
+      "correctWhich": "of {amount} at {time}",
       "correctTitle": "Correct the purchase",
-      "correctUntil": "You can correct it until {time}",
       "save": "Save",
       "saving": "Saving…",
       "close": "Close",
       "cancelPurchase": "Cancel the purchase",
-      "cancelConfirm": "Cancel this purchase? The guest loses its points and the code goes back to “Validated, not registered”.",
+      "cancelConfirm": "Cancel this purchase? The guest loses its points and the code goes back to “Still to register”.",
       "cancelYes": "Yes, cancel",
       "closed": "It can no longer be corrected.",
       "report": "A purchase registered wrong? Tell Guidesk",
-      "reportSubject": "Purchase registered wrong · {code} · {date}",
-      "reportFallback": "Write to your Guidesk contact with the code and the date.",
-      "invoice": "Invoice",
-      "queueTitle": "Waiting to send · {count}",
-      "queueRow": "{amount} · made at {time}",
+      "reportSubject": "Purchase registered wrong · {business} · {date}",
+      "reportFallback": "A purchase registered wrong? Write to your Guidesk contact with the day and the amount.",
+      "queueTitle": "Waiting to send",
+      "queueRow": "Made at {time}",
       "sendNow": "Send now",
       "discard": "Discard",
       "refused": "Not sent: {reason}",
@@ -3844,17 +4105,19 @@
     },
     "redeem": {
       "title": "Redeem points",
-      "available": "Points available",
-      "validUntil": "Valid until {date}",
-      "catalog": "Catalog agreed with Guidesk",
+      "back": "Back to the purchase",
+      "has": "Has",
+      "catalog": "Souvenirs",
       "notEnough": "Not enough",
-      "summary": "{items} · {points} · {left} left",
-      "items": "{count, plural, one {# souvenir} other {# souvenirs}}",
+      "less": "Remove {name}",
+      "more": "Add {name}",
+      "count": "{name}, quantity",
+      "using": "Will use",
+      "leftLabel": "Left",
       "submit": "Redeem {points}",
       "submitting": "Redeeming…",
       "confirmNote": "Once you confirm, hand over the souvenirs.",
       "done": "Redemption registered",
-      "left": "{points} left",
       "deliverTitle": "Hand the souvenirs to the guest",
       "deliverBody": "Guidesk credits it on the business's statement.",
       "alsoBought": "Did they also buy something? Register a purchase",
@@ -3867,29 +4130,45 @@
     },
     "statement": {
       "title": "Statement",
-      "toPaySoFar": "This month's total to pay, so far",
-      "toPay": "The month's total to pay",
-      "guideskPaysTitle": "Guidesk pays you",
-      "charged": "It's charged when the month closes.",
-      "purchasesTile": "Purchases",
-      "salesTile": "Sales with Guidesk",
-      "list": "Registered purchases",
+      "subtitle": "What you pay and what you sold",
+      "month": "Month",
+      "download": "Download",
+      "csvHeader": "Day,Time,Code,Sale,Commission,With photo",
+      "toPaySoFar": "You'll pay for {month}, so far",
+      "guideskPaysSoFar": "Guidesk pays you for {month}, so far",
+      "toPay": "Total for {month}",
+      "guideskPays": "Guidesk pays you for {month}",
+      "closesAndPay": "The total is set on {month} 1. It's paid before the 10th, by SINPE or bank transfer.",
+      "closesOn": "The total is set on {month} 1.",
+      "howTitle": "How it adds up",
+      "sales": "Sales · {count}",
+      "commission": "Commission",
+      "commissionAt": "Commission, {rate}",
+      "credits": "Souvenirs handed over · {count}",
+      "minus": "− {amount}",
+      "reversals": "Redemptions reversed by Guidesk",
+      "list": "Purchases in {month}",
       "none": "No purchases registered this month.",
-      "redemptions": "Redemptions",
       "date": "Date",
-      "code": "Code",
-      "amount": "Amount",
+      "sale": "Sale",
+      "commissionHeader": "Commission",
+      "photo": "Photo",
+      "noPhoto": "No photo",
       "invoice": "Invoice",
+      "showAll": "{count, plural, one {See the purchase} other {See the # purchases}}",
+      "showLess": "See less",
       "history": "Previous months",
-      "howTitle": "How it's charged",
-      "howBody": "The month is paid before the 10th of the next month, by bank transfer or SINPE Móvil. Guidesk sends you the account details with the month's statement.",
-      "shopsNote": "Souvenir shops: redemptions are taken off what you pay.",
-      "loadFailed": "We couldn't load the statement.",
+      "allMonths": "See every month",
       "historyNone": "No previous months yet.",
-      "monthCard": "{count} · {amount}",
+      "loadFailed": "We couldn't load the statement.",
       "purchasesCount": "{count, plural, one {# purchase} other {# purchases}}",
-      "wrongHeader": "Wrongly registered?",
-      "reportShort": "Tell Guidesk",
+      "monthPaid": "You paid {amount}",
+      "monthDue": "To pay {amount}",
+      "monthGuideskPays": "Guidesk pays you {amount}",
+      "monthGuideskPaid": "Guidesk paid you {amount}",
+      "chipPaid": "Paid",
+      "chipPending": "Pending",
+      "chipOverdue": "Overdue",
       "statusDue": "To pay · due {date}",
       "statusOverdue": "Overdue since {date}",
       "statusPaid": "Paid on {date} by {method}",
@@ -3918,8 +4197,6 @@
         "upcoming": "Upcoming",
         "past": "Past without a purchase"
       },
-      "answerCount": "To answer ({count})",
-      "respond": "Answer",
       "empty": {
         "answer": "No bookings to answer.",
         "upcoming": "No upcoming bookings.",
@@ -3956,6 +4233,7 @@
       "actions": {
         "confirm": "Confirm",
         "propose": "Propose another time",
+        "otherTime": "Another time",
         "decline": "No space",
         "noShow": "They didn't come",
         "visit": "They came: record it"
@@ -3984,12 +4262,19 @@
         "business_out": "Your business is out of the network: you can't answer bookings anymore.",
         "time_required": "Choose a time."
       },
-      "subtitle": "{business} · {date}",
       "auditNote": "Guidesk sees the confirmed bookings that didn't end in a purchase.",
       "loadFailed": "We couldn't load the bookings. Check the connection.",
       "opening": "Opening the booking…",
       "pick": "Choose a booking from the list.",
-      "noShowConfirm": "Mark that they didn't come? The guest will see the booking as past."
+      "noShowConfirm": "Mark that they didn't come? The guest will see the booking as past.",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "dayAt": "{day}, {time}"
+    },
+    "when": {
+      "today": "Today, {time}",
+      "yesterday": "Yesterday, {time}",
+      "on": "{day}, {time}"
     }
   },
   "earnings": {

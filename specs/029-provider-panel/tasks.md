@@ -354,7 +354,8 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
   factor…») got `INVALID_CODE` 401 once and passed on rerun. It looks like a TOTP time-window flake,
   noted for the phase-3 audit.
 - [X] F7 Commission visibility, a founder decision (2026-12-10, «Solo el total a pagar del mes»),
-  recorded in spec.md's Clarifications. It changes US1, US2 scenario 8, US5, US6, FR-001, FR-004,
+  recorded in spec.md's Clarifications. Its Estado part was replaced on 2026-12-21 (spec 039
+  FR-081: the rate and each purchase's commission, never Guidesk's or the host's part). It changes US1, US2 scenario 8, US5, US6, FR-001, FR-004,
   FR-022, FR-031, FR-033, FR-035, AC-SEC-002 and SC-006, and T051 and T054 as built.
   - API: no provider answer carries a commission, a credit, a cost or a commission rate, for the
     Dueño or the Caja. The offer is the guest's discount and its conditions; a purchase, the day's

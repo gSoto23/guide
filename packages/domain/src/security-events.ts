@@ -98,17 +98,24 @@ export const SECURITY_EVENT_TYPES = [
   // Feature 019 (data model): AI reply top-ups, also from the admin portal since spec 027.
   "workspace.ai_top_up_added",
   "workspace.ai_top_up_corrected",
-  // Feature 014: a demo workspace was made (actor: its owner; from the admin portal since 027).
+  // Feature 014: a demo workspace was made. Nothing writes it since spec 039 removed the demo; it
+  // stays so stored events still read (research R3).
   "workspace.demo_seeded",
-  // Spec 027: the founder's command granted or removed the staff role (no actor).
+  // Spec 027: the founder's command granted or removed the staff role (no actor). Spec 039: also
+  // the master on «Usuarios» (the master is the actor), and the master's own command.
   "staff.granted",
   "staff.revoked",
+  "staff.invited",
+  "staff.invitation_removed",
+  "staff.master_set",
   // Spec 034b: the account's card, the owner's plan changes and the monthly charge. Never a token.
   "billing.card_added",
   "billing.card_removed",
   "billing.card_save_refused",
   "billing.charge_changed",
   "property.plan_changed",
+  // Spec 039: the owner bought packs of AI replies (simulated until a real charge exists).
+  "billing.reply_pack_bought",
   // Spec 029: a business access opened the panel the first time; a route of a business the caller
   // has no access to.
   "business_access.activated",
@@ -207,16 +214,22 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   // Counts and a date only; the staff note stays on the top-up row (feature 019).
   "workspace.ai_top_up_added": ["replies", "expiresOn"],
   "workspace.ai_top_up_corrected": ["from", "to"],
-  // Counts only; never guest names, codes, or links (feature 014).
+  // Counts only; never guest names, codes, or links (feature 014; history since spec 039).
   "workspace.demo_seeded": ["properties", "stays"],
   "billing.card_added": ["brand", "replaced"],
   "billing.card_removed": ["reason"],
   "billing.card_save_refused": ["reason"],
   "billing.charge_changed": ["month", "to", "cause"],
   "property.plan_changed": ["from", "to"],
+  // Counts, the amount and the gateway only; never the card or the note.
+  "billing.reply_pack_bought": ["packs", "replies", "amountCents", "expiresOn", "gateway"],
   // Nothing: the account is the event's target; the note stays off the log (spec 027).
   "staff.granted": [],
   "staff.revoked": [],
+  // The invitation or the account is the target; never the email (spec 039).
+  "staff.invited": [],
+  "staff.invitation_removed": [],
+  "staff.master_set": ["previousUserId"],
   // The access is the target; the business and the role only, never the email (spec 029).
   "business_access.activated": ["businessId", "role"],
   "access.cross_business_denied": [],

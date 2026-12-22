@@ -1,5 +1,5 @@
 import type { OpenChargeView, Plan, PlanSummary } from "@guidesk/contracts";
-import { wholeTimes } from "@guidesk/domain/time-text";
+import { formatClockAt, formatDayAndClock, MEDIUM_DAY } from "./clock";
 
 /**
  * Feature 011 helpers for the client. Kept out of `@guidesk/contracts/values` so routes stay within
@@ -8,20 +8,12 @@ import { wholeTimes } from "@guidesk/domain/time-text";
 
 /** A moment in the member's own time zone, for example "30 nov 2026, 18:00". */
 export function formatMoment(locale: string, moment: Date | string): string {
-  return wholeTimes(
-    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
-      typeof moment === "string" ? new Date(moment) : moment,
-    ),
-  );
+  return formatDayAndClock(locale, locale, moment, MEDIUM_DAY);
 }
 
 /** A time of day, «10:20», on the member's own clock like `formatMoment`. */
 export function formatClock(locale: string, moment: Date | string): string {
-  return wholeTimes(
-    new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(
-      typeof moment === "string" ? new Date(moment) : moment,
-    ),
-  );
+  return formatClockAt(locale, moment);
 }
 
 /**
@@ -70,6 +62,13 @@ export function mixParts(mix: Record<MixPlan, number>): { plan: MixPlan; count: 
   return (["pro", "business", "free"] as const)
     .filter((plan) => mix[plan] > 0)
     .map((plan) => ({ plan, count: mix[plan] }));
+}
+
+/** Until when replies bought today last (spec 039): 12 months, as the API keeps them. */
+export function packsLastUntil(today: Date): Date {
+  const until = new Date(today);
+  until.setMonth(until.getMonth() + 12);
+  return until;
 }
 
 /** A mail link to Guidesk with a subject naming the workspace (feature 019 FR-012). */

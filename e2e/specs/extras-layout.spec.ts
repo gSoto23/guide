@@ -6,19 +6,26 @@ import { expectFits, LAYOUT_WIDTHS } from "../helpers/layout";
 import { drawnPhoto } from "../helpers/photo";
 
 /**
- * Extras' two tabs, redesigned 2026-12-16 (spec 032a FR-028 to FR-034, spec 035 FR-031 and FR-036),
- * at six widths in both languages: nothing cut, no sideways scroll, no axe violation, and one row
- * per request on desktop. A request was 541 px tall at 1440 px beside the old side column; the
+ * Extras' three tabs (spec 032a FR-028 to FR-034, spec 035 FR-031 and FR-036, spec 039 drawings 17
+ * to 21) at six widths in both languages: nothing cut, no sideways scroll, no axe violation, and one
+ * row per request on desktop. A request was 541 px tall at 1440 px beside the old side column; the
  * height limits keep that from coming back unnoticed. Fictional data.
  */
-/** The tallest allowed row or card, by width: a long name, a time and a note included. */
+/**
+ * The tallest allowed row or card, by width: a long name, a time and a note included. The row as
+ * drawn (spec 039 drawing 17: photo, details, price and two buttons) is about 362 px at 320 px
+ * (the long English name takes three lines beside the photo) and 168 px from 1280 px, still one
+ * row per request. From 375 px to 800 px the expiry with its hour («Vence mañana, 23:00», as
+ * Inicio says it) may go under a long price («₡45 000 c/u»): in CI's font the two need 347 px and
+ * the row has 311 px at 375 px, so that row is about 320 px.
+ */
 const REQUEST_LIMIT: Record<(typeof LAYOUT_WIDTHS)[number], number> = {
-  320: 320,
-  375: 300,
-  800: 300,
+  320: 370,
+  375: 330,
+  800: 330,
   1024: 180,
-  1280: 150,
-  1440: 150,
+  1280: 180,
+  1440: 180,
 };
 
 async function heights(page: Page, selector: string): Promise<number[]> {
@@ -37,17 +44,12 @@ test("Extras fits six widths in both languages, with one short row per request",
   await enableRequestChannels(page, guide);
   const stay = await addStay(page, guide, 0, 4);
   const otherStay = await addStay(page, other, 0, 4);
-  // A name for «Aprobado por …»: the made-up address is longer than a phone's line.
-  runSql(
-    `UPDATE "user" SET name = 'Daniela Rojas' WHERE id IN
-       (SELECT user_id FROM membership WHERE workspace_id = $1)`,
-    [guide.workspaceId],
-  );
   runSql("UPDATE stay SET guest_name = 'Valeria' WHERE id = $1", [stay.id]);
   runSql("UPDATE stay SET guest_name = 'Maximiliano Fernández' WHERE id = $1", [otherStay.id]);
   const cleaning = { es: "Limpieza extra", en: "Extra cleaning" };
   const note = "Por la mañana, si es posible.";
-  // Due today, so it says the hour too: «Vence hoy, 6:54 p. m.» takes the most room.
+  // Due today: «Vence hoy, 18:54»; the other one, due in 24 hours, «Vence mañana, 18:54»,
+  // with the hour too, as Inicio says it.
   seedRequest(guide, stay.id, {
     name: cleaning,
     price: 30,
@@ -60,7 +62,7 @@ test("Extras fits six widths in both languages, with one short row per request",
     price: 45_000,
     currency: "CRC",
     date: costaRicaDay(2),
-    // The widest time there is: «10:30 p. m.» stays whole in its column.
+    // A late time, «22:30», stays whole in its column.
     time: "22:30",
     quantity: 2,
     note,
@@ -78,17 +80,18 @@ test("Extras fits six widths in both languages, with one short row per request",
     await addExtra(page, guide, { name: { es: name }, price: 85, needsDate: true });
   }
 
-  // One extra with a photo and one without.
+  // One extra with a photo and one without; on a phone the name opens the extra's page.
   await page.goto(`/es/extras/catalog?propertyId=${guide.propertyId}`);
-  const photoRow = page.locator(".extra-row").filter({ hasText: "Traslado al aeropuerto" });
-  await photoRow.getByRole("button", { name: /^Editar/ }).click();
-  await page.locator(".extra-form input[type=file]").setInputFiles({
+  const photoRow = page.locator(".extra-card").filter({ hasText: "Traslado al aeropuerto" });
+  await photoRow.getByRole("link", { name: "Traslado al aeropuerto" }).click();
+  await page.locator(".extra-page input[type=file]").setInputFiles({
     name: "traslado.jpg",
     mimeType: "image/jpeg",
     buffer: await drawnPhoto(page),
   });
-  await expect(page.locator(".extra-form img")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".extra-photo-frame img")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page).toHaveURL(/\/es\/extras\/catalog\?propertyId=/);
   await expect(photoRow.locator("img")).toBeVisible();
 
   for (const locale of ["es", "en"]) {
@@ -98,32 +101,74 @@ test("Extras fits six widths in both languages, with one short row per request",
       await page.setViewportSize({ width, height: wide ? 900 : 812 });
       await page.goto(`/${locale}/extras`);
       await expect(page.locator(".request-row")).toHaveCount(2);
-      await expect(page.locator(".requests-month li")).toHaveCount(4);
+      // The approved request without a day waits until the stay ends.
+      await expect(page.locator(".upcoming-row")).toHaveCount(1);
+      await expect(page.locator(".requests-month-card dl > div")).toHaveCount(2);
       await expectFits(page, where("/extras"));
       const limit = REQUEST_LIMIT[width];
       for (const height of await heights(page, ".request-row")) {
         expect(height, `${where("/extras")}: a request's height`).toBeLessThanOrEqual(limit);
       }
-      await page.getByRole("button", { name: locale === "es" ? "Historial" : "History" }).click();
-      await expect(page.locator(".request-row .badge").first()).toBeVisible();
-      await expect(page.locator(".request-row")).toHaveCount(wide ? 2 : 4);
-      await expectFits(page, where("/extras, history"));
+      await page
+        .getByRole("navigation", { name: locale === "es" ? "Secciones de Extras" : "Extras sections" })
+        .getByRole("link", { name: locale === "es" ? "Historial" : "History" })
+        .click();
+      await expect(page).toHaveURL(new RegExp(`/${locale}/extras/history`));
+      const answered = page.locator(wide ? ".history-table tbody tr" : ".extras-history-list > li");
+      await expect(answered).toHaveCount(2);
+      await expect(answered.locator(".badge").first()).toBeVisible();
+      await expectFits(page, where("/extras/history"));
 
       await page.goto(`/${locale}/extras/catalog?propertyId=${guide.propertyId}`);
-      const rows = page.locator(".extra-row");
-      await expect(rows).toHaveCount(2);
+      const cards = page.locator(".extra-card");
+      await expect(cards).toHaveCount(2);
       await expect(page.locator(".tab-count")).toHaveText("2");
+      if (wide) {
+        // Spec 039 review: the menu's «Extras» counts them too, as drawn.
+        await expect(page.locator(".side-item.is-current .nav-count > [aria-hidden]")).toHaveText(
+          "2",
+        );
+      }
       await expectFits(page, where("/extras/catalog"));
-      // The row without a photo shows a tile as big as the photo, so the names stay in line.
-      await expect(rows.nth(1).locator("img")).toHaveCount(0);
-      const thumbs = await page.locator(".extra-thumb").evaluateAll((boxes) =>
+      // The extra without a photo shows a tile as big as the photo, so the names stay in line.
+      await expect(cards.nth(1).locator("img")).toHaveCount(0);
+      const photos = await page.locator(".extra-photo").evaluateAll((boxes) =>
         boxes.map((box) => `${box.clientWidth}×${box.clientHeight}`),
       );
-      expect(thumbs).toEqual([thumbs[0], thumbs[0]]);
-      const lefts = await page
-        .locator(".extra-text")
-        .evaluateAll((texts) => texts.map((text) => Math.round(text.getBoundingClientRect().left)));
-      expect(new Set(lefts).size, `${where("/extras/catalog")}: names in line`).toBe(1);
+      expect(photos).toEqual([photos[0], photos[0]]);
+      // A phone's rows put the names under each other; from 1024 px the cards sit side by side.
+      const places = await page
+        .locator(".extra-body")
+        .evaluateAll((texts, side) =>
+          texts.map((text) => Math.round(text.getBoundingClientRect()[side ? "top" : "left"])),
+          wide,
+        );
+      expect(new Set(places).size, `${where("/extras/catalog")}: names in line`).toBe(1);
+      if (wide) {
+        // Spec 039 review: the price and the «…» end at the card's padding, the same in each card.
+        const ends = await cards.evaluateAll((items) =>
+          items.map((card) => {
+            const right = card.getBoundingClientRect().right;
+            const gap = (selector: string) =>
+              Math.round(right - card.querySelector(selector)!.getBoundingClientRect().right);
+            return [gap(".extra-price"), gap(".row-menu-button")];
+          }),
+        );
+        expect(new Set(ends.flat()).size, `${where("/extras/catalog")}: card ends`).toBe(1);
+
+        // «Así lo ve el huésped» from 1024 px, under «Qué ofreces» until a third column fits; the
+        // photo keeps its distance from «Propiedad» (spec 039 review).
+        await page.goto(`/${locale}/extras/catalog/new`);
+        await expect(page.locator(".extra-offer > select")).toBeVisible();
+        await expect(page.locator(".extra-preview")).toBeVisible();
+        const space = await page.evaluate(() => {
+          const select = document.querySelector(".extra-offer > select")!.getBoundingClientRect();
+          const photo = document.querySelector(".extra-photo-frame")!.getBoundingClientRect();
+          return photo.top - select.bottom;
+        });
+        expect(space, `${where("/extras/catalog/new")}: under «Propiedad»`).toBeGreaterThan(8);
+        await expectFits(page, where("/extras/catalog/new"));
+      }
     }
   }
 });

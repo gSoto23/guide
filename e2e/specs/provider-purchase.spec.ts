@@ -12,10 +12,11 @@ import {
 import { expectNoViolationsAtBothSizes } from "../helpers/staff";
 
 /**
- * Spec 029 US3 (T041): the cashier registers a purchase with the total, the invoice photo and the
- * phone's location; the guest's «Mis puntos» names the business and the amount; Compras shows it
- * with the day's totals, and it is corrected and cancelled within 30 minutes. Without the
- * location, «Registrar compra» stays blocked. All data is fictional.
+ * Spec 029 US3 (T041): the cashier registers a purchase with the total, the receipt photo and the
+ * phone's location, on the validation's own page (spec 039: the code and the purchase together);
+ * the guest's «Mis puntos» names the business and the amount; Compras shows it with the day's
+ * total, and it is corrected and cancelled within 30 minutes. Without the location, «Registrar
+ * compra» stays blocked. All data is fictional.
  */
 
 async function phone(browser: Browser, located: boolean) {
@@ -53,46 +54,48 @@ test("a purchase with photo and location, Mis puntos, correction and cancellatio
   const stay = await addStay(page, guide, 0);
   const code = liveCodeOf(stay.id);
 
-  // Validate, then «Registrar la compra».
+  // Validate: the code and its purchase are one page.
   const caja = await phone(browser, true);
   await caja.goto(`/v/${code}`);
   await signInAsAccess(caja, email);
-  await expect(caja.getByRole("heading", { name: "Código válido", level: 1 })).toBeVisible();
-  await caja.getByRole("link", { name: "Registrar la compra" }).click();
-  await expect(caja.getByRole("heading", { name: "Registrar compra", level: 1 })).toBeVisible();
+  await expect(caja.getByText("Código válido")).toBeVisible();
+  await expect(caja.getByRole("heading", { name: "Registrar compra", level: 1 })).toBeAttached();
   await expect(caja.getByText(code)).toBeVisible();
-  await expect(caja.getByText("Ubicación lista")).toBeVisible();
+  await expect(caja.getByText("Descuento", { exact: true })).toBeVisible();
+  await expect(caja.getByText("Lista", { exact: true })).toBeVisible();
 
-  // The photo and the total are required.
+  // The total is required; the photo is optional (spec 039 FR-030).
   await caja.getByRole("button", { name: "Registrar compra" }).click();
   await expect(caja.getByText("Escribe el monto.")).toBeVisible();
-  await expect(caja.getByText("Toma la foto de la factura.")).toBeVisible();
+  await expect(caja.getByText("Foto del recibo")).toBeVisible();
+  await expect(caja.getByText("Opcional", { exact: true })).toBeVisible();
 
-  await caja.getByLabel("Monto total, antes del descuento").fill("18000");
-  await expect(caja.getByText(/Con tu 10\s?%, el huésped paga ₡16\s200/)).toBeVisible();
+  await caja.getByLabel("Total de la compra, sin el descuento").fill("18000");
+  const sums = caja.locator(".provider-total-card .provider-sum-rows");
+  await expect(sums.locator("div", { hasText: "El huésped paga" })).toContainText(/₡16\s200/);
+  await expect(sums.locator("div", { hasText: "Gana" })).toContainText("18 puntos");
   await caja
     .locator('input[type="file"]')
-    .setInputFiles({ name: "factura.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(caja) });
-  await expect(caja.getByText(/^Foto tomada · /)).toBeVisible();
-  await expect(caja.getByRole("img", { name: "La foto de la factura" })).toBeVisible();
+    .setInputFiles({ name: "recibo.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(caja) });
+  await expect(caja.getByText(/^Tomada a las /)).toBeVisible();
+  await expect(caja.getByRole("img", { name: "La foto del recibo" })).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "provider purchase");
   await caja.getByRole("button", { name: "Registrar compra" }).click();
   await expect(caja.getByRole("heading", { name: "Compra registrada", level: 1 })).toBeVisible();
-  await expect(caja.getByText("El huésped ganó 18 puntos")).toBeVisible();
-  await expect(caja.getByText(/^Corregir · Hasta las /)).toBeVisible();
+  const done = caja.locator(".provider-done .provider-sum-rows");
+  await expect(done.locator("div", { hasText: "El huésped ganó" })).toContainText("18 puntos");
+  await expect(done.locator("div", { hasText: "Foto" })).toContainText("Con foto");
+  await expect(caja.getByText(/^Puedes corregirla hasta las /)).toBeVisible();
   // V1 FD 31: the next guest is next, so «Validar otro código» is the main action.
   await expect(caja.getByRole("link", { name: "Validar otro código" })).toHaveClass(/button-primary/);
 
   // Compras: the purchase and the day's sales, with no commission (founder decision, 2026-12-10).
-  await caja.getByRole("link", { name: "Ver en Compras" }).click();
+  await caja.getByRole("link", { name: "Compras", exact: true }).click();
   await expect(caja.getByRole("heading", { name: "Compras", level: 1 })).toBeVisible();
-  const row = caja
-    .locator("section", { hasText: "Registradas hoy" })
-    .locator(".provider-rows li")
-    .filter({ hasText: code });
+  const row = caja.locator(".provider-purchases-days .provider-list-row").first();
   await expect(row).toContainText(/₡18\s000/);
   await expect(row).toContainText("18 puntos");
-  await expect(caja.getByText(/^Total de hoy ₡18\s000$/)).toBeVisible();
+  await expect(caja.getByRole("heading", { name: /^Hoy\s*₡18\s000$/ })).toBeVisible();
   await expect(caja.getByRole("main").getByText(/Comisión/)).toHaveCount(0);
   await expectNoViolationsAtBothSizes(caja, "provider purchases");
 
@@ -122,7 +125,7 @@ test("a purchase with photo and location, Mis puntos, correction and cancellatio
   await correct.click();
   await expect(sheet).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "provider correction");
-  await sheet.getByLabel("Monto total, antes del descuento").fill("21000");
+  await sheet.getByLabel("Total de la compra, sin el descuento").fill("21000");
   await sheet.getByRole("button", { name: "Guardar" }).click();
   await expect(sheet).toBeHidden();
   await expect(row).toContainText(/₡21\s000/);
@@ -133,8 +136,8 @@ test("a purchase with photo and location, Mis puntos, correction and cancellatio
   await expect(sheet.getByText(/^¿Anular esta compra\?/)).toBeVisible();
   await sheet.getByRole("button", { name: "Sí, anular" }).click();
   await expect(row).toContainText("Anulada");
-  const pending = caja.locator("section", { hasText: "Validados sin registrar" });
-  await expect(pending.getByText(code)).toBeVisible();
+  const pending = caja.locator("section", { hasText: "Falta registrar" });
+  await expect(pending.getByRole("link", { name: `Registrar ${code}` })).toBeVisible();
   await guestPage.reload();
   await expect(entries).toHaveCount(3);
   await expect(entries.filter({ hasText: "+3 puntos" })).toContainText("Corrección");
@@ -146,13 +149,13 @@ test("a purchase with photo and location, Mis puntos, correction and cancellatio
   await caja.context().clearPermissions();
   await pending.getByRole("link", { name: "Registrar" }).click();
   await expect(caja.getByRole("heading", { name: "Registrar compra", level: 1 })).toBeVisible();
-  await caja.getByLabel("Monto total, antes del descuento").fill("9000");
-  await caja.getByRole("button", { name: "Permitir la ubicación" }).click();
+  await caja.getByLabel("Total de la compra, sin el descuento").fill("9000");
+  await caja.getByRole("button", { name: "Permitir", exact: true }).click();
   await expect(caja.getByText("Sin ubicación no se puede registrar")).toBeVisible({
     timeout: 20_000,
   });
   await expect(caja.getByRole("button", { name: "Registrar compra" })).toBeDisabled();
   await expect(caja.getByRole("button", { name: "Reintentar" })).toBeVisible();
-  await expect(caja.getByLabel("Monto total, antes del descuento")).toHaveValue("9000");
+  await expect(caja.getByLabel("Total de la compra, sin el descuento")).toHaveValue("9000");
   await caja.context().close();
 });

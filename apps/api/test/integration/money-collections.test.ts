@@ -151,6 +151,8 @@ describe("GET /v1/admin/collections (FR-011)", () => {
     const late = await aBusiness("Soda Asunción Vencida");
     const call2 = await aBusiness("Bar Asunción Llamar");
     const shop = await aBusiness("Tienda Asunción");
+    // Spec 039 review: due on 10 November and still sent, as before the hourly tick marks it.
+    const unmarked = await aBusiness("Soda Asunción Sin Marcar");
     await aStatement(paid, {
       commission: 12_000,
       status: "paid",
@@ -159,6 +161,7 @@ describe("GET /v1/admin/collections (FR-011)", () => {
     await aStatement(late, { commission: 5_000, status: "overdue", reminders: 1 });
     await aStatement(call2, { commission: 3_000, status: "overdue", reminders: 2 });
     await aStatement(shop, { commission: 1_000, credits: 4_000 });
+    await aStatement(unmarked, { commission: 2_000 });
     await db.query(
       `INSERT INTO business_access (business_id, email, role, status, activated_at)
        VALUES ($1, $2, 'owner', 'active', now())`,
@@ -172,16 +175,25 @@ describe("GET /v1/admin/collections (FR-011)", () => {
     const mine = body.statements.filter((row) => row.business.name.includes("Asunción"));
     expect(mine.map((row) => [row.business.name, row.display])).toEqual([
       ["Bar Asunción Llamar", "call"],
+      ["Soda Asunción Sin Marcar", "overdue"],
       ["Soda Asunción Vencida", "overdue"],
       ["Tienda Asunción", "guidesk_pays"],
       ["Café Asunción Pagado", "paid"],
     ]);
-    expect(mine[1]).toMatchObject({ reminders: 1, hasOwnerEmail: true, totalCrc: 5_000 });
-    expect(mine[2]).toMatchObject({ commissionCrc: 1_000, creditsCrc: 4_000, totalCrc: -3_000 });
+    // Overdue by its due day whether or not the tick marked it; a shop Guidesk pays never is.
+    expect(mine[1]).toMatchObject({ status: "overdue", reminders: 0, totalCrc: 2_000 });
+    expect(mine[3]).toMatchObject({ status: "sent" });
+    expect(mine[2]).toMatchObject({ reminders: 1, hasOwnerEmail: true, totalCrc: 5_000 });
+    expect(mine[3]).toMatchObject({
+      salesCrc: 10_000,
+      commissionCrc: 1_000,
+      creditsCrc: 4_000,
+      totalCrc: -3_000,
+    });
     expect(mine[0]!.hasOwnerEmail).toBe(false);
     expect(body.issuedOn).toBe("2025-11-01");
     expect(body.tiles.collected).toEqual({ amountCrc: 12_000, count: 1 });
-    expect(body.tiles.overdue).toEqual({ amountCrc: 8_000, count: 2 });
+    expect(body.tiles.overdue).toEqual({ amountCrc: 10_000, count: 3 });
     expect(body.tiles.commissions.count).toBe(body.statements.length);
   });
 });
@@ -339,7 +351,7 @@ describe("calls and the export (FR-015, FR-017)", () => {
     );
     expect(lines).toContainEqual(
       expect.stringMatching(
-        /^"'=HYPERLINK\(""x""\) Asunción",2025-09,SIM-202509-\d{6},900,0,900,sent,2025-09-10,,$/,
+        /^"'=HYPERLINK\(""x""\) Asunción",2025-09,SIM-202509-\d{6},900,0,900,overdue,2025-09-10,,$/,
       ),
     );
     const { rows } = await db.query(

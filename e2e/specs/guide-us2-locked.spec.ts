@@ -84,10 +84,10 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   const wifi = owner.getByRole("listitem").filter({ hasText: "Contraseña de Wi-Fi" });
   await expect(wifi.getByText(/^Protegido ·/)).toBeVisible();
   // The switch follows the saved state, so it changes once the API answers.
-  await wifi.getByLabel("Mostrar a cualquiera con el enlace de la guía").click();
+  await wifi.getByLabel("Mostrar la contraseña desde que el huésped abre su enlace").click();
   await owner.getByRole("dialog").getByRole("button", { name: "Mostrar" }).click();
   await expect(wifi.getByText(/^Pública ·/)).toBeVisible();
-  await wifi.getByLabel("Mostrar a cualquiera con el enlace de la guía").click();
+  await wifi.getByLabel("Mostrar la contraseña desde que el huésped abre su enlace").click();
   await expect(wifi.getByText(/^Protegido ·/)).toBeVisible();
 
   // Insert the lockbox code into Arrival's text: the editor shows its label (FR-019).

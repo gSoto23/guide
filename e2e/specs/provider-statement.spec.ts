@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readyPlace, seedBusiness } from "../helpers/benefits";
-import { runSql } from "../helpers/db";
+import { querySql, runSql } from "../helpers/db";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import {
   businessIdOf,
@@ -14,11 +14,12 @@ import {
 import { expectNoViolationsAtBothSizes } from "../helpers/staff";
 
 /**
- * Spec 029 US6 (T054) and spec 031 US1 (T016): Estado de cuenta is the Dueño's only (founder
- * decision, 2026-12-10): the month's total to pay (each commission rounded half up), the purchases
- * with no commission, the invoice, and «Meses anteriores» with each issued statement's state and
- * simulated invoice reference. A Caja has no Estado tab and is sent back to Validar. All data is
- * fictional.
+ * Spec 029 US6 (T054) and spec 031 US1 (T016): Estado is the Dueño's only (founder decision,
+ * 2026-12-10): the month's total to pay (each commission rounded half up) and, since spec 039 (the
+ * founder's mockups of 2026-12-21), how it comes out: the sales, the commission and its rate, and
+ * each purchase's commission, never Guidesk's or the host's share; the invoice, and «Meses
+ * anteriores» with each issued statement's state and simulated invoice reference. A Caja has no
+ * Estado tab and is sent back to Validar. All data is fictional.
  */
 
 test("Estado for the Dueño only, the total to pay, the invoice and past months (T054)", async ({
@@ -92,59 +93,116 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
   for (const path of ["/es/provider/statement", "/es/provider/statement/history"]) {
     await cajaPhone.goto(path);
     await expect(cajaPhone).toHaveURL(/\/es\/provider(\/welcome)?$/);
-    await expect(cajaPhone.getByRole("heading", { name: "Estado de cuenta" })).toHaveCount(0);
+    await expect(cajaPhone.getByRole("heading", { name: "Estado", exact: true })).toHaveCount(0);
   }
   await cajaPhone.context().close();
 
-  // The Dueño: the month's total to pay, with no commission on any line.
+  // The Dueño: the month's total to pay and how it comes out.
   const duenoPhone = await locatedPhone(browser);
   await duenoPhone.goto("/es/provider/statement");
   await signInAsAccess(duenoPhone, dueno);
   await expect(duenoPhone).toHaveURL(/\/es\/provider\/(statement|welcome)$/);
   await duenoPhone.goto("/es/provider/statement");
   await expect(
-    duenoPhone.getByRole("heading", { name: "Estado de cuenta", level: 1 }),
+    duenoPhone.getByRole("heading", { name: "Estado", exact: true, level: 1 }),
   ).toBeVisible();
-  await expect(duenoPhone.getByText("Total a pagar del mes, hasta hoy")).toBeVisible();
+  await expect(duenoPhone.getByText(/^Vas a pagar por .+, hasta hoy$/)).toBeVisible();
   // ₡938 + ₡563.
-  await expect(duenoPhone.locator(".stat-tile-value").first()).toHaveText(/₡1\s501/);
-  await expect(duenoPhone.getByRole("main").getByText(/Comisión/)).toHaveCount(0);
-  const rows = duenoPhone.locator(".ledger-rows li");
+  await expect(duenoPhone.locator(".provider-owed-amount")).toHaveText(/₡1\s501/);
+  await expect(duenoPhone.getByText(/Se paga antes del 10, por SINPE o transferencia\./)).toBeVisible();
+  const how = duenoPhone.locator(".provider-statement-main .provider-sum-rows");
+  await expect(how).toContainText(/Ventas · 1 compra\s*₡18\s750/);
+  await expect(how).toContainText(/Comisión, 8\s?%\s*₡1\s501/);
+  // Never the split between Guidesk and the host.
+  await expect(duenoPhone.getByRole("main").getByText(/anfitri/i)).toHaveCount(0);
+  // A phone lists the month's purchases on «Ver la compra».
+  const showAll = duenoPhone.getByRole("button", { name: "Ver la compra" });
+  const rows = duenoPhone.locator(".provider-statement-table tbody tr");
+  await showAll.click();
   await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText(now);
-  await expect(duenoPhone.getByText(/antes del día 10 del mes siguiente/)).toBeVisible();
-  // No Guidesk contact address is configured in e2e: the panel says whom to write to (FR-037).
-  await expect(
-    duenoPhone.getByText("Escríbele a tu contacto de Guidesk con el código y la fecha."),
-  ).toBeVisible();
+  await expect(rows.first()).toContainText(/₡18\s750/);
+  await expect(rows.first()).toContainText(/₡1\s501/);
 
   // The invoice opens once the worker has cleaned the photo.
   await expect(async () => {
     await duenoPhone.reload();
-    await expect(rows.first().getByRole("link", { name: "Factura ›" })).toBeVisible({
+    await showAll.click();
+    await expect(rows.first().getByRole("link", { name: "Factura" })).toBeVisible({
       timeout: 2_000,
     });
   }).toPass({ timeout: 60_000 });
   await expectNoViolationsAtBothSizes(duenoPhone, "provider statement");
-  const href = await rows.first().getByRole("link", { name: "Factura ›" }).getAttribute("href");
+  // Spec 039 review: the month's purchases ran past the page's column to the window's edge at
+  // 1280 px. They stay inside it at every width, and the open list never widens a phone's page.
+  for (const width of [375, 1024, 1280, 1440]) {
+    await duenoPhone.setViewportSize({ width, height: 900 });
+    const overflow = await duenoPhone.evaluate(() => {
+      const column = document.querySelector(".provider-statement-purchases")!;
+      const card = column.querySelector(".provider-statement-table")!;
+      const edge = card.getBoundingClientRect().right;
+      // FR-106: the card clips what runs past it, so each cell's content is measured against the
+      // card's 16 px padding, not just the card against its column.
+      const cells = [...card.querySelectorAll("th, td")].map((cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return {
+          past: range.getBoundingClientRect().right - (edge - 16),
+          what: cell.outerHTML.slice(0, 160),
+        };
+      });
+      const worst = cells.reduce((a, b) => (b.past > a.past ? b : a));
+      const scroller = card.querySelector(".table-scroll")!;
+      return {
+        card: edge - column.getBoundingClientRect().right,
+        cells: worst.past,
+        worst: `${worst.what} (scroller ${scroller.scrollWidth}/${scroller.clientWidth})`,
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(overflow.card, `Estado's purchases at ${width} px`).toBeLessThanOrEqual(0.5);
+    expect(overflow.cells, `Estado's cells at ${width} px: ${overflow.worst}`).toBeLessThanOrEqual(
+      0.5,
+    );
+    expect(overflow.page, `Estado's sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
+  }
+  await duenoPhone.setViewportSize({ width: 375, height: 812 });
+  const href = await rows.first().getByRole("link", { name: "Factura" }).getAttribute("href");
   const invoice = await duenoPhone.request.get(href!);
   expect(invoice.status()).toBe(200);
   expect(invoice.headers()["content-type"]).toContain("image/webp");
 
   // «Meses anteriores» and last month's purchase.
-  await duenoPhone.getByRole("link", { name: "Meses anteriores" }).click();
+  const month = duenoPhone
+    .locator("section", { has: duenoPhone.getByRole("heading", { name: "Meses anteriores" }) })
+    .locator(".provider-list-row")
+    .first();
+  await expect(month).toContainText(/Por pagar ₡800/);
+  // Spec 039 FR-095: unpaid past its due day (the 10th, Costa Rica time) it reads overdue, as the
+  // collections tick will mark it, so what it says depends on the day the test runs.
+  const { overdue } = querySql<{ overdue: boolean }>(
+    `SELECT extract(day FROM now() AT TIME ZONE 'America/Costa_Rica') > 10 AS overdue`,
+  )[0]!;
+  await expect(month).toContainText(overdue ? "Vencido" : "Pendiente");
+  await month.getByRole("link").click();
+  await expect(duenoPhone.getByText(/^Total de /)).toBeVisible();
+  await expect(
+    duenoPhone.getByText(overdue ? /Vencido desde el 10/ : /Por pagar · vence el 10/),
+  ).toBeVisible();
+  await expect(duenoPhone.getByText(/hasta hoy/)).toHaveCount(0);
+  await duenoPhone.getByRole("button", { name: "Ver la compra" }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText(/₡10\s000/);
+  await expect(rows.first()).toContainText(/₡800/);
+  await expect(duenoPhone.getByText(/^Factura simulada SIM-\d{6}-\d{6}\./)).toBeVisible();
+
+  // Every issued month, on its own page.
+  await duenoPhone.goto("/es/provider/statement/history");
   await expect(
     duenoPhone.getByRole("heading", { name: "Meses anteriores", level: 1 }),
   ).toBeVisible();
-  const month = duenoPhone.locator(".provider-rows li").first();
-  await expect(month).toContainText(/1 compra · ₡800/);
-  await expect(month).toContainText(/Por pagar · vence el 10/);
+  await expect(duenoPhone.locator(".provider-list-row").first()).toContainText(
+    overdue ? "Vencido" : "Pendiente",
+  );
   await expectNoViolationsAtBothSizes(duenoPhone, "provider statement history");
-  await month.getByRole("link").click();
-  await expect(duenoPhone.getByText("Total a pagar del mes", { exact: true })).toBeVisible();
-  await expect(duenoPhone.locator(".ledger-rows li")).toHaveCount(1);
-  await expect(duenoPhone.locator(".ledger-rows li").first()).toContainText(before);
-  await expect(duenoPhone.getByText("Se cobra al cerrar el mes.")).toHaveCount(0);
-  await expect(duenoPhone.getByText(/^Factura simulada SIM-\d{6}-\d{6}\./)).toBeVisible();
   await duenoPhone.context().close();
 });

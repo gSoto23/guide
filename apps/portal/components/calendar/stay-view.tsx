@@ -36,7 +36,8 @@ function day(locale: string, date: string): string {
 /**
  * One stay (feature 018 US2, US3): dates and source, the guest, the stay link's state, and its
  * add-on requests with their approved totals. Owners and admins edit the guest and reach the
- * Share screen; members who answer requests may approve a waiting one here.
+ * Share screen; members who answer requests may approve a waiting one here. The stage's public
+ * example stay (spec 039) is marked, and its guest can't be edited: only its link changes, on Share.
  */
 export function StayView({ locale, stayId }: { locale: string; stayId: string }) {
   const t = useTranslations("stayView");
@@ -105,6 +106,7 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
   if (!view) return <LoadingSkeleton label={t("loading")} />;
   const { stay, property } = view;
   const guestLabel = stay.guestName ?? t("noGuest");
+  const canEdit = view.canManage && !stay.publicExample;
 
   return (
     <>
@@ -189,7 +191,7 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
                   })}
                 </p>
               ) : null}
-              {view.canManage ? (
+              {canEdit ? (
                 <button
                   type="button"
                   className="button button-secondary"
@@ -206,7 +208,14 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
           <h2 id="stay-link">{t("link")}</h2>
           <p>
             <span className="badge">{t(`linkStatus.${view.link.status}`)}</span>
+            {stay.publicExample ? (
+              <>
+                {" "}
+                <span className="badge">{t("publicExample")}</span>
+              </>
+            ) : null}
           </p>
+          {stay.publicExample ? <p>{t("publicExampleHelp")}</p> : null}
           <p className="muted">
             {t("devices", { count: view.link.devices })} ·{" "}
             {t("valuesShown", { count: view.link.valuesShown })}

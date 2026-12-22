@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { SouvenirView } from "@guidesk/contracts";
 import {
   parseWhole,
   souvenirBody,
   souvenirFormErrors,
+  souvenirGroups,
   type SouvenirFormState,
 } from "../lib/admin/souvenirs";
 
@@ -49,5 +51,36 @@ describe("souvenir form", () => {
       active: true,
       imageId: null,
     });
+  });
+
+  it("groups the catalog by shop, by name, with empty shops in the network and old shops out", () => {
+    const item = (id: string, shop: SouvenirView["shop"]): SouvenirView => ({
+      id,
+      name: `Souvenir ${id}`,
+      shop,
+      points: 60,
+      costCrc: 3800,
+      active: true,
+      imageId: null,
+      imageUrl: null,
+      revision: 1,
+    });
+    const guayabo = { id: "g", name: "Artesanía El Guayabo", status: "active" as const };
+    const vieja = { id: "v", name: "Bazar Viejo", status: "out" as const };
+    const groups = souvenirGroups(
+      [item("1", guayabo), item("2", vieja), item("3", guayabo)],
+      [
+        { id: "g", name: "Artesanía El Guayabo" },
+        { id: "c", name: "Café y Cacao La Loma" },
+      ],
+      "es",
+    );
+    expect(groups.map((group) => [group.shop.name, group.total, group.out, group.addable])).toEqual(
+      [
+        ["Artesanía El Guayabo", 2, false, true],
+        ["Bazar Viejo", 1, true, false],
+        ["Café y Cacao La Loma", 0, false, true],
+      ],
+    );
   });
 });

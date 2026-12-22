@@ -175,12 +175,17 @@ button,
   background: var(--color-primary-strong);
 }
 
-/* Spec 035 R1: a bare .button is a secondary button, never the browser's own look. */
+/* Spec 035 R1: a bare .button is a secondary button, never the browser's own look. White with a
+   border on every page, as drawn (spec 039 review), so it never reads as disabled. */
 .button-secondary,
 .button:not([class*="button-"]) {
-  background: var(--color-fill);
+  background: var(--color-surface);
   color: var(--color-text);
   border-color: var(--color-border-strong);
+}
+
+.button-secondary:hover {
+  background: var(--color-bg);
 }
 
 /* Spec 035 R1: a compact row action. */
@@ -794,8 +799,7 @@ input[type="radio"] {
   color: var(--color-text);
 }
 
-.setup-toggle::after,
-.requests-history > button::after {
+.setup-toggle::after {
   content: "";
   width: 0.75rem;
   height: 0.75rem;
@@ -804,8 +808,7 @@ input[type="radio"] {
     center / contain no-repeat;
 }
 
-.setup-toggle[aria-expanded="true"]::after,
-.requests-history > button[aria-expanded="true"]::after {
+.setup-toggle[aria-expanded="true"]::after {
   transform: rotate(180deg);
 }
 
@@ -897,10 +900,6 @@ input[type="radio"] {
 .bar-note {
   grid-column: 1 / -1;
   font-size: 0.85rem;
-}
-
-.plan-id {
-  overflow-wrap: anywhere;
 }
 
 .choice-list {
@@ -1165,7 +1164,10 @@ input[type="radio"] {
   font-weight: 600;
 }
 
+/* A table cell, not the flex row `.row-actions` is elsewhere: it lines up with its row and
+   keeps the row's borders (spec 039 review). */
 .data-table .row-actions {
+  display: table-cell;
   text-align: right;
   white-space: nowrap;
 }
@@ -1587,6 +1589,12 @@ main.provider-content {
   max-width: 52rem;
 }
 
+/* Estado and «Registrar compra» run the page's width, as drawings 15 and 16 do: in the 52 rem
+   column Estado's purchases had no room (spec 039 FR-106). Their own grids cap them. */
+main.provider-content:has(.provider-statement, .provider-register) {
+  max-width: none;
+}
+
 @media (min-width: 600px) {
   .app-header {
     padding-right: var(--space-5);
@@ -1897,8 +1905,7 @@ button {
 /* Feature 016: cover photos, thumbnails, extras photos, photo prompts, and initials avatars. ---- */
 
 .cover-photo,
-.property-thumb,
-.extra-photo-preview {
+.property-thumb {
   display: block;
   width: 100%;
   height: auto;
@@ -2035,11 +2042,6 @@ button {
   place-items: center;
   color: var(--color-tint);
   background: var(--color-tile);
-}
-
-.extra-photo-preview {
-  max-width: 20rem;
-  margin: var(--space-2) 0;
 }
 
 .photo-prompt {
@@ -2690,11 +2692,6 @@ div.segmented > .button[aria-current="true"],
   color: var(--color-text-muted);
 }
 
-/* White on a white card, like the buttons of a request in Extras. */
-.house-summary-page .button-secondary {
-  background: var(--color-surface);
-}
-
 .house-header {
   display: flex;
   align-items: flex-start;
@@ -3124,11 +3121,6 @@ div.segmented > .button[aria-current="true"],
   margin: 0 0 var(--space-3);
 }
 
-/* White on a white card, like the buttons of Resumen and of a request in Extras. */
-.settings-main .button-secondary:not(:disabled) {
-  background: var(--color-surface);
-}
-
 /* A section's action stays beside its title on a phone when both fit. */
 .settings-main .page-header {
   align-items: flex-end;
@@ -3469,15 +3461,19 @@ input[type="checkbox"].switch {
   }
 }
 
-/* «Plan»: the month's total, the AI replies and the card. */
-.plan-figures > .card {
-  padding: var(--space-4);
-}
-
+/* «Plan» (spec 039, the founder's drawings 23 to 25): the month's AI replies with the packs and
+   the month's total with the card, side by side once the section is about 40rem wide; each
+   house's plan; the price list. The list of sections narrows the section from 1024 px, so those
+   widths are media queries: a container query would make the section hold the step-up dialog,
+   which is fixed to the window while a passkey prompt runs. */
 .plan-figures {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+}
+
+.plan-figures > .card {
+  margin: 0;
+  padding: var(--space-4);
 }
 
 .plan-figure {
@@ -3485,72 +3481,381 @@ input[type="checkbox"].switch {
   align-content: start;
   gap: var(--space-1);
   min-width: 0;
-  margin: 0;
 }
 
+.plan-figure-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* The card's own title only: «Comprar respuestas» opens inside the card and keeps a dialog's black
+   title (spec 039 FR-111). */
 .plan-figure > h2,
+.plan-figure-head > h2,
 .plan-figure > .muted {
   margin: 0;
   color: var(--color-text-muted);
   font-size: 0.9375rem;
-  font-weight: 400;
+}
+
+.plan-figure > h2,
+.plan-figure-head > h2 {
+  font-weight: 600;
 }
 
 .plan-value {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 2.125rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .plan-of {
   color: var(--color-text-muted);
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 
-.plan-payment > .plan-value {
-  font-size: 1.25rem;
+.plan-bar {
+  height: 10px;
+  margin: var(--space-1) 0;
 }
 
-.plan-payment > .actions {
-  margin: var(--space-2) 0 0;
+.plan-bar > .plan-bar-warning,
+.plan-bar > .plan-bar-topUp {
+  background: var(--color-warning);
 }
 
-.plan-payment > .actions > .button {
+.plan-bar > .plan-bar-paused {
+  background: var(--color-danger);
+}
+
+/* A line under a divider at the card's foot: what it is, then its action. */
+.plan-figure-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.plan-line {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+}
+
+.plan-figure-foot > .plan-line {
+  flex: 1 1 9rem;
+}
+
+.plan-line > .muted {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.plan-pack > .plan-line > strong {
+  font-size: 1.0625rem;
+}
+
+.plan-figure-foot .button {
   width: auto;
   min-height: var(--tap-min);
   margin: 0;
 }
 
-/* Under the two figures the card is one line: what it is, and its action at the end. */
-@media (max-width: 599px), (min-width: 1024px) and (max-width: 1199px) {
-  .plan-payment {
-    position: relative;
-    grid-column: 1 / -1;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--space-3);
-    align-items: center;
+.plan-pack > .button-link {
+  padding-inline: 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* On a phone «Comprar» takes the card's width under the offer. */
+.plan-pack > .button-primary {
+  flex: 1 0 100%;
+}
+
+.plan-pack > .bar-note {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.plan-payment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.plan-section > h2 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: 1.125rem;
+}
+
+.plan-empty {
+  margin: 0;
+  padding: var(--space-4);
+}
+
+.plan-house {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+}
+
+.plan-house + .plan-house {
+  border-top: 1px solid var(--color-border);
+}
+
+.plan-house-photo {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  background: var(--color-tile);
+}
+
+.plan-house-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.35;
+}
+
+.plan-house-text > .muted {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.plan-house > select {
+  width: auto;
+  min-height: var(--tap-min);
+  margin: 0;
+}
+
+/* A refused change reads under the whole row (HousePlanSelect). */
+.plan-house > .bar-note {
+  grid-column: 1 / -1;
+  text-align: right;
+}
+
+.plan-wide {
+  display: none;
+}
+
+.plan-prices {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.plan-prices > li {
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+.plan-prices > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.plan-price-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-1);
+  font-size: 1.0625rem;
+}
+
+.plan-price-head > :last-child {
+  white-space: nowrap;
+}
+
+.plan-prices .plan-line {
+  font-size: 0.9375rem;
+}
+
+/* «Comprar respuestas»: a sheet on a phone, a dialog from 600 px. */
+.plan-buy {
+  width: min(28rem, calc(100vw - 2 * var(--space-4)));
+}
+
+.plan-buy h2 {
+  font-size: 1.3125rem;
+}
+
+.plan-buy-close {
+  display: grid;
+  flex: none;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-height: 0;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-text);
+}
+
+.plan-buy-close:hover {
+  background: var(--color-fill);
+}
+
+.plan-buy-packs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.plan-stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.plan-stepper > button {
+  display: grid;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.plan-stepper > button:disabled {
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.plan-stepper > output {
+  min-width: 1.5ch;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-buy-sum {
+  margin: var(--space-3) 0 0;
+}
+
+.plan-buy-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.plan-buy-sum > div + div {
+  border-top: 1px solid var(--color-border);
+}
+
+.plan-buy-sum dt {
+  color: var(--color-text-muted);
+}
+
+.plan-buy-sum dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.plan-buy-note {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: 0.9375rem;
+}
+
+.plan-buy > .button-primary {
+  width: 100%;
+  margin: 0;
+}
+
+@media (max-width: 599px) {
+  .modal.plan-buy {
+    width: 100vw;
+    max-height: 85dvh;
+    margin: auto 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+}
+
+/* On the narrowest phones a house's list goes under its name. */
+@media (max-width: 359px) {
+  .plan-house > select,
+  .plan-house > .badge {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1023px), (min-width: 1200px) {
+  .plan-figures {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   }
 
-  .plan-payment > h2 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .plan-figures > .card {
+    padding: var(--space-5);
   }
 
-  .plan-payment > .plan-value {
-    font-size: 1rem;
+  .plan-pack > .button-primary {
+    flex: none;
   }
 
-  .plan-payment > .actions {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    justify-content: flex-end;
-    margin: 0;
+  .plan-house > select {
+    min-width: 8.25rem;
+  }
+
+  .plan-wide {
+    display: inline;
+  }
+
+  .plan-narrow {
+    display: none;
+  }
+
+  .plan-prices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .plan-prices > li + li {
+    border-top: 0;
+    border-left: 1px solid var(--color-border);
+  }
+}
+
+/* On wide screens «Plan» takes more of the width beside the list of sections (46rem elsewhere). */
+@media (min-width: 1200px) {
+  .settings-frame:has(.plan-page) {
+    grid-template-columns: 13rem minmax(0, 56rem);
   }
 }
 
@@ -3600,12 +3905,6 @@ input[type="checkbox"].switch {
 
   .setting-control > select {
     width: 100%;
-  }
-}
-
-@media (min-width: 600px) and (max-width: 1023px), (min-width: 1200px) {
-  .plan-figures {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.1fr);
   }
 }
 
@@ -3789,11 +4088,6 @@ html:has(.save-bar) {
   padding-inline: 14px;
   font-size: 0.875rem;
   white-space: nowrap;
-}
-
-/* White on a white card, like the buttons of Resumen and Ajustes. */
-.share .button-secondary {
-  background: var(--color-surface);
 }
 
 /* «Enlace de la casa»: the title with its menu, the link's buttons, then the opens. */
@@ -4952,11 +5246,6 @@ html:has(.save-bar) {
   margin: 2px 0;
 }
 
-/* White on a white card, like the buttons of a request in Extras. */
-.house-calendars-columns .button-secondary {
-  background: var(--color-surface);
-}
-
 @media (min-width: 1200px) {
   .house-calendars-columns:has(> .house-feeds) {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
@@ -5949,21 +6238,14 @@ html:has(.save-bar) {
   line-height: 1.4;
 }
 
-.admin-back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap-min);
-  margin-left: auto;
-  padding: 0 var(--space-2);
+/* «Portal de anfitrión» (spec 039, drawing 01): at the sidebar's foot, and under «Más» on a phone. */
+.side-item.admin-back,
+.more-item.admin-back {
   color: var(--color-link);
-  font-size: 0.875rem;
-  font-weight: 600;
-  /* Spec 035 (review D): chrome links carry no underline until hovered. */
-  text-decoration: none;
 }
 
-.admin-back:hover {
+.admin-back:hover > span {
+  /* Spec 035 (review D): chrome links carry no underline until hovered. */
   text-decoration: underline;
 }
 
@@ -5975,62 +6257,350 @@ html:has(.save-bar) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+/* The counts of what waits (spec 039): amber in the sidebar and «Más», red over a bar icon. */
+.nav-count.admin-count {
+  margin-left: auto;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.admin-bottom-bar .bottom-item {
+  position: relative;
+}
+
+.bottom-item .nav-count.admin-count {
+  margin: 0;
+  background: var(--color-danger);
+  color: #fff;
+}
+
 .admin-door {
   max-width: 36rem;
   margin: 0 auto;
   padding: var(--space-6) var(--space-4);
 }
 
-@media (min-width: 1024px) {
-  .admin-back {
-    margin-left: 0;
+/* On a phone the «Admin» pill sits at the header's end, as drawn (drawing 12). */
+@media (max-width: 1023px) {
+  .admin-shell .app-header-brand {
+    flex: 1;
+  }
+
+  .admin-shell .admin-pill {
+    margin-left: auto;
   }
 }
 
-/* «Comercios y ofertas» (spec 027 US2, screen A2) -------------------------------------------- */
+/* Resumen, then «Red», «Dinero» and «Personas» with their titles; the link back and the staff
+   member at the foot (drawing 01). */
+@media (min-width: 1024px) {
+  .admin-shell .side-nav {
+    gap: var(--space-3);
+  }
 
-.business-list {
-  display: grid;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-  padding: 0;
-  list-style: none;
+  .side-group-title {
+    margin: 0;
+    padding: 0 12px var(--space-1);
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .side-foot {
+    display: grid;
+    gap: 2px;
+    margin-top: auto;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .side-foot > .side-account {
+    margin-top: 0;
+    border-top: 0;
+  }
 }
 
-.business-row {
+/* «Comercios» (spec 027 US2, screen A2; spec 039 drawings 02, 03 and 12): a table from 768 px,
+   cards with a chevron on a phone; the business is a page of two columns from 1024 px. ------- */
+
+/* A count sits on the gray track in an unselected segment, where muted text is too light
+   (4.32:1); the neutral pill's gray keeps 6.13:1 there and 7.41:1 on the selected white. */
+.segmented-count {
+  color: var(--color-disclosure);
+  font-weight: 500;
+}
+
+.business-thumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--color-fill);
+}
+
+.business-cell,
+.business-card {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.business-cell-text {
   display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.business-cell-text .muted {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.business-table-card {
+  display: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+.business-table th[scope="row"] {
+  font-weight: 600;
+}
+
+/* The whole row opens the business: its name is the link and covers the row. */
+.business-table tbody tr {
+  position: relative;
+}
+
+.business-table tbody tr:hover {
+  background: var(--color-fill);
+}
+
+.business-row-link {
   color: var(--color-text);
   text-decoration: none;
 }
 
-.business-row:hover {
-  border-color: var(--color-border-strong);
+.business-row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
-.business-row[aria-current="page"] {
-  border-color: var(--color-primary);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
+.business-row-link:focus-visible {
+  outline: none;
 }
 
-.business-row-name {
+.business-table tbody tr:has(.business-row-link:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.business-state-detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.business-chevron,
+.business-card-chevron {
+  color: var(--color-text-muted);
+}
+
+.business-cards {
+  display: grid;
+  margin: var(--space-4) 0 0;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.business-cards > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.business-card {
+  padding-block: var(--space-3);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.business-card .business-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+
+.business-card-name {
   font-weight: 600;
 }
 
-.business-row-pills,
-.business-detail-header {
+.business-card-facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
-.business-detail-header h2 {
+.business-card-chevron {
+  flex: none;
+}
+
+@media (max-width: 767px) {
+  .filter-bar .business-search {
+    order: -1;
+    flex-basis: 100%;
+  }
+}
+
+@media (min-width: 768px) {
+  .business-table-card {
+    display: block;
+  }
+
+  .business-cards {
+    display: none;
+  }
+}
+
+.business-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.business-detail-photo {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--color-fill);
+}
+
+.business-detail-heading {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.business-detail-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.business-detail-name h1 {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.business-detail-heading p {
+  margin: var(--space-1) 0 0;
+}
+
+.business-detail-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.business-detail-actions .button {
+  border-radius: var(--radius-full);
+}
+
+.business-column {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.business-columns {
+  align-items: start;
+}
+
+.business-columns .screen-card {
+  margin: 0;
+}
+
+.business-fact-icon {
+  background: var(--color-fill);
+  color: var(--color-primary);
+}
+
+.business-fact-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.business-fact-line {
+  display: block;
+}
+
+.business-month {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+}
+
+.business-month p {
+  display: grid;
+  margin: 0;
+}
+
+.business-month-end {
+  text-align: right;
+}
+
+.business-month-number {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.business-month-last {
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.business-history > li {
+  display: grid;
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.business-history .muted {
+  font-size: 0.8125rem;
+}
+
+.photo-count {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+@media (min-width: 1024px) {
+  .business-detail-photo {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+  }
+
+  .business-columns:has(> :nth-child(2)) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
 }
 
 .business-detail > .card,
@@ -6172,10 +6742,9 @@ html:has(.save-bar) {
   }
 }
 
-/* Offer card and panel accesses (spec 027 US3, US4) ------------------------------------------ */
+/* Offer card and panel accesses (spec 027 US3, US4; spec 039 drawing 03) ---------------------- */
 
-.offer-values,
-.access-list {
+.offer-values {
   display: grid;
   gap: var(--space-1);
   margin: 0 0 var(--space-2);
@@ -6185,6 +6754,38 @@ html:has(.save-bar) {
 
 .offer-pays {
   font-weight: 600;
+}
+
+.offer-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offer-tiles > li {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+}
+
+.offer-tiles strong {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.offer-tiles .muted {
+  font-size: 0.8125rem;
+}
+
+p.offer-pays.muted {
+  margin-bottom: var(--space-1);
+  font-weight: 400;
 }
 
 .offer-scheduled,
@@ -6224,22 +6825,18 @@ html:has(.save-bar) {
   width: 7rem;
 }
 
-.access-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--color-border);
+.access-row .badge {
+  justify-self: start;
+  margin: var(--space-1) 0;
 }
 
 .access-email {
-  flex: 1 1 14rem;
-  overflow-wrap: anywhere;
+  font-weight: 600;
 }
 
-.access-row select {
-  width: auto;
+.access-help {
+  margin: var(--space-3) 0 0;
+  font-size: 0.875rem;
 }
 
 /* Admin lists, «Catálogo de souvenirs» (spec 027 US5, A3, C20) and «Cuentas y planes» (US6, A7):
@@ -6257,14 +6854,15 @@ html:has(.save-bar) {
   list-style: none;
 }
 
+/* White cards on the grey page, as drawn (spec 039 review). */
 .ledger-row {
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .ledger-row p {
@@ -6293,23 +6891,130 @@ html:has(.save-bar) {
   margin-bottom: var(--space-2);
 }
 
-.souvenir-name {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
+/* Spec 039 drawing 04: the catalog by shop, a card per souvenir with its photo on top; the card
+   opens the souvenir's form. Two cards a row on a phone, from 14 rem each on a computer. */
+.souvenir-shop-group {
+  margin-top: var(--space-5);
 }
 
-/* The shop's name, then its «Fuera» and «Demo» chips with a gap (staging V2a note 1). */
-.souvenir-shop {
-  display: inline-flex;
+.souvenir-shop-head {
+  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
-/* P5: a purchase's day stays on one line («10 dic», staging 2026-12-14). */
-.ledger-table .statement-day {
-  white-space: nowrap;
+.souvenir-shop-head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.souvenir-shop-count {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.souvenir-shop-head .button-link {
+  min-height: 0;
+  margin: 0 0 0 auto;
+  padding: var(--space-1) 0;
+  font-size: 0.875rem;
+}
+
+.souvenir-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.souvenir-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.souvenir-card:has(.souvenir-card-name:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.souvenir-card-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 19 / 10;
+  object-fit: cover;
+  background: var(--color-fill);
+}
+
+.souvenir-card-body {
+  display: grid;
+  gap: var(--space-2);
+  align-content: space-between;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+/* A block, not the centred flex of a button: one line or two, the name starts on the left. */
+.souvenir-card-name {
+  display: block;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* The name is the card's one control and covers it. */
+.souvenir-card-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.souvenir-card-name:focus-visible {
+  outline: none;
+}
+
+.souvenir-card:hover .souvenir-card-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.souvenir-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.souvenir-card-facts p {
+  display: grid;
+  margin: 0;
+}
+
+.souvenir-card-facts .muted {
+  font-size: 0.875rem;
+}
+
+@media (min-width: 1024px) {
+  .souvenir-cards {
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: var(--space-4);
+  }
 }
 
 @media (min-width: 1024px) {
@@ -6326,19 +7031,141 @@ html:has(.save-bar) {
   }
 }
 
-/* «Cuentas y planes» (spec 027 US6, screen A7): stacked rows, a table from 1024 px ---------- */
+/* «Cuentas» (spec 027 US6, screen A7; spec 039 drawing 08): stacked rows, a table from 1024 px
+   with the account's panel beside it. The name opens the panel and covers its row. ---------- */
 
 .account-cell .muted {
   display: block;
   font-weight: 400;
 }
 
+/* The address and the plans under the name and the count, smaller, as drawn. An address stays on
+   one line and ends in an ellipsis past 16 rem, whole on hover (spec 039 FR-110). */
+.accounts-table .account-cell .muted {
+  font-size: 0.875rem;
+}
+
+.accounts-table .account-cell .truncate-name {
+  max-width: 16rem;
+}
+
 .account-status .badge {
   white-space: nowrap;
 }
 
+/* `minmax(0, 1fr)`: a long name or the replies wrap inside a 320 px phone, never widen it. */
 .account-row {
-  grid-template-columns: 1fr auto;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.account-row > div {
+  overflow-wrap: anywhere;
+}
+
+.accounts-layout {
+  display: grid;
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.accounts-list > .ledger-table {
+  margin-top: 0;
+}
+
+.accounts-table tbody tr {
+  position: relative;
+}
+
+.accounts-table tbody tr:hover {
+  background: var(--color-bg);
+}
+
+.accounts-table tbody tr.is-selected {
+  background: var(--color-primary-tint);
+}
+
+.accounts-table tbody tr:has(.account-open:focus-visible),
+.account-row:has(.account-open:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* A block, so the name starts on the left like the text under it. */
+.account-open {
+  display: block;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.account-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.account-open:focus-visible {
+  outline: none;
+}
+
+.account-replies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* In the table the bar and its figures stay on one line. */
+.accounts-table .account-replies {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.account-bar {
+  flex: none;
+  width: 5.5rem;
+}
+
+.account-bar.is-high > .bar-fill {
+  background: var(--color-warning);
+}
+
+@media (min-width: 1024px) {
+  .accounts-layout.has-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+  }
+
+  /* As tall as what it holds, with the page scrolling: capped to the window with a scroll of its
+     own, «Regalar respuestas» sat below the fold with nothing saying so (spec 039 FR-108). */
+  .accounts-layout.has-panel > .account-panel {
+    margin: 0;
+  }
+}
+
+/* Beside the panel, the table's four columns fit from 1440 px, as drawn. Narrower, the accounts
+   stay whole as the stacked rows, with the open one marked (spec 039 review). */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .accounts-layout.has-panel .ledger-table {
+    display: none;
+  }
+
+  .accounts-layout.has-panel .ledger-rows {
+    display: grid;
+    margin-top: 0;
+  }
+}
+
+.account-row:has(.account-open[aria-current="true"]) {
+  background: var(--color-primary-tint);
 }
 
 /* «Cobros a comercios» (spec 031 US2, screen A5): a row's actions wrap under it on phones. */
@@ -6348,23 +7175,284 @@ html:has(.save-bar) {
   gap: var(--space-2);
 }
 
-.account-panel {
+/* «Cobros» (spec 039 drawing 06): the month and «Exportar» side by side, the amount still owed in
+   red once a statement is late, and each row's state with its line under it. */
+.collections-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.collections-actions .field {
+  margin: 0;
+}
+
+.collections-late {
+  color: var(--color-danger);
+}
+
+.collections-status .badge {
+  white-space: nowrap;
+}
+
+.collections-status .collection-call {
+  display: block;
+  min-height: 0;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+.collections-total {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.collections-row {
+  grid-template-columns: 1fr auto;
+}
+
+.collections-row > .collections-total {
+  margin: 0;
+}
+
+.collections-row > .row-actions {
+  grid-column: 1 / -1;
+}
+
+.collections-note {
+  margin-top: var(--space-3);
+}
+
+/* «Pagos» (spec 039 drawing 07): the three steps in a white band, with a line between them from
+   768 px; the step to do now and the done ones in green. Earlier payouts as rows of day, hosts
+   and amount. */
+.payout-steps {
   display: grid;
   gap: var(--space-3);
   margin: var(--space-4) 0;
-  padding: var(--space-4) 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.payout-steps > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.payout-steps > li[aria-current="step"] {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.payout-step-number {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color-fill);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.payout-steps > li[aria-current="step"] > .payout-step-number,
+.payout-steps > li.is-done > .payout-step-number {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.payout-batch {
+  margin: var(--space-4) 0;
+}
+
+.payout-batch h2 {
+  margin-top: 0;
+}
+
+.payout-amount {
+  font-weight: 700;
+}
+
+.payout-history h2 {
+  margin: var(--space-6) 0 var(--space-3);
+  font-size: 1.125rem;
+}
+
+.payout-history-list {
+  margin: 0;
+  padding: 0 var(--space-4);
+  list-style: none;
+}
+
+.payout-history-list > li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.payout-history-list > li + li {
   border-top: 1px solid var(--color-border);
+}
+
+.payout-history-day,
+.payout-history-amount {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .payout-steps {
+    display: flex;
+    align-items: center;
+  }
+
+  .payout-steps > li:not(:last-child) {
+    flex: 1;
+  }
+
+  .payout-steps > li:not(:last-child)::after {
+    content: "";
+    flex: 1;
+    min-width: var(--space-4);
+    height: 1px;
+    background: var(--color-border-strong);
+  }
+}
+
+/* One column no wider than the panel: a wide child (a long line, a list) never stretches every row
+   past the panel's edge, as it did once the panel lost its own scroll (spec 039 FR-108). */
+.account-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+}
+
+.account-panel [hidden] {
+  display: none;
 }
 
 .account-panel-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
+.account-panel-head > div {
+  min-width: 0;
+}
+
 .account-panel-head h2 {
   margin: 0;
+}
+
+.account-panel-head p {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.account-close {
+  flex: none;
+  width: var(--tap-min);
+  margin: 0;
+  padding: 0;
+}
+
+/* What the account pays a month and its replies of the month, in two grey boxes. */
+.account-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-figures > li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.account-figure {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-figures .muted {
+  font-size: 0.875rem;
+}
+
+/* A line of the panel: a house and its plan, the card, the gift. */
+.account-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.account-line p,
+.account-line h3 {
+  margin: 0;
+}
+
+.account-line-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.account-line select {
+  width: auto;
+  margin: 0;
+}
+
+.account-line > .button {
+  flex: none;
+  margin: 0;
+}
+
+.account-line > .button-link {
+  min-height: 0;
+  padding: var(--space-1) 0;
+}
+
+.account-houses {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.account-custom,
+.account-save {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.accounts-tools h3 {
+  margin-top: 0;
 }
 
 .top-up-list {
@@ -6427,8 +7515,9 @@ html:has(.save-bar) {
 
 .provider-business-button {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   width: 100%;
   min-height: var(--tap-min);
   padding: 4px 8px;
@@ -6443,6 +7532,28 @@ html:has(.save-bar) {
 /* The page gray keeps the muted place line at 4.69:1 under the pointer (V1-03). */
 .provider-business-button:hover {
   background: var(--color-bg);
+}
+
+.provider-business-text {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+
+/* Spec 039: the logo and the person are the rail's, from 1024 px. */
+.provider-brand {
+  display: none;
+}
+
+.provider-menu-person {
+  display: grid;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.provider-menu-person > span:first-child {
+  font-weight: 600;
 }
 
 .provider-business-name {
@@ -6520,33 +7631,187 @@ html:has(.save-bar) {
   max-width: 52rem;
 }
 
-.provider-scan {
-  display: flex;
-  gap: var(--space-4);
-  align-items: center;
+/* Validar (spec 039 mockups): the dark scan card, «Escanear código» and the typed code. */
+.provider-validate h1 {
+  margin: 0;
 }
 
-.provider-scan h2 {
-  margin-bottom: var(--space-1);
-  font-size: 1.0625rem;
+.provider-scan-card {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-lg);
+  background: #12392f;
+  color: #ffffff;
 }
 
-.provider-scan-drawing {
-  flex: none;
-  width: 96px;
-  height: auto;
-  color: var(--color-primary);
+.provider-scan-frame {
+  display: grid;
+  place-items: center;
+  width: 44%;
+  aspect-ratio: 1;
+  background:
+    linear-gradient(currentColor, currentColor) top left / 22% 3px no-repeat,
+    linear-gradient(currentColor, currentColor) top left / 3px 22% no-repeat,
+    linear-gradient(currentColor, currentColor) top right / 22% 3px no-repeat,
+    linear-gradient(currentColor, currentColor) top right / 3px 22% no-repeat,
+    linear-gradient(currentColor, currentColor) bottom left / 22% 3px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom left / 3px 22% no-repeat,
+    linear-gradient(currentColor, currentColor) bottom right / 22% 3px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom right / 3px 22% no-repeat;
 }
 
-.provider-or {
+.provider-scan-button {
+  margin-top: 0;
+}
+
+.provider-scan-note {
   margin: 0;
   color: var(--color-text-muted);
-  text-align: center;
 }
 
 .provider-code-form {
   display: grid;
   gap: var(--space-2);
+  margin-top: 0;
+}
+
+.provider-code-form label {
+  font-weight: 600;
+}
+
+.provider-code-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.provider-code-row .button {
+  width: auto;
+  margin-top: 0;
+}
+
+.provider-code-row .provider-code-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A heading over a card, with an amber count when it holds things to do (spec 039). */
+.provider-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: 1.25rem;
+}
+
+.provider-count {
+  min-width: 1.5rem;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+/* Rows in a card: a code or an amount with a detail under it, and what to do on the right. */
+.provider-list {
+  margin: 0;
+  padding-block: 0;
+  list-style: none;
+}
+
+.provider-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.provider-list-row:last-child {
+  border-bottom: 0;
+}
+
+.provider-list-row > a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  color: inherit;
+  text-decoration: none;
+}
+
+.provider-list-row > a > svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.provider-list-row > a:hover .provider-amount,
+.provider-list-row.is-selected .provider-amount {
+  text-decoration: underline;
+}
+
+.provider-list-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.provider-list-text .badge {
+  justify-self: start;
+}
+
+.provider-list-detail {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.provider-list-row .button {
+  flex: none;
+}
+
+.provider-list-row.is-cancelled .provider-amount {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.provider-code-text {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.provider-amount,
+.provider-list-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.provider-list-value {
+  flex: none;
+}
+
+.provider-foot {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.provider-more {
+  justify-self: start;
+  margin: 0;
+  padding: var(--space-2) 0;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .provider-code-input {
@@ -6559,11 +7824,6 @@ html:has(.save-bar) {
 .provider-code-input::placeholder {
   letter-spacing: normal;
   text-transform: none;
-}
-
-.provider-footnote {
-  font-size: 0.875rem;
-  text-align: center;
 }
 
 .provider-result {
@@ -6656,27 +7916,366 @@ html:has(.save-bar) {
   gap: var(--space-2);
 }
 
-/* Spec 029 P3: «Registrar compra» and Compras. */
-.provider-purchase-code {
+/* Spec 029 P3: «Registrar compra» and Compras; spec 039: the code and the purchase together, two
+   columns from 1024 px (the form, then the code, its stats and «Le alcanza para»). */
+.provider-register {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.provider-register > .back-link {
+  justify-self: start;
+}
+
+.provider-register-title {
   margin: 0;
 }
 
-.provider-purchase-code dt {
+.provider-register-side,
+.provider-register-main {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.provider-register .card,
+.provider-done .card,
+.provider-redeem .card,
+.provider-statement .card,
+.provider-purchases .card,
+.provider-bookings-lists .card,
+.provider-validate .card {
+  margin-top: 0;
+}
+
+.provider-affordable {
+  display: none;
+}
+
+.provider-valid {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-success-bg);
+}
+
+.provider-valid:focus {
+  outline: none;
+}
+
+.provider-valid:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+
+.provider-valid-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+  color: #ffffff;
+}
+
+.provider-valid-text {
+  display: grid;
+  min-width: 0;
+}
+
+.provider-valid-text > strong {
+  color: var(--color-success);
+  font-size: 1.1875rem;
+}
+
+.provider-code-stats {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+}
+
+.provider-code-stats > div {
+  padding: var(--space-3) var(--space-4);
+}
+
+.provider-code-stats > div + div {
+  border-left: 1px solid var(--color-border);
+}
+
+.provider-code-stats dt {
   color: var(--color-text-muted);
   font-size: 0.875rem;
+  font-weight: 600;
 }
 
-.provider-purchase-code dd {
+.provider-code-stats dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.provider-total-card {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-1);
+}
+
+.provider-total-card > label {
+  font-weight: 600;
+}
+
+/* The ₡ inside the field, as drawn: the frame is the wrapper's, and so is the focus ring. */
+.provider-total-card .provider-money-input {
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.provider-total-card .provider-money-input:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.provider-total-card .provider-money-input:has(input[aria-invalid="true"]) {
+  border-color: var(--color-danger);
+}
+
+.provider-total-card .provider-money-input > span {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.provider-total-card .provider-money-input input {
+  min-height: 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.provider-total-card .provider-money-input input:focus-visible {
+  outline: none;
+}
+
+/* «El huésped paga ₡14 400», «Gana 16 puntos»: a label on the left, its value on the right. */
+.provider-sum-rows {
   margin: 0;
 }
 
-.provider-purchase-form {
+.card.provider-sum-rows {
+  padding-block: var(--space-1);
+}
+
+.provider-sum-rows > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-height: 52px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.provider-sum-rows > div:last-child {
+  border-bottom: 0;
+}
+
+.provider-sum-rows dt {
+  color: var(--color-text-muted);
+}
+
+.provider-sum-rows dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* «Foto del recibo» and «Ubicación»: a row each, with its icon, its state and its button. */
+.provider-checks {
+  padding-block: var(--space-1);
+}
+
+.provider-step + .provider-step {
+  border-top: 1px solid var(--color-border);
+}
+
+.provider-step-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) 0;
+}
+
+.provider-step-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.provider-step-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.provider-step-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.provider-step-title {
+  font-weight: 600;
+}
+
+.provider-step-detail {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.provider-step-state:empty {
+  display: none;
+}
+
+.provider-step .field-error {
+  margin: 0 0 var(--space-2);
+}
+
+.provider-step .provider-location {
+  margin-bottom: var(--space-3);
+}
+
+.provider-register-actions {
   display: grid;
   gap: var(--space-2);
 }
 
-.provider-purchase-form > .button-primary {
-  margin-top: var(--space-2);
+.provider-register-actions .button {
+  margin-top: 0;
+}
+
+/* «Compra registrada» and «Canje registrado» (spec 039 mockups). */
+.provider-done-head {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  text-align: center;
+}
+
+.provider-done-head h1 {
+  margin: 0;
+}
+
+.provider-done-head h1:focus {
+  outline: none;
+}
+
+.provider-done-head p {
+  margin: 0;
+}
+
+.provider-done-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+  color: #ffffff;
+}
+
+.provider-done > .button {
+  margin-top: 0;
+}
+
+@media (max-width: 1023px) {
+  /* On a phone the banner says where the cashier is; the title stays for screen readers. */
+  .provider-register-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1024px) {
+  .provider-register {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-areas:
+      "back back"
+      "title title"
+      "main side";
+    gap: var(--space-4) var(--space-6);
+    max-width: 64rem;
+  }
+
+  .provider-register > .back-link {
+    grid-area: back;
+  }
+
+  .provider-register-title {
+    grid-area: title;
+  }
+
+  .provider-register-main {
+    grid-area: main;
+  }
+
+  .provider-register-side {
+    grid-area: side;
+  }
+
+  .provider-affordable {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .provider-affordable h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+  }
+
+  .provider-affordable ul {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .provider-affordable li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .provider-affordable li > span {
+    display: grid;
+  }
+
+  .provider-affordable img {
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+  }
 }
 
 .provider-money-input {
@@ -6697,11 +8296,6 @@ html:has(.save-bar) {
   font-variant-numeric: tabular-nums;
 }
 
-.provider-guest-pays {
-  margin: 0;
-  font-weight: 600;
-}
-
 .invoice-photo {
   display: grid;
   gap: var(--space-2);
@@ -6716,19 +8310,6 @@ html:has(.save-bar) {
   font-weight: 600;
 }
 
-.invoice-photo-taken {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.invoice-photo-taken img {
-  width: 72px;
-  height: 96px;
-  border-radius: var(--radius-md);
-  object-fit: cover;
-}
-
 .provider-location p {
   margin: 0 0 var(--space-2);
 }
@@ -6740,8 +8321,13 @@ html:has(.save-bar) {
   margin: 0 auto;
 }
 
-.provider-purchases-header h1 {
-  margin-bottom: var(--space-1);
+.provider-purchases h1 {
+  margin: 0;
+}
+
+.provider-purchases > .segmented {
+  justify-self: start;
+  margin: 0;
 }
 
 .provider-purchases-columns {
@@ -6750,37 +8336,22 @@ html:has(.save-bar) {
   align-items: start;
 }
 
-.provider-rows {
+.provider-purchases-side,
+.provider-purchases-days {
   display: grid;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-  padding: 0;
-  list-style: none;
+  gap: var(--space-5);
 }
 
-.provider-rows > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
+.provider-purchases-side:empty {
+  display: none;
 }
 
-.provider-rows > li.is-cancelled > span:not(.badge) {
-  color: var(--color-text-muted);
-  text-decoration: line-through;
+.provider-day-title {
+  justify-content: space-between;
 }
 
-.provider-rows .provider-report {
-  flex-basis: 100%;
-}
-
-.provider-totals {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  font-weight: 700;
+.provider-purchases-side > section > .button {
+  margin-top: var(--space-3);
 }
 
 .provider-sheet[open] {
@@ -6803,7 +8374,6 @@ html:has(.save-bar) {
 }
 
 .provider-refused {
-  flex-basis: 100%;
   color: var(--color-danger);
 }
 
@@ -6817,76 +8387,187 @@ html:has(.save-bar) {
   margin: 0;
 }
 
-/* Spec 029 P5: Estado de cuenta. */
+/* Spec 029 P5: Estado; spec 039 mockups: what the month comes to, how, and its purchases beside it
+   from 1024 px. */
 .provider-statement {
   display: grid;
   gap: var(--space-4);
-  max-width: 64rem;
+  max-width: 72rem;
   margin: 0 auto;
 }
 
-.provider-statement-row {
-  grid-template-columns: 1fr auto;
+.provider-statement > .back-link {
+  justify-self: start;
 }
 
-.provider-statement-row > p {
-  font-weight: 700;
+.provider-statement-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.provider-statement-head h1,
+.provider-statement-sub {
+  margin: 0;
+}
+
+.provider-statement-sub,
+.provider-statement-tools {
+  display: none;
+}
+
+.provider-statement-tools {
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.provider-statement-tools .button {
+  width: auto;
+  margin-top: 0;
+}
+
+.provider-month-select {
+  width: auto;
+  min-height: var(--tap-min);
+  border-radius: var(--radius-full);
+}
+
+/* One track no wider than the column: a table wider than it scrolls in its card instead of running
+   past the page (spec 039 review, 1280 px). */
+.provider-statement-columns,
+.provider-statement-main,
+.provider-statement-purchases {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.provider-statement-purchases {
+  gap: var(--space-2);
+}
+
+.provider-owed {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.provider-owed p {
+  margin: 0;
+}
+
+.provider-owed-label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.provider-owed-amount {
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-/* Spec 029 P4: «Canjear puntos». */
-.provider-redeem {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 64rem;
-  margin: 0 auto;
-}
-
-.provider-redeem-header h1 {
-  margin-bottom: var(--space-1);
-}
-
-.provider-redeem-balance {
-  margin: 0;
-}
-
-.provider-redeem-balance dt {
+.provider-owed-note {
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
-.provider-redeem-balance dd {
+/* As drawn, the rows run the card's width and the cells keep 16 px from its edges. A purchase's day
+   stays whole («10 dic», staging 2026-12-14; its space is a no-break one); in a narrow column its
+   time goes under it. */
+.provider-statement-table {
+  padding: 0;
+}
+
+.provider-statement-table .table-scroll {
   margin: 0;
 }
 
-.provider-redeem-points {
-  font-size: 1.75rem;
-  font-weight: 700;
+.provider-statement-table :is(th, td) {
+  padding-inline: var(--space-2);
+}
+
+.provider-statement-table :is(th, td):first-child {
+  padding-left: var(--space-4);
+}
+
+.provider-statement-table :is(th, td):last-child {
+  padding-right: var(--space-4);
+}
+
+/* On a phone «Sin foto» and «Factura» may take two lines, so the table fits the card (FR-106);
+   each stays whole. */
+.provider-statement-photo {
+  text-align: right;
+}
+
+/* Space only after «Sin foto»: alone, «Factura» keeps the table inside a 375 px card (FR-106). */
+.provider-statement-photo .badge + a {
+  margin-left: var(--space-2);
+}
+
+.provider-statement-photo .badge {
+  white-space: nowrap;
+}
+
+@media (max-width: 1023px) {
+  /* A phone lists the purchases on «Ver las N compras». */
+  .provider-statement-purchases:not(.is-open) > :is(.card, .provider-section-title) {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .provider-statement-sub {
+    display: block;
+  }
+
+  .provider-statement-photo {
+    white-space: nowrap;
+  }
+
+  .provider-statement-tools {
+    display: flex;
+  }
+
+  /* Half the page each, as drawn, but the purchases keep the 23.5 rem their table needs. */
+  .provider-statement-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(min(23.5rem, 100%), 1fr);
+    gap: var(--space-5);
+  }
+
+  .provider-statement-purchases:not(.is-open) tr.is-extra,
+  .provider-statement-purchases.is-short .provider-more {
+    display: none;
+  }
+}
+
+/* Spec 029 P4: «Canjear puntos»; spec 039: a stepper on each souvenir. */
+.provider-redeem h1 {
+  margin: 0;
+}
+
+.provider-redeem > .back-link {
+  justify-self: start;
 }
 
 .provider-redeem-form {
   display: grid;
   gap: var(--space-4);
-  align-items: start;
+}
+
+.provider-redeem-form > .button {
+  margin-top: 0;
 }
 
 .provider-catalog {
   margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.provider-catalog legend {
-  margin-bottom: var(--space-2);
-  padding: 0;
-  font-weight: 600;
-}
-
-.provider-catalog ul {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
+  padding-block: 0;
   list-style: none;
 }
 
@@ -6894,26 +8575,17 @@ html:has(.save-bar) {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 56px;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  cursor: pointer;
+  min-height: 72px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
 }
 
-.souvenir-option:has(input:checked) {
-  border-color: var(--color-primary);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
+.souvenir-option:last-child {
+  border-bottom: 0;
 }
 
-.souvenir-option:has(input:focus-visible) {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.souvenir-option.is-disabled {
-  cursor: not-allowed;
+.souvenir-option.is-disabled img {
+  opacity: 0.55;
 }
 
 .souvenir-option.is-disabled .souvenir-option-name,
@@ -6921,22 +8593,55 @@ html:has(.save-bar) {
   color: var(--color-text-muted);
 }
 
-.souvenir-option input {
-  width: 22px;
-  height: 22px;
+.souvenir-option img,
+.souvenir-option-blank {
+  width: 54px;
+  height: 54px;
   flex: none;
-}
-
-.souvenir-option img {
-  width: 48px;
-  height: 48px;
-  flex: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
   object-fit: cover;
 }
 
-/* The name on its own line, the points and «No alcanza» under it, so a narrow row never squeezes
-   the name or pushes the pill out of the card (V1-07). */
+.souvenir-option-state {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.souvenir-stepper {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.souvenir-stepper button {
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.souvenir-stepper button:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.souvenir-stepper output {
+  min-width: 1ch;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* The name on its own line and the points under it, so a narrow row never squeezes the name (V1-07). */
 .souvenir-option-text {
   display: grid;
   flex: 1;
@@ -6946,39 +8651,6 @@ html:has(.save-bar) {
 
 .souvenir-option-name {
   font-weight: 600;
-}
-
-.souvenir-option-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.provider-redeem-summary {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.provider-redeem-summary p {
-  margin: 0;
-}
-
-.provider-redeemed {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 1024px) {
-  .provider-redeem-form {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  }
-
-  .provider-redeem-summary {
-    position: sticky;
-    top: var(--space-4);
-  }
 }
 
 @media (min-width: 1024px) {
@@ -6999,11 +8671,11 @@ html:has(.save-bar) {
 
 .provider-bookings-lists {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .provider-bookings-lists h1 {
-  margin-bottom: var(--space-1);
+  margin: 0;
 }
 
 .provider-bookings-detail,
@@ -7015,31 +8687,73 @@ html:has(.save-bar) {
   display: block;
 }
 
-.booking-rows > li {
+/* Spec 039 mockups: a booking to answer is a card with its three answers. */
+.booking-cards {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
   padding: 0;
+  list-style: none;
 }
 
-.booking-rows > li > a {
+.booking-card {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.booking-card.is-selected {
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.booking-card p {
+  margin: 0;
+}
+
+.booking-card-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-  width: 100%;
-  min-height: var(--tap-min);
-  padding: var(--space-3) 0;
-  color: inherit;
+  gap: var(--space-2);
+}
+
+.booking-card-when {
+  color: var(--color-text);
+  font-size: 1.125rem;
+  font-weight: 700;
   text-decoration: none;
 }
 
-.booking-rows > li > a:hover .booking-row-when,
-.booking-rows > li.is-selected .booking-row-when {
+.booking-card-when:hover {
   text-decoration: underline;
 }
 
-.booking-row-action {
-  color: var(--color-link);
-  font-weight: 600;
+.booking-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.booking-date {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  width: 48px;
+  padding: 4px 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  line-height: 1.2;
+}
+
+.booking-date > span {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.booking-date > strong {
+  font-size: 1.25rem;
 }
 
 .booking-detail {
@@ -7107,8 +8821,12 @@ html:has(.save-bar) {
   left: calc(50% + 10px);
 }
 
+/* The host's «Extras» count sits in the «Más» list too (spec 039 review). */
+.more-item .nav-count,
 .side-item .nav-count {
   margin-left: auto;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
 }
 
 @media (min-width: 1024px) {
@@ -7145,7 +8863,15 @@ html:has(.save-bar) {
   }
 
   .provider-business-menu {
-    inset: 88px auto auto 12px;
+    inset: 132px auto auto 12px;
+  }
+
+  .provider-brand {
+    display: inline-flex;
+  }
+
+  .provider-business-button .avatar {
+    display: none;
   }
 }
 
@@ -7231,11 +8957,6 @@ html:has(.save-bar) {
   h2 + .home-rows > li:first-child {
     border-top: 0;
   }
-}
-
-/* White on a white card, like the buttons of Resumen and Ajustes. */
-.home-rows .button-secondary {
-  background: var(--color-surface);
 }
 
 .home-task,
@@ -8087,12 +9808,16 @@ div + .home-next {
   }
 }
 
-/* Extras (spec 032a US5, screen H10; redesigned 2026-12-16): the title with its two tabs, one line
-   of controls, and one row per request or extra from 1024 px. ------------------------------- */
+/* Extras (spec 032a US5; spec 039, drawings 17 to 22): the title with «Nuevo extra», the three tabs
+   with the house filter at their end, then Pedidos (to approve, approved still to do, the month),
+   Lo que ofreces (each house's extras) and Historial (each month's answers). A phone stacks them;
+   from 1024 px they take the drawings' rows, cards and tables. ------------------------------- */
 
 .extras-header {
   display: grid;
-  gap: var(--space-3) var(--space-5);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
   margin-bottom: var(--space-4);
 }
 
@@ -8100,161 +9825,106 @@ div + .home-next {
   margin: 0;
 }
 
-.extras-tabs {
+.extras-new {
+  width: auto;
+  min-height: 42px;
+  margin: 0;
+  padding: 6px 16px 6px 14px;
+}
+
+.extras-new-long {
+  display: none;
+}
+
+.extras-tabs,
+.extras-filter {
+  grid-column: 1 / -1;
   min-width: 0;
 }
 
+/* Each tab as wide as its name at least, so «Lo que ofreces» fits on one line at 320 px. The tabs'
+   rules name `div.segmented` so they win over the segmented control's own. */
 .extras-tabs > .segmented {
   display: grid;
+  grid-auto-columns: minmax(max-content, 1fr);
   margin: 0;
 }
 
-.extras-tabs .button {
+.extras-tabs div.segmented > .button {
   gap: 6px;
-  padding-right: var(--space-2);
-  padding-left: var(--space-2);
+  padding-right: 6px;
+  padding-left: 6px;
+  font-size: 0.875rem;
 }
 
 .tab-count {
-  min-width: 1.25rem;
-  padding: 1px 7px;
-  border-radius: var(--radius-full);
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-  font-size: 0.78125rem;
-  font-weight: 700;
-  line-height: 1.4;
-  text-align: center;
-}
-
-/* A phone goes straight to the list. */
-.extras-intro {
-  display: none;
-  margin: 0;
   color: var(--color-text-muted);
+  font-weight: 600;
 }
 
-.extras-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin: var(--space-4) 0 var(--space-3);
-}
-
-.extras-bar > * {
-  min-width: 0;
-}
-
-.extras-bar h2,
-.extras-bar .segmented {
-  margin: 0;
-}
-
-.extras-bar h2 {
-  font-size: 1.25rem;
-}
-
-.extras-bar select {
-  width: auto;
-  max-width: 100%;
+.extras-filter select {
   min-height: var(--tap-min);
   padding-top: 8px;
   padding-bottom: 8px;
-  field-sizing: content;
 }
 
-.extras-bar-house > :first-child {
-  flex: 1 1 auto;
+.extras-pending > h2,
+.extras-upcoming > h2,
+.requests-month > h2,
+.history-head h2,
+.house-extras-name {
+  margin: 0 0 10px;
+  font-size: 1.125rem;
 }
 
-.extras-bar-house > :empty {
-  display: none;
-}
-
-.extras-bar-house select {
-  width: 100%;
-}
-
-.requests-month {
+.waiting-list {
   display: grid;
-  gap: var(--space-2);
-  min-height: 3.375rem;
-  margin: var(--space-4) 0 0;
-  padding: 14px var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-
-.requests-month h2 {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.requests-month ul {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2) var(--space-4);
-}
-
-.requests-month li {
-  color: var(--color-text-muted);
-}
-
-.requests-month li:last-child {
-  grid-column: 1 / -1;
-}
-
-.requests-month strong {
-  color: var(--color-text);
-  font-size: 1.1875rem;
-}
-
-.request-list {
-  display: grid;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .request-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 3px;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 0 var(--space-3);
   min-width: 0;
-  padding: 14px var(--space-4);
+  padding: var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
+.request-photo {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 13px;
+  background: var(--color-tile);
+  color: var(--color-text-muted);
+  object-fit: cover;
+}
+
 .request-row h3,
-.request-row p {
+.request-row p,
+.upcoming-row h3,
+.upcoming-row p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 .request-row h3 {
   font-size: 1.0625rem;
+  line-height: 1.25;
 }
 
-.request-ends {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px var(--space-3);
-}
-
-.request-due {
-  color: var(--color-warning);
-  font-size: 0.875rem;
+.request-when {
+  margin-top: 2px;
+  color: var(--color-tint);
   font-weight: 600;
 }
 
-.request-when > span {
-  font-weight: 600;
-}
-
-.nowrap {
-  white-space: nowrap;
+.request-details {
+  grid-column: 1 / -1;
+  margin-top: 10px;
 }
 
 .request-line {
@@ -8262,27 +9932,48 @@ div + .home-next {
   font-size: 0.875rem;
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
 .request-text {
+  margin-top: var(--space-1);
   font-size: 0.875rem;
   white-space: pre-wrap;
 }
 
+.request-side {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 10px 0 var(--space-3);
+}
+
+.request-price {
+  font-size: 1.125rem;
+  white-space: nowrap;
+}
+
 .request-row > .actions {
   display: grid;
+  grid-column: 1 / -1;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  margin: var(--space-2) 0 0;
+  gap: var(--space-2);
+  margin: 0;
 }
 
 .request-row > .actions > .button {
   width: 100%;
-  min-height: var(--tap-min);
+  min-height: 46px;
 }
 
-/* As drawn, the rows' buttons are white on the white card. */
-.request-list .button-secondary,
-.extra-list .button-secondary {
-  background: var(--color-surface);
+.request-row > .reason-form,
+.upcoming-row > .reason-form {
+  grid-column: 1 / -1;
 }
 
 .reason-form {
@@ -8307,115 +9998,349 @@ div + .home-next {
   margin-bottom: 0;
 }
 
-.requests-history {
-  margin: var(--space-4) 0 var(--space-3);
-  font-size: 1rem;
+.extras-columns {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
 }
 
-.requests-history > button {
-  justify-content: space-between;
+.extras-none {
   margin: 0;
-  padding: 12px var(--space-4);
-  border: 0;
+  padding: var(--space-4) 20px;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.extras-foot {
-  display: grid;
-  gap: var(--space-1);
-  margin-top: var(--space-4);
   color: var(--color-text-muted);
-  font-size: 0.875rem;
 }
 
-.extras-foot p {
+.extras-more {
+  margin: var(--space-3) 0 0;
+}
+
+.extras-more .button {
+  width: auto;
   margin: 0;
-  overflow-wrap: anywhere;
 }
 
-.extras-foot strong {
-  color: var(--color-text);
-}
-
-/* Lo que ofreces, and the same rows in a house's own «Extras» tab. */
-
-.extra-list {
+.upcoming-list,
+.extras-history-list,
+.extra-cards {
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
-.extra-row {
-  position: relative;
+/* A phone keeps the price at the top and the «…» under it, so the text keeps its room. */
+.upcoming-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   gap: 0 var(--space-3);
   align-items: center;
-  padding: 12px;
+  padding: 13px var(--space-4);
 }
 
-.extra-row + .extra-row {
+.upcoming-row + .upcoming-row,
+.extras-history-list > li + li,
+.extra-card + .extra-card {
   border-top: 1px solid var(--color-border);
 }
 
-.has-photos > .extra-row {
-  grid-template-columns: 84px minmax(0, 1fr) auto;
-}
-
-.has-photos > .extra-row > .extra-text {
-  grid-column: 2;
-}
-
-.extra-thumb {
-  display: block;
-  width: 84px;
-  height: 64px;
-  object-fit: cover;
-  border-radius: 10px;
-}
-
-/* An extra without a photo among others with one. */
-span.extra-thumb {
+.upcoming-day {
   display: grid;
-  place-items: center;
-  background: var(--color-tile);
-  color: var(--color-text-muted);
+  grid-row: span 2;
+  text-align: center;
 }
 
-.extra-text {
+.upcoming-day > span[aria-hidden] {
+  color: var(--color-text-muted);
+  font-size: 0.78125rem;
+  font-weight: 600;
+}
+
+.upcoming-day > strong {
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+.upcoming-body {
+  grid-row: span 2;
   min-width: 0;
 }
 
-.extra-text p,
-.extra-price {
+.upcoming-row h3 {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.upcoming-row > .request-price {
+  font-size: 1rem;
+  text-align: right;
+}
+
+.upcoming-row > .row-menu {
+  justify-self: end;
+  margin-right: -10px;
+}
+
+.requests-month-card {
+  min-height: 9rem;
+  padding: 20px 22px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.requests-month-card p {
   margin: 0;
 }
 
-.extra-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px var(--space-2);
+.requests-month-label {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
-.extra-name h2 {
+.requests-month-amount {
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.requests-month-amount .muted {
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.requests-month-card dl {
+  margin: 10px 0 0;
+}
+
+.requests-month-card dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px 0 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.requests-month-card dl > div + div {
+  margin-top: 10px;
+}
+
+.requests-month-card dt {
+  color: var(--color-text-muted);
+}
+
+.requests-month-card dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.extras-foot {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+/* Historial */
+
+.history-month + .history-month {
+  margin-top: 22px;
+}
+
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 2px 9px;
+}
+
+.history-head h2 {
+  margin: 0;
+}
+
+.history-head p {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.history-reason {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.history-table s,
+.extras-history-list s {
+  color: var(--color-text-muted);
+}
+
+.extras-history-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 15px;
+}
+
+.extras-history-list > li > div {
   min-width: 0;
+}
+
+.extras-history-list h3 {
   margin: 0;
   font-size: 1rem;
 }
 
-/* On a phone the whole row opens «Editar»; its «…» menu and the copy form stay above it. */
-.extra-open {
-  display: inline;
-  width: auto;
-  min-height: 0;
+.extras-history-list p {
   margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
+}
+
+.history-answer {
+  margin-top: 6px;
+}
+
+.extras-history-list .request-price {
+  font-size: 1rem;
+}
+
+/* Lo que ofreces, and the same extras in a house's own «Extras» tab. On a phone each one is a row
+   that opens its page; from 1024 px a card with its photo. */
+
+.house-extras + .house-extras {
+  margin-top: var(--space-5);
+}
+
+.house-extras-name > span {
+  display: none;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.extras-empty {
+  padding: var(--space-4) 20px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.extras-empty p {
+  margin: 0;
+}
+
+.extras-empty .field-hint {
+  margin-top: var(--space-1);
+}
+
+.extra-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.extra-suggestions .button {
+  margin: 0;
+}
+
+.extra-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  gap: 0 var(--space-3);
+  align-items: start;
+  padding: 13px 14px;
+}
+
+.extra-photo {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: var(--radius-md);
+  background: var(--color-tile);
+  color: var(--color-text-muted);
+  object-fit: cover;
+}
+
+.extra-body {
+  min-width: 0;
+}
+
+.extra-title h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.extra-title .extra-price {
+  display: block;
+  color: var(--color-tint);
+}
+
+.extra-hidden-tag {
+  margin-left: 4px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  vertical-align: 2px;
+}
+
+.extra-card.is-hidden .extra-photo {
+  opacity: 0.55;
+}
+
+.extra-rules {
+  margin: 2px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.extra-foot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: end;
+}
+
+.extra-visible {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* A phone shows the switch alone; its name stays for screen readers. */
+.extra-visible-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.extra-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.extra-actions > .row-menu {
+  margin-right: -10px;
+}
+
+/* On a phone the whole row opens the extra's page; its switch, «…» and copy form stay above it. */
+.extra-open {
   color: inherit;
-  text-align: start;
+  text-decoration: none;
 }
 
 .extra-open::after {
@@ -8434,184 +10359,495 @@ span.extra-thumb {
   outline-offset: -2px;
 }
 
-.extra-row .row-menu-button,
-.extra-row > .extra-copy {
+.extra-card > .extra-copy {
   position: relative;
   z-index: 1;
+  grid-column: 1 / -1;
 }
 
-/* The menu's button is 44 px wide around three dots, so it needs no gap beside the text. */
-@media (max-width: 1023px) {
-  .extra-row > .extra-actions {
-    margin-inline: calc(var(--space-3) * -1) -8px;
-  }
+/* An extra's page */
+
+.extra-page-header {
+  margin-bottom: var(--space-4);
 }
 
-.extra-price {
+.extra-page-header h1 {
+  margin: 0;
+  font-size: 1.5625rem;
+  overflow-wrap: anywhere;
+}
+
+.extra-page-header p {
+  margin: 2px 0 0;
+}
+
+.extra-page-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.extra-page-actions .button {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding-right: 20px;
+  padding-left: 20px;
+}
+
+.extra-page-grid,
+.extra-page-middle {
+  display: grid;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.extra-section {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.extra-section h2 {
+  margin: 0 0 13px;
+  font-size: 1.125rem;
+}
+
+.extra-picks > legend {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.extra-picks > legend + * {
+  clear: both;
+}
+
+.extra-picks > legend h2 {
+  margin-bottom: 10px;
+}
+
+.extra-photo-frame {
+  position: relative;
+}
+
+/* Under «Propiedad», the photo keeps the space a field's label keeps (spec 039 review). */
+.extra-offer > select + .extra-photo-frame {
+  margin-top: var(--space);
+}
+
+.extra-photo-frame > img,
+.extra-photo-none {
+  display: block;
+  width: 100%;
+  height: 150px;
+  border-radius: 13px;
+  object-fit: cover;
+}
+
+.extra-photo-none {
+  display: grid;
+  place-items: center;
+  background: var(--color-tile);
+  color: var(--color-text-muted);
+}
+
+.extra-photo-frame > .button {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 13px;
+  background: var(--color-surface);
+  font-size: 0.875rem;
+}
+
+.extra-photo-remove {
+  min-height: var(--tap-min);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+}
+
+.extra-translation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.extra-translation > div {
+  display: grid;
+  min-width: 0;
+}
+
+.extra-translation .muted {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.extra-translation .button-link {
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.extra-price-fields {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.extra-price-fields select {
+  flex: none;
+  width: auto;
+}
+
+.extra-choice {
+  border-top: 1px solid var(--color-border);
+}
+
+.extra-choice > label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: var(--space-3) 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.extra-choice > label input {
+  width: 22px;
+  height: 22px;
+}
+
+.extra-choice > label > span {
+  display: grid;
+}
+
+.extra-choice .muted {
+  font-size: 0.875rem;
+}
+
+.extra-choice-more {
+  padding: 0 0 var(--space-3) 34px;
+}
+
+.extra-choice-more fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.extra-choice-more legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
-.extra-text > .extra-price {
-  color: var(--color-tint);
+.extra-choice-more .checkbox {
+  min-height: var(--tap-min);
+  margin: 0;
 }
 
-.extra-rules {
+.extra-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: 11px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.extra-rule > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.extra-rule label {
+  margin: 0;
+}
+
+.extra-rule .field-hint {
+  margin: 2px 0 0;
+}
+
+.extra-rule select {
+  width: auto;
+  min-height: var(--tap-min);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.extra-days {
+  margin: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.extra-days legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 9px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.extra-days > div {
+  display: flex;
+  clear: both;
+  gap: 6px;
+}
+
+.extra-days label {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 40px;
+  margin: 0;
+}
+
+.extra-days input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.extra-day {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.extra-days input:checked + .extra-day {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.extra-days input:focus-visible + .extra-day {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.extra-policy {
+  margin: var(--space-3) 0 0;
+}
+
+/* «Así lo ve el huésped»: a third column from 1400 px; from 1024 px, under «Qué ofreces» (spec 039
+   review); a phone leaves it out, as drawn. */
+.extra-preview {
+  display: none;
+}
+
+.extra-preview h2 {
+  margin: 0 0 var(--space-2);
   color: var(--color-text-muted);
   font-size: 0.875rem;
 }
 
-.extra-row > .extra-copy {
-  grid-column: 1 / -1;
+.extra-preview-card {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
-.extra-add {
-  margin-top: var(--space-4);
+.extra-preview-card > img {
+  display: block;
+  width: 100%;
+  height: 150px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  object-fit: cover;
+}
+
+.extra-preview-card > div {
+  padding: 15px var(--space-4);
+}
+
+.extra-preview-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.extra-preview-title {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.extra-preview-title > strong:last-child {
+  white-space: nowrap;
+}
+
+.extra-preview-card .muted {
+  margin-top: 5px;
+  font-size: 0.875rem;
+}
+
+.extra-preview-ask {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  margin-top: 13px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
 }
 
 @media (min-width: 1024px) {
   .extras-header {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    row-gap: 6px;
-    margin-bottom: var(--space-5);
+    row-gap: var(--space-4);
+    margin-bottom: 20px;
+  }
+
+  .extras-new {
+    min-height: 44px;
+    padding-right: 20px;
+    padding-left: 16px;
+  }
+
+  .extras-new-long {
+    display: inline;
+  }
+
+  .extras-new-short {
+    display: none;
+  }
+
+  .extras-tabs {
+    grid-column: 1;
   }
 
   .extras-tabs > .segmented {
     display: inline-grid;
   }
 
-  .extras-tabs .button {
-    padding-right: 18px;
-    padding-left: 18px;
+  .extras-tabs div.segmented > .button {
+    padding-right: 15px;
+    padding-left: 15px;
+    font-size: 0.9375rem;
   }
 
-  .extras-intro {
-    display: block;
-    grid-column: 1 / -1;
+  .extras-filter {
+    grid-column: 2;
   }
 
-  .extras-bar {
-    margin: var(--space-5) 0 14px;
-  }
-
-  .extras-bar select {
+  .extras-filter select {
+    width: auto;
     max-width: 20rem;
+    field-sizing: content;
   }
 
-  .extras-bar-house > :first-child {
-    flex: 0 1 auto;
-  }
-
-  .extras-bar-house select {
-    width: auto;
-  }
-
-  .extras-bar .extra-add,
-  .page-header-action .extra-add {
-    width: auto;
-    margin: 0;
-    padding-right: 22px;
-    padding-left: 22px;
-  }
-
-  .requests-month {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 26px;
-    align-items: center;
-    margin: 0;
-    padding: 12px 22px;
-  }
-
-  /* Equal columns while the numbers fit, and a second line when they don't. */
-  .requests-month ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) 26px;
-  }
-
-  .requests-month li {
-    flex: 1 1 0;
-    min-width: max-content;
-  }
-
-  .requests-month li:last-child {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  /* The rows' own side padding comes out of their first column (subgrid). «Vence hoy,» and its time
-     take a line each, so the text beside them keeps its room. */
-  .request-list {
-    grid-template-columns: calc(7.5rem + 22px) minmax(0, 1fr) fit-content(7.5rem) auto;
-    gap: 0 20px;
+  .extras-pending {
     border-radius: var(--radius-lg);
     background: var(--color-surface);
   }
 
+  .extras-pending > h2 {
+    margin: 0;
+    padding: var(--space-4) 20px 14px;
+  }
+
+  .extras-pending .empty-state {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .extras-pending .extras-more {
+    margin: 0;
+    padding: 0 20px var(--space-4);
+  }
+
+  .waiting-list {
+    gap: 0;
+  }
+
+  /* The price and «Vence» over the buttons, until 1280 px gives them a column each. */
   .request-row {
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    gap: 0 20px;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    gap: var(--space-1) 18px;
     align-items: center;
-    padding: 15px 22px;
+    padding: 18px 20px;
+    border-top: 1px solid var(--color-border);
     border-radius: 0;
     background: none;
   }
 
-  .request-row + .request-row {
-    border-top: 1px solid var(--color-border);
+  .request-photo {
+    grid-row: 1 / span 2;
+    width: 72px;
+    height: 72px;
   }
 
-  .request-when > span {
-    display: block;
-    color: var(--color-text-muted);
-    font-size: 0.8125rem;
-    font-weight: 400;
+  .request-head {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
   }
 
-  .request-when > strong {
-    font-size: 1.0625rem;
+  .request-details {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin: 0;
   }
 
-  .request-body {
-    min-width: 0;
+  .request-line {
+    margin-top: 3px;
   }
 
-  .request-title > h3 {
-    display: inline;
-    font-size: 1rem;
+  .request-text {
+    font-size: 0.9375rem;
   }
 
-  .request-title > span {
-    color: var(--color-text-muted);
-  }
-
-  .request-row > .request-due,
-  .request-row > .badge {
-    justify-self: end;
+  .request-side {
+    display: grid;
+    grid-column: 3;
+    grid-row: 1;
+    align-self: end;
+    justify-items: end;
+    margin: 0;
     text-align: right;
-  }
-
-  .request-row > .badge {
-    white-space: nowrap;
   }
 
   .request-row > .actions {
     display: flex;
-    flex-wrap: nowrap;
+    grid-column: 3;
+    grid-row: 2;
+    align-self: start;
     justify-content: flex-end;
-    margin: 0;
+    gap: var(--space-3);
   }
 
   .request-row > .actions > .button {
     width: auto;
-    min-height: 36px;
-    padding-right: 18px;
-    padding-left: 18px;
+    min-height: 40px;
+    padding-right: 17px;
+    padding-left: 17px;
   }
 
   .request-row > .reason-form {
-    grid-column: 1 / -1;
+    grid-column: 2 / -1;
+    grid-row: 3;
     margin-top: var(--space-3);
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-border);
@@ -8623,85 +10859,265 @@ span.extra-thumb {
     gap: var(--space-2) var(--space-5);
   }
 
-  .extra-list {
+  .upcoming-row {
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto auto;
+    gap: 0 var(--space-4);
+    padding: 13px 20px;
+  }
+
+  .upcoming-day,
+  .upcoming-body {
+    grid-row: auto;
+  }
+
+  .requests-month-card dl {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 0 20px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-5);
   }
 
-  .extra-list.has-photos {
-    grid-template-columns: calc(128px + 18px) minmax(0, 1fr) auto auto;
+  .requests-month-card dl > div + div {
+    margin-top: 0;
   }
 
-  .extra-row,
-  .has-photos > .extra-row {
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    gap: 0 20px;
-    padding: 14px 18px;
+  .history-card {
+    overflow-x: auto;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
   }
 
-  .extra-thumb {
-    width: 128px;
-    height: 76px;
+  .history-table th:first-child,
+  .history-table td:first-child {
+    width: 6.5rem;
+    padding-left: 20px;
   }
 
-  .extra-row > .extra-price {
-    justify-self: end;
-    font-size: 1.0625rem;
+  .history-table th:last-child,
+  .history-table td:last-child {
+    padding-right: 20px;
   }
 
-  .extra-actions {
+  .history-table tbody th {
+    font-weight: 600;
+  }
+
+  .history-table td:nth-child(4) {
+    width: 30%;
+  }
+
+  /* Each month after the first keeps its column names for screen readers only. */
+  .history-table.later thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .house-extras-name {
+    margin: 6px 2px 11px;
+  }
+
+  .house-extras-name > span {
+    display: inline;
+  }
+
+  .extra-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: var(--space-4);
+    border-radius: 0;
+    background: none;
+  }
+
+  /* The phone's grid starts its items; a card's body and foot take its whole width, so the price
+     and the «…» end at its padding in every card, as drawn (spec 039 review). */
+  .extra-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .extra-card + .extra-card {
+    border-top: 0;
+  }
+
+  .extra-photo {
+    width: 100%;
+    height: 158px;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  a.extra-photo {
+    gap: 6px;
+    place-content: center;
+    color: var(--color-disclosure);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  a.extra-photo:hover {
+    text-decoration: underline;
+  }
+
+  .extra-body {
+    flex: 1;
+    padding: 15px 17px 0;
+  }
+
+  .extra-title {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .extra-title h3,
+  .extra-title .extra-price {
+    font-size: 1.03125rem;
+    line-height: 1.3;
+  }
+
+  .extra-title .extra-price {
+    color: var(--color-text);
+    white-space: nowrap;
+  }
+
+  .extra-rules {
+    margin-top: var(--space-1);
+    font-size: 0.84375rem;
+  }
+
+  .extra-foot {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
-  }
-}
-
-@media (min-width: 1200px) {
-  .extras-foot {
-    display: flex;
     justify-content: space-between;
-    gap: var(--space-5);
-  }
-}
-
-/* Beside the menu, a small window has no room for one line: «Vence» goes over the buttons. The first
-   column fits a whole «10:30 p. m.» in the widest fallback font. */
-@media (min-width: 1024px) and (max-width: 1199px) {
-  .request-list {
-    grid-template-columns: calc(6.5rem + 22px) minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    margin: var(--space-3) 17px 0;
+    padding: var(--space-1) 0 6px;
+    border-top: 1px solid var(--color-border);
   }
 
-  .request-list,
-  .request-row {
-    column-gap: 14px;
+  .extra-foot > .badge {
+    margin: 10px 0;
   }
 
-  .request-when > strong {
-    font-size: 1rem;
+  .extra-visible-word {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
   }
 
-  .request-when,
-  .request-body {
-    grid-row: 1 / span 2;
+  .extra-actions .button {
+    margin: 0;
   }
 
-  .request-row > .request-due,
-  .request-row > .badge {
-    grid-column: 3;
-    align-self: end;
+  .extra-actions > .row-menu {
+    margin-right: 0;
   }
 
-  .request-row > .actions {
-    grid-column: 3;
-    align-self: start;
+  .extra-card > .extra-copy {
+    padding: 0 17px 17px;
+  }
+
+  .extra-page-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 18px;
+  }
+
+  .extra-page-header h1 {
+    font-size: 2rem;
+  }
+
+  .extra-page-header p {
     margin-top: var(--space-1);
   }
 
-  .request-row > .badge:last-child {
+  .extra-page-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    gap: var(--space-4);
+  }
+
+  .extra-page-middle {
+    gap: var(--space-4);
+  }
+
+  .extra-section {
+    padding: 20px 22px;
+  }
+
+  .extra-photo-frame > img,
+  .extra-photo-none {
+    height: 190px;
+  }
+
+  /* The rules run down the second column, so the guest's view comes right under the offer; the
+     second row takes what the rules need beyond it. */
+  .extra-page-middle {
+    grid-row: span 2;
+  }
+
+  .extra-preview {
+    display: block;
+  }
+}
+
+@media (min-width: 1280px) {
+  .request-row {
+    grid-template-columns: 96px minmax(0, 1fr) auto auto;
+    gap: 0 18px;
+  }
+
+  .request-photo {
+    width: 96px;
+    height: 96px;
+  }
+
+  .request-side {
     grid-row: 1 / span 2;
     align-self: center;
+    margin-right: var(--space-3);
+  }
+
+  .request-row > .actions {
+    grid-column: 4;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .extras-columns {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    align-items: start;
+  }
+
+  .requests-month-card dl {
+    display: block;
+  }
+
+  .requests-month-card dl > div + div {
+    margin-top: 10px;
+  }
+}
+
+@media (min-width: 1400px) {
+  .extra-page-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 18rem;
+    grid-template-rows: none;
+  }
+
+  .extra-page-middle {
+    grid-row: auto;
   }
 }
 
@@ -9234,70 +11650,158 @@ span.extra-thumb {
   margin-top: var(--space-2);
 }
 
-/* «Resumen» (spec 033 US1, screen A1): tiles 2 × 2 on phones and in a row on desktop; Pendientes
-   and the bars side by side from 1024 px. ---------------------------------------------------- */
-.summary-columns {
-  display: grid;
-  gap: var(--space-4);
-  margin-block: var(--space-4);
+/* «Resumen» (spec 033 US1, screen A1; spec 039 drawings 01 and 12): the month beside the title,
+   the four numbers, «Por atender» as Inicio's «Por hacer» with amber icons for work that waits,
+   and the sales with the commission's split. ---------------------------------------------------- */
+.admin-month select {
+  width: auto;
+  min-width: 11rem;
 }
 
-.summary-pending {
-  display: grid;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 0;
+.summary-columns {
+  align-items: start;
+}
+
+.screen-card-head > .summary-today {
+  font-size: 0.875rem;
+}
+
+.home-task-icon.summary-due {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.summary-split {
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.summary-split h3 {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* Decoration beside the two amounts written under it. */
+.summary-split-bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  margin: var(--space-2) 0;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+}
+
+.summary-split-bar > span {
+  flex-basis: 0;
+  background: var(--color-primary);
+}
+
+.summary-split-bar > span + span {
+  background: var(--il-sun);
+}
+
+.summary-split p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+/* «Compras» (spec 033, screen A4; spec 039 drawing 05): link tabs as a segmented control with
+   «Por revisar»'s filters beside them, cards for warnings and reports, and the purchase beside its
+   list from 1024 px: the receipt next to the amount, then what to do. ---------------------- */
+/* Spec 033b: the correction preview and Guidesk's changes on a purchase. */
+.audit-bar nav {
+  max-width: 100%;
+}
+
+.audit-bar .button[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-tint);
+  color: var(--color-tint);
+}
+
+.purchase-list-card {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.purchase-list-note,
+.purchase-list-title {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.purchase-list-title {
+  font-size: 1rem;
+}
+
+.purchase-list-card > .alert {
+  margin: var(--space-3);
+}
+
+.purchase-list-card > .button {
+  width: auto;
+  margin: var(--space-3) var(--space-4);
+}
+
+.purchase-list {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.summary-pending > li {
-  border-bottom: 1px solid var(--color-border);
-}
-
-.summary-pending > li:last-child {
-  border-bottom: 0;
-}
-
-.summary-pending-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: var(--tap-min);
-  margin-inline: calc(-1 * var(--space-2));
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  color: inherit;
+.purchase-row {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
   text-decoration: none;
 }
 
-.summary-pending-row:hover {
+.purchase-row:hover {
   background: var(--color-fill);
 }
 
-.summary-pending-text {
-  display: grid;
-  gap: 2px;
+.purchase-row[aria-current="page"] {
+  background: var(--color-primary-tint);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.purchase-row.is-flagged:not([aria-current="page"]) {
+  box-shadow: inset 3px 0 0 var(--color-warning);
+}
+
+.purchase-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.purchase-row-name {
   min-width: 0;
-}
-
-.summary-pending-name {
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.summary-pending > li:not(.is-due) .summary-pending-name {
-  color: var(--color-text-muted);
+.purchase-row-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.summary-pending > li.is-due .summary-pending-name {
-  color: var(--color-link);
-}
-
-/* «Compras y auditoría» (spec 033, screen A4): link tabs as a segmented control, cards for warnings
-   and reports, and the invoice panel beside its list from 1024 px. --------------------------- */
-/* Spec 033b: «Compras · Canjes», the correction preview and Guidesk's changes on a purchase. */
-div.segmented.audit-kinds {
-  margin-block: var(--space-2);
+.purchase-row-flags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
 }
 
 .staff-change-preview {
@@ -9354,10 +11858,6 @@ div.segmented.audit-kinds {
   overflow-wrap: anywhere;
 }
 
-.audit-row-flagged {
-  border-left: 4px solid var(--color-warning);
-}
-
 .audit-code-label {
   display: flex;
   flex-wrap: wrap;
@@ -9382,7 +11882,7 @@ div.segmented.audit-kinds {
 
 .invoice-panel {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .invoice-panel p,
@@ -9390,46 +11890,111 @@ div.segmented.audit-kinds {
   margin: 0;
 }
 
-.invoice-photo {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
+.invoice-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
-.invoice-photo img {
-  max-width: 100%;
-  max-height: 24rem;
+.invoice-body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* The receipt opens full size; a purchase without one says «Sin foto» in its place. */
+.invoice-receipt {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-fill);
+  cursor: zoom-in;
+}
+
+.invoice-receipt img {
+  display: block;
+  width: 100%;
+  max-height: 26rem;
   object-fit: contain;
 }
 
-.invoice-checks {
+.invoice-receipt-empty {
   display: grid;
+  place-content: center;
+  justify-items: center;
   gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  min-height: 10rem;
+  padding: var(--space-4);
+  text-align: center;
+  cursor: default;
 }
 
-.invoice-checks > li {
+.invoice-facts {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.invoice-amount {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.invoice-rows {
+  margin: 0;
+}
+
+.invoice-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.invoice-rows dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.invoice-actions {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.invoice-actions .row-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  align-items: center;
+}
+
+.invoice-actions .button {
+  width: auto;
+  margin: 0;
+  border-radius: var(--radius-full);
+}
+
+@media (min-width: 1280px) {
+  .invoice-body:has(> .invoice-receipt) {
+    grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 1fr);
+  }
 }
 
 .invoice-zoom img {
   display: block;
   max-width: 100%;
   height: auto;
-}
-
-@media (min-width: 1024px) {
-  .summary-columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
 }
 
 /* ============================================================================================
@@ -9443,11 +12008,17 @@ div.segmented.audit-kinds {
   display: inline-block;
 }
 
+/* A white circle with a light ring, as drawn (spec 039 review). */
 .row-menu-button {
+  width: var(--tap-min);
   min-width: var(--tap-min);
+  height: var(--tap-min);
   min-height: var(--tap-min);
   margin: 0;
-  padding: 0 10px;
+  padding: 0;
+  border-color: var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
 }
 
 .row-menu-button > span[aria-hidden="true"] {
@@ -9547,25 +12118,6 @@ div.segmented.audit-kinds {
 
 .filter-bar .list-search {
   flex: 1 1 16rem;
-}
-
-.filter-bar .filter-demo {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap-min);
-  margin: 0;
-}
-
-/* «Incluir demo» and its one help line (spec 035 FR-012). */
-.filter-bar .filter-demo-field {
-  gap: 0;
-  max-width: 24rem;
-}
-
-.filter-demo-field .field-hint {
-  margin: 0;
-  font-size: 0.8125rem;
 }
 
 @media (min-width: 600px) {
@@ -9691,6 +12243,49 @@ a.stat-tile-body:hover {
   .stat-tiles-roomy .stat-tile-value {
     font-size: 1.6875rem;
   }
+
+  /* Spec 039 FR-040: four tiles make one row or two full rows, never three and one. A track is a
+     quarter of the row while a quarter is at least 12rem, else a half: the last term is negative
+     above that width and huge below it. The 0.1px keeps rounding from losing a track. */
+  .stat-tiles:has(> .stat-tile:nth-child(4):last-child) {
+    --tiles-gap: var(--space-3);
+    gap: var(--tiles-gap);
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(
+        max(
+          calc((100% - 3 * var(--tiles-gap)) / 4 - 0.1px),
+          min(
+            calc((100% - var(--tiles-gap)) / 2 - 0.1px),
+            calc((48rem + 3 * var(--tiles-gap) - 100%) * 999)
+          )
+        ),
+        1fr
+      )
+    );
+  }
+
+  .stat-tiles-roomy:has(> .stat-tile:nth-child(4):last-child) {
+    --tiles-gap: var(--space-4);
+  }
+
+  /* Spec 039 (admin drawings): one white band with a line between tiles, as drawn; a tile's lines
+     on its left and top fall outside the band on its first row and column, which clips them. */
+  .stat-tiles.stat-tiles-joined,
+  .stat-tiles.stat-tiles-joined:has(> .stat-tile:nth-child(4):last-child) {
+    --tiles-gap: 0px;
+    gap: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .stat-tiles-joined > .stat-tile {
+    border-radius: 0;
+    box-shadow:
+      -1px 0 0 var(--color-border),
+      0 -1px 0 var(--color-border);
+  }
 }
 
 /* List-detail (R10): under 1024 px the list and the detail are separate views; from 1024 px both
@@ -9744,16 +12339,6 @@ a.stat-tile-body:hover {
   .list-detail-detail {
     border-radius: var(--radius-md);
     background: var(--color-surface);
-  }
-
-  /* A detail made of a title and cards, not one card with its own padding. */
-  .list-detail-padded {
-    padding: var(--space-5);
-  }
-
-  /* White on white: the cards' text starts where the title does. */
-  .list-detail-padded .business-detail > .card {
-    padding-inline: 0;
   }
 
   .list-detail .list-detail-back {
@@ -9812,5 +12397,201 @@ a.stat-tile-body:hover {
 
   .row-list .row-actions .button {
     margin: 0;
+  }
+}
+
+/* «Usuarios» (spec 039, mockups 09 to 12): administrators and invitations in one card, a row per
+   person; columns from 768 px, stacked below. ---------------------------------------------- */
+
+.staff-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-info-bg);
+  color: var(--color-text);
+}
+
+.staff-note .icon {
+  flex-shrink: 0;
+  color: var(--color-info);
+}
+
+.staff-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.staff-head {
+  display: none;
+}
+
+.staff-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.staff-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "avatar person"
+    ". added"
+    ". action";
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.staff-row:first-child {
+  border-top: 0;
+}
+
+.staff-row > .avatar {
+  grid-area: avatar;
+}
+
+.staff-person {
+  grid-area: person;
+  display: grid;
+  min-width: 0;
+}
+
+.staff-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  font-weight: 600;
+}
+
+.staff-email {
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
+}
+
+.staff-added {
+  grid-area: added;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.staff-action {
+  grid-area: action;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.staff-action .button {
+  margin: 0;
+}
+
+.staff-remove {
+  border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  background: transparent;
+  color: var(--color-danger);
+}
+
+.staff-remove:hover {
+  background: var(--color-danger-bg);
+}
+
+.staff-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.staff-roles {
+  margin-top: var(--space-5);
+}
+
+.staff-roles h2 {
+  margin: 0 0 var(--space-4);
+  font-size: 1.25rem;
+}
+
+.staff-roles ul {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.staff-roles li > .icon {
+  color: var(--color-tint);
+}
+
+.staff-roles h3 {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: 1rem;
+}
+
+.staff-roles p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 768px) {
+  /* One set of columns for the header and every row (subgrid), so «Agregado por» sits over its
+     column whatever the names and buttons measure (spec 039 review). */
+  .staff-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1.6fr) minmax(0, 1fr) auto;
+    column-gap: var(--space-4);
+  }
+
+  .staff-head,
+  .staff-list,
+  .staff-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+
+  .staff-head {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .staff-row {
+    grid-template-areas: "avatar person added action";
+    column-gap: var(--space-4);
+  }
+
+  .staff-head > :first-child {
+    grid-column: 1 / 3;
+  }
+
+  .staff-action {
+    justify-content: flex-end;
+    margin-top: 0;
+  }
+
+  .staff-roles ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .staff-roles li {
+    padding: 0 var(--space-4);
+    border-inline-start: 1px solid var(--color-border);
+  }
+
+  .staff-roles li:first-child {
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
 }

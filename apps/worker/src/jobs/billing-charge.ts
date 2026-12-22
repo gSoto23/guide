@@ -85,7 +85,7 @@ function causeNow(
   }
   if (input.staff) return "staff";
   // Charging stopped, or starts after this month (B1).
-  if (charge.demo || input.firstMonth === null || charge.month < input.firstMonth) return null;
+  if (input.firstMonth === null || charge.month < input.firstMonth) return null;
   if (
     status !== "failed" &&
     charge.nextAttemptOn !== null &&

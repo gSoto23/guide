@@ -193,8 +193,9 @@ describe("block steps and documents (spec 026 US4)", () => {
 
   it("publishes both kinds, links the card to the steps, and opens the PDF inline", async () => {
     await publish(ctx, team, house.propertyId);
+    const cookie = await houseSession(ctx, team, db, house.publicId);
     const response = await guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}?lang=es`, {
-      cookie: await houseSession(ctx, team, db, house.publicId),
+      cookie,
     });
     expect(response.statusCode, response.body).toBe(200);
     const guide = response.json() as GuestGuide;
@@ -215,8 +216,61 @@ describe("block steps and documents (spec 026 US4)", () => {
       height: null,
       bytes: PDF_BYTES,
     });
-    const opened = await guest(ctx, "GET", document.media!.url);
+    const opened = await guest(ctx, "GET", document.media!.url, { cookie });
     expect(opened.statusCode).toBe(302);
     expect(String(opened.headers.location)).toContain("type=application%2Fpdf");
+  });
+
+  it("serves a block's media to a stay session only, and the cover and Emergencias to anyone", async () => {
+    const cover = await readyMedia("image");
+    const emergencyPhoto = await readyMedia("image");
+    await db.query(`UPDATE property SET cover_media_id = $1 WHERE id = $2`, [
+      cover,
+      house.propertyId,
+    ]);
+    const view = (
+      await guideApi(ctx, team.owner, team, house.propertyId, "GET", "/guide")
+    ).json() as GuideView;
+    const emergency = view.sections.find((section) => section.kind === "emergency")!;
+    const photoSet = await guideApi(
+      ctx,
+      team.owner,
+      team,
+      house.propertyId,
+      "PATCH",
+      `/guide/sections/${emergency.id}`,
+      { revision: emergency.revision, coverMediaId: emergencyPhoto },
+    );
+    expect(photoSet.statusCode, photoSet.body).toBe(200);
+    await publish(ctx, team, house.propertyId);
+    const stepPhoto = (await arrival()).items.find((item) => item.kind === "step" && item.media)!
+      .media!.id;
+    const draftPhoto = await readyMedia("image");
+    expect(
+      (await addToArrival({ kind: "step", mediaId: draftPhoto, doc: doc("Sin publicar") }))
+        .statusCode,
+    ).toBe(201);
+
+    const url = (id: string) => `/api/v1/guest/media/${house.publicId}/${id}/large`;
+    const open = (id: string, cookie?: string) =>
+      guest(ctx, "GET", url(id), cookie ? { cookie } : {});
+    // The house link alone: what the house view shows.
+    for (const id of [cover, emergencyPhoto]) {
+      const response = await open(id);
+      expect(response.statusCode, id).toBe(302);
+      expect(response.headers["cache-control"]).toBe("public, max-age=60");
+    }
+    expect((await open(stepPhoto)).statusCode).toBe(404);
+    // A stay session of the house sees the block's media, never from a shared cache.
+    const cookie = await houseSession(ctx, team, db, house.publicId);
+    const seen = await open(stepPhoto, cookie);
+    expect(seen.statusCode).toBe(302);
+    expect(seen.headers["cache-control"]).toBe("private, no-store");
+    // Never unpublished media, and never with another house's session.
+    expect((await open(draftPhoto, cookie)).statusCode).toBe(404);
+    const other = await publishedGuide(ctx, team, { name: "Casa Vecina" });
+    const otherCookie = await houseSession(ctx, team, db, other.publicId);
+    expect((await open(stepPhoto, otherCookie)).statusCode).toBe(404);
+    expect((await open(stepPhoto, otherCookie)).body).toBe((await open(draftPhoto)).body);
   });
 });

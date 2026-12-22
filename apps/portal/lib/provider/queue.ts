@@ -103,8 +103,8 @@ export class PurchaseQueue {
   /** Keeps a purchase; `full` when 20 purchases or 10 MB are already waiting (FR-026). */
   async add(draft: PurchaseDraft & { code: string }): Promise<"queued" | "full"> {
     const others = (await this.list()).filter((item) => item.validationId !== draft.validationId);
-    const size = queueSize(others.map((item) => item.photo.size));
-    if (!canQueue(size, draft.photo.size)) return "full";
+    const size = queueSize(others.map((item) => item.photo?.size ?? 0));
+    if (!canQueue(size, draft.photo?.size ?? 0)) return "full";
     await this.store.put({ ...draft, savedAt: new Date().toISOString(), state: "waiting" });
     this.onChange();
     return "queued";

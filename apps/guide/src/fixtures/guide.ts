@@ -382,7 +382,7 @@ export function fixtureBenefitsBusiness(
     // Spec 030: the fixture's food business takes bookings, with the time and the party.
     booking:
       business.category === "food"
-        ? { asksTime: true, asksParty: true, timeZone: "America/Costa_Rica", demo: false }
+        ? { asksTime: true, asksParty: true, timeZone: "America/Costa_Rica" }
         : null,
     code: FIXTURE_CODE,
   };

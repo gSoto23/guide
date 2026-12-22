@@ -15,14 +15,14 @@ import {
 import { expectNoViolations, expectReachable, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
- * Spec 031 US5 (T034): «Pagos a anfitriones». A guest's purchase of 120 days ago, on a statement the
- * business paid, makes its host ready with ₡9,400 and SINPE Móvil details; staff export the bank
- * list (the download holds the full details and the reference), see the pending batch, and mark
- * it paid. Axe at 1280 and 375 px. All data is fictional.
+ * Spec 031 US5 (T034; spec 039 drawing 07): «Pagos». A guest's purchase of 120 days ago, on a
+ * statement the business paid, makes its host ready with ₡9,400 and SINPE Móvil details; staff
+ * download the bank list (it holds the full details and the reference), see the pending batch, and
+ * mark it paid. Axe at 1280 and 375 px. All data is fictional.
  */
 const AGO = "interval '120 days'";
 
-test("staff export the bank list and mark the batch paid in «Pagos a anfitriones» (T034)", async ({
+test("staff export the bank list and mark the batch paid in «Pagos» (T034)", async ({
   page,
   browser,
 }, testInfo) => {
@@ -88,8 +88,15 @@ test("staff export the bank list and mark the batch paid in «Pagos a anfitrione
   await signInAsStaff(page, "admin-pagos");
   await page.setViewportSize({ width: 1280, height: 800 });
   await openAdmin(page, "/payouts");
-  await expect(page.getByRole("heading", { name: "Pagos a anfitriones", level: 1 })).toBeVisible();
-  await expect(page.getByText(/^Pago del \d+ de \w+$/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pagos", level: 1 })).toBeVisible();
+  await expect(
+    page.getByText(/^Lo que Guidesk les paga a los anfitriones el \d+ de \p{L}+$/u),
+  ).toBeVisible();
+  // Spec 039 drawing 07: the three steps, the first one to do now.
+  const steps = page.getByRole("list", { name: "Pasos del pago" });
+  await expect(steps.locator('[aria-current="step"]')).toHaveText(
+    /Descargar la lista para el banco/,
+  );
   const row = page.locator(".ledger-table tbody tr").filter({ hasText: workspaceName });
   await expect(row).toContainText("SINPE Móvil ···· 5634");
   await expect(row).toContainText(/₡9\s400/);
@@ -99,7 +106,7 @@ test("staff export the bank list and mark the batch paid in «Pagos a anfitrione
 
   // The export freezes the batch and downloads the list; the passkey sign-in is recent.
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Exportar lista para el banco" }).click();
+  await page.getByRole("button", { name: "Descargar lista del banco" }).click();
   const download = await downloading;
   expect(download.suggestedFilename()).toMatch(/^guidesk-pagos-\d{4}-\d{2}-\d{2}\.csv$/);
   // A copy, not `download.path()`: the Linux browser of `scripts/e2e-linux.sh` is remote.
@@ -111,6 +118,8 @@ test("staff export the bank list and mark the batch paid in «Pagos a anfitrione
   const batch = page.locator("section.card").filter({ hasText: /^Lote del/ });
   await expect(batch.getByRole("heading", { name: /^Lote del / })).toBeVisible();
   await expect(batch).toContainText(/descargado 1 vez/);
+  await expect(steps.locator('[aria-current="step"]')).toHaveText(/Pagar en el banco/);
+  await expect(page.getByRole("button", { name: "Descargar lista del banco" })).toHaveCount(0);
   await expect(row).toHaveCount(0);
 
   // «Marcar como pagados»: the host and amount, checked, with today's date.
@@ -131,9 +140,7 @@ test("staff export the bank list and mark the batch paid in «Pagos a anfitrione
   await expect(dialog).toBeHidden();
   await expect(page.getByText(/pagos? marcados? como pagados?\./)).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Lote del / })).toHaveCount(0);
-  await expect(page.locator("section.card").filter({ hasText: "Lotes anteriores" })).toContainText(
-    /pagos? · ₡/,
-  );
+  await expect(page.locator(".payout-history")).toContainText(/anfitri(ón|ones)\s*₡/);
 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.evaluate(() => window.scrollTo(0, 0));

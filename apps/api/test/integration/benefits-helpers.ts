@@ -50,16 +50,14 @@ export interface BusinessSeed {
   offerStartsInDays?: number;
   conditionEs?: string;
   conditionEn?: string | null;
-  /** Spec 031b: a demo business, as the demo command makes (the mark is fixed at insert). */
-  demo?: boolean;
 }
 
 /** Inserts a business and, unless told otherwise, a current 10 % offer. */
 export async function insertBusiness(db: Db, seed: BusinessSeed): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO business (name, category, country, latitude, longitude, hours, status,
-       instagram_url, demo)
-     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9) RETURNING id`,
+       instagram_url)
+     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8) RETURNING id`,
     [
       seed.name,
       seed.category ?? "food",
@@ -69,7 +67,6 @@ export async function insertBusiness(db: Db, seed: BusinessSeed): Promise<string
       JSON.stringify(seed.hours ?? DAY_HOURS),
       seed.status ?? "active",
       "https://instagram.com/prueba",
-      seed.demo ?? false,
     ],
   );
   const businessId = rows[0]!.id;

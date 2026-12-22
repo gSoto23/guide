@@ -187,6 +187,8 @@ the admin log.
    **Then** it is reviewed.
 7. **Given** a purchase whose photo was rejected by the scan or purged, **When** it is shown,
    **Then** the photo area reads «La foto no está disponible» and the review still works.
+   *(2026-12-21, spec 039 FR-032: a purchase registered without a photo reads «Sin foto» in the
+   lists and the panel instead, and is not an alert.)*
 8. **Given** a cancelled purchase, **When** the tab loads, **Then** it is not listed.
 
 ---

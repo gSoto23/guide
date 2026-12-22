@@ -223,9 +223,9 @@ describe("GET /v1/admin/payouts (US5 acceptance 1 and 2; FR-031, FR-032)", () =>
       waitingCrc: 0,
       status: "ready",
       waitingFor: null,
+      waitingBusinesses: [],
       rollsTo: null,
       detailsRequestedAt: null,
-      demo: false,
     });
     expect(lineOf(body, hosts.e)).toMatchObject({
       status: "ready",
@@ -242,13 +242,28 @@ describe("GET /v1/admin/payouts (US5 acceptance 1 and 2; FR-031, FR-032)", () =>
       amountCrc: 6_000,
       hint: null,
     });
+    // Spec 039 review: a host who waits shows every share due by the payout, the unpaid one too.
     expect(lineOf(body, hosts.d)).toMatchObject({
       status: "waiting",
-      amountCrc: 0,
+      purchases: 1,
+      amountCrc: 1_500,
       waitingCrc: 1_500,
       waitingFor: "Café Georgetown Atrasado",
+      waitingBusinesses: ["Café Georgetown Atrasado"],
     });
     expect(body.tiles.ready.amountCrc).toBeGreaterThanOrEqual(14_900);
+    // Each tile adds up its rows, so «Espera a comercios» says what the rows under it say.
+    for (const [tile, status] of [
+      ["ready", "ready"],
+      ["waiting", "waiting"],
+      ["rollsOver", "rolls_over"],
+    ] as const) {
+      const rows = body.hosts.filter((host) => host.status === status);
+      expect(body.tiles[tile], tile).toEqual({
+        amountCrc: rows.reduce((sum, host) => sum + host.amountCrc, 0),
+        count: rows.length,
+      });
+    }
     expect(SECRETS.some((secret) => JSON.stringify(body).includes(secret))).toBe(false);
   });
 

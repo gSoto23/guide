@@ -1,9 +1,26 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import { chatUsageDaily, createDb, membership, pushSubscription, type DbHandle } from "@guidesk/db";
+import {
+  chatUsageDaily,
+  conversation,
+  createDb,
+  membership,
+  pushSubscription,
+  stay,
+  type DbHandle,
+} from "@guidesk/db";
 import { FakePushAdapter, type EmailMessage } from "@guidesk/integrations";
 import { runNotificationPush } from "../../src/jobs/notification-push.js";
-import { deps, guestSays, run, seed, setSettings, useChatDb } from "./chat-helpers.js";
+import {
+  deps,
+  guestSays,
+  run,
+  seed,
+  setSettings,
+  stateOf,
+  useChatDb,
+  type Seeded,
+} from "./chat-helpers.js";
 
 /**
  * Escalation contacts (feature 007 US3, T024): who gets "needs the host" emails, with every
@@ -129,5 +146,58 @@ describe("alert links (spec 025 research R3)", () => {
     for (const url of urls.slice(1)) {
       expect(url).toMatch(new RegExp(`^http://localhost:3000/(es|en)/properties/${s.propertyId}$`));
     }
+  });
+});
+
+/** Ties the fixture's conversation to a current stay added by hand, the example one or not. */
+async function onStay(s: Seeded, publicExample: boolean): Promise<string> {
+  const [row] = await handle.db
+    .insert(stay)
+    .values({
+      workspaceId: s.workspaceId,
+      propertyId: s.propertyId,
+      source: "manual",
+      checkInDate: "2026-11-21",
+      checkoutDate: "2027-12-21",
+      channel: "Directo",
+      publicExample,
+    })
+    .returning({ id: stay.id });
+  await handle.db
+    .update(conversation)
+    .set({ stayId: row!.id })
+    .where(eq(conversation.id, s.conversationId));
+  return row!.id;
+}
+
+/**
+ * Spec 039 (the auditor's condition 2): the public's questions on the example stay notify no one,
+ * by email or push, and stay in «Preguntas»; a normal stay's still notify.
+ */
+describe("the public example stay (spec 039)", () => {
+  it("queues no needs_host email or push, and keeps the question for «Preguntas»", async () => {
+    const s = await seed();
+    const exampleId = await onStay(s, true);
+    try {
+      const { deps: d, emails, pushes } = deps();
+      expect(await run(s, d, await guestSays(s, UNCOVERED))).toBe("held");
+      expect(bodies(emails, "chat.needs_host")).toEqual([]);
+      expect(pushes.filter((push) => push.kind === "needs_host")).toEqual([]);
+      const { conv, traces } = await stateOf(s);
+      expect(conv.status).toBe("needs_host");
+      expect(traces.some((trace) => trace.reason === "not_confident")).toBe(true);
+    } finally {
+      // One example stay per database: leave none for the other tests.
+      await handle.db.delete(stay).where(eq(stay.id, exampleId));
+    }
+  });
+
+  it("still notifies for a normal stay", async () => {
+    const s = await seed();
+    await onStay(s, false);
+    const { deps: d, emails, pushes } = deps();
+    expect(await run(s, d, await guestSays(s, UNCOVERED))).toBe("held");
+    expect(bodies(emails, "chat.needs_host").length).toBeGreaterThan(0);
+    expect(pushes.filter((push) => push.kind === "needs_host").length).toBeGreaterThan(0);
   });
 });

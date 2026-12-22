@@ -3,10 +3,11 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { AdminMe } from "@guidesk/contracts";
 import { ApiError, apiFetch } from "@/lib/api";
+import { rememberReturnTo } from "@/lib/sign-in-email";
 import { LoadingSkeleton } from "../loading-skeleton";
 import { AdminActionsProvider } from "./admin-actions";
 import { AdminFrame } from "./admin-frame";
@@ -24,14 +25,6 @@ type GateState =
   | { kind: "passkey" }
   | { kind: "error" };
 
-/** The signed-in staff member; the gate provides it (exported for the component tests). */
-export const AdminMeContext = createContext<AdminMe | null>(null);
-
-/** The signed-in staff member, inside the admin frame. */
-export function useAdminMe(): AdminMe | null {
-  return useContext(AdminMeContext);
-}
-
 /**
  * The admin portal's door (spec 027 FR-003, FR-004, research R2): nothing of the admin frame
  * renders until the API confirms staff access. Non-staff get not found; staff without a recent
@@ -48,6 +41,9 @@ export function AdminGate({ locale, children }: { locale: string; children: Reac
     } catch (error) {
       const problem = error instanceof ApiError ? error.problem : null;
       if (problem?.status === 401) {
+        // Back here after signing in: the admin email's link lands an invited administrator on
+        // /admin, which must not turn into a new host's onboarding (spec 039).
+        rememberReturnTo(window.location.pathname);
         router.replace(`/${locale}/sign-in`);
       } else if (problem?.code === "not_found") {
         setState({ kind: "not_found" });
@@ -68,13 +64,11 @@ export function AdminGate({ locale, children }: { locale: string; children: Reac
   if (state.kind === "not_found") notFound();
   if (state.kind === "ready") {
     return (
-      <AdminMeContext.Provider value={state.me}>
-        <AdminActionsProvider locale={locale}>
-          <AdminFrame locale={locale} me={state.me}>
-            {children}
-          </AdminFrame>
-        </AdminActionsProvider>
-      </AdminMeContext.Provider>
+      <AdminActionsProvider locale={locale}>
+        <AdminFrame locale={locale} me={state.me}>
+          {children}
+        </AdminFrame>
+      </AdminActionsProvider>
     );
   }
   return (

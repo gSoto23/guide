@@ -29,6 +29,7 @@ import {
   type ServiceRequestAnswerBody,
   type ServiceRequestPage,
   type ServiceRequestsQuery,
+  type ServiceRequestsWaiting,
 } from "@guidesk/contracts";
 import { assertUuid } from "../common/ids.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
@@ -154,15 +155,30 @@ export class ServiceRequestsController {
     );
   }
 
-  /** «Este mes» in Extras (spec 032a FR-032): counts and approved amounts per currency. */
+  /**
+   * The count of requests waiting for an answer, next to «Extras» in the menu (spec 039 review),
+   * for anyone who sees the list.
+   */
+  @Get("waiting")
+  @WorkspaceAction()
+  @Header("Cache-Control", "no-store")
+  async waiting(@Param("workspaceId") workspaceId: string): Promise<ServiceRequestsWaiting> {
+    return { waiting: await this.requests.waiting(workspaceId) };
+  }
+
+  /**
+   * «Este mes» in Extras (spec 032a FR-032): counts and approved amounts per currency; spec 039:
+   * of one house with `propertyId`, and of any month for «Historial».
+   */
   @Get("summary")
   @WorkspaceAction()
   @Header("Cache-Control", "no-store")
   summary(
     @Param("workspaceId") workspaceId: string,
-    @Query(new ZodValidationPipe(requestsSummaryQuerySchema)) query: { month?: string },
+    @Query(new ZodValidationPipe(requestsSummaryQuerySchema))
+    query: { month?: string; propertyId?: string },
   ): Promise<RequestsMonthSummary> {
-    return this.requests.summary(workspaceId, query.month);
+    return this.requests.summary(workspaceId, query.month, query.propertyId);
   }
 
   @Post(":requestId/confirm")

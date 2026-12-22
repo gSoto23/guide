@@ -83,6 +83,9 @@ test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async (
     "/es/calendar",
     "/es/questions",
     "/es/extras",
+    "/es/extras/catalog",
+    "/es/extras/catalog/new",
+    "/es/extras/history",
     "/es/analytics",
     "/es/earnings",
     "/es/settings",
@@ -115,8 +118,16 @@ test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async (
   }
 });
 
-test("admin pages keep the shared layout rules at 390, 1280 and 1440 px", async ({ page }) => {
+test("admin pages keep the shared layout rules at 390, 1280 and 1440 px", async ({
+  page,
+  browser,
+}) => {
   test.setTimeout(600_000);
+  // A host account with a long address, so «Cuentas» lists at least one row on a phone.
+  const hostEmail = uniqueEmail("barrido-cuentas-con-un-nombre-largo");
+  const host = await browser.newContext({ locale: "es-CR" });
+  await signIn(await host.newPage(), hostEmail);
+  await host.close();
   await signInAsStaff(page, "layout-admin");
   await openAdmin(page);
   const routes = [
@@ -151,6 +162,25 @@ test("admin pages keep the shared layout rules at 390, 1280 and 1440 px", async 
     .evaluateAll((boxes) => boxes.map((box) => Math.round(box.getBoundingClientRect().top)));
   expect(tops).toHaveLength(3);
   expect(new Set(tops).size, "Compras filters on one line").toBe(1);
+
+  // Spec 039 review: «Cuentas» on a 375 px phone fits the screen, and each account's name starts
+  // on the left, like the address under it.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await settle(page, "/es/admin/accounts");
+  const account = page.locator(".ledger-rows li").filter({ hasText: hostEmail });
+  await expect(account).toBeVisible();
+  await expectSharedRules(page, "/es/admin/accounts at 375 px");
+  const textLeft = (selector: string) =>
+    account.locator(selector).evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return Math.round(range.getBoundingClientRect().left);
+    });
+  expect(await textLeft(".account-open"), "Cuentas: the name starts on the left").toBe(
+    await textLeft(".ledger-row-name + .muted"),
+  );
+  const right = await account.evaluate((row) => row.getBoundingClientRect().right);
+  expect(right, "Cuentas: the row fits a 375 px screen").toBeLessThanOrEqual(375);
 });
 
 /** Lima (UTC−5): no other spec puts houses or businesses in Peru. */

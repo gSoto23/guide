@@ -77,12 +77,28 @@ export class GuestGuideService {
     });
   }
 
-  /** A signed URL for one media variant of the published guide, or `unavailable` (research R11). */
-  async mediaUrl(publicId: string, mediaId: string, variant: GuestMediaVariant): Promise<string> {
+  /**
+   * A signed URL for one media variant of the published guide, or `unavailable` (research R11).
+   * Only media the published version references, the property's cover, or a visible extra's photo
+   * (feature 016 FR-005): never draft or removed media. `open` media are what the house view shows,
+   * the cover and the published Emergencias' media; any other needs a stay session of the house,
+   * like the rest of the guide (spec 039, after spec 040 FR-H05).
+   */
+  async mediaUrl(
+    publicId: string,
+    mediaId: string,
+    variant: GuestMediaVariant,
+    cookieHeader: string | undefined,
+  ): Promise<{ url: string; open: boolean }> {
     const target = await this.context.byPublicId(publicId);
-    // Only media the published version references, the property's cover, or a visible extra's
-    // photo (feature 016 FR-005): never draft or removed media.
-    if (!(await this.isPhotoOf(target, mediaId))) await this.assertPublished(target, mediaId);
+    const open =
+      target.coverMediaId === mediaId || (await this.isPublished(target, mediaId, "emergency"));
+    if (!open) {
+      if (!(await this.sessions.access(target, cookieHeader))) throw unavailable();
+      const shown =
+        (await this.isExtraPhoto(target, mediaId)) || (await this.isPublished(target, mediaId));
+      if (!shown) throw unavailable();
+    }
     const [row] = await this.context.db
       .select({
         kind: mediaObject.kind,
@@ -95,12 +111,11 @@ export class GuestGuideService {
     const stored = row?.status === "ready" ? row.variants[variant] : undefined;
     if (!row || !stored) throw unavailable();
     const type = (stored as { contentType?: string }).contentType ?? MEDIA_TYPES[row.kind]!;
-    return this.media.signedUrl(stored.key, type);
+    return { url: await this.media.signedUrl(stored.key, type), open };
   }
 
-  /** The property's current cover or the photo of one of its visible extras (feature 016). */
-  private async isPhotoOf(target: GuestTarget, mediaId: string): Promise<boolean> {
-    if (target.coverMediaId === mediaId) return true;
+  /** The photo of one of the property's visible extras (feature 016). */
+  private async isExtraPhoto(target: GuestTarget, mediaId: string): Promise<boolean> {
     const [row] = await this.context.db
       .select({ id: extra.id })
       .from(extra)
@@ -116,7 +131,14 @@ export class GuestGuideService {
     return Boolean(row);
   }
 
-  private async assertPublished(target: GuestTarget, mediaId: string): Promise<void> {
+  /** Whether the published guide, or only its Emergencias block, shows this media. */
+  private async isPublished(
+    target: GuestTarget,
+    mediaId: string,
+    only?: "emergency",
+  ): Promise<boolean> {
+    // The section filter of the JSON path: every section, or the Emergencias ones.
+    const sections = only ? '$.sections[*] ? (@.kind == "emergency")' : "$.sections[*]";
     const [published] = await this.context.db
       .select({ id: guideVersion.id })
       .from(guide)
@@ -125,12 +147,12 @@ export class GuestGuideService {
         and(
           eq(guide.id, target.guideId),
           // Spec 032b: a block's photo is published media too.
-          sql`(jsonb_path_exists(${guideVersion.snapshot}, '$.sections[*].items[*] ? (@.mediaId == $id)', jsonb_build_object('id', ${mediaId}::text))
-            OR jsonb_path_exists(${guideVersion.snapshot}, '$.sections[*] ? (@.coverMediaId == $id)', jsonb_build_object('id', ${mediaId}::text)))`,
+          sql`(jsonb_path_exists(${guideVersion.snapshot}, (${sections}::text || '.items[*] ? (@.mediaId == $id)')::jsonpath, jsonb_build_object('id', ${mediaId}::text))
+            OR jsonb_path_exists(${guideVersion.snapshot}, (${sections}::text || ' ? (@.coverMediaId == $id)')::jsonpath, jsonb_build_object('id', ${mediaId}::text)))`,
         ),
       )
       .limit(1);
-    if (!published) throw unavailable();
+    return Boolean(published);
   }
 
   /** Feature 016: the cover for guests, on the gated guest media path. */

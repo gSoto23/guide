@@ -11,7 +11,7 @@ export interface PublicSettings {
   companyName: string;
   /** The portal's public origin, for canonical URLs, alternates, and the sitemap. */
   portalUrl: string;
-  /** Feature 023: the demo workspace's published guide ("See an example guide"); null hides it. */
+  /** Feature 023: a published example guide ("See an example guide"); null hides it. */
   demoGuideUrl: string | null;
 }
 

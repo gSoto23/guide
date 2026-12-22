@@ -81,11 +81,14 @@ const t = (messages: typeof es) => (key: string, values?: Record<string, string 
 };
 
 describe("the «Reservas» tab (spec 030 FR-010)", () => {
-  it("shows only for a business that takes bookings, between Compras and Estado", () => {
-    const tabs = (role: "owner" | "cashier", takesBookings: boolean) =>
-      providerDestinations({ role, takesBookings }).map((item) => item.id);
+  it("shows for a business that takes bookings or has some to see, between Compras and Estado", () => {
+    const tabs = (role: "owner" | "cashier", takesBookings: boolean, hasBookings = false) =>
+      providerDestinations({ role, takesBookings, hasBookings }).map((item) => item.id);
     expect(tabs("owner", true)).toEqual(["validate", "purchases", "bookings", "statement"]);
     expect(tabs("owner", false)).toEqual(["validate", "purchases", "statement"]);
+    // Spec 039 review: bookings off, but upcoming ones still to see.
+    expect(tabs("owner", false, true)).toEqual(["validate", "purchases", "bookings", "statement"]);
+    expect(tabs("cashier", false, true)).toEqual(["validate", "purchases", "bookings"]);
     // A Caja answers bookings too (§7.1), but never sees Estado.
     expect(tabs("cashier", true)).toEqual(["validate", "purchases", "bookings"]);
     expect(currentProviderDestination("/es/provider/bookings")).toBe("bookings");

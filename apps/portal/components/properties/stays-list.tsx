@@ -128,7 +128,8 @@ export function StaysList(props: StaysListProps) {
   }
 
   function stayActions(stay: Stay): RowMenuItem[] {
-    if (!api) return [];
+    // Spec 039: the public example stay is not changed here; only its link changes, on Share.
+    if (!api || stay.publicExample) return [];
     const off = busy || !online;
     const items: RowMenuItem[] = [];
     if (stay.mayBeBlock && stay.source !== "manual") {
@@ -205,8 +206,11 @@ export function StaysList(props: StaysListProps) {
                     .join(" · ")}
                 </p>
                 {stay.guestNameRemoved ? <p className="muted">{t("nameRemoved")}</p> : null}
-                {stay.mayBeBlock || stay.possiblyOutdated ? (
+                {stay.mayBeBlock || stay.possiblyOutdated || stay.publicExample ? (
                   <p className="property-meta">
+                    {stay.publicExample ? (
+                      <span className="badge">{t("publicExample")}</span>
+                    ) : null}
                     {stay.mayBeBlock ? (
                       <span className="badge badge-waiting">{t("mayBeBlock")}</span>
                     ) : null}

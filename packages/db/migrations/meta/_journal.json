@@ -491,6 +491,34 @@
       "when": 1797901829447,
       "tag": "0069_tv_screen",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1797905933968,
+      "tag": "0070_receipt_photo_optional",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797905972357,
+      "tag": "0071_no_demo",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797908174984,
+      "tag": "0072_staff_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797910649516,
+      "tag": "0073_public_example_stay",
+      "breakpoints": true
     }
   ]
 }

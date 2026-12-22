@@ -1,49 +1,45 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type {
   MemberServiceRequest,
-  PropertyList,
   ServiceRequestPage,
   WorkspaceContact,
 } from "@guidesk/contracts";
 import { Illustration, noRequestsScene } from "@guidesk/ui";
 import { problemOf } from "@/lib/properties-api";
-import { useWide } from "@/lib/use-wide";
 import { useWorkspace } from "@/lib/use-workspace";
+import { RowMenu } from "@/components/row-menu";
 import { LoadingSkeleton } from "../loading-skeleton";
+import { announceWaiting } from "../shell/extras-count";
 import { ExtrasHeader } from "./extras-header";
+import { HouseFilter, useExtrasHouses } from "./house-filter";
 import { ReasonForm, type ReasonBody } from "./reason-form";
-import { RequestRow } from "./request-row";
+import { RequestRow, UpcomingRow } from "./request-row";
 import { RequestsMonth } from "./requests-month";
 import { RequestsRoute } from "./requests-route";
 
-type List = "waiting" | "decided";
+type List = "waiting" | "upcoming";
 type Action = "confirm" | "decline" | "cancel";
 
 /**
- * Extras › Pedidos (spec 032a US5, screen H10; FR-028 to FR-033, redesigned 2026-12-16): «Por
- * aprobar (N)» oldest first with «Aprobar» and «Rechazar» with a reason; «Historial» newest first,
- * where an approved one can still be cancelled; this month's numbers, where requests arrive, and
- * the note that Guidesk takes nothing from extras. The first answer wins; a stale answer reloads
- * the lists (feature 008).
+ * Extras › Pedidos (spec 032a US5; spec 039, drawings 17 and 21): «Por aprobar» oldest first with
+ * «Rechazar» with a reason and «Aprobar»; «Ya aprobados, por cumplir» the soonest first, where an
+ * approved one can still be cancelled from its «…» menu; the month's card; where requests arrive
+ * and the note that Guidesk takes nothing from extras. The first answer wins; a stale answer reloads
+ * the lists (feature 008). The house filter narrows all of it.
  */
 export function ExtrasScreen({ locale }: { locale: string }) {
   const t = useTranslations("requests");
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
-  const wide = useWide();
+  const { houses, propertyId, choose } = useExtrasHouses(workspace);
   const id = useId();
   const lang = locale === "en" ? "en" : "es";
-  const [properties, setProperties] = useState<{ id: string; name: string }[]>([]);
   const [contact, setContact] = useState<WorkspaceContact | null>(null);
-  const [propertyId, setPropertyId] = useState("");
   const [waiting, setWaiting] = useState<ServiceRequestPage | null>(null);
-  const [decided, setDecided] = useState<ServiceRequestPage | null>(null);
-  const [history, setHistory] = useState(false);
-  // «Historial» loads the first time it opens, and then follows every answer.
-  const [historyAsked, setHistoryAsked] = useState(false);
+  const [upcoming, setUpcoming] = useState<ServiceRequestPage | null>(null);
   const [answering, setAnswering] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
@@ -62,14 +58,16 @@ export function ExtrasScreen({ locale }: { locale: string }) {
   );
 
   const load = useCallback(async () => {
-    if (!workspace) return;
-    const [nextWaiting, nextDecided] = await Promise.all([
+    if (!workspace || propertyId === null) return;
+    const [nextWaiting, nextUpcoming] = await Promise.all([
       workspace.api.get<ServiceRequestPage>(query("waiting")),
-      historyAsked ? workspace.api.get<ServiceRequestPage>(query("decided")) : null,
+      workspace.api.get<ServiceRequestPage>(query("upcoming")),
     ]);
     setWaiting(nextWaiting);
-    setDecided(nextDecided);
-  }, [workspace, query, historyAsked]);
+    setUpcoming(nextUpcoming);
+    // The workspace's count, whatever the house filter: the menu's «Extras» shows it too.
+    announceWaiting(workspace.workspaceId, nextWaiting.waiting);
+  }, [workspace, query, propertyId]);
 
   useEffect(() => {
     void load().catch(() => setMessage({ kind: "error", text: errors("internal_error") }));
@@ -79,29 +77,17 @@ export function ExtrasScreen({ locale }: { locale: string }) {
     if (!workspace) return;
     const controller = new AbortController();
     workspace.api
-      .get<PropertyList>("/properties?limit=100", controller.signal)
-      .then((list) =>
-        setProperties(
-          list.items
-            .filter((item) => item.status === "active")
-            .map((item) => ({ id: item.id, name: item.name })),
-        ),
-      )
-      .catch(() => undefined);
-    workspace.api
       .get<WorkspaceContact>("/contact", controller.signal)
       .then(setContact)
       .catch(() => undefined);
     return () => controller.abort();
   }, [workspace]);
 
-  // The answered request's button is gone: the keyboard goes on from the request now in its place,
-  // or from the list's own control when none is left.
+  // The answered request's buttons are gone: the keyboard goes on from the request now in its
+  // place, or from the list's title when none is left.
   useEffect(() => {
     if (!answered || (document.activeElement && document.activeElement !== document.body)) return;
-    const names = document.querySelectorAll<HTMLElement>(
-      `[id="${id}-${answered.list}-list"] .request-row h3`,
-    );
+    const names = document.querySelectorAll<HTMLElement>(`[id="${id}-${answered.list}-list"] h3`);
     const next = names[answered.index] ?? names[names.length - 1];
     (next ?? document.getElementById(`${id}-${answered.list}`))?.focus();
   }, [answered, id]);
@@ -109,18 +95,18 @@ export function ExtrasScreen({ locale }: { locale: string }) {
   if (!workspace) return null;
 
   async function more(list: List) {
-    const page = list === "waiting" ? waiting : decided;
+    const page = list === "waiting" ? waiting : upcoming;
     if (!workspace || !page?.next) return;
     const next = await workspace.api.get<ServiceRequestPage>(query(list, page.next));
     const merged = { ...next, items: [...page.items, ...next.items] };
     if (list === "waiting") setWaiting(merged);
-    else setDecided(merged);
+    else setUpcoming(merged);
   }
 
   async function answer(request: MemberServiceRequest, action: Action, body?: ReasonBody) {
     if (!workspace) return;
-    const list = request.status === "waiting" ? "waiting" : "decided";
-    const index = (list === "waiting" ? waiting : decided)?.items.indexOf(request) ?? 0;
+    const list: List = request.status === "waiting" ? "waiting" : "upcoming";
+    const index = (list === "waiting" ? waiting : upcoming)?.items.indexOf(request) ?? 0;
     setBusy(true);
     setMessage(null);
     try {
@@ -155,144 +141,89 @@ export function ExtrasScreen({ locale }: { locale: string }) {
     }
   }
 
-  function show(list: List) {
-    setHistory(list === "decided");
-    if (list === "decided") setHistoryAsked(true);
-  }
+  const reasonForm = (request: MemberServiceRequest, action: "decline" | "cancel") =>
+    answering === request.id ? (
+      <ReasonForm
+        action={action}
+        busy={busy}
+        onSend={(body) => void answer(request, action, body)}
+        onBack={() => {
+          setAnswering(null);
+          reasonButton.current?.focus();
+        }}
+      />
+    ) : null;
 
-  const bothChannels = Boolean(
-    contact?.whatsappEnabled && contact.whatsappNumber && contact.emailEnabled && contact.email,
+  const pendingRow = (request: MemberServiceRequest) => (
+    <RequestRow key={request.id} locale={locale} request={request}>
+      <div className="actions">
+        <button
+          type="button"
+          className="button button-secondary button-small"
+          disabled={busy}
+          aria-expanded={answering === request.id}
+          onClick={(event) => {
+            reasonButton.current = event.currentTarget;
+            setAnswering(answering === request.id ? null : request.id);
+          }}
+        >
+          {t("decline")}
+        </button>
+        {/* The founder's 2026-12-16 exception to spec 035 R1: tinted, so a list of requests has
+            no wall of solid green and the page keeps one filled button, «Nuevo extra». */}
+        <button
+          type="button"
+          className="button button-tint button-small"
+          disabled={busy}
+          onClick={() => void answer(request, "confirm")}
+        >
+          {t("confirm")}
+        </button>
+      </div>
+      {reasonForm(request, "decline")}
+    </RequestRow>
   );
 
-  const row = (request: MemberServiceRequest) => {
-    const open = answering === request.id;
-    const action = request.status === "waiting" ? "decline" : "cancel";
-    const answerable = request.status === "waiting" || request.status === "confirmed";
-    return (
-      <RequestRow
-        key={request.id}
-        locale={locale}
-        request={request}
-        wide={wide}
-        showChannel={request.channel === "email" || bothChannels}
-      >
-        {answerable ? (
-          <div className="actions">
-            {request.status === "waiting" ? (
-              // The founder's 2026-12-16 exception to spec 035 R1: tinted, so it stands out from
-              // «Rechazar» and a list of requests still has no wall of solid green.
-              <button
-                type="button"
-                className="button button-tint button-small"
-                disabled={busy}
-                onClick={() => void answer(request, "confirm")}
-              >
-                {t("confirm")}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="button button-secondary button-small"
-              disabled={busy}
-              aria-expanded={open}
-              onClick={(event) => {
-                reasonButton.current = event.currentTarget;
-                setAnswering(open ? null : request.id);
-              }}
-            >
-              {t(action === "decline" ? "decline" : "cancelConfirmed")}
-            </button>
-          </div>
-        ) : null}
-        {answerable && open ? (
-          <ReasonForm
-            action={action}
-            busy={busy}
-            onSend={(body) => void answer(request, action, body)}
-            onBack={() => {
-              setAnswering(null);
-              reasonButton.current?.focus();
-            }}
-          />
-        ) : null}
-      </RequestRow>
-    );
-  };
+  const upcomingRow = (request: MemberServiceRequest) => (
+    <UpcomingRow key={request.id} locale={locale} request={request}>
+      <RowMenu
+        label={t("upcomingMore", { name: request.name })}
+        items={[
+          {
+            label: t("cancelRequest"),
+            disabled: busy,
+            onSelect: () => {
+              // «Volver» goes back to this row's «…», where the menu leaves the focus.
+              reasonButton.current = document.querySelector<HTMLButtonElement>(
+                `[data-request="${request.id}"] .row-menu-button`,
+              );
+              setAnswering(request.id);
+            },
+          },
+        ]}
+      />
+      {reasonForm(request, "cancel")}
+    </UpcomingRow>
+  );
 
-  const requests = (list: List, page: ServiceRequestPage) => (
+  const list = (
+    name: List,
+    page: ServiceRequestPage,
+    row: (request: MemberServiceRequest) => ReactNode,
+  ) => (
     <>
-      <ul
-        id={`${id}-${list}-list`}
-        className="list-plain request-list"
-        aria-labelledby={`${id}-${list}`}
-      >
+      <ul id={`${id}-${name}-list`} className={`list-plain ${name}-list`}>
         {page.items.map(row)}
       </ul>
       {page.next ? (
-        <p>
-          <button type="button" className="button button-secondary" onClick={() => void more(list)}>
+        <p className="extras-more">
+          <button type="button" className="button button-secondary" onClick={() => void more(name)}>
             {t("more")}
           </button>
         </p>
       ) : null}
     </>
   );
-
-  const waitingList = !waiting ? null : waiting.items.length === 0 ? (
-    <div className="empty-state">
-      <Illustration data={noRequestsScene} width={160} />
-      <p>{t("emptyWaiting")}</p>
-    </div>
-  ) : (
-    requests("waiting", waiting)
-  );
-  const decidedList = !decided ? (
-    <LoadingSkeleton label={t("historyLoading")} />
-  ) : decided.items.length === 0 ? (
-    <p className="muted">{t("emptyDecided")}</p>
-  ) : (
-    requests("decided", decided)
-  );
-
-  const filter =
-    properties.length > 1 ? (
-      <div>
-        <label className="visually-hidden" htmlFor={`${id}-property`}>
-          {t("filterProperty")}
-        </label>
-        <select
-          id={`${id}-property`}
-          value={propertyId}
-          onChange={(event) => setPropertyId(event.target.value)}
-        >
-          <option value="">{t(wide ? "allProperties" : "allShort")}</option>
-          {properties.map((property) => (
-            <option key={property.id} value={property.id}>
-              {property.name}
-            </option>
-          ))}
-        </select>
-      </div>
-    ) : null;
-  const month = <RequestsMonth locale={locale} workspace={workspace} version={version} />;
-  // The API counts every house; with one chosen, its own list gives the number.
-  const pending = !waiting
-    ? 0
-    : propertyId
-      ? `${waiting.items.length}${waiting.next ? "+" : ""}`
-      : waiting.waiting;
-  const view = (list: List, text: string) => (
-    <button
-      type="button"
-      className="button"
-      id={`${id}-${list}`}
-      aria-pressed={history === (list === "decided")}
-      onClick={() => show(list)}
-    >
-      {text}
-    </button>
-  );
-  const pendingTitle = t("pendingTitle", { count: pending });
 
   return (
     <section aria-labelledby={`${id}-title`}>
@@ -301,23 +232,10 @@ export function ExtrasScreen({ locale }: { locale: string }) {
         current="requests"
         waiting={waiting?.waiting ?? null}
         titleId={`${id}-title`}
+        propertyId={propertyId ?? ""}
+        canAdd={workspace.canManage}
+        filter={<HouseFilter houses={houses} propertyId={propertyId ?? ""} onChoose={choose} />}
       />
-      {waiting && wide ? month : null}
-      {waiting ? (
-        <div className="extras-bar">
-          {wide ? (
-            <div className="segmented" role="group" aria-label={t("view.label")}>
-              {view("waiting", pendingTitle)}
-              {view("decided", t("history"))}
-            </div>
-          ) : (
-            <h2 id={`${id}-waiting`} tabIndex={-1}>
-              {t("pendingShort")}
-            </h2>
-          )}
-          {filter}
-        </div>
-      ) : null}
       <div role="status" aria-live="polite">
         {message && (
           <p className={`alert ${message.kind === "success" ? "alert-success" : "alert-error"}`}>
@@ -325,38 +243,54 @@ export function ExtrasScreen({ locale }: { locale: string }) {
           </p>
         )}
       </div>
-      {!waiting ? (
+      {!waiting || !upcoming ? (
         message ? null : (
           <LoadingSkeleton label={t("loading")} />
         )
-      ) : wide ? (
-        <>
-          <h2 className="visually-hidden">{history ? t("history") : pendingTitle}</h2>
-          {history ? decidedList : waitingList}
-        </>
       ) : (
         <>
-          {waitingList}
-          <h2 className="requests-history">
-            <button
-              type="button"
-              id={`${id}-decided`}
-              aria-expanded={history}
-              onClick={() => show(history ? "waiting" : "decided")}
-            >
-              {t("history")}
-            </button>
-          </h2>
-          {history ? decidedList : null}
-          {month}
+          <section className="extras-pending" aria-labelledby={`${id}-waiting`}>
+            <h2 id={`${id}-waiting`} tabIndex={-1}>
+              {t("pending")}
+            </h2>
+            {waiting.items.length === 0 ? (
+              <div className="empty-state">
+                <Illustration data={noRequestsScene} width={160} />
+                <p>{t("emptyWaiting")}</p>
+              </div>
+            ) : (
+              list("waiting", waiting, pendingRow)
+            )}
+          </section>
+          <div className="extras-columns">
+            <section className="extras-upcoming" aria-labelledby={`${id}-upcoming`}>
+              <h2 id={`${id}-upcoming`} tabIndex={-1}>
+                {t("upcoming")}
+              </h2>
+              {upcoming.items.length === 0 ? (
+                <p className="extras-none">{t("emptyUpcoming")}</p>
+              ) : (
+                list("upcoming", upcoming, upcomingRow)
+              )}
+            </section>
+            <RequestsMonth
+              locale={locale}
+              workspace={workspace}
+              propertyId={propertyId ?? ""}
+              version={version}
+            />
+          </div>
+          <p className="extras-foot">
+            {contact ? (
+              <>
+                <RequestsRoute locale={locale} contact={contact} />
+                {" · "}
+              </>
+            ) : null}
+            {t("noCommission")}
+          </p>
         </>
       )}
-      {waiting ? (
-        <div className="extras-foot">
-          {contact ? <RequestsRoute locale={locale} contact={contact} /> : null}
-          <p>{t("noCommission")}</p>
-        </div>
-      ) : null}
     </section>
   );
 }

@@ -85,12 +85,11 @@ const TITLES: Record<ProblemCode, string> = {
   offer_changed: "The offer changed since you opened it",
   offer_started: "This offer version already started",
   access_exists: "This email already has access to the business",
+  master_required: "Only the master administrator can do this",
+  already_admin: "That email is already an administrator",
+  master_protected: "The master administrator can't be removed",
   too_many_images: "Photo limit for this business reached",
   shop_out: "The shop is out of the network",
-  demo_not_allowed: "Demo accounts are not available on this stage",
-  unknown_account: "No account with that email",
-  unverified_account: "The account's email is not verified",
-  demo_exists: "The account already has a demo workspace",
   plan_changed: "The plan changed meanwhile",
   free_limit_reached: "Free limit reached",
   already_queued: "Already waiting to run",
@@ -118,7 +117,6 @@ const TITLES: Record<ProblemCode, string> = {
   too_late: "The booking's time has passed",
   not_over: "The booking's time has not passed yet",
   code_ended: "The booking can no longer be registered",
-  demo_business: "A demo business takes no bookings",
   already_paid: "The statement is already paid",
   not_paid: "The statement has no payment to undo",
   invalid_paid_on: "The payment date is outside the statement's month and today",
@@ -147,6 +145,8 @@ const TITLES: Record<ProblemCode, string> = {
   payments_unavailable: "The payment gateway is not answering",
   charge_not_open: "This month can't be charged or waived now",
   month_too_soon: "The first month must start at least 30 days from today",
+  packs_unavailable: "Reply packs can't be bought here yet",
+  example_stay: "Not on the public example stay",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

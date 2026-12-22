@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AuditCounts, AuditPage } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
-import { withDemo } from "@/lib/admin/demo";
 import { useAdminAccessCheck } from "../admin-actions";
 
 /**
@@ -12,7 +11,6 @@ import { useAdminAccessCheck } from "../admin-actions";
  */
 export function useAuditPage<T, P extends AuditPage<T> = AuditPage<T>>(
   path: string,
-  includeDemo: boolean,
   onCounts: (counts: AuditCounts) => void,
 ) {
   const [data, setData] = useState<P | null>(null);
@@ -32,7 +30,7 @@ export function useAuditPage<T, P extends AuditPage<T> = AuditPage<T>>(
       pending.current = controller;
       try {
         const separator = path.includes("?") ? "&" : "?";
-        const next = await apiFetch<P>(withDemo(`${path}${separator}page=${page}`, includeDemo), {
+        const next = await apiFetch<P>(`${path}${separator}page=${page}`, {
           signal: controller.signal,
         });
         if (controller.signal.aborted) return;
@@ -46,7 +44,7 @@ export function useAuditPage<T, P extends AuditPage<T> = AuditPage<T>>(
         await checkAccess(caught);
       }
     },
-    [path, includeDemo, checkAccess],
+    [path, checkAccess],
   );
 
   useEffect(() => {

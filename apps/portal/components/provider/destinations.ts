@@ -1,7 +1,7 @@
 /**
  * The provider panel's places (spec 029 FR-001, UI plan §4.1): Validar is the default; Estado,
  * with the amount owed, is the Dueño's only (founder decision, 2026-12-10); Reservas shows for a
- * business that takes bookings (spec 030 FR-010).
+ * business that takes bookings (spec 030 FR-010), or still has bookings to see (spec 039 review).
  */
 export type ProviderDestinationId = "validate" | "purchases" | "bookings" | "statement";
 
@@ -18,14 +18,18 @@ const DESTINATIONS: readonly ProviderDestination[] = [
   { id: "statement", path: "/provider/statement" },
 ];
 
-/** The panel's tabs: «Estado» for a Dueño only, «Reservas» only when the business takes bookings. */
+/**
+ * The panel's tabs: «Estado» for a Dueño only; «Reservas» when the business takes bookings or its
+ * lists still show some, with bookings off.
+ */
 export function providerDestinations(access: {
   role: "owner" | "cashier";
   takesBookings: boolean;
+  hasBookings: boolean;
 }): readonly ProviderDestination[] {
   return DESTINATIONS.filter((destination) => {
     if (destination.id === "statement") return access.role === "owner";
-    if (destination.id === "bookings") return access.takesBookings;
+    if (destination.id === "bookings") return access.takesBookings || access.hasBookings;
     return true;
   });
 }

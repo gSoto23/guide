@@ -5,12 +5,12 @@ import { useTranslations } from "next-intl";
 import type { SouvenirList, SouvenirShop, SouvenirView } from "@guidesk/contracts";
 import { formatColones } from "@guidesk/domain";
 import { apiFetch } from "@/lib/api";
-import { withDemo } from "@/lib/admin/demo";
 import { focusSoon } from "@/lib/admin/focus";
 import { uploadNetworkImage } from "@/lib/admin/network-image";
 import { Modal } from "../modal";
 import {
   souvenirBody,
+  souvenirGroups,
   souvenirForm,
   souvenirFormErrors,
   type SouvenirErrors,
@@ -19,11 +19,15 @@ import {
 } from "@/lib/admin/souvenirs";
 import { useSubmissionKey } from "@/lib/admin/submission-key";
 import { problemOf } from "@/lib/properties-api";
+import { Icon, plus } from "@guidesk/ui";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
-import { AdminFilters, DemoBadge } from "./demo";
+import { AdminFilters } from "./admin-filters";
 
-type Editing = { kind: "new" } | { kind: "edit"; souvenir: SouvenirView };
+/** «Nuevo souvenir», or «Agregar a esta tienda» with its shop chosen, or a souvenir to edit. */
+type Editing = { kind: "new"; shopId?: string } | { kind: "edit"; souvenir: SouvenirView };
+type StateFilter = "all" | "active" | "paused";
+const STATE_FILTERS: readonly StateFilter[] = ["all", "active", "paused"];
 
 /** The souvenir form, as an inline dialog (spec 027 US5, FR-028). */
 function SouvenirForm({
@@ -47,7 +51,7 @@ function SouvenirForm({
   const id = useId();
   const current = editing.kind === "edit" ? editing.souvenir : null;
   const [form, setForm] = useState<SouvenirFormState>(() =>
-    souvenirForm(current, shops[0]?.id ?? ""),
+    souvenirForm(current, (editing.kind === "new" ? editing.shopId : null) ?? shops[0]?.id ?? ""),
   );
   const [errors, setErrors] = useState<SouvenirErrors>({});
   const [busy, setBusy] = useState(false);
@@ -301,24 +305,27 @@ function SouvenirForm({
 }
 
 /**
- * «Catálogo de souvenirs» (spec 027 US5, screen A3, C20): a table from 1024 px and stacked rows
- * below, with Souvenir, Tienda, Puntos, Costo acordado and Estado.
+ * «Souvenirs» (spec 027 US5, screen A3, C20; spec 039 drawing 04): the catalog by shop, each
+ * souvenir a card with its photo, points, what Guidesk pays and its state, filtered by state and
+ * shop. A card opens the souvenir's form; «Agregar a esta tienda» opens a new one in that shop.
  */
 export function SouvenirCatalog({ locale }: { locale: string }) {
   const t = useTranslations("admin.souvenirs");
   const checkAccess = useAdminAccessCheck();
+  const shopFilterId = useId();
   const [list, setList] = useState<SouvenirList | null>(null);
   const [shops, setShops] = useState<SouvenirShop[]>([]);
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [includeDemo, setIncludeDemo] = useState(false);
+  const [state, setState] = useState<StateFilter>("all");
+  const [shopFilter, setShopFilter] = useState("");
   const lang = locale === "es" ? "es" : "en";
 
   const load = useCallback(async () => {
     try {
       const [souvenirs, shopList] = await Promise.all([
-        apiFetch<SouvenirList>(withDemo("/api/v1/admin/souvenirs", includeDemo)),
+        apiFetch<SouvenirList>("/api/v1/admin/souvenirs"),
         apiFetch<SouvenirShop[]>("/api/v1/admin/souvenirs/shops"),
       ]);
       setList(souvenirs);
@@ -328,52 +335,38 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
       setFailed(true);
       await checkAccess(caught);
     }
-  }, [checkAccess, includeDemo]);
+  }, [checkAccess]);
   const items = list?.items ?? null;
-  /** Where focus goes back to when the form closes: the button that opened it. */
+  /** Where focus goes back to when the form closes: the control that opened it. */
   const opener = (current: Editing) =>
-    current.kind === "edit" ? `souvenir-edit-${current.souvenir.id}` : "souvenir-new";
+    current.kind === "edit"
+      ? `souvenir-edit-${current.souvenir.id}`
+      : current.shopId
+        ? `souvenir-add-${current.shopId}`
+        : "souvenir-new";
+  const open = (next: Editing) => {
+    setNotice(null);
+    setEditing(next);
+  };
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const points = (value: number) =>
-    t("pointsValue", { value: new Intl.NumberFormat(locale).format(value) });
-  const status = (item: SouvenirView) => (
-    <span className={item.active ? "badge badge-success" : "badge badge-neutral"}>
-      {item.active ? t("statuses.active") : t("statuses.paused")}
-    </span>
-  );
-  const shopCell = (item: SouvenirView) => (
-    <span className="souvenir-shop">
-      {item.shop.name}
-      {item.shop.status === "out" ? (
-        <span className="badge badge-neutral">{t("shopIsOut")}</span>
-      ) : null}
-      {item.shop.demo ? <DemoBadge /> : null}
-    </span>
-  );
-  const edit = (item: SouvenirView) => (
-    <button
-      type="button"
-      className="button button-quiet"
-      data-focus={`souvenir-edit-${item.id}`}
-      onClick={() => {
-        setNotice(null);
-        setEditing({ kind: "edit", souvenir: item });
-      }}
-    >
-      {t("edit")}
-      <span className="visually-hidden"> {item.name}</span>
-    </button>
-  );
-  const thumb = (item: SouvenirView) =>
-    item.imageUrl ? (
-      <img className="souvenir-thumb" src={item.imageUrl} alt="" />
-    ) : (
-      <span className="souvenir-thumb" aria-hidden="true" />
-    );
+  const counts: Record<StateFilter, number> = { all: 0, active: 0, paused: 0 };
+  for (const item of items ?? []) {
+    counts.all += 1;
+    counts[item.active ? "active" : "paused"] += 1;
+  }
+  const allGroups = souvenirGroups(items ?? [], shops, locale);
+  const groups = allGroups.filter((group) => shopFilter === "" || group.shop.id === shopFilter);
+  const shown = groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => state === "all" || (state === "active") === item.active),
+    }))
+    // A shop with no souvenirs shows under «Todos», so one can be added to it.
+    .filter((group) => group.items.length > 0 || (state === "all" && group.addable));
 
   return (
     <section aria-labelledby="souvenirs-title">
@@ -384,24 +377,53 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
         action={
           <button
             type="button"
-            className="button"
+            className="button button-primary"
             data-focus="souvenir-new"
-            onClick={() => {
-              setNotice(null);
-              setEditing({ kind: "new" });
-            }}
+            onClick={() => open({ kind: "new" })}
           >
+            <Icon data={plus} size={18} />
             {t("new")}
           </button>
         }
       />
-      <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo} />
+      <AdminFilters>
+        <div className="segmented" role="group" aria-label={t("filterLabel")}>
+          {STATE_FILTERS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              className="button"
+              aria-pressed={state === value}
+              onClick={() => setState(value)}
+            >
+              {t(`filters.${value}`)} <span className="segmented-count">{counts[value]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="field filter-end">
+          <label htmlFor={shopFilterId} className="visually-hidden">
+            {t("fields.shop")}
+          </label>
+          <select
+            id={shopFilterId}
+            value={shopFilter}
+            onChange={(event) => setShopFilter(event.target.value)}
+          >
+            <option value="">{t("allShops")}</option>
+            {allGroups.map(({ shop }) => (
+              <option key={shop.id} value={shop.id}>
+                {shop.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </AdminFilters>
       <p role="status" className={notice ? "alert alert-success" : "visually-hidden"}>
         {notice}
       </p>
       {editing ? (
         <SouvenirForm
-          key={editing.kind === "edit" ? editing.souvenir.id : "new"}
+          key={editing.kind === "edit" ? editing.souvenir.id : `new-${editing.shopId ?? ""}`}
           editing={editing}
           shops={shops}
           onSaved={(message) => {
@@ -428,69 +450,80 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
           {t("loading")}
         </p>
       ) : null}
-      {items && items.length === 0 ? <p className="muted">{t("empty")}</p> : null}
+      {items && items.length === 0 && shops.length === 0 ? (
+        <p className="muted">{t("empty")}</p>
+      ) : null}
+      {items && shown.length === 0 && (items.length > 0 || shops.length > 0) ? (
+        <p className="muted">{t("emptyFilter")}</p>
+      ) : null}
       {list?.truncated ? (
         <p className="alert alert-info">{t("truncated", { count: list.items.length })}</p>
       ) : null}
-      {items && items.length > 0 ? (
-        <>
-          <div className="table-scroll ledger-table">
-            <table className="data-table">
-              <caption className="visually-hidden">{t("title")}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t("columns.souvenir")}</th>
-                  <th scope="col">{t("columns.shop")}</th>
-                  <th scope="col" className="num">
-                    {t("columns.points")}
-                  </th>
-                  <th scope="col" className="num">
-                    {t("columns.cost")}
-                  </th>
-                  <th scope="col">{t("columns.status")}</th>
-                  <th scope="col" className="row-actions">
-                    <span className="visually-hidden">{t("columns.actions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <th scope="row">
-                      <span className="souvenir-name">
-                        {thumb(item)}
-                        {item.name}
-                      </span>
-                    </th>
-                    <td>{shopCell(item)}</td>
-                    <td className="num">{points(item.points)}</td>
-                    <td className="num">{formatColones(item.costCrc, lang)}</td>
-                    <td>{status(item)}</td>
-                    <td className="row-actions">{edit(item)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {shown.map((group) => (
+        <section
+          key={group.shop.id}
+          className="souvenir-shop-group"
+          aria-labelledby={`souvenir-shop-${group.shop.id}`}
+        >
+          <div className="souvenir-shop-head">
+            <h2 id={`souvenir-shop-${group.shop.id}`}>
+              {group.shop.name}{" "}
+              <span className="souvenir-shop-count">{t("count", { count: group.total })}</span>
+            </h2>
+            {group.out ? <span className="badge badge-neutral">{t("shopIsOut")}</span> : null}
+            {group.addable ? (
+              <button
+                type="button"
+                className="button button-link"
+                data-focus={`souvenir-add-${group.shop.id}`}
+                onClick={() => open({ kind: "new", shopId: group.shop.id })}
+              >
+                {t("addToShop")}
+                <span className="visually-hidden"> {group.shop.name}</span>
+              </button>
+            ) : null}
           </div>
-          <ul className="ledger-rows">
-            {items.map((item) => (
-              <li key={item.id} className="ledger-row">
-                {thumb(item)}
-                <div>
-                  <p className="ledger-row-name">{item.name}</p>
-                  <p className="muted">{shopCell(item)}</p>
-                  <p>
-                    {points(item.points)} ·{" "}
-                    {t("costShort", { value: formatColones(item.costCrc, lang) })}
-                  </p>
-                  {status(item)}
-                </div>
-                {edit(item)}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
+          {group.items.length > 0 ? (
+            <ul className="souvenir-cards">
+              {group.items.map((item) => (
+                <li key={item.id} className="souvenir-card">
+                  {item.imageUrl ? (
+                    <img className="souvenir-card-photo" src={item.imageUrl} alt="" />
+                  ) : (
+                    <span className="souvenir-card-photo" aria-hidden="true" />
+                  )}
+                  <div className="souvenir-card-body">
+                    <button
+                      type="button"
+                      className="souvenir-card-name"
+                      data-focus={`souvenir-edit-${item.id}`}
+                      onClick={() => open({ kind: "edit", souvenir: item })}
+                    >
+                      <span className="visually-hidden">{t("edit")} </span>
+                      {item.name}
+                    </button>
+                    <div className="souvenir-card-facts">
+                      <p>
+                        <strong>
+                          {t("pointsValue", {
+                            value: new Intl.NumberFormat(locale).format(item.points),
+                          })}
+                        </strong>
+                        <span className="muted">
+                          {t("pays", { value: formatColones(item.costCrc, lang) })}
+                        </span>
+                      </p>
+                      <span className={item.active ? "badge badge-success" : "badge badge-neutral"}>
+                        {item.active ? t("statuses.active") : t("statuses.paused")}
+                      </span>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ))}
     </section>
   );
 }

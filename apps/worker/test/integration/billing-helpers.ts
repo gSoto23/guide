@@ -82,15 +82,15 @@ export function billingWorld(handle: DbHandle) {
       );
     },
 
-    async account(options: { demo?: boolean; language?: string } = {}): Promise<Account> {
+    async account(options: { language?: string } = {}): Promise<Account> {
       const id = randomUUID();
       const ownerId = `owner-${id}`;
       const ownerEmail = `${ownerId}@example.com`;
       await db.execute(sql`INSERT INTO "user" (id, name, email, preferred_language)
         VALUES (${ownerId}, 'Ana', ${ownerEmail}, ${options.language ?? "es"})`);
       await db.transaction(async (tx) => {
-        await tx.execute(sql`INSERT INTO workspace (id, name, created_by, demo)
-          VALUES (${id}, 'Hospedajes Ensayo', ${ownerId}, ${options.demo ?? false})`);
+        await tx.execute(sql`INSERT INTO workspace (id, name, created_by)
+          VALUES (${id}, 'Hospedajes Ensayo', ${ownerId})`);
         await tx.execute(sql`INSERT INTO membership (workspace_id, user_id, role)
           VALUES (${id}, ${ownerId}, 'owner')`);
       });

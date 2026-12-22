@@ -19,4 +19,5 @@ export * from "./billing/receipt.js";
 export * from "./network/clarification.js";
 export * from "./network/payouts.js";
 export * from "./network/staff-change.js";
+export * from "./network/staff-invitation.js";
 export * from "./network/statements.js";

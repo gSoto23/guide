@@ -37,7 +37,7 @@ export async function claimBillingNotices(
        SELECT count(*) FILTER (WHERE p.plan = 'pro')::int AS pro,
               count(*) FILTER (WHERE p.plan = 'business')::int AS business
          FROM property p WHERE p.workspace_id = w.id AND p.status = 'active') h
-     WHERE w.status = 'active' AND NOT w.demo AND h.pro + h.business > 0
+     WHERE w.status = 'active' AND h.pro + h.business > 0
        AND w.billing_notice_month IS DISTINCT FROM ${firstMonth}
        FOR UPDATE OF w`);
   const accounts: AccountToNotify[] = [];

@@ -60,19 +60,23 @@ test("a business access signs in, sees the welcome once and is active in A2 (T02
   // The guest's offer only: no commission (founder decision, 2026-12-10).
   await expect(caja.getByText(/Comisión/)).toHaveCount(0);
   await expect(caja.getByText("Registra cada compra")).toBeVisible();
+  // Spec 039 FR-030: the receipt photo is optional.
+  await expect(
+    caja.getByText("Aplicas tu descuento y registras la compra; la foto del recibo es opcional."),
+  ).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "provider welcome");
   await caja.getByRole("button", { name: "Empezar a validar" }).click();
   await expect(caja).toHaveURL(/\/es\/provider$/);
-  await expect(caja.getByRole("heading", { name: "Validar código", level: 1 })).toBeVisible();
+  await expect(caja.getByRole("heading", { name: "Validar", exact: true, level: 1 })).toBeVisible();
   // Once: the panel opens on Validar from now on.
   await caja.goto("/es/provider");
-  await expect(caja.getByRole("heading", { name: "Validar código", level: 1 })).toBeVisible();
+  await expect(caja.getByRole("heading", { name: "Validar", exact: true, level: 1 })).toBeVisible();
 
   // Staff see the access as active (spec 027 A2).
   await signInAsStaff(page, "staff-provider");
   await openAdmin(page, `/businesses/${businessId}`);
   const access = page.locator(".access-list li", { hasText: email.toLowerCase() });
-  await expect(access).toContainText("Activa");
+  await expect(access.locator(".badge")).toHaveText("Activo");
 
   // An email with no access, which gets no host workspace either (FR-003). The form's submit sets
   // the mark, so a prefetch of the host sign-in page before the code is entered (the public pages'
@@ -130,39 +134,44 @@ test("the QR link, a typed short code, expired and unknown codes, and the lock (
   await caja.goto(`/v/${code}`);
   await signInAsAccess(caja, email);
   await expect(caja).toHaveURL(new RegExp(`/es/provider/validate/${code}\\?v=[0-9a-f-]{36}$`));
-  await expect(caja.getByRole("heading", { name: "Código válido", level: 1 })).toBeVisible();
-  await expect(caja.locator(".provider-facts")).toContainText("Prueba Granada");
-  await expect(caja.getByText(/15\s?% de descuento/)).toBeVisible();
-  await expect(caja.getByRole("link", { name: "Registrar la compra" })).toBeVisible();
+  // Spec 039: the code and its purchase are one page.
+  await expect(caja.getByText("Código válido")).toBeVisible();
+  await expect(caja.locator(".provider-valid")).toContainText("Prueba Granada");
+  await expect(caja.locator(".provider-code-stats")).toContainText(/Descuento\s*15\s?%/);
+  await expect(caja.getByRole("button", { name: "Registrar compra" })).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "provider result");
-  for (const path of ["", "/purchase", "/redeem"]) {
+  for (const path of ["", "/redeem"]) {
     const response = await caja.request.get(`/es/provider/validate/${code}${path}`, {
       maxRedirects: 0,
     });
     expect(response.headers()["referrer-policy"], path || "result").toBe("no-referrer");
+    // The location, on the page where the purchase is registered only (spec 029 C18).
+    expect(response.headers()["permissions-policy"], path || "result").toContain(
+      path ? "geolocation=()" : "geolocation=(self)",
+    );
   }
   // A reload reads the same validation.
   const url = caja.url();
   await caja.reload();
-  await expect(caja.getByRole("heading", { name: "Código válido", level: 1 })).toBeVisible();
+  await expect(caja.getByText("Código válido")).toBeVisible();
   expect(caja.url()).toBe(url);
 
   // The 8 symbols after the zone, typed with a space (a future stay: not valid yet).
   // The first visit to the panel's home shows the welcome once (the QR link went straight to its
   // result), then the code entry.
-  await caja.getByRole("link", { name: "Validar otro código" }).click();
+  await caja.getByRole("link", { name: "Validar otro" }).click();
   await expect(caja).toHaveURL(/\/es\/provider\/welcome$/);
   await caja.getByRole("button", { name: "Empezar a validar" }).click();
-  await expect(caja.getByRole("heading", { name: "Validar código", level: 1 })).toBeVisible();
+  await expect(caja.getByRole("heading", { name: "Validar", exact: true, level: 1 })).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "provider validate");
-  await caja.getByLabel("Código", { exact: true }).fill(`${other.slice(4, 8)} ${other.slice(9)}`);
+  await caja.getByLabel("¿No se puede leer? Escribe el código").fill(`${other.slice(4, 8)} ${other.slice(9)}`);
   await caja.getByRole("button", { name: "Validar", exact: true }).click();
   await expect(caja.getByRole("heading", { name: "No es válido", level: 1 })).toBeVisible();
   await expect(caja.getByText(/Vale desde el/)).toBeVisible();
   await expect(caja.getByText(other)).toBeVisible();
 
   await caja.goto("/es/provider");
-  await caja.getByLabel("Código", { exact: true }).fill(expired);
+  await caja.getByLabel("¿No se puede leer? Escribe el código").fill(expired);
   await caja.getByRole("button", { name: "Validar", exact: true }).click();
   await expect(caja.getByText(/Venció el .*: sin descuento/)).toBeVisible();
 
@@ -175,11 +184,11 @@ test("the QR link, a typed short code, expired and unknown codes, and the lock (
     expect(response.status()).toBe(201);
   }
   await caja.goto("/es/provider");
-  await caja.getByLabel("Código", { exact: true }).fill(`ZZ-${randomPart()}-${randomPart()}`);
+  await caja.getByLabel("¿No se puede leer? Escribe el código").fill(`ZZ-${randomPart()}-${randomPart()}`);
   await caja.getByRole("button", { name: "Validar", exact: true }).click();
   await expect(caja.getByText("No encontramos ese código: sin descuento")).toBeVisible();
   await caja.goto("/es/provider");
-  await caja.getByLabel("Código", { exact: true }).fill(code);
+  await caja.getByLabel("¿No se puede leer? Escribe el código").fill(code);
   await caja.getByRole("button", { name: "Validar", exact: true }).click();
   await expect(caja.getByText(/Este acceso quedó bloqueado .* a las/)).toBeVisible();
   await expect(caja.getByRole("button", { name: "Reintentar" })).toHaveCount(0);

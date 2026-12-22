@@ -32,6 +32,14 @@ export const PLAN_REPLIES = { freeBase: 50, pro: 100, business: 200 } as const;
 /** List prices per house per month, in USD cents (FR-012). */
 export const LIST_PRICE_CENTS: Record<Plan, number> = { free: 0, pro: 500, business: 1000 };
 
+/**
+ * A pack of AI replies the owner buys (spec 039; founder 2026-12-21, provisional until the real
+ * cost per reply is measured): 100 replies for USD 10, used after the month's own and kept for 12
+ * months like a top-up. One purchase takes from 1 to `REPLY_PACKS_PER_PURCHASE` packs.
+ */
+export const REPLY_PACK = { replies: 100, priceCents: 1_000 } as const;
+export const REPLY_PACKS_PER_PURCHASE = 10;
+
 /** The highest volume price staff may set, per house per month (USD 1,000). */
 export const MAX_PRICE_CENTS = 100_000;
 
@@ -169,12 +177,12 @@ export function aiUsageThreshold(used: number, limit: number): AiUsageThreshold 
 
 /**
  * Dollars from whole cents: «USD 85» for whole amounts, «USD 8,23» (es) or «USD 8.23» (en). The
- * space does not break, so an amount never splits over two lines.
+ * space does not break, so an amount never splits over two lines. Zero is «USD 0», never «USD -0».
  */
 export function formatUsd(locale: string, cents: number): string {
   const amount = new Intl.NumberFormat(locale === "en" ? "en-US" : "es-CR", {
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
-  }).format(cents / 100);
+  }).format(cents === 0 ? 0 : cents / 100);
   return `USD\u00a0${amount}`;
 }

@@ -34,14 +34,14 @@ async function phone(browser: Browser) {
   return context.newPage();
 }
 
-/** Fills the purchase form opened from a validation. */
+/** Fills the purchase form on a validation's page (spec 039: the code and the purchase together). */
 async function fillPurchase(caja: Page, total: string) {
-  await expect(caja.getByRole("heading", { name: "Registrar compra", level: 1 })).toBeVisible();
-  await caja.getByLabel("Monto total, antes del descuento").fill(total);
+  await expect(caja.getByRole("heading", { name: "Registrar compra", level: 1 })).toBeAttached();
+  await caja.getByLabel("Total de la compra, sin el descuento").fill(total);
   await caja
     .locator('input[type="file"]')
-    .setInputFiles({ name: "factura.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(caja) });
-  await expect(caja.getByText(/^Foto tomada · /)).toBeVisible();
+    .setInputFiles({ name: "recibo.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(caja) });
+  await expect(caja.getByText(/^Tomada a las /)).toBeVisible();
 }
 
 test("a purchase kept without signal, sent when it comes back, and a conflict (T046)", async ({
@@ -68,7 +68,6 @@ test("a purchase kept without signal, sent when it comes back, and a conflict (T
   const caja = await phone(browser);
   await caja.goto(`/v/${sent}`);
   await signInAsAccess(caja, first);
-  await caja.getByRole("link", { name: "Registrar la compra" }).click();
   await fillPurchase(caja, "12500");
   await caja.context().setOffline(true);
   await caja.getByRole("button", { name: "Registrar compra" }).click();
@@ -83,15 +82,13 @@ test("a purchase kept without signal, sent when it comes back, and a conflict (T
   await expect(caja.getByRole("heading", { name: "Compra registrada", level: 1 })).toBeVisible({
     timeout: 35_000,
   });
-  await caja.getByRole("link", { name: "Ver en Compras" }).click();
-  const registered = caja.locator("section", { hasText: "Registradas hoy" });
-  await expect(registered.locator(".provider-rows li").filter({ hasText: sent })).toContainText(
+  await caja.getByRole("link", { name: "Compras", exact: true }).click();
+  await expect(caja.locator(".provider-purchases-days .provider-list-row").first()).toContainText(
     /₡12\s500/,
   );
 
   // A second validation, kept offline, while another phone registers it from Compras.
   await caja.goto(`/es/provider/validate/${taken}`);
-  await caja.getByRole("link", { name: "Registrar la compra" }).click();
   await fillPurchase(caja, "8000");
   await caja.context().setOffline(true);
   await caja.getByRole("button", { name: "Registrar compra" }).click();
@@ -103,8 +100,8 @@ test("a purchase kept without signal, sent when it comes back, and a conflict (T
   await expect(other).toHaveURL(/\/es\/provider\/(purchases|welcome)$/);
   await other.goto("/es/provider/purchases");
   await other
-    .locator("section", { hasText: "Validados sin registrar" })
-    .locator(".provider-rows li")
+    .locator("section", { hasText: "Falta registrar" })
+    .locator(".provider-list-row")
     .filter({ hasText: taken })
     .getByRole("link", { name: "Registrar" })
     .click();
@@ -115,7 +112,7 @@ test("a purchase kept without signal, sent when it comes back, and a conflict (T
 
   // The first phone comes back: its copy is refused, says why, and is discarded.
   await caja.context().setOffline(false);
-  await caja.getByRole("link", { name: "Ver en Compras" }).click();
+  await caja.getByRole("link", { name: "Compras", exact: true }).click();
   const queued = caja.locator("section", { hasText: "Por enviar" });
   await expect(queued).toContainText("No se envió: Ya se registró desde otro teléfono.", {
     timeout: 35_000,
@@ -145,7 +142,6 @@ test("a server error while online shows an error and keeps nothing on the phone"
   const caja = await phone(browser);
   await caja.goto(`/v/${code}`);
   await signInAsAccess(caja, email);
-  await caja.getByRole("link", { name: "Registrar la compra" }).click();
   await fillPurchase(caja, "12000");
   // The API answers 500 to the purchase, as it did on staging: an answer, not a lost signal.
   const isPurchase = (url: URL) => /\/businesses\/[^/]+\/purchases$/.test(url.pathname);
@@ -190,7 +186,6 @@ test("a session that ended keeps the purchase on the phone until it can be sent"
   const caja = await phone(browser);
   await caja.goto(`/v/${code}`);
   await signInAsAccess(caja, email);
-  await caja.getByRole("link", { name: "Registrar la compra" }).click();
   await fillPurchase(caja, "9000");
   // The API answers 401 to the purchase, as when the session ends while the form is open.
   const isPurchase = (url: URL) => /\/businesses\/[^/]+\/purchases$/.test(url.pathname);
@@ -223,7 +218,6 @@ test("a session that ended keeps the purchase on the phone until it can be sent"
   await caja.getByRole("button", { name: "Enviar ahora" }).click();
   await expect(caja.getByText("1 compra por enviar")).toBeHidden({ timeout: 35_000 });
   await caja.goto("/es/provider/purchases");
-  const registered = caja.locator("section", { hasText: "Registradas hoy" });
-  await expect(registered.locator(".provider-rows li").filter({ hasText: code })).toHaveCount(1);
+  await expect(caja.locator(".provider-purchases-days .provider-list-row")).toHaveCount(1);
   await caja.context().close();
 });

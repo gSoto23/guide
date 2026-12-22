@@ -1,9 +1,8 @@
-import { Body, Controller, Get, Header, HttpCode, Post, Query, Req, Res } from "@nestjs/common";
+import { Body, Controller, Get, Header, HttpCode, Post, Req, Res } from "@nestjs/common";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   payoutBatchPaidSchema,
   payoutDetailsRequestSchema,
-  payoutsQuerySchema,
   type AdminPayoutBatch,
   type AdminPayouts,
   type PayoutBatchPaidInput,
@@ -27,10 +26,8 @@ export class PayoutsController {
 
   @Get()
   @Header("Cache-Control", "no-store")
-  list(
-    @Query(new ZodValidationPipe(payoutsQuerySchema)) query: { includeDemo?: "true" | "false" },
-  ): Promise<AdminPayouts> {
-    return this.payouts.list(query.includeDemo === "true");
+  list(): Promise<AdminPayouts> {
+    return this.payouts.list();
   }
 
   @Post("request-details")

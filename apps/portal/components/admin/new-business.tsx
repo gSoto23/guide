@@ -18,7 +18,7 @@ export function NewBusiness({
   const router = useRouter();
   return (
     <section className="business-detail" aria-labelledby="new-business-title">
-      <h2 id="new-business-title">{t("newTitle")}</h2>
+      <h1 id="new-business-title">{t("newTitle")}</h1>
       <BusinessForm
         locale={locale}
         mapsKey={mapsKey}

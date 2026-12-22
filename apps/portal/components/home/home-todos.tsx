@@ -1,16 +1,10 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import type { HomeExpiry, HomeSummary, HomeTodo } from "@guidesk/contracts";
+import type { HomeSummary, HomeTodo } from "@guidesk/contracts";
 import { bag, chat, chevron, house, Icon, layers, type IconData } from "@guidesk/ui";
-import { expiryParts } from "@/lib/home";
+import { expiryText } from "@/lib/home";
 
 type HomeText = ReturnType<typeof useTranslations<"home">>;
-
-/** «Vence hoy, 6:35 p. m.», or which one does when they don't expire together (FR-012). */
-export function expiryText(t: HomeText, locale: string, expiry: HomeExpiry, count: number): string {
-  const key = count === 1 ? "one" : expiry.together ? "together" : "first";
-  return t(`expiry.${key}`, expiryParts(locale, expiry));
-}
 
 interface Task {
   key: string;

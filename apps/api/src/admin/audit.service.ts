@@ -14,7 +14,7 @@ import { ApiProblem } from "../common/problem.js";
 import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
 import { AdminLogService } from "./admin-log.service.js";
-import { auditCounts, iso, notRegistering, realOnly, staffNames } from "./audit-reads.js";
+import { auditCounts, iso, notRegistering, staffNames, warningDetail } from "./audit-reads.js";
 import type { StaffCaller } from "./businesses.service.js";
 
 type WarningRecord = {
@@ -23,7 +23,6 @@ type WarningRecord = {
   business_id: string;
   business_name: string;
   business_status: AuditBusinessRef["status"];
-  business_demo: boolean;
   benefit_code_id: string | null;
   code: string | null;
   detail: Record<string, unknown>;
@@ -32,8 +31,7 @@ type WarningRecord = {
   reviewed_by: string | null;
   reviewed_at: Date | string | null;
   note: string | null;
-  day_businesses:
-    { id: string; name: string; status: AuditBusinessRef["status"]; demo: boolean }[] | null;
+  day_businesses: { id: string; name: string; status: AuditBusinessRef["status"] }[] | null;
 };
 
 type ReportRecord = {
@@ -41,7 +39,6 @@ type ReportRecord = {
   business_id: string;
   business_name: string;
   business_status: AuditBusinessRef["status"];
-  business_demo: boolean;
   benefit_code_id: string;
   code: string;
   purchase_date: string;
@@ -56,10 +53,10 @@ type ReportRecord = {
 
 const WARNING_COLUMNS = sql`
   w.id, w.rule, w.business_id, b.name AS business_name, b.status AS business_status,
-  b.demo AS business_demo, w.benefit_code_id, c.code, w.detail, w.created_at, w.status,
+  w.benefit_code_id, c.code, w.detail, w.created_at, w.status,
   w.reviewed_by, w.reviewed_at, w.note,
   CASE WHEN w.rule = 'heavy_day' THEN (
-    SELECT json_agg(json_build_object('id', ob.id, 'name', ob.name, 'status', ob.status, 'demo', ob.demo)
+    SELECT json_agg(json_build_object('id', ob.id, 'name', ob.name, 'status', ob.status)
              ORDER BY ob.name)
       FROM business ob
      WHERE ob.id <> w.business_id AND ob.id IN (
@@ -70,7 +67,7 @@ const WARNING_COLUMNS = sql`
 
 const REPORT_COLUMNS = sql`
   m.id, m.business_id, b.name AS business_name, b.status AS business_status,
-  b.demo AS business_demo, m.benefit_code_id, c.code, m.purchase_date::text AS purchase_date,
+  m.benefit_code_id, c.code, m.purchase_date::text AS purchase_date,
   m.approx_amount_crc, m.note, m.created_at, m.status, m.reviewed_by, m.reviewed_at, m.review_note`;
 
 /** The key of a business's pause that waits for staff (spec 029; LockoutService). */
@@ -98,17 +95,13 @@ export class AuditService {
   }
 
   /** `GET v1/admin/warnings` (FR-014): open ones newest first; reviewed ones by review time. */
-  async warnings(
-    status: "open" | "reviewed",
-    page: number,
-    includeDemo: boolean,
-  ): Promise<AuditWarningsPage> {
+  async warnings(status: "open" | "reviewed", page: number): Promise<AuditWarningsPage> {
     const { rows } = await this.tx.execute<WarningRecord>(sql`
       SELECT ${WARNING_COLUMNS}
         FROM audit_warning w
         JOIN business b ON b.id = w.business_id
         LEFT JOIN benefit_code c ON c.id = w.benefit_code_id
-       WHERE w.status = ${status} ${realOnly(sql`b.demo`, includeDemo)}
+       WHERE w.status = ${status}
        ORDER BY ${status === "open" ? sql`w.created_at DESC` : sql`w.reviewed_at DESC`}, w.id
        LIMIT ${ADMIN_AUDIT_PAGE_SIZE + 1} OFFSET ${(page - 1) * ADMIN_AUDIT_PAGE_SIZE}
     `);
@@ -124,9 +117,8 @@ export class AuditService {
       items: shown.map((row) => this.toWarning(row, names, paused)),
       page,
       hasMore: rows.length > ADMIN_AUDIT_PAGE_SIZE,
-      counts: await auditCounts(this.tx, includeDemo),
-      notRegistering:
-        status === "open" && page === 1 ? await notRegistering(this.tx, includeDemo) : [],
+      counts: await auditCounts(this.tx),
+      notRegistering: status === "open" && page === 1 ? await notRegistering(this.tx) : [],
     };
   }
 
@@ -191,14 +183,13 @@ export class AuditService {
   async reports(
     status: "pending" | "reviewed",
     page: number,
-    includeDemo: boolean,
   ): Promise<AuditPage<MissingReportRow>> {
     const { rows } = await this.tx.execute<ReportRecord>(sql`
       SELECT ${REPORT_COLUMNS}
         FROM missing_purchase_report m
         JOIN business b ON b.id = m.business_id
         JOIN benefit_code c ON c.id = m.benefit_code_id
-       WHERE m.status = ${status} ${realOnly(sql`b.demo`, includeDemo)}
+       WHERE m.status = ${status}
        ORDER BY ${status === "pending" ? sql`m.created_at ASC` : sql`m.reviewed_at DESC`}, m.id
        LIMIT ${ADMIN_AUDIT_PAGE_SIZE + 1} OFFSET ${(page - 1) * ADMIN_AUDIT_PAGE_SIZE}
     `);
@@ -211,7 +202,7 @@ export class AuditService {
       items: shown.map((row) => this.toReport(row, names)),
       page,
       hasMore: rows.length > ADMIN_AUDIT_PAGE_SIZE,
-      counts: await auditCounts(this.tx, includeDemo),
+      counts: await auditCounts(this.tx),
     };
   }
 
@@ -291,17 +282,12 @@ export class AuditService {
     names: Map<string, string>,
     paused: Set<string>,
   ): AuditWarningRow {
-    const business = (ref: {
-      id: string;
-      name: string;
-      status: AuditBusinessRef["status"];
-      demo: boolean;
-    }): AuditBusinessRef => ({ id: ref.id, name: ref.name, status: ref.status, demo: ref.demo });
-    const detail: AuditWarningRow["detail"] = {};
-    if (typeof row.detail.day === "string") detail.day = row.detail.day;
-    for (const key of ["purchases", "minutes", "missingPoints"] as const) {
-      if (typeof row.detail[key] === "number") detail[key] = row.detail[key];
-    }
+    const business = (ref: AuditBusinessRef): AuditBusinessRef => ({
+      id: ref.id,
+      name: ref.name,
+      status: ref.status,
+    });
+    const detail = warningDetail(row.detail);
     return {
       id: row.id,
       rule: row.rule,
@@ -311,7 +297,6 @@ export class AuditService {
           id: row.business_id,
           name: row.business_name,
           status: row.business_status,
-          demo: row.business_demo,
         }),
         ...(row.day_businesses ?? []).map(business),
       ],
@@ -336,7 +321,6 @@ export class AuditService {
         id: row.business_id,
         name: row.business_name,
         status: row.business_status,
-        demo: row.business_demo,
       },
       purchaseDate: row.purchase_date,
       approxAmountCrc: row.approx_amount_crc,

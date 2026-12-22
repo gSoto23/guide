@@ -25,6 +25,8 @@ export interface ProviderAccess {
 
 export interface ProviderMe {
   accesses: ProviderAccess[];
+  /** Spec 039: the signed-in person, for the panel's frame (their own name and email only). */
+  person: { name: string; email: string };
   /**
    * Guidesk's contact address for «¿Una compra mal registrada? Avísale a Guidesk» (FR-037); null
    * until it is configured.
@@ -66,6 +68,11 @@ export interface ProviderBusiness {
   takesBookings: boolean;
   /** Spec 030: pending bookings before their time, the count on the «Reservas» tab. */
   bookingsToAnswer: number;
+  /**
+   * Spec 039 review: «Reservas» lists a booking (to answer, upcoming or recently past), so the
+   * panel shows the tab even with bookings off.
+   */
+  hasBookings: boolean;
 }
 
 /**
@@ -110,7 +117,10 @@ export interface ProviderPurchaseView {
   /** The end of the correction window while the caller may still correct it; else null. */
   correctableUntil: string | null;
   cancelled: boolean;
+  /** A cleaned photo is ready to open. */
   hasInvoice: boolean;
+  /** Spec 039 FR-030: the business gave a receipt photo; «Sin foto» otherwise. */
+  hasPhoto: boolean;
   registeredByMe: boolean;
 }
 
@@ -164,7 +174,8 @@ const totalCrc = z.number().int().min(1).max(5_000_000);
 export const providerPurchaseSchema = z.object({
   validationId: z.uuid(),
   sendId: z.uuid(),
-  photoId: z.uuid(),
+  /** Spec 039 FR-030: optional; the location stays required. */
+  photoId: z.uuid().optional(),
   totalCrc,
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
@@ -191,10 +202,21 @@ export interface ProviderPendingValidation {
   registrableUntil: string;
 }
 
+/** A redemption of the day on Compras' «Canjes» (spec 039): no cost, like the redemption page. */
+export interface ProviderDayRedemption {
+  redemptionId: string;
+  code: string;
+  createdAt: string;
+  points: number;
+  items: Array<{ name: string; points: number }>;
+}
+
 export interface ProviderPurchases {
   day: string;
   purchases: ProviderPurchaseView[];
   pendingValidations: ProviderPendingValidation[];
+  /** Spec 039: the day's redemptions, newest first. */
+  redemptions: ProviderDayRedemption[];
   totals: { count: number; salesCrc: number };
 }
 
@@ -237,13 +259,20 @@ export const providerStatementQuerySchema = z.object({
     .optional(),
 });
 
-/** A purchase on Estado: what the Dueño sees of it, never its commission. */
+/**
+ * A purchase on Estado, the Dueño's only. Spec 039 (founder's mockups, 2026-12-21): with what this
+ * statement bills for it; never the split between Guidesk and the host.
+ */
 export interface ProviderStatementPurchase {
   purchaseId: string;
   deviceTime: string;
   code: string;
   totalCrc: number;
+  /** What this month bills for it: its commission, or the difference for an adjustment. */
+  commissionCrc: number;
   hasInvoice: boolean;
+  /** Spec 039 FR-030: the business gave a receipt photo. */
+  hasPhoto: boolean;
 }
 
 /**
@@ -266,9 +295,11 @@ export interface ProviderIssuedStatement {
 }
 
 /**
- * Estado, for the Dueño only (founder decision, 2026-12-10): the month's total to pay, its purchases
- * and the earlier purchases it bills, with no commission, credit or rate on any line. The running
- * month is what its statement would hold now; a closed month is its issued statement (spec 031).
+ * Estado, for the Dueño only: the month's total to pay, its purchases and the earlier purchases it
+ * bills, and how the total comes out: the commission and its rate, each purchase's commission, and
+ * the souvenirs' credits (founder decision, 2026-12-21, spec 039 FR-081, replacing «Solo el total a
+ * pagar del mes» of 2026-12-10). Never Guidesk's or the host's part. The running month is what its statement would hold now; a closed month is
+ * its issued statement (spec 031).
  */
 export interface ProviderStatement {
   month: string;
@@ -284,6 +315,15 @@ export interface ProviderStatement {
   totals: {
     count: number;
     salesCrc: number;
+    /** What the month's purchases and the earlier ones' adjustments bill. */
+    commissionCrc: number;
+    /** The business's rate when every billed purchase had the same one; else null. */
+    commissionBp: number | null;
+    /** The souvenirs delivered this month and what Guidesk pays the shop for them. */
+    creditsCount: number;
+    creditsCrc: number;
+    /** Credits Guidesk gives back for redemptions it reversed (spec 033b). */
+    reversalsCrc: number;
     /** The month's total to pay; negative when Guidesk pays the shop. */
     totalCrc: number;
   };

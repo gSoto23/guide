@@ -1,13 +1,13 @@
 import type { ProviderPurchaseView } from "@guidesk/contracts";
 import type { invoicePhoto, purchase } from "@guidesk/db";
-import { correctableUntil, guestPaysCrc } from "@guidesk/domain";
+import { correctableUntil, guestPaysCrc, purchasePoints as pointsFor } from "@guidesk/domain";
 
 type PurchaseRow = typeof purchase.$inferSelect;
 type PhotoStatus = (typeof invoicePhoto.$inferSelect)["status"];
 
 /** Points a purchase gives: 1 per ₡1 000 (FR-019); none once cancelled. */
 function purchasePoints(row: Pick<PurchaseRow, "totalCrc" | "cancelledAt">): number {
-  return row.cancelledAt ? 0 : Math.floor(row.totalCrc / 1000);
+  return row.cancelledAt ? 0 : pointsFor(row.totalCrc);
 }
 
 /**
@@ -37,6 +37,7 @@ export function purchaseView(
         : null,
     cancelled: row.cancelledAt !== null,
     hasInvoice: photoStatus === "ready",
+    hasPhoto: row.invoicePhotoId !== null,
     registeredByMe: row.registeredBy === caller.accessId,
   };
 }

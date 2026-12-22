@@ -132,8 +132,12 @@ export interface HostPayoutLine {
   waitingCrc: number;
   /** The payable purchases. */
   purchases: number;
+  /** The purchases due by time whose business has not paid yet, `waitingCrc` of them. */
+  waitingPurchases: number;
   /** The first business still to pay, when the host waits for one. */
   waitingFor: string | null;
+  /** Every business still to pay, once each, oldest share first (spec 039 drawing 07). */
+  waitingBusinesses: string[];
   /** The host_earning ids a frozen payout takes. */
   earningIds: string[];
 }
@@ -174,7 +178,9 @@ export function planHostPayout(
     amountCrc,
     waitingCrc,
     purchases: payable.length,
+    waitingPurchases: waiting.length,
     waitingFor: waiting[0]?.businessName ?? null,
+    waitingBusinesses: [...new Set(waiting.map((share) => share.businessName))],
     earningIds: payable.flatMap((share) => [...share.earningIds]),
   };
   if (amountCrc >= MIN_PAYOUT_CRC) {

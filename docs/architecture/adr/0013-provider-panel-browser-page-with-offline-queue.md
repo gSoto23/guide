@@ -70,8 +70,9 @@ own) is decided in the spec 029 plan. Nothing below depends on it.
 ### The offline queue
 
 - **What is kept**, captured when the merchant taps «Registrar compra»: the validation id, the code,
-  the amount, the invoice photo, the device time and the location. The location is still required
-  (C18); the phone's GPS works without data.
+  the amount, the invoice photo if the cashier took one (optional since spec 039, 2026-12-21), the
+  device time and the location. The location is still required (C18); the phone's GPS works
+  without data.
 - **Photo size.** The browser downscales the photo before it is stored or sent: a long edge of
   1,600 px and at most 500 KB, with no library.
 - **Where.** IndexedDB, in one store of the panel keyed by the validation id, so a validation holds

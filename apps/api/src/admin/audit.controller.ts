@@ -33,14 +33,9 @@ export class AuditController {
     query: {
       status?: "open" | "reviewed";
       page?: number;
-      includeDemo?: "true" | "false";
     },
   ): Promise<AuditWarningsPage> {
-    return this.audit.warnings(
-      query.status ?? "open",
-      query.page ?? 1,
-      query.includeDemo === "true",
-    );
+    return this.audit.warnings(query.status ?? "open", query.page ?? 1);
   }
 
   @Post("warnings/:warningId/review")
@@ -72,14 +67,9 @@ export class AuditController {
     query: {
       status?: "pending" | "reviewed";
       page?: number;
-      includeDemo?: "true" | "false";
     },
   ): Promise<AuditPage<MissingReportRow>> {
-    return this.audit.reports(
-      query.status ?? "pending",
-      query.page ?? 1,
-      query.includeDemo === "true",
-    );
+    return this.audit.reports(query.status ?? "pending", query.page ?? 1);
   }
 
   @Post("missing-reports/:reportId/review")

@@ -68,6 +68,8 @@ interface Loaded extends PropertyContext {
   status: "open" | "needs_host";
   language: "es" | "en";
   stayId: string | null;
+  /** Spec 039: the conversation is on the stage's public example stay. */
+  publicExample: boolean;
 }
 
 interface StoredMessage {
@@ -85,8 +87,10 @@ async function load(db: Database, job: ChatReplyJob): Promise<Loaded | null> {
       status: conversation.status,
       language: conversation.language,
       stayId: conversation.stayId,
+      publicExample: stay.publicExample,
     })
     .from(conversation)
+    .leftJoin(stay, eq(stay.id, conversation.stayId))
     .where(
       and(eq(conversation.id, job.conversationId), eq(conversation.workspaceId, job.workspaceId)),
     )
@@ -100,6 +104,7 @@ async function load(db: Database, job: ChatReplyJob): Promise<Loaded | null> {
     status: row.status,
     language: row.language,
     stayId: row.stayId,
+    publicExample: row.publicExample === true,
   };
 }
 
@@ -408,7 +413,9 @@ export async function runChatReply(
   const result = await write(db, loaded, lastSeq, batch, outcome, settings);
   if (!result.written) return "superseded";
   if (outcome.reason === "limit") await notifyLimit(deps, loaded);
-  if (result.becameNeedsHost && outcome.reason) {
+  // Spec 039 (the auditor's condition 2): the public's questions on the example stay notify no
+  // one, by email or push; the question is still stored for «Preguntas».
+  if (result.becameNeedsHost && outcome.reason && !loaded.publicExample) {
     await notifyNeedsHost(deps, loaded, settings, outcome.reason, batch.at(-1)!.body);
   }
   return outcome.decision;

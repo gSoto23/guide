@@ -9,10 +9,10 @@ import { chevronLeft, Icon } from "@guidesk/ui";
 import { ApiError, apiFetch } from "@/lib/api";
 import { bookingPath } from "@/lib/provider/api";
 import { formatLongDay, formatShortDay, formatTime } from "@/lib/provider/format";
+import { purchaseHref } from "@/lib/provider/purchase";
 import { bookingRefusal, bookingStatusClass, bookingStatusText, bookingWhen } from "./booking-text";
 import { ProposeSheet } from "./propose-sheet";
 import { useProvider } from "./provider-context";
-import { purchaseHref } from "./validation-result";
 import { useConfirm } from "@/components/confirm-dialog";
 
 type State =

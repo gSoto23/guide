@@ -24,6 +24,8 @@ export const staySchema = z.object({
   bookingReference: z.string().nullable(),
   /** Feature 018: where the name and number of guests came from; `host` when typed in Guidesk. */
   guestDetailsSource: z.enum(["feed", "host"]).nullable(),
+  /** Spec 039: the stage's public example stay, which can't be edited or cancelled. */
+  publicExample: z.boolean(),
 });
 export type Stay = z.infer<typeof staySchema>;
 

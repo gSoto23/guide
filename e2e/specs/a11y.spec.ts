@@ -494,9 +494,10 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
   }
 
   await host.goto(`/es/properties/${guide.propertyId}/extras`);
-  await expect(host.locator(".extra-row").first()).toBeVisible();
+  await expect(host.locator(".extra-card").first()).toBeVisible();
   await expectNoViolations(host, "extras catalog");
-  await host.getByRole("button", { name: "Agregar un extra" }).click();
+  // Spec 039: the extra's own page, sent empty.
+  await host.getByRole("link", { name: "Nuevo extra" }).click();
   await host.getByRole("button", { name: "Guardar" }).click();
   await expect(host.locator(".field-error").first()).toBeVisible();
   await expectNoViolations(host, "extra form with errors");
@@ -505,6 +506,9 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
   await expect(host.getByText(/^Requests reach you /)).toBeVisible();
   await host.locator(".request-row").first().getByRole("button", { name: "Decline" }).click();
   await expectNoViolations(host, "Requests with the reason form");
+  await host.goto("/en/extras/history");
+  await expect(host.getByRole("heading", { name: "Extras", level: 1 })).toBeVisible();
+  await expectNoViolations(host, "Extras history");
 });
 
 test("Analytics for a property and the workspace have no WCAG A/AA violations (feature 010 T023)", async ({
@@ -576,10 +580,10 @@ test("the Plan card and the AI usage banner have no WCAG A/AA violations (featur
   ] as const) {
     await host.setViewportSize({ width, height: 844 });
     await host.goto(`/${locale}/settings/plan`);
-    await expect(host.locator(".plan-figure")).toHaveCount(3);
+    // Spec 039: the replies with the packs, and the total with the card.
+    await expect(host.locator(".plan-figure")).toHaveCount(2);
     await expect(host.locator(".plan-banner")).toBeVisible();
-    for (const row of await host.locator("button.setting-more").all()) await row.click();
-    await expectNoViolations(host, `Plan, its details open, with the banner (${locale}, ${width} px)`);
+    await expectNoViolations(host, `Plan with the banner (${locale}, ${width} px)`);
     await host.goto(`/${locale}/properties`);
     await expect(host.locator(".plan-summary-card")).toBeVisible();
     await expectNoViolations(host, `the houses with their plans (${locale}, ${width} px)`);

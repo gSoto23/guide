@@ -8,7 +8,7 @@ import type {
   StatementPaymentInput,
 } from "@guidesk/contracts";
 import { user, type DbHandle } from "@guidesk/db";
-import { costaRicaDate, neutralizeCell, previousMonthOf } from "@guidesk/domain";
+import { costaRicaDate, neutralizeCell, previousMonthOf, statementStatusOn } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
@@ -20,6 +20,7 @@ type StatementRow = {
   business_id: string;
   business_name: string;
   month: string;
+  sales_crc: number;
   commission_crc: number;
   credits_crc: number;
   total_crc: number;
@@ -34,7 +35,6 @@ type StatementRow = {
   called_by: string | null;
   call_note: string | null;
   issued_at: Date;
-  demo: boolean;
   has_owner_email: boolean;
 };
 
@@ -49,6 +49,16 @@ const DISPLAY_ORDER: Record<StatementDisplay, number> = {
   settled_zero: 6,
 };
 
+/**
+ * The statements every screen counts as overdue on `today` in Costa Rica, as `statementStatusOn`
+ * reads one: unpaid, with a positive total, after their due day, whether or not the hourly
+ * collections tick has marked them yet (spec 039 review). `s` is `business_statement`.
+ */
+export function lateStatements(today: string) {
+  return sql`s.status <> 'paid' AND s.total_crc > 0 AND s.due_on < ${today}`;
+}
+
+/** `status` is the one the screens read, from `statementStatusOn`. */
 function statementDisplay(row: {
   status: AdminStatementRow["status"];
   total_crc: number;
@@ -63,10 +73,11 @@ function statementDisplay(row: {
 }
 
 const STATEMENT_COLUMNS = sql`
-  s.id, s.business_id, b.name AS business_name, s.month, s.commission_crc, s.credits_crc,
+  s.id, s.business_id, b.name AS business_name, s.month, s.sales_crc, s.commission_crc,
+  s.credits_crc,
   s.total_crc, s.status, s.invoice_reference, s.due_on::text AS due_on, s.paid_on::text AS paid_on,
   s.paid_method, s.reminder_1_at, s.reminder_2_at, s.called_at, s.called_by,
-  s.call_note, s.issued_at, s.demo,
+  s.call_note, s.issued_at,
   EXISTS (SELECT 1 FROM business_access a WHERE a.business_id = s.business_id
     AND a.role = 'owner' AND a.status = 'active') AS has_owner_email`;
 
@@ -103,21 +114,21 @@ export class CollectionsService {
   }
 
   /**
-   * `GET v1/admin/collections?month=`: the last closed month by default, in Costa Rica. With
-   * `includeDemo` the list and its tiles count the demo statements too, so the numbers always
-   * match the rows shown (spec 035 FR-012); the export stays real only (spec 031b FR-021).
+   * `GET v1/admin/collections?month=`: the last closed month by default, in Costa Rica. The tiles
+   * count the rows shown (spec 035 FR-012).
    */
-  async list(month?: string, includeDemo = false): Promise<AdminCollections> {
+  async list(month?: string): Promise<AdminCollections> {
     const theMonth = month ?? previousMonthOf(costaRicaDate(new Date()).slice(0, 7));
     const { rows } = await this.tx.execute<StatementRow>(sql`
       SELECT ${STATEMENT_COLUMNS}
       FROM business_statement s
       JOIN business b ON b.id = s.business_id
-      WHERE s.month = ${theMonth} ${includeDemo ? sql`` : sql`AND NOT s.demo`}
+      WHERE s.month = ${theMonth}
     `);
     const names = await this.staffNames(rows);
+    const today = costaRicaDate(new Date());
     const statements = rows
-      .map((row) => this.toRow(row, names))
+      .map((row) => this.toRow(row, names, today))
       .sort(
         (a, b) =>
           DISPLAY_ORDER[a.display] - DISPLAY_ORDER[b.display] ||
@@ -127,7 +138,6 @@ export class CollectionsService {
       amountCrc: list.reduce((sum, row) => sum + amount(row), 0),
       count: list.length,
     });
-    // The query already left demo out unless it was asked for.
     const owed = statements.filter((row) => row.totalCrc > 0);
     const issued = rows.map((row) => new Date(row.issued_at).getTime());
     return {
@@ -180,7 +190,7 @@ export class CollectionsService {
       before: this.snapshot(before),
       after: this.snapshot(after),
     });
-    return this.toRow(after, await this.staffNames([after]));
+    return this.toRow(after, await this.staffNames([after]), costaRicaDate(new Date()));
   }
 
   /**
@@ -223,7 +233,7 @@ export class CollectionsService {
       before: this.snapshot(before),
       after: this.snapshot(after),
     });
-    return this.toRow(after, await this.staffNames([after]));
+    return this.toRow(after, await this.staffNames([after]), costaRicaDate(new Date()));
   }
 
   /** `POST v1/admin/statements/:id/call`: who called an unpaid business, when, and a short note. */
@@ -249,7 +259,7 @@ export class CollectionsService {
       before: { callNote: before.call_note },
       after: { callNote: note },
     });
-    return this.toRow(after, await this.staffNames([after]));
+    return this.toRow(after, await this.staffNames([after]), costaRicaDate(new Date()));
   }
 
   /** `GET v1/admin/collections/export?month=`: one row per statement, for accounting (FR-017). */
@@ -320,15 +330,19 @@ export class CollectionsService {
     return { status: row.status, paidOn: row.paid_on, paidMethod: row.paid_method };
   }
 
-  private toRow(row: StatementRow, names: Map<string, string>): AdminStatementRow {
+  /** `today` in Costa Rica: a statement past its due day reads overdue (spec 039 review). */
+  private toRow(row: StatementRow, names: Map<string, string>, today: string): AdminStatementRow {
+    const totalCrc = Number(row.total_crc);
+    const status = statementStatusOn({ status: row.status, totalCrc, dueOn: row.due_on }, today);
     return {
       id: row.id,
       business: { id: row.business_id, name: row.business_name },
+      salesCrc: Number(row.sales_crc),
       commissionCrc: Number(row.commission_crc),
       creditsCrc: Number(row.credits_crc),
-      totalCrc: Number(row.total_crc),
-      status: row.status,
-      display: statementDisplay({ ...row, total_crc: Number(row.total_crc) }),
+      totalCrc,
+      status,
+      display: statementDisplay({ ...row, status, total_crc: totalCrc }),
       invoiceReference: row.invoice_reference,
       dueOn: row.due_on,
       paidOn: row.paid_on,
@@ -342,7 +356,6 @@ export class CollectionsService {
           }
         : null,
       hasOwnerEmail: row.has_owner_email,
-      demo: row.demo,
     };
   }
 }
