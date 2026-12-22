@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type { AdminBadges, AdminSummary } from "@guidesk/contracts";
+import type { AdminBadges, AdminSummary, BusinessDetail, BusinessList } from "@guidesk/contracts";
 import { costaRicaDate } from "@guidesk/domain";
 import { adminCall, staffAccount } from "./admin-helpers.js";
 import { aCode, aPurchase, aTill, type AuditPlace, type Till } from "./audit-helpers.js";
@@ -262,5 +262,27 @@ describe("GET /v1/admin/summary (A1)", () => {
     expect(after.collections - beforeBadges.collections).toBe(1);
     // The month's own figures did not move.
     expect(result.tiles).toEqual(before.tiles);
+
+    // Spec 039: «Comercios» shows this month's live sales by business, and the detail its count.
+    const { rows: sold } = await db.query<{ sales: number; purchases: number }>(
+      `SELECT coalesce(sum(total_crc), 0)::int AS sales, count(*)::int AS purchases FROM purchase
+        WHERE business_id = $1 AND cancelled_at IS NULL
+          AND (device_time AT TIME ZONE 'America/Costa_Rica')::date
+              >= date_trunc('month', now() AT TIME ZONE 'America/Costa_Rica')::date`,
+      [b1!.businessId],
+    );
+    expect(sold[0]!.purchases).toBeGreaterThanOrEqual(1);
+    const list = (await adminCall(ctx, staff.cookie, "GET", "/businesses")).json<BusinessList>();
+    expect(list.items.find((item) => item.id === b1!.businessId)?.monthSalesCrc).toBe(
+      sold[0]!.sales,
+    );
+    const shop = (
+      await adminCall(ctx, staff.cookie, "GET", `/businesses/${b1!.businessId}`)
+    ).json<BusinessDetail>();
+    expect(shop.sales).toMatchObject({
+      salesCrc: sold[0]!.sales,
+      purchases: sold[0]!.purchases,
+    });
+    expect(shop.sales.commissionCrc).toBeGreaterThan(0);
   });
 });
