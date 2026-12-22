@@ -3,6 +3,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AcceptInvitationResponse, InvitationPreview } from "@guidesk/contracts";
 import { Public } from "../auth/public.decorator.js";
 import { Idempotent } from "../common/idempotency.interceptor.js";
+import { limitNetwork } from "../common/limit-network.js";
 import { ApiProblem } from "../common/problem.js";
 import { RateLimitService } from "../common/rate-limit.service.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
@@ -44,7 +45,7 @@ export class InvitationAcceptController {
     @Param("token") token: string,
   ): Promise<InvitationPreview> {
     const limit = await this.rateLimit.consume(
-      `invite-lookup:${request.ip}`,
+      `invite-lookup:${limitNetwork(request.ip)}`,
       LOOKUPS_PER_WINDOW,
       600,
     );

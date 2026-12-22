@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { from, mergeMap, type Observable } from "rxjs";
+import { limitNetwork } from "../common/limit-network.js";
 import { RateLimitService } from "../common/rate-limit.service.js";
 import { ApiProblem } from "../common/problem.js";
 import { sha256Hex } from "./guest-context.js";
@@ -13,9 +14,12 @@ import { sha256Hex } from "./guest-context.js";
 /** Requests per minute per network address on guest routes (feature 004 FR-053, research R17). */
 const GUEST_REQUESTS_PER_MINUTE = 120;
 
-/** The hashed client address used for guest limits; the address itself is never stored. */
+/**
+ * The hashed client network used for guest limits: the IPv4 address, or the IPv6 /64, so a client
+ * can't take a fresh address inside its /64 for each request. The address itself is never stored.
+ */
 export function guestIpKey(request: FastifyRequest): string {
-  return sha256Hex(`guest-ip:${request.ip}`);
+  return sha256Hex(`guest-ip:${limitNetwork(request.ip)}`);
 }
 
 /**

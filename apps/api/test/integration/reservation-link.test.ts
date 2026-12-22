@@ -353,6 +353,22 @@ describe("the house link with Airbnb's confirmation code (FR-H01 to FR-H04)", ()
     expect(exchanged.statusCode).toBe(200);
   });
 
+  it("counts an IPv6 client's whole /64 as one network address", async () => {
+    const key = createHash("sha256").update("guest-ip:2001:db8:77:1::/64").digest("hex");
+    await db.query(
+      `INSERT INTO rate_limit_bucket (key, window_start, count)
+       VALUES ($1, to_timestamp(floor(extract(epoch FROM now()) / 3600) * 3600), 59)`,
+      [`guest-reservation:ip:${key}`],
+    );
+    const ip = (host: string) => `2001:db8:77:1:${host}`;
+    expect((await lookup(house.publicId, "HM123", { ip: ip("a:b:c:1") })).statusCode).toBe(200);
+    // Another address of the same /64 is the same network.
+    expect((await lookup(house.publicId, "HM123", { ip: ip("d:e:f:2") })).statusCode).toBe(429);
+    // The next /64 is another one.
+    const next = await lookup(house.publicId, "HM123", { ip: "2001:db8:77:2::1" });
+    expect(next.statusCode).toBe(200);
+  });
+
   it("stops at 30 devices, like the stay link (FR-H10)", async () => {
     await airbnbStay(house, "HMDEVICE01", 4);
     for (let device = 0; device < 30; device++) {
