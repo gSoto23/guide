@@ -1,4 +1,5 @@
 export * from "./links.js";
+export * from "./example-stay.js";
 export * from "./window.js";
 export * from "./lock-state.js";
 export * from "./verification.js";
