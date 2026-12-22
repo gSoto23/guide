@@ -143,9 +143,19 @@ export const stay = pgTable(
      * days after checkout.
      */
     guideOpenedAt: timestamp("guide_opened_at", { withTimezone: true }),
+    /**
+     * Spec 039 (design D5): the stage's public example stay, whose link the public home opens.
+     * Written only by the seed (the owner connection); a request can read it but never set it
+     * (trigger `stay_public_example_guard`, migration 0073).
+     */
+    publicExample: boolean("public_example").notNull().default(false),
   },
   (t) => [
     uniqueIndex("stay_feed_uid_uq").on(t.calendarFeedId, t.externalUid),
+    // At most one public example stay per stage.
+    uniqueIndex("stay_one_public_example")
+      .on(t.publicExample)
+      .where(sql`${t.publicExample}`),
     index("stay_property_dates_idx").on(t.propertyId, t.checkoutDate),
     index("stay_workspace_idx").on(t.workspaceId),
     index("stay_property_opened_idx")
@@ -186,6 +196,11 @@ export const stay = pgTable(
     check(
       "stay_guest_name_removed",
       sql`${t.guestNameRemovedAt} IS NULL OR ${t.guestName} IS NULL`,
+    ),
+    // The example is a stay added by hand that stays active (design D5 §1).
+    check(
+      "stay_public_example_manual",
+      sql`NOT ${t.publicExample} OR (${t.source} = 'manual' AND ${t.status} = 'active')`,
     ),
   ],
 );
