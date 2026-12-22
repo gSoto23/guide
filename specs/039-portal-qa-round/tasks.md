@@ -78,7 +78,7 @@
 ## Phase 9: User Story 7 - A public example guide (P3)
 
 - [X] T048 [US7] Design D5 reviewed by the auditor (shared notes, design-demo-stay.md)
-- [ ] T049 [US7] Build and test what the review approves; write its requirements in the spec's Part H
+- [X] T049 [US7] Build and test what the review approves; write its requirements in the spec's Part H
 
 ## Phase 10: Polish
 

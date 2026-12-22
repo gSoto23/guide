@@ -548,7 +548,33 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
 - **FR-090**: The seed MUST create one long example stay that the public home's «Ver una guía de
   ejemplo» links to, and the build closes what a public link could do: AI replies under a low cap,
   no messages to a business or the host, no real requests, and a device limit the public can't use
-  up. The detailed requirements follow the auditor's review of design D5.
+  up. The detailed requirements follow the auditor's review of design D5 (shared notes,
+  design-demo-stay-review.md) and the founder's answer of 2026-12-21.
+  - **One example per stage, set only by the seed**: `stay.public_example` marks it. At most one
+    stay per stage has it, only an active stay added by hand, and the request role can't set or
+    change it (a trigger refuses `guidesk_app`; tested as that role).
+  - **Its own workspace**: «Guía de ejemplo», owned by the seeded host and nobody else, on Business,
+    with one house «Casa de ejemplo» whose locked values are obviously fake (code «0000», Wi-Fi
+    «GuiaDeEjemplo» / «guia-de-ejemplo»). The stay's link is made like any stay's and never printed.
+  - **Devices**: the example stay has no 30-device limit. Each new device costs one of 10 an hour per
+    network (an IPv4 address or an IPv6 /64, kept only as a hash) and gets 429 `rate_limited` past
+    it; its session lasts at most 24 hours, and an older one counts as none. The `/s/` link, the
+    `?r=` code and the TV's `/t/` ticket all go through this one rule.
+  - **Guest writes refused by default**: from an example-stay session, every guest write answers
+    409 `example_stay` before it runs, except the session exchange, the reservation lookup, the TV
+    ticket, opens, reveals, verify and chat messages. A test lists every guest write route from the
+    router, so a new route is refused unless it's marked. The guide says «En la guía de ejemplo no
+    se envían pedidos.» where a request's result would show.
+  - **No message to anyone**: the example's questions send the host no email or push; the question
+    still shows in «Preguntas».
+  - **Daily purge**: the example stay's sessions, conversations (with their messages and traces) and
+    the house's daily opens older than 24 hours are deleted. Its reveal events stay, because the
+    security log is append-only by trigger; they hold ids only, nothing the public typed, and the
+    log's own retention drops them.
+  - **Portal**: the stay shows «Ejemplo público» and «Cualquiera con el enlace puede abrir esta
+    guía.»; the house's Wi-Fi and access sections say «Ejemplo público: cualquiera puede ver estos
+    valores». Editing, hiding, cancelling, the guest's details, turning the link off and extending
+    its Benefits code answer 409 `example_stay`; «Crear enlace nuevo» still works.
   - **Reply ceiling** (approved by the founder 2026-12-21): the example's workspace gets at most
     200 AI replies a Costa Rica month. This is a hard ceiling: no plan, custom cap, reply pack or
     replies given by staff lift it, and no top-up is spent there. The daily caps still apply: 5
@@ -557,6 +583,10 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
     guide has answered all its questions for this month. Come back next month."). There is no
     model call, and the message counts as no reply. The daily caps keep their own text. The three
     numbers are named constants in `EXAMPLE_STAY` (`packages/domain/src/guest/example-stay.ts`).
+    The worker counts each example reply before its model call, under a lock on the workspace, so
+    two replies at once can't pass the ceiling. A lower cap (a staff cap under 200, or 50 after a
+    failed charge) still wins. A pack can still be bought or given to that workspace on staging,
+    but it never answers there. Host tests of the assistant stay outside every budget (spec 032b).
     Estimated cost: USD 6–22 a month, at USD 0.03–0.11 a reply
     ([ADR-0005](../../docs/architecture/adr/0005-llm-provider-and-agent-design.md)).
 
