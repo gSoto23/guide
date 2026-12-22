@@ -132,7 +132,23 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
     });
   }).toPass({ timeout: 60_000 });
   await expectNoViolationsAtBothSizes(duenoPhone, "provider statement");
-  const href = await rows.first().getByRole("link", { name: "Factura" }).getAttribute("href");
+  // Spec 039 review: the month's purchases ran past the page's column to the window's edge at
+  // 1280 px. They stay inside it at every width, and the open list never widens a phone's page.
+  for (const width of [375, 1024, 1280, 1440]) {
+    await duenoPhone.setViewportSize({ width, height: 900 });
+    const overflow = await duenoPhone.evaluate(() => {
+      const column = document.querySelector(".provider-statement-purchases")!;
+      const card = column.querySelector(".provider-statement-table")!;
+      return {
+        card: card.getBoundingClientRect().right - column.getBoundingClientRect().right,
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(overflow.card, `Estado's purchases at ${width} px`).toBeLessThanOrEqual(0.5);
+    expect(overflow.page, `Estado's sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
+  }
+  await duenoPhone.setViewportSize({ width: 375, height: 812 });
+  const href =await rows.first().getByRole("link", { name: "Factura" }).getAttribute("href");
   const invoice = await duenoPhone.request.get(href!);
   expect(invoice.status()).toBe(200);
   expect(invoice.headers()["content-type"]).toContain("image/webp");
