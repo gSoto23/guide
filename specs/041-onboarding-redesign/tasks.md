@@ -80,12 +80,13 @@
   the other seven. With no API, these four pages' LCP was the shell's first paint and is now
   FR-015's retry message. `docs/architecture/performance.md` §6.2 records the exception and the
   measured signed-in numbers; the founder waived G-13 for those four pages on 2026-12-22
-- [ ] T018 CI's verify job, in order, on the final commit
+- [x] T018 CI's verify job, in order, on the final commit: every step passed on 6b3deb99, the
+  head #152 merged as 2ca2fce1 (checked in spec 042)
 
 ## Follow-ups
 
-- The signed-in Lighthouse run and bringing those four pages under 2.5 s. Owner: the
-  implementer, scheduled by the coordinator; any change to the target is the founder's decision
+- The signed-in Lighthouse run and bringing those four pages under 2.5 s: moved to spec 042
+  (`specs/042-host-page-speed`); any change to the target is the founder's decision
   (implementation plan §2.5; performance.md §6.2; plan.md Complexity Tracking).
-- The old calendar filter key `guidesk.calendar.filters` stays in browsers that used it. Nothing
-  reads it now; remove it on load or leave it (auditor's NIT on #152).
+- The old calendar filter key `guidesk.calendar.filters`: removed on load by spec 042 FR-012
+  (auditor's NIT on #152).

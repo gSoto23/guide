@@ -1,0 +1,145 @@
+# Feature Specification: Host page speed, and three small fixes from the staging check (042)
+
+**Feature Branch**: `042-host-page-speed`
+
+**Created**: 2026-12-22
+
+**Status**: Draft (Part A's fix waits on the coordinator's answer to the speed note of 2026-12-22)
+
+**Input**: The coordinator's brief of 2026-12-22, after #152 passed on staging: first a signed-in
+Lighthouse measurement of the four host pages spec 041 waived (implementation plan §2.5;
+performance.md §6.2), then their cause and fix with LCP at the same 2.5 s; and three small fixes
+from the staging check: the example guide's language, the sidebar's current entry, and the
+calendar's old saved-filter key.
+
+## Overview
+
+| Part | What changes | Older requirements it changes |
+|---|---|---|
+| A | A signed-in Lighthouse check in CI on Inicio, Propiedades, Nueva propiedad and a house's guide editor; the four pages under 2.5 s; spec 041's waiver removed | 041 Complexity Tracking (G-13 waiver); performance.md §6.2 |
+| B | The public home's «Ver una guía de ejemplo» opens in the page's language | 014 US1 (the home's example link); 039 D2 |
+| C | The sidebar shows the current page's entry on a short window | 041 FR-017 (the sticky foot) |
+| D | The calendar's old saved-filter key is removed from the device | 041 FR-020 |
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - A host's main pages show their content quickly (Priority: P1)
+
+A host opening Inicio, Propiedades, «Agregar propiedad» or a house's guide editor on a phone sees
+the page's content, not a skeleton, within 2.5 s on Lighthouse's mobile profile. Today, signed in
+with real data, these pages take 3.3–5.4 s.
+
+**Why this priority**: These are the pages a host opens most; the founder waived their target in
+#152 only until this measurement and fix exist.
+
+**Independent Test**: Run the signed-in Lighthouse check against a seeded local stack: each of the
+four pages has LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms and accessibility ≥ 0.95.
+
+**Acceptance Scenarios**:
+
+1. **Given** a seeded host signed in, **When** Lighthouse opens each of the four pages, **Then**
+   each passes the same four assertions as the other portal pages, with no exception.
+2. **Given** a host of one workspace, **When** a page is drawn with their data, **Then** no other
+   account can ever receive that data: nothing is cached between requests or accounts.
+3. **Given** the API is slow or fails while the page is drawn, **When** the host opens the page,
+   **Then** it loads as before (the skeleton, then the data), with no new error state.
+
+---
+
+### User Story 2 - The example guide speaks the page's language (Priority: P2)
+
+A visitor on `/es` taps «Ver una guía de ejemplo» and the guide opens in Spanish; on `/en`, "See an
+example guide" opens it in English, whatever the browser's language.
+
+**Why this priority**: Seen on the staging check of 2026-12-22: the guide followed the browser.
+
+**Independent Test**: With a stay link, open it with `?lang=es` from an English browser: the guide
+is in Spanish. The public home's link carries the page's language.
+
+**Acceptance Scenarios**:
+
+1. **Given** a browser in English, **When** the visitor opens the example link from `/es`, **Then**
+   the guide opens at its Spanish address.
+2. **Given** a link with a language the guide does not have, or anything other than `es` or `en`,
+   **When** it opens, **Then** the guide ignores it and picks the language as today.
+
+---
+
+### User Story 3 - The sidebar shows where you are (Priority: P2)
+
+On a computer window about 750 px high, an administrator on «Usuarios» sees «Usuarios» marked in
+the sidebar, above the foot, instead of hidden under it.
+
+**Independent Test**: Open admin «Usuarios» at 1280 × 750 and 1024 × 640: the current entry's
+bottom is above the foot's fade.
+
+**Acceptance Scenarios**:
+
+1. **Given** a sidebar taller than the window, **When** a page low in the menu opens, **Then** the
+   sidebar scrolls just enough to show its entry; the page itself does not scroll.
+2. **Given** a sidebar that fits, **When** any page opens, **Then** nothing moves.
+
+---
+
+### Edge Cases
+
+- A host menu entry for managers only appears once the account loads; the sidebar checks again
+  then.
+- A guest who chose a language before still gets the link's language for that open, and can
+  switch.
+- An old saved-filter key holding anything at all is removed, and the workspace's own filters are
+  untouched.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+**Part A: signed-in speed**
+
+- **FR-001**: CI MUST run a signed-in Lighthouse check on `/es/home`, `/es/properties`,
+  `/es/properties/new` and the guide editor of the seed's fullest house, against a freshly migrated
+  and seeded database with synthetic accounts only, with LCP ≤ 2500 ms, CLS ≤ 0.1, TBT ≤ 200 ms and
+  accessibility ≥ 0.95.
+- **FR-002**: The check MUST sign in by the email code (Mailpit), never with a stored session or
+  real account, and wait until the seed's photos are ready before measuring.
+- **FR-003**: Once the four pages pass, `lighthouserc.json` MUST check every assertion on them
+  again, and performance.md §6.2 and spec 041's waiver MUST record that the exception ended.
+- **FR-004**: The fix for the four pages is chosen by the coordinator from the speed note of
+  2026-12-22 (pending). It MUST NOT redesign the pages, lower the limit, or cache one account's
+  data where another could read it. If a page cannot reach 2.5 s, the numbers go to the founder,
+  who alone changes the target.
+
+**Part B: the example guide's language**
+
+- **FR-011**: The guide MUST accept `lang=es` or `lang=en` on a stay link (`/s/{token}`) and on a
+  house link (`/g/{id}`) and open that language's address; any other value is ignored. A language
+  in the link's path wins. The public home's example link MUST carry the page's language.
+
+**Part C: the sidebar**
+
+- **FR-010**: From 1024 px, when the sidebar is taller than the window, it MUST scroll so the
+  current page's entry sits above the foot and its fade, in the host, admin and business frames.
+  Only the sidebar scrolls.
+
+**Part D: the old calendar key**
+
+- **FR-012**: The calendar MUST remove the key every workspace shared before spec 041
+  (`guidesk.calendar.filters`) when it loads its filters.
+
+### Key Entities
+
+- None. No migration and no contract change.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: The four pages' signed-in LCP is ≤ 2.5 s in CI, three runs each.
+- **SC-002**: From `/es` and `/en`, the example guide opens in that language from a browser set to
+  the other one.
+- **SC-003**: At 1280 × 750 and 1024 × 640, admin «Usuarios»'s entry is fully above the foot.
+
+## Assumptions
+
+- The staging example link (spec 039 D2) is a stay link; the house link takes `lang` too.
+- The founder's comments from their staging review of 2026-12-22 join this spec when they arrive.
