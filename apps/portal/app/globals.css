@@ -6323,8 +6323,10 @@ html:has(.save-bar) {
 /* «Comercios» (spec 027 US2, screen A2; spec 039 drawings 02, 03 and 12): a table from 768 px,
    cards with a chevron on a phone; the business is a page of two columns from 1024 px. ------- */
 
+/* A count sits on the gray track in an unselected segment, where muted text is too light
+   (4.32:1); the neutral pill's gray keeps 6.13:1 there and 7.41:1 on the selected white. */
 .segmented-count {
-  color: var(--color-text-muted);
+  color: var(--color-disclosure);
   font-weight: 500;
 }
 

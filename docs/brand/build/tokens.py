@@ -98,6 +98,8 @@ PAIRS = [
     ("info", "info-bg", TEXT, "Info pill and banner"),
     ("info", "surface", TEXT, "Info text"),
     ("disclosure", "disclosure-bg", TEXT, "Neutral pill"),
+    ("disclosure", "fill", TEXT, "Counts in unselected segments, on the track"),
+    ("disclosure", "surface", TEXT, "Counts in the selected segment"),
 ]
 
 
