@@ -6839,14 +6839,15 @@ p.offer-pays.muted {
   list-style: none;
 }
 
+/* White cards on the grey page, as drawn (spec 039 review). */
 .ledger-row {
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .ledger-row p {
