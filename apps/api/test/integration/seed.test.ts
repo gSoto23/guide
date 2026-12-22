@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type {
+  AccountList,
+  AdminCollections,
+  AdminPayouts,
+  AdminSummary,
   AnalyticsSummary,
   AuditPage,
   AuditPurchaseRow,
@@ -10,8 +14,9 @@ import type {
   ProviderPurchases,
   ProviderStatementMonths,
   SharedBlockProperties,
+  BusinessList,
 } from "@guidesk/contracts";
-import { guestPaysCrc, JOB_QUEUES } from "@guidesk/domain";
+import { guestPaysCrc, JOB_QUEUES, statementDueOn as statementDue } from "@guidesk/domain";
 import { replyLimit, workspaceLimitInputs, type DbHandle } from "@guidesk/db";
 import type { ObjectStoragePort } from "@guidesk/integrations";
 import { startTestDatabase, type TestDatabase } from "@guidesk/testing";
@@ -24,8 +29,14 @@ import { GuideViewService } from "../../src/guides/guide-view.service.js";
 import { VAULT } from "../../src/integrations/integrations.module.js";
 import { JobQueueService } from "../../src/jobs/job-queue.service.js";
 import { SEED_HOLDING } from "../../src/seed/content.js";
-import { SEED_BUSINESSES, SEED_OWNED_BUSINESS } from "../../src/seed/network-content.js";
+import {
+  SEED_BUSINESSES,
+  SEED_OWNED_BUSINESS,
+  SEED_PAUSED_SOUVENIR,
+} from "../../src/seed/network-content.js";
 import { FORMER_CASHIER_EMAIL } from "../../src/seed/network.js";
+import { collectionStateAt } from "../../src/seed/money.js";
+import { SYNTHETIC_ACCOUNTS, syntheticEmail } from "../../src/seed/accounts-history.js";
 import {
   assertSeedAllowed,
   SeedError,
@@ -46,8 +57,8 @@ import { createTestApp, GUIDE_URL } from "./test-app.js";
  * The seed command (spec 039 US2, T027; from feature 014 US3 and spec 031b): three existing
  * accounts get a lived-in stage from synthetic data in one transaction, with door codes and stay
  * links sealed by the vault, no secret in the result, and refusals before any write. It runs on a
- * database of its own: the seed's zone covers most of Costa Rica, where other files place their
- * houses. Synthetic data only.
+ * database of its own: the seed makes zones and businesses that other files' houses would fall
+ * in or see. Synthetic data only.
  */
 let database: TestDatabase;
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -144,6 +155,8 @@ afterAll(async () => {
 });
 
 const NETWORK_NAMES = SEED_BUSINESSES.map((business) => business.name).sort();
+/** Spec 028: a zone's or the country's prefix, then two groups of the code alphabet. */
+const CODE_SHAPE = /^[A-Z]{2,3}-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$/;
 
 const properties = async () =>
   (
@@ -424,56 +437,121 @@ describe("the seeded stage (spec 039 US2)", () => {
     ).toBe(7);
   });
 
-  it("puts the houses in the seed zone and gives every stay a PRU code", async () => {
-    const { rows } = await db.query<{ latitude: number | null; slug: string | null }>(
-      `SELECT p.latitude, z.slug FROM property p LEFT JOIN zone z ON z.id = p.zone_id
-        WHERE p.workspace_id = $1`,
+  it("puts the houses in Santa Teresa's zone, or none, and gives every stay a valid code (finding 24)", async () => {
+    const { rows } = await db.query<{ name: string; latitude: number | null; slug: string | null }>(
+      `SELECT p.name, p.latitude, z.slug FROM property p LEFT JOIN zone z ON z.id = p.zone_id
+        WHERE p.workspace_id = $1 ORDER BY p.name`,
       [result.workspaceId],
     );
-    expect(rows).toHaveLength(3);
-    expect(rows.every((row) => row.latitude !== null && row.slug === "prueba")).toBe(true);
-    const codes = await db.query<{ code: string }>(
-      `SELECT c.code FROM benefit_code c WHERE c.workspace_id = $1 AND c.revoked_at IS NULL`,
+    // Spec 028: Escazú is in neither town's 10 km circle, so the loft's codes carry `CR`.
+    expect(rows.map((row) => [row.name, row.slug])).toEqual([
+      ["Casa Brisa", "santa-teresa"],
+      ["Casa Prueba Completa", "santa-teresa"],
+      ["Loft Escazú", null],
+    ]);
+    expect(rows.every((row) => row.latitude !== null)).toBe(true);
+    const codes = await db.query<{ code: string; house: string }>(
+      `SELECT c.code, p.name AS house FROM benefit_code c
+         JOIN stay s ON s.id = c.stay_id JOIN property p ON p.id = s.property_id
+        WHERE c.workspace_id = $1 AND c.revoked_at IS NULL`,
       [result.workspaceId],
     );
     expect(codes.rows).toHaveLength(result.counts.stays);
-    expect(codes.rows.every((row) => /^PRU-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(row.code))).toBe(true);
+    for (const row of codes.rows) {
+      expect(row.code).toMatch(CODE_SHAPE);
+      expect(row.code.split("-")[0]).toBe(row.house === "Loft Escazú" ? "CR" : "STE");
+    }
+    const zones = await db.query<{
+      slug: string;
+      name: string;
+      code_prefix: string;
+      radius_km: number;
+    }>(`SELECT slug, name, code_prefix, radius_km FROM zone ORDER BY slug`);
+    expect(zones.rows).toEqual([
+      { slug: "la-fortuna", name: "La Fortuna", code_prefix: "LF", radius_km: 10 },
+      { slug: "santa-teresa", name: "Santa Teresa", code_prefix: "STE", radius_km: 10 },
+    ]);
   });
 
   it("makes the network as staff, with bookings off, and gives the business email one business (FR-016, FR-019)", async () => {
     const { rows } = await db.query<{
       name: string;
       zone: string;
+      status: string;
+      reason: string | null;
+      address: string | null;
+      open_days: number;
       offers: number;
       booking_enabled: boolean;
       created_by: string;
-      offer_by: string;
+      offer_by: string | null;
     }>(
-      `SELECT b.name, z.slug AS zone, b.booking_enabled, b.created_by,
+      `SELECT b.name, z.slug AS zone, b.status, b.status_reason AS reason,
+              b.address_line1 AS address, b.booking_enabled, b.created_by,
+              (SELECT count(*)::int FROM jsonb_each(b.hours) d WHERE jsonb_array_length(d.value) > 0)
+                AS open_days,
               (SELECT count(*)::int FROM business_offer o WHERE o.business_id = b.id) AS offers,
               (SELECT o.created_by FROM business_offer o WHERE o.business_id = b.id) AS offer_by
          FROM business b JOIN zone z ON z.id = b.zone_id ORDER BY b.name`,
     );
     expect(rows.map((row) => row.name)).toEqual(NETWORK_NAMES);
     for (const row of rows) {
-      expect(row).toMatchObject({
-        zone: "prueba",
-        offers: 1,
-        booking_enabled: false,
-        created_by: staff.userId,
-        offer_by: staff.userId,
-      });
+      // Finding 24: an invented address line in its town, and its opening hours.
+      expect(row.address).toMatch(/(Santa Teresa|La Fortuna)/);
+      expect(row.open_days).toBeGreaterThan(0);
+      expect(row).toMatchObject({ booking_enabled: false, created_by: staff.userId });
+      // Drawing 02: «Volcán Aventura» has no offer yet («Falta la oferta»).
+      expect(row.offers).toBe(row.name === "Volcán Aventura" ? 0 : 1);
+      if (row.offers > 0) expect(row.offer_by).toBe(staff.userId);
     }
+    expect(
+      Object.fromEntries(rows.map((row) => [row.name, [row.zone, row.status, row.reason]])),
+    ).toEqual({
+      "Artesanía El Guayabo": ["santa-teresa", "active", null],
+      "Bosque Nuboso Tours": ["la-fortuna", "warned", "No registró 3 compras"],
+      "Café y Cacao La Loma": ["santa-teresa", "active", null],
+      "Heladería Las Garzas": ["santa-teresa", "out", "Cerró el local; no sigue en la red."],
+      "Marisquería Brisa": ["santa-teresa", "active", null],
+      "Soda La Ceiba": ["santa-teresa", "active", null],
+      "Volcán Aventura": ["la-fortuna", "active", null],
+    });
+    const changes = await db.query<{ name: string; staff_user_id: string; to: string }>(
+      `SELECT b.name, a.staff_user_id, a.after->>'status' AS to FROM admin_action a
+         JOIN business b ON b.id = a.business_id
+        WHERE a.action = 'business.status_changed' ORDER BY b.name`,
+    );
+    expect(changes.rows).toEqual([
+      { name: "Bosque Nuboso Tours", staff_user_id: staff.userId, to: "warned" },
+      { name: "Heladería Las Garzas", staff_user_id: staff.userId, to: "out" },
+    ]);
+    // Every business has a Dueño, Marisquería Brisa a Caja too (drawing 03). Only the business
+    // email's access is active: the others are pending under example.com, which no money email
+    // reaches, or the history's removed cashier.
     const accesses = await db.query<{ name: string; email: string; role: string; status: string }>(
       `SELECT b.name, a.email, a.role, a.status FROM business_access a
-         JOIN business b ON b.id = a.business_id ORDER BY b.name`,
+         JOIN business b ON b.id = a.business_id ORDER BY b.name, a.role DESC, a.email`,
     );
     expect(accesses.rows).toEqual(
-      NETWORK_NAMES.map((name) =>
-        name === SEED_OWNED_BUSINESS
-          ? { name, email: seller.email, role: "owner", status: "active" }
-          : { name, email: FORMER_CASHIER_EMAIL, role: "cashier", status: "removed" },
-      ),
+      NETWORK_NAMES.flatMap((name) => {
+        if (name === SEED_OWNED_BUSINESS) {
+          return [{ name, email: seller.email, role: "owner", status: "active" }];
+        }
+        const dueno = SEED_BUSINESSES.find((item) => item.name === name)!.accesses[0]!.email;
+        const former = { name, email: FORMER_CASHIER_EMAIL, role: "cashier", status: "removed" };
+        const owner = { name, email: dueno, role: "owner", status: "pending" };
+        return name === "Marisquería Brisa"
+          ? [
+              owner,
+              former,
+              {
+                name,
+                email: "caja-marisqueria-brisa@example.com",
+                role: "cashier",
+                status: "pending",
+              },
+            ]
+          : [owner, former];
+      }),
     );
     expect(result.counts.businesses).toBe(NETWORK_NAMES.length);
   });
@@ -614,7 +692,8 @@ describe("the seeded stage (spec 039 US2)", () => {
     expect(text).not.toContain("2580");
     expect(text).not.toContain("0000");
     expect(text).not.toContain("guia-de-ejemplo");
-    expect(text).not.toContain("PRU-");
+    expect(text).not.toMatch(/\b[A-Z]{2,3}-[2-9A-HJKMNP-TV-Z]{4}-/);
+    expect(text).not.toContain("@");
     expect(result.example).toEqual({
       workspaceId: expect.any(String),
       workspaceName: "Guía de ejemplo",
@@ -673,7 +752,7 @@ describe("the public example (spec 039, design D5)", () => {
     expect(houses[0]).toMatchObject({
       name: "Casa de ejemplo",
       plan: "business",
-      zone: "prueba",
+      zone: "santa-teresa",
       wifi: "guia-de-ejemplo",
     });
     const { rows } = await db.query<{ plans: string[]; days: number[] }>(
@@ -733,7 +812,8 @@ describe("the public example (spec 039, design D5)", () => {
       links: 1,
     });
     expect(rows[0]!.codes).toHaveLength(1);
-    expect(rows[0]!.codes[0]).toMatch(/^PRU-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+    expect(rows[0]!.codes[0]).toMatch(CODE_SHAPE);
+    expect(rows[0]!.codes[0]!.startsWith("STE-")).toBe(true);
     expect(
       await count(`SELECT count(*)::int AS n FROM stay WHERE workspace_id = $1`, [
         result.example.workspaceId,
@@ -1143,8 +1223,11 @@ describe("the seed's files (spec 031b US5, spec 039 FR-013)", () => {
     );
     const souvenirs = await count(`SELECT count(*)::int AS n FROM souvenir`);
     expect(souvenirs).toBe(6);
-    expect(images.rows).toHaveLength(NETWORK_NAMES.length * 3 + souvenirs);
-    for (const name of NETWORK_NAMES) {
+    // The business out of the network has none.
+    const photographed = SEED_BUSINESSES.filter((item) => item.photos.length > 0);
+    expect(photographed.map((item) => item.name)).not.toContain("Heladería Las Garzas");
+    expect(images.rows).toHaveLength(photographed.length * 3 + souvenirs);
+    for (const { name } of photographed) {
       expect(
         images.rows
           .filter((row) => row.business === name)
@@ -1406,6 +1489,336 @@ describe("the seed's money, bookings and audit (spec 031b US2, spec 039 FR-015)"
       })),
       { status: "clarification", photo: false, reviewed_by: staff.userId },
     ]);
+  });
+});
+
+/**
+ * Review findings 2, 5, 23 and 24: every state of the batch-3 drawings, made by the seed. The
+ * declined card and the reached cap are in synthetic accounts, never in the host's workspace or
+ * the public example.
+ */
+describe("the drawings' states (review findings 2, 5 and 23)", () => {
+  const crToday = async () =>
+    (await db.query<{ day: string }>(`SELECT (now() AT TIME ZONE '${CR}')::date::text AS day`))
+      .rows[0]!.day;
+  const monthBefore = (month: string) => {
+    const date = new Date(`${month}-15T12:00:00Z`);
+    date.setUTCMonth(date.getUTCMonth() - 1);
+    return date.toISOString().slice(0, 7);
+  };
+  const shift = (day: string, days: number) => {
+    const date = new Date(`${day}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  };
+  const businessId = async (name: string) =>
+    (await db.query<{ id: string }>(`SELECT id FROM business WHERE name = $1`, [name])).rows[0]!.id;
+
+  it("makes five synthetic host accounts with fake names that nobody can sign in to", async () => {
+    const { rows } = await db.query<{
+      email: string;
+      name: string;
+      verified: boolean;
+      workspace: string;
+      role: string;
+      members: number;
+      credentials: number;
+      passkeys: number;
+      sessions: number;
+    }>(
+      `SELECT u.email, u.name, u.email_verified AS verified, w.name AS workspace, m.role,
+              (SELECT count(*)::int FROM membership o WHERE o.workspace_id = w.id) AS members,
+              (SELECT count(*)::int FROM account a WHERE a.user_id = u.id) AS credentials,
+              (SELECT count(*)::int FROM passkey k WHERE k.user_id = u.id) AS passkeys,
+              (SELECT count(*)::int FROM session x WHERE x.user_id = u.id) AS sessions
+         FROM "user" u JOIN membership m ON m.user_id = u.id
+         JOIN workspace w ON w.id = m.workspace_id
+        WHERE u.email LIKE 'anfitrion-%@example.com' ORDER BY u.email`,
+    );
+    expect(rows.map((row) => row.email)).toEqual(
+      SYNTHETIC_ACCOUNTS.map((item) => syntheticEmail(item.slug)).sort(),
+    );
+    for (const row of rows) {
+      expect(row).toMatchObject({
+        verified: false,
+        role: "owner",
+        members: 1,
+        credentials: 0,
+        passkeys: 0,
+        sessions: 0,
+      });
+      expect(row.name).toContain("prueba");
+      expect(row.workspace).toContain("(prueba)");
+    }
+    expect(result.counts.syntheticAccounts).toBe(SYNTHETIC_ACCOUNTS.length);
+  });
+
+  it("writes every statement as the collections tick leaves it on the run's day (finding 2)", async () => {
+    const today = await crToday();
+    const { rows } = await db.query<{
+      business: string;
+      month: string;
+      status: string;
+      total_crc: number;
+      due_on: string;
+      reminder_1_at: Date | null;
+      reminder_2_at: Date | null;
+      called_at: Date | null;
+    }>(
+      `SELECT b.name AS business, s.month, s.status, s.total_crc::int AS total_crc,
+              s.due_on::text AS due_on, s.reminder_1_at, s.reminder_2_at, s.called_at
+         FROM business_statement s JOIN business b ON b.id = s.business_id
+        ORDER BY s.month, b.name`,
+    );
+    const now = new Date();
+    for (const row of rows) {
+      if (row.status === "paid" || row.total_crc <= 0) {
+        expect(row.reminder_1_at, `${row.business} ${row.month}`).toBeNull();
+        continue;
+      }
+      expect(
+        {
+          status: row.status,
+          reminder1At: row.reminder_1_at?.toISOString() ?? null,
+          reminder2At: row.reminder_2_at?.toISOString() ?? null,
+        },
+        `${row.business} ${row.month}`,
+      ).toEqual(
+        (({ status, reminder1At, reminder2At }) => ({
+          status,
+          reminder1At: reminder1At?.toISOString() ?? null,
+          reminder2At: reminder2At?.toISOString() ?? null,
+        }))(collectionStateAt(row.due_on, now)),
+      );
+    }
+    // Whatever the run's day: sent through the 10th, overdue from the tick after it, the second
+    // reminder from the 15th and never within a day of the first (times in Costa Rica, UTC−6).
+    const at = (iso: string) => collectionStateAt("2026-11-10", new Date(iso));
+    expect(at("2026-11-11T06:14:00Z")).toEqual({
+      status: "sent",
+      reminder1At: null,
+      reminder2At: null,
+    });
+    expect(at("2026-11-11T07:00:00Z")).toEqual({
+      status: "overdue",
+      reminder1At: new Date("2026-11-11T06:15:00Z"),
+      reminder2At: null,
+    });
+    expect(at("2026-11-21T06:00:00Z")).toEqual({
+      status: "overdue",
+      reminder1At: new Date("2026-11-11T06:15:00Z"),
+      reminder2At: new Date("2026-11-15T06:15:00Z"),
+    });
+    // The tick itself would change nothing now: the same conditions as its three updates.
+    expect(
+      await count(
+        `SELECT count(*)::int AS n FROM business_statement s, (SELECT (now() AT TIME ZONE '${CR}')::date AS today) d
+          WHERE (s.status = 'sent' AND s.total_crc > 0 AND s.due_on < d.today)
+             OR (s.status = 'overdue' AND s.reminder_1_at IS NULL)
+             OR (s.status = 'overdue' AND s.reminder_2_at IS NULL
+                 AND s.reminder_1_at <= now() - interval '1 day' AND s.due_on + 5 <= d.today)`,
+      ),
+    ).toBe(0);
+    // Two months back is past both reminders: Bosque Nuboso Tours's month is overdue, to call.
+    const before = rows.find(
+      (row) =>
+        row.business === "Bosque Nuboso Tours" &&
+        row.month === monthBefore(monthBefore(today.slice(0, 7))),
+    );
+    expect(before).toMatchObject({ status: "overdue" });
+    expect(before!.reminder_2_at).not.toBeNull();
+    expect(rows.every((row) => !row.called_at || row.called_at <= now)).toBe(true);
+  });
+
+  it("shows last month's «Cobros»: paid, unpaid, a call, and a month Guidesk pays (drawing 06)", async () => {
+    const today = await crToday();
+    const month = monthBefore(today.slice(0, 7));
+    const response = await adminCall(ctx, staff.cookie, "GET", `/collections?month=${month}`);
+    expect(response.statusCode, response.body).toBe(200);
+    const byName = Object.fromEntries(
+      (response.json() as AdminCollections).statements.map((row) => [row.business.name, row]),
+    );
+    expect(byName["Marisquería Brisa"]).toMatchObject({
+      display: "paid",
+      paidMethod: "sinpe_movil",
+    });
+    expect(byName["Café y Cacao La Loma"]).toMatchObject({
+      display: "paid",
+      paidMethod: "transfer",
+    });
+    // Two souvenirs, ₡6 000 and ₡3 500, and no purchase.
+    expect(byName["Artesanía El Guayabo"]).toMatchObject({
+      display: "guidesk_pays",
+      status: "sent",
+      commissionCrc: 0,
+      creditsCrc: 9_500,
+      totalCrc: -9_500,
+    });
+    const state = collectionStateAt(statementDue(month), new Date());
+    const unpaid = state.reminder2At ? "call" : state.reminder1At ? "overdue" : "due";
+    expect(byName["Bosque Nuboso Tours"]).toMatchObject({ display: unpaid });
+    expect(byName["Soda La Ceiba"]).toMatchObject({ display: unpaid, hasOwnerEmail: true });
+    // Staff called the business email's business once both reminders had gone out.
+    expect(byName["Soda La Ceiba"]!.call !== null).toBe(state.reminder2At !== null);
+    expect(byName["Volcán Aventura"]).toBeUndefined();
+    expect(byName["Heladería Las Garzas"]).toBeUndefined();
+  });
+
+  it("shows hosts ready to be paid, missing details and waiting for a business (drawing 07)", async () => {
+    const response = await adminCall(ctx, staff.cookie, "GET", "/payouts");
+    expect(response.statusCode, response.body).toBe(200);
+    const hosts = Object.fromEntries(
+      (response.json() as AdminPayouts).hosts.map((row) => [row.name, row]),
+    );
+    expect(hosts["Casas del Bosque (prueba)"]).toMatchObject({
+      status: "ready",
+      hint: "IBAN ···· 0001",
+    });
+    expect(hosts["Villas Colibrí (prueba)"]).toMatchObject({
+      status: "ready",
+      hint: "SINPE Móvil ···· 0008",
+    });
+    expect(hosts["Cabaña al tope (prueba)"]).toMatchObject({
+      status: "missing_details",
+      hint: null,
+    });
+    expect(hosts["Casa Tucán (prueba)"]).toMatchObject({
+      status: "waiting",
+      amountCrc: 0,
+      waitingBusinesses: ["Bosque Nuboso Tours"],
+    });
+    for (const row of Object.values(hosts)) {
+      if (row.status === "ready" || row.status === "missing_details") {
+        expect(row.amountCrc).toBeGreaterThanOrEqual(5_000);
+      }
+    }
+  });
+
+  it("puts the declined card and the reached cap in synthetic accounts only (drawing 08)", async () => {
+    const list = async (filter: string) => {
+      const response = await adminCall(ctx, staff.cookie, "GET", `/accounts?status=${filter}`);
+      expect(response.statusCode, response.body).toBe(200);
+      return (response.json() as AccountList).items;
+    };
+    const declined = await list("card_failed");
+    expect(declined.map((row) => [row.name, row.status])).toEqual([
+      ["Cabinas Sol (prueba)", "card_failed"],
+    ]);
+    const capped = await list("at_cap");
+    expect(capped.map((row) => [row.name, row.status, row.replies])).toEqual([
+      ["Cabaña al tope (prueba)", "at_cap", { used: 50, limit: 50 }],
+    ]);
+    // The founder's workspace and the example: no charge at all, and below their limits.
+    expect(
+      await count(`SELECT count(*)::int AS n FROM plan_charge WHERE workspace_id = ANY($1)`, [
+        [result.workspaceId, result.example.workspaceId],
+      ]),
+    ).toBe(0);
+    const summary = await adminCall(ctx, staff.cookie, "GET", "/summary");
+    expect(summary.statusCode, summary.body).toBe(200);
+    const today = await crToday();
+    expect((summary.json() as AdminSummary).pending.cardFailed).toEqual({
+      count: 1,
+      first: {
+        workspaceId: expect.any(String),
+        name: "Cabinas Sol (prueba)",
+        nextAttemptOn: shift(today, 2),
+      },
+    });
+    const cards = await db.query<{ name: string; brand: string; last4: string; provider: string }>(
+      `SELECT w.name, k.brand, k.last4, k.provider FROM plan_card k
+         JOIN workspace w ON w.id = k.workspace_id WHERE k.removed_at IS NULL ORDER BY w.name`,
+    );
+    expect(cards.rows).toEqual([
+      { name: "Cabinas Sol (prueba)", brand: "Mastercard", last4: "0002", provider: "simulated" },
+      { name: "Casa Tucán (prueba)", brand: "Visa", last4: "4242", provider: "simulated" },
+      { name: "Casas del Bosque (prueba)", brand: "Visa", last4: "4242", provider: "simulated" },
+      { name: "Villas Colibrí (prueba)", brand: "Visa", last4: "4242", provider: "simulated" },
+    ]);
+    const charges = await db.query<{ name: string; status: string }>(
+      `SELECT w.name, c.status FROM plan_charge c JOIN workspace w ON w.id = c.workspace_id
+        ORDER BY w.name`,
+    );
+    expect(charges.rows).toEqual([
+      { name: "Cabinas Sol (prueba)", status: "declined" },
+      { name: "Casa Tucán (prueba)", status: "paid" },
+      { name: "Casas del Bosque (prueba)", status: "paid" },
+      { name: "Villas Colibrí (prueba)", status: "paid" },
+    ]);
+    // The worker sends the capped account no usage email: both thresholds are claimed.
+    expect(
+      await count(
+        `SELECT count(*)::int AS n FROM plan_usage_notice n JOIN workspace w ON w.id = n.workspace_id
+          WHERE w.name = 'Cabaña al tope (prueba)'`,
+      ),
+    ).toBe(2);
+  });
+
+  it("warns one business, leaves one without an offer, takes one out and pauses a souvenir (drawings 02, 04)", async () => {
+    const response = await adminCall(ctx, staff.cookie, "GET", "/businesses");
+    expect(response.statusCode, response.body).toBe(200);
+    const list = response.json() as BusinessList;
+    expect(list.counts).toMatchObject({ all: 7, warned: 1, out: 1 });
+    const volcano = list.items.find((row) => row.name === "Volcán Aventura")!;
+    expect(volcano).toMatchObject({ status: "active", offer: null });
+    expect(volcano.missing).toContain("offer");
+    const paused = await db.query<{ active: boolean; staff: string }>(
+      `SELECT s.active, a.staff_user_id AS staff FROM souvenir s
+         JOIN admin_action a ON a.target_id = s.id::text AND a.action = 'souvenir.updated'
+        WHERE s.name = $1`,
+      [SEED_PAUSED_SOUVENIR],
+    );
+    expect(paused.rows).toEqual([{ active: false, staff: staff.userId }]);
+  });
+
+  it("gives the business email today, yesterday, two codes to register and two bookings to answer (drawings 13, 14)", async () => {
+    const today = await crToday();
+    const shopId = await businessId(SEED_OWNED_BUSINESS);
+    const day = async (date: string) => {
+      const response = await providerCall(
+        ctx,
+        seller.cookie,
+        "GET",
+        `/businesses/${shopId}/purchases?day=${date}`,
+      );
+      expect(response.statusCode, response.body).toBe(200);
+      return response.json() as ProviderPurchases;
+    };
+    const now = await day(today);
+    expect(now.purchases.length).toBeGreaterThan(0);
+    expect((await day(shift(today, -1))).purchases.length).toBeGreaterThan(0);
+    // Finding 5: two guests' codes, each once.
+    const codes = now.pendingValidations.map((row) => row.code);
+    expect(codes).toHaveLength(2);
+    expect(new Set(codes).size).toBe(2);
+    const pending = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM booking WHERE business_id = $1 AND status = 'pending'
+          AND answer_by > now()`,
+      [shopId],
+    );
+    expect(pending.rows[0]!.n).toBe(2);
+  });
+
+  it("has approved extras still to come and a missing purchase at the coffee shop (drawings 01, 17)", async () => {
+    const today = await crToday();
+    const upcoming = await db.query<{ house: string }>(
+      `SELECT p.name AS house FROM service_request r
+         JOIN property p ON p.id = r.property_id JOIN stay s ON s.id = r.stay_id
+        WHERE r.workspace_id = $1 AND r.status = 'confirmed'
+          AND coalesce(r.requested_date, s.checkout_date) >= $2::date
+        ORDER BY p.name`,
+      [result.workspaceId, today],
+    );
+    expect(upcoming.rows.map((row) => row.house)).toEqual([
+      "Casa Brisa",
+      "Casa Prueba Completa",
+      "Loft Escazú",
+    ]);
+    const report = await db.query<{ business: string; amount: number }>(
+      `SELECT b.name AS business, m.approx_amount_crc AS amount FROM missing_purchase_report m
+         JOIN business b ON b.id = m.business_id WHERE m.status = 'pending'`,
+    );
+    expect(report.rows).toEqual([{ business: "Café y Cacao La Loma", amount: 12_000 }]);
   });
 });
 
