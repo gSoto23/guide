@@ -131,7 +131,7 @@ export function assertSeedAllowed(env: { NODE_ENV?: string; STAGE?: string }): v
   }
 }
 
-export interface SeedHouse {
+interface SeedHouse {
   name: string;
   guideUrl: string;
   plan: Plan;
