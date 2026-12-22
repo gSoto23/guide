@@ -144,6 +144,7 @@ describe("planHostPayout (A6; FR-031, FR-032)", () => {
       waitingCrc: 0,
       purchases: 2,
       waitingFor: null,
+      waitingBusinesses: [],
       earningIds: ["e1", "e2", "e3", "e-b"],
     });
   });
@@ -165,7 +166,26 @@ describe("planHostPayout (A6; FR-031, FR-032)", () => {
       amountCrc: 3_000,
       waitingCrc: 3_000,
       waitingFor: "Café Atrasado",
+      waitingBusinesses: ["Café Atrasado"],
     });
+    // Spec 039 drawing 07: every business still to pay, once each, oldest share first.
+    expect(
+      planHostPayout(
+        [
+          open({ purchaseId: "a" }),
+          open({ purchaseId: "b", settled: false, businessName: "Soda Atrasada" }),
+          open({
+            purchaseId: "c",
+            settled: false,
+            businessName: "Café Atrasado",
+            earnedOn: "2026-08-31",
+          }),
+          open({ purchaseId: "d", settled: false, businessName: "Soda Atrasada" }),
+        ],
+        true,
+        PAYOUT_ON,
+      )?.waitingBusinesses,
+    ).toEqual(["Café Atrasado", "Soda Atrasada"]);
     expect(planHostPayout([open({ purchaseId: "a" })], true, PAYOUT_ON)).toMatchObject({
       status: "rolls_over",
       amountCrc: 3_000,

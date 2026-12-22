@@ -153,6 +153,8 @@ export interface AdminPayoutHost {
   waitingCrc: number;
   status: HostPayoutStatus;
   waitingFor: string | null;
+  /** Every business the host still waits for, once each (spec 039 drawing 07). */
+  waitingBusinesses: string[];
   /** «2027-01», the month a total under ₡5,000 passes to. */
   rollsTo: string | null;
   detailsRequestedAt: string | null;

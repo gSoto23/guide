@@ -223,6 +223,7 @@ describe("GET /v1/admin/payouts (US5 acceptance 1 and 2; FR-031, FR-032)", () =>
       waitingCrc: 0,
       status: "ready",
       waitingFor: null,
+      waitingBusinesses: [],
       rollsTo: null,
       detailsRequestedAt: null,
     });
@@ -246,6 +247,7 @@ describe("GET /v1/admin/payouts (US5 acceptance 1 and 2; FR-031, FR-032)", () =>
       amountCrc: 0,
       waitingCrc: 1_500,
       waitingFor: "Café Georgetown Atrasado",
+      waitingBusinesses: ["Café Georgetown Atrasado"],
     });
     expect(body.tiles.ready.amountCrc).toBeGreaterThanOrEqual(14_900);
     expect(SECRETS.some((secret) => JSON.stringify(body).includes(secret))).toBe(false);
