@@ -1164,7 +1164,10 @@ input[type="radio"] {
   font-weight: 600;
 }
 
+/* A table cell, not the flex row `.row-actions` is elsewhere: it lines up with its row and
+   keeps the row's borders (spec 039 review). */
 .data-table .row-actions {
+  display: table-cell;
   text-align: right;
   white-space: nowrap;
 }
