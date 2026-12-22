@@ -15,6 +15,15 @@ export function formatMoment(locale: string, moment: Date | string): string {
   );
 }
 
+/** A time of day, «10:20», on the member's own clock like `formatMoment`. */
+export function formatClock(locale: string, moment: Date | string): string {
+  return wholeTimes(
+    new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(
+      typeof moment === "string" ? new Date(moment) : moment,
+    ),
+  );
+}
+
 /**
  * When the month's AI replies renew, as a date only (spec 035 FR-038): «1 de enero», "January 1".
  * Read in Costa Rica time, where the month starts, whatever the member's own time zone.

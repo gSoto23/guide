@@ -308,6 +308,9 @@ detail after `?r=`. The guest taps it and the guide opens, with nothing to type.
 - **FR-H09**: The house link MUST no longer show a Benefits code without a session. The guide's and
   Benefits' code is the session stay's own. The rule that picked the house's current stay stays only
   for the host's «Hoy» card.
+- **FR-H09a**: The host's «Vista previa» MUST open on «Huésped durante su estadía» when its address
+  names no view, so a host checking the guide sees all of it. «Cualquiera con el QR de la casa»
+  stays one choice away (`view=property`), and every choice writes its view in the address.
 - **FR-H10**: A stay link MUST allow at most 30 devices (one constant, which the host's status also
   reads). A TV's own cookie takes none; a phone that scans the TV's QR takes one.
 - **FR-H11**: Compartir MUST show «Mensaje automático» (Airbnb, Booking.com and Vrbo tabs), «Enlace

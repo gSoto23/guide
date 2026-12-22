@@ -59,7 +59,8 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   await expect(page.getByRole("heading", { name: "Casa Colibrí · Vista previa" })).toBeVisible();
   // Spec 035 R3: on a phone «Ver como» is a select.
   const views = page.getByRole("combobox", { name: "Ver como" });
-  await expect(views).toHaveValue("property");
+  // Spec 040 FR-H09a: with no view in the address, the preview is the guest during their stay.
+  await expect(views).toHaveValue("stay");
   // The longest name fits whole, with room for the arrow, on the narrowest phones. Measured in
   // Arial, as wide as the iPhone's and Android's own fonts (CI's default font is wider).
   for (const width of [320, 375]) {
@@ -86,9 +87,6 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   // 032c staging F1: a `srcdoc` document, so the map's request carries the portal's origin as
   // the referrer that the Maps key allows (a frame without `src` sends none).
   expect(page.frames().some((frame) => frame.url() === "about:srcdoc")).toBe(true);
-  // Spec 040 FR-H05: anyone with the house's QR gets the house and Emergencias, nothing else.
-  await expect(guest.getByText("Abre el enlace que te envió tu anfitrión")).toBeVisible();
-  await expect(guest.locator("details.arrival")).toHaveCount(0);
 
   // The skip link stays inside the frame.
   await guest.getByRole("link", { name: "Saltar al contenido" }).focus();
@@ -97,8 +95,6 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
 
   // With the stay link: a sample stay in «Llegada», whose rows open their sheets inside the
   // preview, as for a guest (spec 036b).
-  await views.selectOption({ label: "Huésped durante su estadía" });
-  await expect(page).toHaveURL(/view=stay/);
   await expect(stayDays(guest)).toContainText("→");
   const arrival = guest.locator("details.arrival");
   await arrival.getByRole("link", { name: /^Cómo llegar/ }).click();
@@ -117,6 +113,12 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   await expect(guest.getByText("••••").first()).toBeVisible();
   await guest.getByRole("banner").getByRole("link", { name: "Inicio" }).click();
   await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
+
+  // Spec 040 FR-H05: anyone with the house's QR gets the house and Emergencias, nothing else.
+  await views.selectOption({ label: "Cualquiera con el QR de la casa" });
+  await expect(page).toHaveURL(/view=property/);
+  await expect(guest.getByText("Abre el enlace que te envió tu anfitrión")).toBeVisible();
+  await expect(guest.locator("details.arrival")).toHaveCount(0);
 
   await views.selectOption({ label: "Huésped que ya se fue" });
   await expect(page).toHaveURL(/view=outside/);
