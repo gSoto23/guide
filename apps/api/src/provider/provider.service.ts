@@ -61,7 +61,8 @@ export class ProviderService {
   }
 
   /** `GET /v1/provider/me`: activates pending accesses and stamps the visit (R2). */
-  async me(userId: string): Promise<ProviderMe> {
+  async me(person: { id: string; name: string; email: string }): Promise<ProviderMe> {
+    const userId = person.id;
     const { rows } = await this.tx.execute<TouchRow>(sql`SELECT * FROM app_provider_touch()`);
     for (const row of rows.filter((candidate) => candidate.activated)) {
       // SEC-16: once the activation is saved; the business and role only, never the email.
@@ -88,6 +89,8 @@ export class ProviderService {
         businessStatus: row.business_status,
         welcomed: row.welcomed,
       })),
+      // Spec 039: the frame names who is signed in; their own name and email only.
+      person: { name: person.name, email: person.email },
       // The same Guidesk contact hosts write to about plans (feature 011).
       contactEmail: this.config.PLAN_CONTACT_EMAIL ?? null,
     };

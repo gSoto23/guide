@@ -2,7 +2,7 @@ import { Controller, Get, Header, HttpCode, Post, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import type { ProviderBusiness, ProviderMe } from "@guidesk/contracts";
 import { ProviderAction } from "./access.guard.js";
-import { providerCaller, providerUserId } from "./caller.js";
+import { providerCaller, providerPerson } from "./caller.js";
 import { ProviderService } from "./provider.service.js";
 
 /** The caller and the chosen business (spec 029 US1, contracts/provider-api.md). */
@@ -13,7 +13,7 @@ export class ProviderController {
   @Get("me")
   @Header("Cache-Control", "no-store")
   me(@Req() request: FastifyRequest): Promise<ProviderMe> {
-    return this.provider.me(providerUserId(request));
+    return this.provider.me(providerPerson(request));
   }
 
   @Get("businesses/:businessId")

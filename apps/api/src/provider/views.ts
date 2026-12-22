@@ -37,6 +37,7 @@ export function purchaseView(
         : null,
     cancelled: row.cancelledAt !== null,
     hasInvoice: photoStatus === "ready",
+    hasPhoto: row.invoicePhotoId !== null,
     registeredByMe: row.registeredBy === caller.accessId,
   };
 }

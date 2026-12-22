@@ -527,7 +527,12 @@ describe("corrections and cancellations (FR-020, AC-SEC-007)", () => {
     const created = await call(caja, "POST", "/purchases", noPhoto);
     expect(created.statusCode, created.body).toBe(201);
     const view = created.json<ProviderPurchaseView>();
-    expect(view).toMatchObject({ totalCrc: 18_000, points: 18, hasInvoice: false });
+    expect(view).toMatchObject({
+      totalCrc: 18_000,
+      points: 18,
+      hasInvoice: false,
+      hasPhoto: false,
+    });
     expect(await pointsOf(code)).toEqual([18]);
     const stored = async () =>
       (
@@ -567,6 +572,8 @@ describe("corrections and cancellations (FR-020, AC-SEC-007)", () => {
     const own = await photo(caja, validationId);
     const added = await call(caja, "PATCH", `/purchases/${view.purchaseId}`, { photoId: own });
     expect(added.statusCode, added.body).toBe(200);
+    // Spec 039: the panel's «Sin foto» goes once a photo is given, before the worker cleans it.
+    expect(added.json<ProviderPurchaseView>()).toMatchObject({ hasPhoto: true, hasInvoice: false });
     expect(await stored()).toBe(own);
     const after = await adminCall(ctx, staff, "GET", `/purchases/${view.purchaseId}`);
     expect(after.json<{ hasPhoto: boolean }>().hasPhoto).toBe(true);
@@ -652,6 +659,11 @@ describe("GET …/purchases and the invoice (FR-022, FR-043)", () => {
     });
     expect(list!.day).toBe(dayIn(LIMA, 0));
     expect(list!.purchases.map((item) => item.purchaseId)).toContain(created.purchaseId);
+    expect(list!.purchases.find((item) => item.purchaseId === created.purchaseId)?.hasPhoto).toBe(
+      true,
+    );
+    // Spec 039: «Canjes» is empty at a business that redeemed nothing.
+    expect(list!.redemptions).toEqual([]);
     expect(list!.pendingValidations.map((item) => item.validationId)).toEqual([pending]);
     expect(list!.totals).toEqual({
       count: list!.purchases.filter((item) => !item.cancelled).length,
@@ -660,7 +672,8 @@ describe("GET …/purchases and the invoice (FR-022, FR-043)", () => {
     const baseline = await count(() =>
       call(dueno, "GET", `/validations/00000000-0000-4000-8000-000000000000`),
     );
-    expect(queries - (baseline - 1)).toBeLessThanOrEqual(4);
+    // Spec 039 adds the day's redemptions: one more query.
+    expect(queries - (baseline - 1)).toBeLessThanOrEqual(5);
     const yesterday = await call(dueno, "GET", `/purchases?day=${dayIn(LIMA, -1)}`);
     expect(yesterday.json<ProviderPurchases>().purchases).toEqual([]);
   });

@@ -25,6 +25,8 @@ export interface ProviderAccess {
 
 export interface ProviderMe {
   accesses: ProviderAccess[];
+  /** Spec 039: the signed-in person, for the panel's frame (their own name and email only). */
+  person: { name: string; email: string };
   /**
    * Guidesk's contact address for «¿Una compra mal registrada? Avísale a Guidesk» (FR-037); null
    * until it is configured.
@@ -110,7 +112,10 @@ export interface ProviderPurchaseView {
   /** The end of the correction window while the caller may still correct it; else null. */
   correctableUntil: string | null;
   cancelled: boolean;
+  /** A cleaned photo is ready to open. */
   hasInvoice: boolean;
+  /** Spec 039 FR-030: the business gave a receipt photo; «Sin foto» otherwise. */
+  hasPhoto: boolean;
   registeredByMe: boolean;
 }
 
@@ -192,10 +197,21 @@ export interface ProviderPendingValidation {
   registrableUntil: string;
 }
 
+/** A redemption of the day on Compras' «Canjes» (spec 039): no cost, like the redemption page. */
+export interface ProviderDayRedemption {
+  redemptionId: string;
+  code: string;
+  createdAt: string;
+  points: number;
+  items: Array<{ name: string; points: number }>;
+}
+
 export interface ProviderPurchases {
   day: string;
   purchases: ProviderPurchaseView[];
   pendingValidations: ProviderPendingValidation[];
+  /** Spec 039: the day's redemptions, newest first. */
+  redemptions: ProviderDayRedemption[];
   totals: { count: number; salesCrc: number };
 }
 
