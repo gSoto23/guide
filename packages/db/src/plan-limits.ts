@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   EMPTY_MIX,
+  exampleReplyCeiling,
   isPaidPlan,
   isPlan,
   limitBasis,
@@ -38,6 +39,11 @@ export interface WorkspaceLimitInputs {
    * see charges, so only managers and jobs may use the reply cap.
    */
   paymentFailed: boolean;
+  /**
+   * The workspace holds the stage's public example stay (spec 039): its month's reply cap never
+   * passes `EXAMPLE_STAY.repliesPerMonth`, and its top-ups never answer.
+   */
+  publicExample: boolean;
 }
 
 const numberOrNull = (value: unknown): number | null =>
@@ -67,6 +73,7 @@ export async function workspaceLimitInputs(
     media_storage_limit_mb: number | null;
     mix: Record<string, number> | null;
     payment_failed: boolean;
+    public_example: boolean;
   }>(sql`
     SELECT w.status, w.ai_reply_monthly_limit, w.pro_price_cents, w.business_price_cents,
            w.extra_property_plan, w.guide_ai_daily_limit, w.media_storage_limit_mb,
@@ -76,7 +83,9 @@ export async function workspaceLimitInputs(
                      GROUP BY p.plan) c) AS mix,
            EXISTS (SELECT 1 FROM plan_charge ch
                     WHERE ch.workspace_id = w.id AND ch.failed_on IS NOT NULL
-                      AND ch.resolved_on IS NULL) AS payment_failed
+                      AND ch.resolved_on IS NULL) AS payment_failed,
+           EXISTS (SELECT 1 FROM stay s
+                    WHERE s.workspace_id = w.id AND s.public_example) AS public_example
       FROM workspace w
      WHERE w.id = ${workspaceId}`);
   const row = result.rows[0];
@@ -93,15 +102,20 @@ export async function workspaceLimitInputs(
     guideAiDailyLimit: numberOrNull(row.guide_ai_daily_limit),
     mediaStorageLimitMb: numberOrNull(row.media_storage_limit_mb),
     paymentFailed: row.payment_failed,
+    publicExample: row.public_example,
   };
 }
 
-/** The month's AI reply cap (spec 034a FR-006, 034b FR-020): 50 while unpaid, the custom cap or the plans' sum. */
+/**
+ * The month's AI reply cap (spec 034a FR-006, 034b FR-020): 50 while unpaid, the custom cap or the
+ * plans' sum; in the public example's workspace never above its ceiling (spec 039).
+ */
 export function replyLimit(inputs: WorkspaceLimitInputs): {
   limit: number;
   source: ReplyCapSource;
 } {
-  return replyCap(inputs.mix, inputs.aiReplyMonthlyLimit, inputs.paymentFailed);
+  const cap = replyCap(inputs.mix, inputs.aiReplyMonthlyLimit, inputs.paymentFailed);
+  return inputs.publicExample ? { ...cap, limit: exampleReplyCeiling(cap.limit) } : cap;
 }
 
 /** The account's prices per house (spec 034a FR-012). */

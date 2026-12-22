@@ -8,7 +8,16 @@ import {
   type PostChatMessageBody,
   type PostChatMessageResponse,
 } from "@guidesk/contracts";
-import { chatMessage, conversation, guide, guideVersion, workspace } from "@guidesk/db";
+import {
+  chatMessage,
+  conversation,
+  guide,
+  guideVersion,
+  monthlyAiReplies,
+  replyLimit,
+  workspace,
+  workspaceLimitInputs,
+} from "@guidesk/db";
 import {
   emergencyNumberFor,
   EXAMPLE_STAY,
@@ -17,6 +26,7 @@ import {
   JOB_QUEUES,
   suggestionKeys,
   type ChatReplyJob,
+  type ExampleStayChatCap,
   type GuideSnapshot,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
@@ -142,9 +152,12 @@ export class GuestChatService {
     }
 
     const stayId = device.stayId;
-    // Spec 039 (design D5 §4): the public example stay's own daily caps, on top of the limits above.
-    // Past either one, the fixed answer below and no model call, so no reply is counted.
-    const capped = device.publicExample && !(await this.exampleAllows(cookieHash, stayId));
+    // Spec 039 (design D5 §4): the public example stay's month ceiling and its own daily caps, on
+    // top of the limits above. Past any of them, its fixed answer and no model call, so no reply
+    // is counted.
+    const capped = device.publicExample
+      ? await this.exampleCap(target.workspaceId, cookieHash, stayId)
+      : null;
 
     const stored = await this.context.db.transaction(async (tx) => {
       // The upsert locks the conversation row, so concurrent messages get consecutive numbers.
@@ -190,7 +203,7 @@ export class GuestChatService {
           seq: next!.seq + 1,
           author: "assistant",
           kind: "pause",
-          body: EXAMPLE_STAY_CHAT_LIMIT_TEXT[body.language],
+          body: EXAMPLE_STAY_CHAT_LIMIT_TEXT[capped][body.language],
         });
       }
       return { conversationId: conv!.id, message };
@@ -229,22 +242,31 @@ export class GuestChatService {
   }
 
   /**
-   * One message of the public example stay's day, for this device (its chat cookie) and for the
-   * stay: false when either cap is reached (spec 039, `EXAMPLE_STAY`).
+   * The public example stay's cap a message meets, if any (spec 039, `EXAMPLE_STAY`). First the
+   * month's ceiling for its workspace, which no top-up lifts; then one message of the day for this
+   * device (its chat cookie) and for the stay. The worker checks the ceiling again before its model
+   * call.
    */
-  private async exampleAllows(cookieHash: string, stayId: string): Promise<boolean> {
+  private async exampleCap(
+    workspaceId: string,
+    cookieHash: string,
+    stayId: string,
+  ): Promise<ExampleStayChatCap | null> {
+    const inputs = await workspaceLimitInputs(this.context.db, workspaceId);
+    const used = await monthlyAiReplies(this.context.db, workspaceId);
+    if (!inputs || used >= replyLimit(inputs).limit) return "month";
     const device = await this.rateLimit.consume(
       `chat:example:device:${cookieHash}`,
       EXAMPLE_STAY.chatMessagesPerDevice,
       EXAMPLE_WINDOW_SECONDS,
     );
-    if (!device.allowed) return false;
+    if (!device.allowed) return "day";
     const stay = await this.rateLimit.consume(
       `chat:example:stay:${stayId}`,
       EXAMPLE_STAY.chatMessagesPerStay,
       EXAMPLE_WINDOW_SECONDS,
     );
-    return stay.allowed;
+    return stay.allowed ? null : "day";
   }
 
   private async intro(target: GuestTarget): Promise<GuestChat["intro"]> {

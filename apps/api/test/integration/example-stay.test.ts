@@ -31,8 +31,8 @@ import { createTestApp } from "./test-app.js";
  * The stage's public example stay (spec 039, design D5 and the auditor's review): its link is on the
  * public home, so anyone opens it. No device limit, but 10 new devices per network an hour and
  * 24-hour sessions (condition 1); every guest write refused but the five allowed, listed from the
- * router (answer (b)); the chat's own daily caps with a fixed answer and no reply queued; and the
- * portal can't change the stay, only its link. Fictional data only.
+ * router (answer (b)); the chat's month ceiling and its own daily caps, each with a fixed answer and
+ * no reply queued; and the portal can't change the stay, only its link. Fictional data only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -318,7 +318,7 @@ describe("the example stay's chat (design D5 §4)", () => {
     ).json() as GuestChat;
     expect(chat.messages.at(-1)).toMatchObject({
       author: "assistant",
-      body: EXAMPLE_STAY_CHAT_LIMIT_TEXT.es,
+      body: EXAMPLE_STAY_CHAT_LIMIT_TEXT.day.es,
     });
     expect(chat.conversation?.pending).toBe(false);
 
@@ -339,6 +339,59 @@ describe("the example stay's chat (design D5 §4)", () => {
       published.propertyId,
     ]);
     expect(usage.rows).toEqual([]);
+  });
+
+  it("answers past the month's 200 replies with its fixed text, and no pack or staff reply lifts it", async () => {
+    // A custom cap from staff, a bought pack and replies given by staff: none passes the ceiling.
+    await db.query(`UPDATE workspace SET ai_reply_monthly_limit = 1000 WHERE id = $1`, [
+      team.workspaceId,
+    ]);
+    await db.query(
+      `INSERT INTO ai_top_up (workspace_id, replies_granted, note)
+       VALUES ($1, 100, 'Paquete de prueba'), ($1, 500, 'Respuestas de prueba dadas por Guidesk')`,
+      [team.workspaceId],
+    );
+    // The month's replies at the ceiling, on today's Costa Rica day.
+    await db.query(
+      `INSERT INTO chat_usage_daily (workspace_id, property_id, day, replies)
+       VALUES ($1, $2, (now() AT TIME ZONE 'America/Costa_Rica')::date, $3)`,
+      [team.workspaceId, published.propertyId, EXAMPLE_STAY.repliesPerMonth],
+    );
+    try {
+      const device: Device = { stay: await exampleDevice() };
+      const asked = await say(device, "¿Hay parqueo?");
+      expect(asked.pending).toBe(false);
+      // No reply job, so no model call.
+      expect(await queued(asked.clientId)).toBe(0);
+      const chat = (
+        await guest(ctx, "GET", `/api/v1/guest/chat?publicId=${published.publicId}`, {
+          cookie: `${device.stay}; ${device.chat}`,
+        })
+      ).json() as GuestChat;
+      // The month's text, though the stay's daily cap above is also reached.
+      expect(chat.messages.at(-1)).toMatchObject({
+        author: "assistant",
+        body: EXAMPLE_STAY_CHAT_LIMIT_TEXT.month.es,
+      });
+      // Nothing counted, and no top-up spent.
+      const usage = await db.query<{ replies: number }>(
+        `SELECT coalesce(sum(replies), 0)::int AS replies FROM chat_usage_daily
+          WHERE workspace_id = $1`,
+        [team.workspaceId],
+      );
+      expect(usage.rows[0]!.replies).toBe(EXAMPLE_STAY.repliesPerMonth);
+      const spent = await db.query<{ used: number }>(
+        `SELECT coalesce(sum(replies_used), 0)::int AS used FROM ai_top_up WHERE workspace_id = $1`,
+        [team.workspaceId],
+      );
+      expect(spent.rows[0]!.used).toBe(0);
+    } finally {
+      await db.query(`DELETE FROM chat_usage_daily WHERE workspace_id = $1`, [team.workspaceId]);
+      await db.query(`DELETE FROM ai_top_up WHERE workspace_id = $1`, [team.workspaceId]);
+      await db.query(`UPDATE workspace SET ai_reply_monthly_limit = NULL WHERE id = $1`, [
+        team.workspaceId,
+      ]);
+    }
   });
 });
 
