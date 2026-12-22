@@ -1,60 +1,88 @@
 <!-- base: https://staging.guidesk.io -->
 # Portal del equipo Guidesk
 
-Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontrada». Si no te dieron este acceso, salta esta parte.
+Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la página de error 404, como si la dirección no existiera. Si no te dieron este acceso, salta esta parte.
 
-- **Para entrar:** «Mi cuenta» → «Tus otros accesos» → «Admin Guidesk».
-- **Passkey:** la pide cada 12 horas, y otra vez antes de mover dinero o permisos. Abajo dice «pide passkey» en esos casos.
-- **«Incluir demo»:** los datos de la demo están escondidos. Marca esta casilla en cada página para verlos.
+- **Quién lo prueba:** solo los administradores de Guidesk. Los socios no tienen este acceso.
+- **Para entrar:** «Mi cuenta» → «Tus otros accesos» → «Admin Guidesk». Si tu cuenta no tiene espacio de trabajo, entras directo aquí al iniciar sesión.
+- **Passkey:** el portal la pide cada 12 horas. Sin passkey, sale «Necesitas una passkey» con el botón «Agregar una passkey». Las acciones marcadas abajo con (pide passkey) la piden otra vez si no la confirmaste en los últimos 10 minutos.
+- **«Usuarios»:** solo la cuenta principal (la del fundador) agrega o quita administradores. Los demás administradores ven la página sin botones.
 
-> **Con datos reales, aquí solo se mira.** Corrige, anula, cobra o paga únicamente lo que tenga la etiqueta «Demo».
+> **Todo es de prueba, pero es compartido.** Lo que cambies aquí lo ven en sus guías y paneles todas las personas que prueban. Si cambias una oferta, un estado o un plan, déjalo como estaba.
 
-![Resumen con «Incluir demo» marcado](../img/staff-resumen-d.jpg)
+**Los datos de prueba del portal:**
+- Siete comercios en dos zonas. En Santa Teresa: «Marisquería Brisa», «Artesanía El Guayabo», «Café y Cacao La Loma», «Soda La Ceiba» y «Heladería Las Garzas». En La Fortuna: «Bosque Nuboso Tours» y «Volcán Aventura».
+- «Bosque Nuboso Tours» tiene un aviso. «Volcán Aventura» no tiene oferta. «Heladería Las Garzas» está fuera de la red.
+- «Soda La Ceiba» es el comercio de la cuenta de comercio de prueba. Los dueños de los otros comercios son ficticios: los correos que Guidesk les manda no le llegan a nadie.
+- Unas dos docenas de compras de los últimos meses. Cuatro se registraron sin foto de la factura.
+- Además de «Casas de prueba», hay cinco cuentas de anfitrión ficticias. Todas dicen «(prueba)» en el nombre. Sirven para ver una tarjeta que falla, una cuenta al tope y los pagos en cada estado.
+
+## Cómo se ve el portal
+
+- **En computadora (desde 1024 px):** el menú está a la izquierda. Arriba, «Resumen». Debajo, tres grupos: «Red» (Comercios, Souvenirs y Compras), «Dinero» (Cobros y Pagos) y «Personas» (Cuentas y Usuarios).
+- **Números en el menú:** al lado de Compras, Cobros y Cuentas sale cuántas cosas esperan. Si no espera nada, no sale número.
+- **Pie del menú:** «Portal de anfitrión», tu nombre con «Equipo Guidesk · Admin Guidesk» y «Cerrar sesión». El pie siempre se ve, aunque la ventana sea baja. El menú de arriba se desliza por debajo del pie y se desvanece.
+- **En el teléfono:** la barra de abajo tiene Resumen, Comercios, Compras (con su número) y «Más». «Más» abre Souvenirs, Cobros, Pagos, Cuentas, Usuarios, «Portal de anfitrión» y «Cerrar sesión».
+- Qué probar:
+  - Pon la ventana de la computadora en 1280 × 640 → «Cerrar sesión» se sigue viendo abajo y el menú se desliza.
+  - Pon el navegador al 200 % → «Más» abre una lista que se desliza, con «Cerrar sesión» al final.
+  - Revisa una compra en Compras y cambia de página → el número de Compras en el menú baja.
+  - Toca «Cerrar sesión» → sales del portal.
+- Cuidado: si tu cuenta no tiene espacio de trabajo, «Portal de anfitrión» te trae de vuelta a Resumen.
 
 ## Páginas del equipo
 
 ### Resumen del equipo
 - URL: `/es/admin`
-- Para qué sirve: ver el mes de la red y lo que falta atender.
+- Para qué sirve: ver el mes de la red y lo que falta atender hoy.
 - Cómo se llega: «Resumen».
 - Cómo funciona:
-  - Elige el mes en «Mes» (el actual o los 12 anteriores).
-  - Mira las cuatro cifras y «Ventas por comercio».
-  - En «Pendientes», toca una fila para ir a resolverla.
+  - Elige el mes en el selector de arriba (el actual o uno anterior).
+  - Arriba hay cuatro números: «Ventas en la red», «Comisiones», «Comercios activos» y «Cuentas de anfitriones».
+  - «Por atender» lista solo lo que espera hoy. Toca una fila para ir a resolverla.
+  - Abajo están «Ventas por comercio» y «Cómo se reparte la comisión» entre Guidesk y los anfitriones.
 - Datos que muestra y de dónde vienen:
-  - «Compras del mes» y «Ventas en la red» → lo escribe el comercio al registrar
-  - «Comisiones» y la parte de los anfitriones y la de Guidesk → calculado por Guidesk
-  - «Comercios en la red» → lo escribe staff
-  - «Pendientes» → calculado por Guidesk, al día de hoy
+  - «Ventas en la red» y número de compras → lo escribe el comercio al registrar
+  - «Comisiones» y su reparto → calculado por Guidesk
+  - «Comercios activos» → calculado por Guidesk (no cuenta los incompletos; debajo dice cuántos tienen aviso y cuántos están incompletos)
+  - «Cuentas de anfitriones» y casas → lo escribe el anfitrión
+  - «Por atender» → calculado por Guidesk, al día de hoy
 - Solo lectura: todo.
 - Qué probar:
-  - Marca «Incluir demo» → las cifras suben.
-  - Registra una compra en un comercio demo y recarga con «Incluir demo» → suben compras y ventas.
-  - Toca «Facturas por revisar» → abre esa pestaña.
-  - Cambia a un mes anterior → cambian las cifras, pero no «Pendientes».
+  - Abre Resumen → en «Por atender» sale «1 huésped dice que falta una compra», con «Café y Cacao La Loma · cerca de ₡12 000».
+  - Toca «Revisar» en la fila de compras por revisar → abre Compras en «Por revisar».
+  - Busca en «Por atender» una fila de compras sin foto → no hay: una compra sin foto no es un aviso.
+  - Cambia a un mes anterior → cambian los números y las ventas, pero no «Por atender».
+  - Elige un mes sin compras → «No hubo compras en este mes.»
 
-### Comercios y ofertas
+### Comercios
 - URL: `/es/admin/businesses`
-- Para qué sirve: ver los comercios de la red.
+- Para qué sirve: ver los comercios de la red y su estado.
 - Cómo se llega: «Comercios».
 - Cómo funciona:
-  - Filtra con «Todos», «Activos», «Avisados» y «Fuera».
-  - Toca un comercio para abrirlo. En computadora se abre a la derecha.
+  - Filtra con «Todos», «Activos», «Con aviso», «Incompletos» y «Fuera». Cada uno dice cuántos hay.
+  - Filtra por zona («Todas las zonas») o busca con «Buscar comercio».
+  - En computadora es una tabla: comercio, «Descuento al huésped», «Comisión», ventas del mes y «Estado». En el teléfono, una tarjeta por comercio.
+  - Toca un comercio para abrir su página.
   - «Nuevo comercio» agrega uno.
 - Datos que muestra y de dónde vienen:
-  - Nombre, categoría y estado → lo escribe staff
+  - Nombre, categoría, oferta y estado → lo escribe staff
   - Zona → calculado por Guidesk con el pin del mapa
-  - «Faltan datos» → calculado por Guidesk (pin, oferta o foto)
+  - «Incompleto» y «Falta …» → calculado por Guidesk (pin, oferta o foto)
+  - Ventas del mes → lo escribe el comercio al registrar
 - Solo lectura: la lista.
 - Qué probar:
-  - Sin «Incluir demo» → no salen los comercios demo; con ella, salen con la etiqueta «Demo».
-  - Filtra por «Avisados» → solo salen los que tienen aviso.
-  - Busca uno sin oferta → muestra «Faltan datos».
+  - Abre la página → arriba dice «6 en la red» y salen los siete comercios.
+  - Toca «Con aviso» → solo «Bosque Nuboso Tours».
+  - Toca «Incompletos» → solo «Volcán Aventura», con «Falta la oferta».
+  - Toca «Fuera» → solo «Heladería Las Garzas», con «Fuera de la red».
+  - Elige la zona La Fortuna → solo los dos comercios de La Fortuna.
+  - Busca un nombre que no existe → «Ningún comercio con estos filtros.»
 
 ### Nuevo comercio
 - URL: `/es/admin/businesses/new`
 - Para qué sirve: agregar un comercio a la red.
-- Cómo se llega: «Comercios» → «Nuevo comercio».
+- Cómo se llega: «Comercios» → «Nuevo comercio» (teléfono: «Nuevo»).
 - Cómo funciona:
   - Llena nombre, categoría (Comida, Tours o Souvenirs), dirección y, si quieres, la fecha del contrato.
   - Pon el pin en «Ubicación en el mapa».
@@ -71,108 +99,131 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
   - Marca «Recibe reservas por WhatsApp» sin número → «Escribe el número para recibir reservas.»
   - Pon la misma hora de apertura y cierre → «La hora de cierre no puede ser igual a la de apertura.»
   - Mueve el pin a otra zona → cambia «Zona: …»; fuera de las zonas, «Sin zona».
-- Cuidado: lo que se crea aquí no es demo, sale en las guías reales y no se puede borrar. Prueba solo los avisos del formulario, sin tocar «Crear comercio» con todo lleno.
+- Cuidado: un comercio creado no se puede borrar. Con oferta, sale en las guías de las casas de su zona. Prueba solo los avisos del formulario, sin tocar «Crear comercio» con todo lleno.
 
-### Detalle de un comercio
+### Página de un comercio
 - URL: `/es/admin/businesses/<comercio>`
-- Para qué sirve: manejar los datos, la oferta, los accesos y el estado de un comercio.
+- Para qué sirve: manejar los datos, la oferta, las fotos, los accesos y el estado de un comercio.
 - Cómo se llega: «Comercios» → toca uno.
 - Cómo funciona:
-  - «Editar» cambia los datos → «Guardar cambios».
-  - «Oferta»: escribe el descuento al huésped, la comisión de Guidesk, la parte del anfitrión y la condición; elige «Ahora, al guardar» o «En otra fecha» → «Guardar oferta» (pide passkey).
-  - «Accesos al panel»: «+ Agregar» → correo y rol → «Agregar acceso» (pide passkey).
-  - «Fotos»: «Agregar foto» (hasta 6), «Antes», «Después» y «Quitar».
-  - «Mandar aviso», «Sacar de la red» (pide passkey) y «Volver a activar» cambian el estado.
+  - Arriba: la foto, el estado y una línea con categoría, zona y contrato. Al lado, «Editar» y el menú «…».
+  - El menú «…» cambia el estado: «Mandar aviso», «Volver a activar» y, en rojo, «Sacar de la red» (pide passkey).
+  - «Oferta» muestra tres cuadros: «descuento al huésped», «para Guidesk» y «para el anfitrión». «Cambiar oferta» abre el editor: elige «Ahora, al guardar» o «En otra fecha» → «Guardar oferta» (pide passkey).
+  - «Fotos» dice «N de 6». Para cambiarlas, toca «Agregar o quitar»: salen «Agregar foto», «Antes», «Después» y «Quitar». «Listo» cierra.
+  - «Datos del comercio» muestra dirección, redes y reservas. Con reservas apagadas dice «Reservas por WhatsApp apagadas» y que se encienden en «Editar», con el número del comercio.
+  - A la derecha: ventas y comisión del mes, el último estado de cuenta y «Ver compras».
+  - «Quién entra al panel»: «Agregar persona» → correo y rol (Dueño o Caja) → «Agregar acceso» (pide passkey). Cada persona tiene su menú «…» para cambiar el rol o «Quitar» (pide passkey).
+  - «Historial» muestra los tres cambios más recientes. «Ver todo» muestra el resto.
 - Datos que muestra y de dónde vienen:
   - Datos, fotos, oferta y accesos → lo escribe staff
-  - «El comercio paga X» → calculado por Guidesk (comisión más parte del anfitrión)
+  - «El comercio paga …» → calculado por Guidesk (comisión más parte del anfitrión)
+  - Ventas, comisión y último estado de cuenta → calculado por Guidesk con las compras del comercio
   - Última visita de cada acceso → actividad del comercio
   - Reservas confirmadas sin compra y zona → calculado por Guidesk
-- Solo lectura: «Versiones anteriores» de la oferta y «Historial».
+- Solo lectura: «Versiones anteriores» de la oferta, las ventas del mes y el «Historial».
 - Qué probar:
-  - Guarda una oferta de 10 % «Ahora, al guardar» → el panel del comercio muestra 10 %.
-  - Pon comisiones que sumen más de 50 % → no deja guardar.
-  - Agrega un acceso → «Pendiente: todavía no entra al panel»; cuando la persona entra, dice «Activa».
+  - Abre «Soda La Ceiba» → la oferta dice 10 % al huésped, 7 % para Guidesk y 5 % para el anfitrión: «El comercio paga 12 % de cada compra. Vigente desde el …»
+  - Abre «Volcán Aventura» → «Falta la oferta» y «Sin oferta todavía. Sin oferta, el comercio no aparece en las guías.»
+  - Abre «Bosque Nuboso Tours» → el aviso dice «Aviso: No registró 3 compras».
+  - En «Cambiar oferta», pon comisiones que sumen más de 50 % → «Las dos comisiones juntas no pueden pasar de 50 %.»
+  - Agrega un acceso con un correo tuyo de prueba → sale «Pendiente»; cuando esa persona entra al panel, dice «Activo».
   - Agrega el mismo correo otra vez → «Ese correo ya tiene acceso a este comercio.»
-  - Toca «Mandar aviso» con un motivo → «Aviso guardado.» y el panel del comercio muestra «Tu comercio tiene un aviso.»
-- Cuidado: los comercios demo son de todos, así que deja la oferta y el estado como estaban. «Sacar de la red» lo quita de las guías y bloquea sus accesos. Quitar una foto y cambiar un rol son inmediatos. Guidesk no manda correos en esta página: avísale tú a la persona que le diste acceso.
+  - Toca «Ver compras» → abre Compras con las compras de ese comercio.
+- Cuidado: «Sacar de la red» quita el comercio de las guías y bloquea sus accesos. Quitar una foto y cambiar un rol son inmediatos. Guidesk no manda correos desde esta página: avísale tú a la persona que agregaste. No cambies «Soda La Ceiba»: con ese comercio se prueba el panel de comercio.
 
-### Catálogo de souvenirs
+### Souvenirs
 - URL: `/es/admin/souvenirs`
 - Para qué sirve: definir qué se puede canjear con puntos y en qué tienda.
 - Cómo se llega: «Souvenirs» (teléfono: «Más» → «Souvenirs»).
 - Cómo funciona:
-  - «Nuevo souvenir»: tienda, nombre, puntos, costo acordado, foto y estado → «Crear souvenir».
-  - «Editar» cambia cualquier dato → «Guardar cambios».
-  - Para quitarlo del catálogo, ponlo en «Pausado».
+  - Los souvenirs salen en tarjetas, agrupados por tienda. Cada tarjeta tiene foto, puntos, «Guidesk paga ₡…» y su estado («Activo» o «Pausado»).
+  - Filtra con «Todos», «Activos» y «Pausados», o por tienda («Todas las tiendas»).
+  - «Nuevo souvenir» o «Agregar a esta tienda»: tienda, nombre, puntos, costo acordado, foto y estado → «Crear souvenir».
+  - Toca una tarjeta para editarla → «Guardar cambios».
+  - Para quitar un souvenir del catálogo, ponlo en «Pausado».
 - Datos que muestra y de dónde vienen:
   - Todo → lo escribe staff
-- Solo lectura: Nada. No se puede borrar, solo pausar.
+- Solo lectura: nada. No se puede borrar, solo pausar.
 - Qué probar:
-  - Crea uno en una tienda demo, con «Prueba» en el nombre → «… agregado al catálogo.» y sale en «Canjear puntos» de esa tienda.
+  - Abre la página → «Artesanía El Guayabo» tiene 4 souvenirs y «Café y Cacao La Loma» tiene 2.
+  - Toca «Pausados» → solo «Juego de cuencos de madera».
+  - Crea uno con «Prueba» en el nombre → «… agregado al catálogo.» y sale en «Canjear puntos» de esa tienda.
   - Escribe 0 puntos → «Escribe un número entero de 1 a 100 000.»
   - Escribe un costo de ₡1 000 001 → «Escribe un monto entero de ₡1 a ₡1 000 000.»
   - Ponlo en «Pausado» al terminar → ya no sale al canjear.
 
-### Compras y auditoría (solo redirige)
+### Compras (solo redirige)
 - URL: `/es/admin/purchases`
-- Para qué sirve: lleva a la pestaña «Avisos».
+- Para qué sirve: lleva a la pestaña «Por revisar».
 - Cómo se llega: «Compras».
 - Cómo funciona:
-  - Abre `/es/admin/purchases/warnings`. Las otras pestañas son «Facturas por revisar», «¿Falta una compra?» y «Todas las compras».
+  - Abre `/es/admin/purchases/invoices`. Las pestañas son «Por revisar», «Avisos», «Faltantes», «Todas» y «Canjes». Las tres primeras dicen cuántas hay.
 - Datos que muestra y de dónde vienen:
   - Nada propio → solo redirige
 - Solo lectura: todo.
 - Qué probar:
-  - Toca «Compras» → se abre «Avisos».
-  - Escribe una pestaña que no existe en la dirección → página no encontrada.
+  - Toca «Compras» → se abre «Por revisar».
+  - Escribe una pestaña que no existe en la dirección → página de error 404.
+
+### Compras: Por revisar
+- URL: `/es/admin/purchases/invoices`
+- Para qué sirve: comparar la foto de la factura con el monto registrado, y revisar las compras sin foto.
+- Cómo se llega: «Compras» → «Por revisar».
+- Cómo funciona:
+  - Primero salen las que tienen algo raro: lejos del comercio, «Llegó tarde», «Hora rara» o «Código con aviso».
+  - Una compra sin foto lleva la etiqueta «Sin foto». No es un aviso: está en la lista como las demás.
+  - «Solo sin foto» deja solo esas. El selector filtra por comercio.
+  - Abre una compra. En computadora se abre a la derecha; en el teléfono, en su propia vista.
+  - El panel muestra la factura al lado del «Monto registrado». Debajo: lo raro, el código, la comisión, cuándo se validó, quién la registró (Dueño o Caja) y la ubicación.
+  - Con foto: «Ver la foto en grande» y «La foto coincide». Sin foto: «Se registró sin la foto de la factura.» y «Marcar revisada».
+  - «Pedir aclaración» le escribe una pregunta al comercio.
+  - El menú «…» del panel tiene «Corregir monto» y «Anular compra» (piden passkey).
+  - «Exportar» descarga la lista.
+- Datos que muestra y de dónde vienen:
+  - Monto, foto y quién registró → lo escribe el comercio
+  - «En el comercio ✓» o «Lejos del comercio, …» → calculado por Guidesk (150 m de distancia)
+  - «Llegó tarde» → calculado por Guidesk (más de 2 horas entre la compra y la llegada)
+  - Comisión → calculado por Guidesk
+  - Pregunta → lo escribe staff
+- Solo lectura: la foto, la ubicación y las horas.
+- Qué probar:
+  - Toca «Solo sin foto» → solo salen compras con «Sin foto».
+  - Abre una compra sin foto → dice «Se registró sin la foto de la factura.» y el botón es «Marcar revisada».
+  - Toca «Marcar revisada» → sale de la lista y el número de la pestaña baja.
+  - Abre una compra con foto y toca «La foto coincide» → sale de la lista.
+  - Abre una compra con «Aclaración pedida» → muestra la pregunta que ya se hizo.
+  - Registra una compra en un comercio con pin lejos de donde estás → sale «Lejos del comercio, …».
+- Cuidado: «Pedir aclaración» manda un correo a los dueños, y se puede pedir una sola vez por compra. Si el comercio es «Soda La Ceiba», el correo le llega a la cuenta de comercio de prueba.
 
 ### Compras: Avisos
 - URL: `/es/admin/purchases/warnings`
 - Para qué sirve: revisar actividad rara de códigos y comercios.
-- Cómo se llega: «Compras» → «Avisos (N)».
+- Cómo se llega: «Compras» → «Avisos».
 - Cómo funciona:
   - Cada aviso dice qué pasó. «Solo avisan: nadie suspende el código.»
+  - Cambia entre «Abiertos» y «Revisados».
   - «Ver compras ›» muestra las compras de ese código.
   - «Marcar revisado» pide una nota y lo cierra.
-  - «Levantar pausa» sale solo si el comercio espera a Guidesk (pide passkey).
+  - «Levantar pausa» sale solo si el comercio está en pausa (pide passkey).
   - Abajo está «Comercios que no registran».
 - Datos que muestra y de dónde vienen:
   - Avisos → calculado por Guidesk: desde 6 compras en un día, desde 16 en toda la validez, 2 en el mismo comercio en 10 minutos, bloqueos y hora rara del teléfono
   - Nota → lo escribe staff
 - Solo lectura: los avisos ya revisados.
 - Qué probar:
+  - Abre «Abiertos» → hay un aviso «La hora del teléfono no cuadra».
+  - Abre «Revisados» → hay otro igual, con su nota.
   - Registra dos compras del mismo código en el mismo comercio en menos de 10 minutos → sale un aviso.
   - Marca un aviso como revisado → pasa a «Revisados» con tu nota.
 - Cuidado: marcar revisado no se puede deshacer.
 
-### Compras: Facturas por revisar
-- URL: `/es/admin/purchases/invoices`
-- Para qué sirve: comparar la foto de la factura con el monto registrado.
-- Cómo se llega: «Compras» → «Facturas por revisar (N)».
-- Cómo funciona:
-  - Primero salen las marcadas: lejos del comercio, «Llegó tarde», «Hora rara» o «Código con aviso».
-  - Abre una y compara con «Ver la foto en grande».
-  - Toca «Factura correcta», o «Pedir aclaración» y escribe la pregunta.
-  - También puedes «Corregir monto» o «Anular compra» (piden passkey).
-- Datos que muestra y de dónde vienen:
-  - Monto y foto → lo escribe el comercio
-  - «En el comercio ✓» o «Lejos del comercio» → calculado por Guidesk (150 m de distancia)
-  - «Llegó tarde» → calculado por Guidesk (más de 2 horas entre la compra y la llegada)
-  - Comisión → calculado por Guidesk
-- Solo lectura: la foto, la ubicación y las horas.
-- Qué probar:
-  - Registra una compra en un comercio con pin lejos de donde estás → sale «Lejos del comercio».
-  - Toca «Factura correcta» → sale de la lista.
-  - Abre una compra demo → «Pedir aclaración» está apagado: «Este comercio no tiene a quién escribir.»
-- Cuidado: «Pedir aclaración» manda un correo a los dueños. Se puede pedir una sola vez por compra.
-
-### Compras: ¿Falta una compra?
+### Compras: Faltantes
 - URL: `/es/admin/purchases/missing`
 - Para qué sirve: atender a huéspedes que no ven una compra en su guía.
-- Cómo se llega: «Compras» → «¿Falta una compra? (N)».
+- Cómo se llega: «Compras» → «Faltantes».
 - Cómo funciona:
   - Cada reporte dice comercio, fecha, monto aproximado y nota del huésped.
+  - Cambia entre «Pendientes» y «Revisados».
   - «Ver compras del código ›» ayuda a encontrarla.
   - «Marcar revisado» pide una nota.
 - Datos que muestra y de dónde vienen:
@@ -180,18 +231,21 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
   - Nota de revisión → lo escribe staff
 - Solo lectura: el reporte.
 - Qué probar:
+  - Abre «Pendientes» → sale el reporte de «Café y Cacao La Loma», cerca de ₡12 000.
+  - Abre «Revisados» → sale el de «Bosque Nuboso Tours», con su nota.
   - Reporta una compra desde la guía de un huésped → sale en «Pendientes».
   - Márcala como revisada → el huésped ve que se revisó, pero no la nota.
 
-### Compras: Todas las compras
-- URL: `/es/admin/purchases/all`
+### Compras: Todas y Canjes
+- URL: `/es/admin/purchases/all` (Canjes: `/es/admin/purchases/all?kind=redemptions`)
 - Para qué sirve: buscar, corregir o anular compras, y revertir canjes.
-- Cómo se llega: «Compras» → «Todas las compras».
+- Cómo se llega: «Compras» → «Todas» o «Canjes».
 - Cómo funciona:
-  - Cambia entre «Compras» y «Canjes».
-  - Filtra por mes y comercio, o busca un «Código» (busca en todos los meses).
-  - Abre una compra para «Corregir monto» o «Anular compra», siempre con un «Motivo» (pide passkey).
+  - Filtra por mes y comercio, o busca un «Código» (busca en todos los meses). Al pasar entre «Todas» y «Canjes», los filtros se quedan.
+  - Una compra sin foto lleva «Sin foto».
+  - Abre una compra. Su menú «…» tiene «Corregir monto» y «Anular compra», siempre con un «Motivo» (pide passkey).
   - Abre un canje para «Revertir canje», con «Motivo» (pide passkey).
+  - En «Todas», «Exportar» descarga la lista.
 - Datos que muestra y de dónde vienen:
   - Compras y fotos → lo escribe el comercio
   - Canjes → actividad de huéspedes y comercio
@@ -200,88 +254,139 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
 - Solo lectura: el historial de cambios.
 - Qué probar:
   - Busca un código que no existe → «No encontramos ese código.»
-  - Corrige una compra demo → antes de confirmar ves el cambio de comisión y de puntos; después queda en «Cambios de Guidesk».
-  - Escribe el mismo monto → no deja guardar.
-  - Revierte un canje demo → queda «Revertido» y el huésped recupera los puntos.
-- Cuidado: anular y revertir no se pueden deshacer. Las tres acciones mandan un correo a los dueños de un comercio real (con comercios demo, no). Mueven puntos y montos. Si el mes ya cerró, el ajuste va al siguiente estado de cuenta.
+  - Corrige una compra → antes de confirmar ves el cambio de comisión y de puntos; después queda en «Cambios de Guidesk».
+  - Escribe el mismo monto → «Escribe un monto entre ₡1 y ₡5 000 000 distinto del actual.»
+  - Abre «Canjes» → salen canjes en «Artesanía El Guayabo».
+  - Revierte un canje → queda «Revertido» y el huésped recupera los puntos.
+- Cuidado: anular y revertir no se pueden deshacer. Las tres acciones mandan un correo a los dueños del comercio. Mueven puntos y montos. Si el mes ya cerró, el ajuste va al siguiente estado de cuenta.
 
-### Cobros a comercios
+### Cobros
 - URL: `/es/admin/collections`
-- Para qué sirve: anotar qué comercios pagaron su comisión.
+- Para qué sirve: anotar qué comercios pagaron su comisión del mes.
 - Cómo se llega: «Cobros» (teléfono: «Más» → «Cobros»).
 - Cómo funciona:
   - Elige el mes cerrado en «Mes».
-  - «Marcar pagado»: fecha y medio («Transferencia» o «SINPE Móvil») (pide passkey).
-  - «Registrar pago de Guidesk» es para tiendas a las que Guidesk les debe (pide passkey).
-  - «Deshacer pago» lo devuelve a pendiente (pide passkey).
-  - «Registrar llamada» guarda una nota si está vencido.
-  - «Exportar para contabilidad» descarga una tabla.
-  - «Empezar a cobrar los planes», al final, dice desde qué mes se cobran los planes de los anfitriones.
+  - Arriba hay tres números: «Por cobrar» (en rojo si ya venció), «Cobrado» y «Guidesk paga».
+  - Filtra con «Todos», «Por cobrar», «Pagados» y «Guidesk paga».
+  - Cada fila muestra ventas, comisión, canjes, total y estado.
+  - Sin pagar: «Registrar pago» → fecha y medio («Transferencia» o «SINPE Móvil») (pide passkey). Si está vencido, también «Registrar llamada», que guarda una nota.
+  - Pagado: «Ver» muestra las cifras, el pago, la factura y «Deshacer pago» (pide passkey).
+  - «Exportar» descarga la tabla para contabilidad.
 - Datos que muestra y de dónde vienen:
-  - Comisión, canjes y total → calculado por Guidesk al cerrar el mes
+  - Ventas, comisión, canjes y total → calculado por Guidesk al cerrar el mes
+  - Recordatorios → calculado por Guidesk (salen el día 11 y el 15)
   - Pagos y llamadas → lo escribe staff
 - Solo lectura: los montos.
 - Qué probar:
-  - Marca «Incluir demo» → salen los estados de la demo; sin ella puede decir «Este mes aún no tiene estados de cuenta.»
-  - Marca un cobro demo como pagado → dice «Pagado el …» y el panel del comercio también.
-  - Toca «Deshacer pago» → vuelve a «Por pagar» o «Vencido».
-  - Pon una fecha futura → no se acepta.
-- Cuidado: **no cambies «Empezar a cobrar desde»**: manda un correo a cada dueño con casas de pago y activa los cobros para todas las cuentas. Debe decir «Los planes no se cobran: dura el piloto.» Lo demás solo anota; no mueve dinero real. «Deshacer pago» no se puede si un pago a un anfitrión ya depende de ese cobro. Los comercios reales reciben correos automáticos: al cerrar el mes y, si no pagan, el día 11 y el 15.
+  - Abre el último mes cerrado → «Marisquería Brisa» y «Café y Cacao La Loma» salen pagados.
+  - Mira «Soda La Ceiba» y «Bosque Nuboso Tours» → sin pagar: «Por cobrar» o «Vencido», según la fecha.
+  - Mira «Artesanía El Guayabo» → «Guidesk le paga»: sus canjes valen más que su comisión.
+  - Toca «Ver» en uno pagado → la factura es de prueba (empieza con PRUEBA-), no una factura real.
+  - Registra un pago con fecha futura → «La fecha debe estar entre el inicio del mes y hoy.»
+  - Registra un pago y luego «Deshacer pago» → vuelve a «Por cobrar» o «Vencido».
+- Cuidado: solo anota; no mueve dinero. Un pago registrado aquí lo ve el comercio en su panel. «Deshacer pago» no se puede si un pago a un anfitrión ya depende de ese cobro: «Un pago a anfitriones ya depende de este cobro; no se puede deshacer.» Los dueños reciben correos automáticos al cerrar el mes y, si no pagan, el día 11 y el 15.
 
-### Pagos a anfitriones
+### Pagos
 - URL: `/es/admin/payouts`
-- Para qué sirve: preparar lo que Guidesk paga a cada anfitrión el último día hábil del mes.
+- Para qué sirve: preparar lo que Guidesk les paga a los anfitriones el último día hábil del mes.
 - Cómo se llega: «Pagos» (teléfono: «Más» → «Pagos»).
 - Cómo funciona:
-  - Mira quién está «Listo», quién «Espera a …», quién «Pasa a …» (menos de ₡5 000) y a quién le «Faltan datos».
-  - «Pedir datos» le escribe al anfitrión.
-  - «Exportar lista para el banco» congela los pagos listos en un lote y descarga la lista (pide passkey).
+  - Arriba están los tres pasos: «Descargar la lista para el banco», «Pagar en el banco» y «Marcar como pagados». El paso de ahora está marcado.
+  - Tres números: «Listo para pagar», «Faltan datos» y «Espera a comercios».
+  - Cada anfitrión sale «Listo», «Faltan datos», «Espera a N comercios» (con todos los comercios que no han pagado) o «Pasa a …» (menos de ₡5 000).
+  - «Pedir datos» le escribe al anfitrión que no tiene datos de pago.
+  - «Descargar lista del banco» congela los pagos listos en un lote y descarga la lista (pide passkey).
   - Después de pagar en el banco, «Marcar como pagados»: marca solo los que salieron (pide passkey).
+  - «Pagos anteriores» lista los pagos por día, con cuántos anfitriones y el monto.
 - Datos que muestra y de dónde vienen:
   - Montos y compras → calculado por Guidesk (parte del anfitrión en cada compra)
   - Datos de pago (solo una pista) → lo escribe el anfitrión en su cuenta
-- Solo lectura: los montos y los «Lotes anteriores».
+- Solo lectura: los montos y los «Pagos anteriores».
 - Qué probar:
-  - Marca «Incluir demo» → sale el pago demo con la etiqueta «Demo».
-  - Mira los botones con solo datos demo → no se puede exportar ni pedir datos.
-- Cuidado: «Pedir datos» manda un correo sin confirmar. «Marcar como pagados» manda un correo a cada anfitrión pagado. La lista del banco tiene datos completos: bórrala después. Si no te toca probar pagos, no uses «Exportar lista para el banco».
+  - Abre la página → «Casas del Bosque (prueba)» y «Villas Colibrí (prueba)» salen «Listo».
+  - Mira «Cabaña al tope (prueba)» → «Faltan datos» y el botón «Pedir datos».
+  - Mira «Casa Tucán (prueba)» → «Espera a 1 comercio» y «Bosque Nuboso Tours no ha pagado».
+  - Toca «Pedir datos» dos veces → la segunda vez: «Ya le pedimos los datos en los últimos 7 días.»
+  - Mira «Pagos anteriores» → sale un día con «1 anfitrión».
+- Cuidado: «Pedir datos» manda un correo sin confirmar (a las cuentas ficticias no les llega). «Marcar como pagados» manda un correo a cada anfitrión pagado. La lista del banco tiene datos completos: bórrala después. Si no te toca probar pagos, no uses «Descargar lista del banco».
 
-### Cuentas y planes
+### Cuentas
 - URL: `/es/admin/accounts`
-- Para qué sirve: ver las cuentas de anfitriones, su plan y sus respuestas de IA, y crear demos.
+- Para qué sirve: ver las cuentas de anfitriones, el plan de cada casa, sus respuestas de IA y su tarjeta.
 - Cómo se llega: «Cuentas» (teléfono: «Más» → «Cuentas»).
 - Cómo funciona:
-  - Busca con «Buscar cuenta o correo»; hay 25 cuentas por página. Filtra con «Todas», «Tarjeta falló» o «Llegó al tope».
-  - «Abrir» muestra la cuenta. En «Planes y precios» elige el plan de cada casa, escribe la «Nota (por qué)» y toca «Guardar planes» (pide passkey).
-  - «Tarjeta y cobros» muestra la tarjeta (marca y últimos 4 números) y los cobros por mes. En un cobro sin pagar salen «Reintentar» y «Condonar», con nota (piden passkey).
-  - En «Recarga de respuestas» elige +50, +100 u «Otra cantidad», con nota → «Agregar recarga» (pide passkey).
-  - Al final de la página, «Límites y herramientas» tiene el límite de ayuda con IA y la cuenta de demostración.
+  - Arriba dice «N cuentas de anfitriones · M casas».
+  - Filtra con «Todas», «Tarjeta falló» y «Llegó al tope». Cada uno dice cuántas hay. Busca con «Buscar cuenta o correo»; hay 25 cuentas por página.
+  - Cada fila muestra las casas y sus planes, y las respuestas del mes con una barra. La barra se pone naranja desde 80 %.
+  - Toca una cuenta: su panel se abre al lado y la fila queda marcada.
+  - El panel muestra lo que paga «al mes» y las respuestas del mes.
+  - «Planes y precios»: un selector de plan por casa. Al cambiar algo salen «Nota (por qué)» y «Guardar planes» (pide passkey).
+  - «Tope y precio propios» → «Cambiar»: tope de respuestas y precios propios de la cuenta.
+  - «Tarjeta»: marca y últimos 4 números, y «Ver cobros». Si un mes está sin pagar, los cobros ya salen abiertos, con «Reintentar» y «Condonar» (piden passkey).
+  - «Regalar respuestas»: «+100» abre el formulario; también hay +50 y «Otra cantidad». Con nota → «Regalar» (pide passkey).
+  - «Cobros y límites», arriba de la página, abre «Empezar a cobrar los planes» y «Ayuda con IA por propiedad (al mes)».
 - Datos que muestra y de dónde vienen:
   - Cuenta, correo y casas → lo escribe el anfitrión
   - «Respuestas del mes» → actividad de huéspedes
   - Plan de cada casa → lo elige el dueño o staff
-  - Precios propios y recargas → lo escribe staff
+  - Precios propios y respuestas regaladas → lo escribe staff
   - Tarjeta → la página de pago; cobros → calculado por Guidesk
   - «Al día», «Llegó al tope», «Tarjeta falló» o «Sin tarjeta» → calculado por Guidesk
 - Solo lectura: el nombre, el correo y las casas.
 - Qué probar:
-  - Pon 3 casas activas en Free → «Una cuenta tiene como máximo 2 casas Free activas.»
-  - Guarda sin nota → «Escribe una nota de 1 a 200 caracteres.»
-  - Cambia una casa a Pro con nota → «Planes guardados.» y sube el límite de respuestas.
-  - Agrega una recarga de 50 → «Recarga de 50 respuestas agregada.» y la ves en «Recargas abiertas».
-  - Marca «Incluir demo» → salen las cuentas con estado «Demostración».
-  - Toca «Tarjeta falló» sin ningún cobro fallido → «Ninguna cuenta tiene la tarjeta rechazada.»
-  - Abre tu demo después de guardar una tarjeta → en «Tarjeta y cobros» sale la misma, y «Todavía no hay cobros.»
-- Cuidado: no cambies «Ayuda con IA por propiedad (al mes)»: afecta a todas las propiedades de inmediato. En staging nada de esto cobra dinero.
+  - Toca «Tarjeta falló» → sale «Cabinas Sol (prueba)». En su panel, los cobros ya están abiertos: «Falló» y «próximo intento el …».
+  - Toca «Llegó al tope» → sale «Cabaña al tope (prueba)», con la barra naranja.
+  - Abre «Casas del Bosque (prueba)» y toca «Ver cobros» → la tarjeta es Visa •••• 4242 y su último mes dice «Pagado».
+  - En una cuenta «(prueba)», pon 3 casas activas en Free → «Una cuenta tiene como máximo 2 casas Free activas.»
+  - Guarda planes sin nota → «Escribe una nota de 1 a 200 caracteres.»
+  - Regala 100 respuestas con nota → «Recarga de 100 respuestas agregada.» y la ves en «Recargas abiertas».
+- Cuidado: prueba en las cuentas que dicen «(prueba)». «Casas de prueba» es la cuenta con la que todos prueban el portal de anfitrión. En staging los cobros son simulados: no se cobra dinero. **No cambies «Empezar a cobrar desde»**: manda un correo a cada dueño con casas de pago y activa los cobros de todas las cuentas. Debe decir «Los planes no se cobran: dura el piloto.» Tampoco cambies «Ayuda con IA por propiedad (al mes)»: afecta a todas las casas de inmediato. «Condonar» no se puede deshacer.
 
-## Cómo se crea una cuenta demo
+### Usuarios
+- URL: `/es/admin/users`
+- Para qué sirve: ver quién administra Guidesk. La cuenta principal también agrega y quita administradores.
+- Cómo se llega: «Usuarios» (teléfono: «Más» → «Usuarios»).
+- Cómo funciona:
+  - La lista muestra cada administrador, quién lo agregó y cuándo. La cuenta principal lleva «Principal» y dice «No se puede quitar».
+  - Debajo salen las invitaciones: «Pendiente» («Entra con este correo y crea su passkey») o «Venció» («Pasaron 7 días sin que entrara»).
+  - Al final, «Quién crea cada usuario» explica quién crea cada tipo de cuenta.
+  - Solo la cuenta principal ve «Agregar administrador» → «Correo» → «Continuar». Después confirma con su passkey. El aviso dice «Vas a darle a … acceso de administrador a Guidesk.»
+  - La persona invitada recibe un correo. Entra con ese correo y llega al portal del equipo, que le pide una passkey.
+  - «Quitar acceso» pregunta «¿Quitar el acceso de …?» y pide la passkey. La persona deja de ser administrador y se cierran todas sus sesiones.
+  - En una invitación, «Quitar acceso» la borra e «Invitar de nuevo» manda otra.
+  - Los demás administradores ven la página sin botones, con «Solo … puede agregar o quitar administradores.»
+- Datos que muestra y de dónde vienen:
+  - Administradores e invitaciones → lo escribe la cuenta principal
+  - «Pendiente» o «Venció» → calculado por Guidesk (7 días)
+- Solo lectura: todo, salvo para la cuenta principal.
+- Qué probar:
+  - Abre la página con una cuenta que no es la principal → no hay botones y sale «Solo … puede agregar o quitar administradores.»
+  - (Cuenta principal) Invita un correo tuyo de prueba → passkey → «Le enviamos un correo a …» y sale «Pendiente».
+  - (Cuenta principal) Invita el mismo correo otra vez → «Ese correo ya tiene una invitación pendiente.»
+  - (Cuenta principal) Haz dos cambios seguidos → cada uno pide la passkey otra vez.
+  - Entra con el correo invitado → llegas al portal del equipo y te pide una passkey.
+  - (Cuenta principal) Quita esa invitación o ese acceso → la lista se actualiza y la persona ya no puede abrir el portal.
+- Cuidado: solo la cuenta principal (el fundador) prueba los cambios. Quitar un acceso cierra todas las sesiones de esa persona al instante. Se pueden hacer hasta 10 cambios por hora.
 
-1. La persona entra una vez a `staging.guidesk.io/es/sign-in` con su correo. Así la cuenta existe.
-2. En «Cuentas», baja a «Límites y herramientas».
-3. En «Cuenta de demostración: correo de la cuenta», escribe el correo y toca «Crear». Puede pedir tu passkey.
-4. Espera «Demo · Guidesk creado. Sus guías:» con un enlace por casa. Si la persona ya había tenido una demo, la nueva se llama «Demo · Guidesk 2».
-5. Avísale a la persona. Guidesk no le manda ningún correo.
-
-Cada cuenta tiene una demo a la vez. Si ya la tiene, sale «Esa cuenta ya tiene una demostración» y no se crea nada.
-
-![Crear una cuenta demo](../img/staff-crear-d.jpg)
+### Inicio sin espacio de trabajo (cuenta del equipo)
+- URL: `/es/home`
+- Para qué sirve: lo que ve una cuenta del equipo sin casas propias cuando abre el portal de anfitrión.
+- Cómo se llega: inicia sesión con una cuenta de administrador sin espacio de trabajo y abre `/es/home`, o cualquier página del portal de anfitrión que necesite casas.
+- Cómo funciona:
+  - Al iniciar sesión, esta cuenta va directo al portal del equipo.
+  - Las páginas que necesitan casas muestran «Todavía no tienes propiedades aquí» y «Entraste como administrador de Guidesk. Para manejar propiedades propias, crea un espacio de trabajo.»
+  - «Ir a Administración» (el botón principal) abre Resumen.
+  - «Crear espacio» abre el formulario con «Nombre del nuevo espacio de trabajo» → «Crear». «Cancelar» vuelve a los botones.
+  - Si la cuenta también tiene un comercio, sale «Ir al panel de comercio».
+  - Abajo está «Cerrar sesión».
+  - El menú solo muestra «Mi cuenta» y «Seguridad», que sí abren.
+- Datos que muestra y de dónde vienen:
+  - El texto y los botones → calculado por Guidesk según la cuenta
+- Solo lectura: todo, salvo «Crear espacio».
+- Qué probar:
+  - Inicia sesión con una cuenta del equipo sin espacio → llegas a Resumen.
+  - Abre `/es/home` → sale «Todavía no tienes propiedades aquí» con «Ir a Administración» y «Crear espacio».
+  - Toca «Ir a Administración» → abre Resumen.
+  - Toca «Crear espacio» y luego «Cancelar» → vuelven los botones.
+  - Abre «Seguridad» → funciona normal.
+- Cuidado: «Crear espacio» con un nombre crea un espacio de trabajo de verdad. Úsalo solo si te toca probar eso.

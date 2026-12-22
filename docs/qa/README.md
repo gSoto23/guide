@@ -7,7 +7,7 @@ guide, what it does, where its data comes from, a test plan by role, and how to 
 | Path | What it is |
 |---|---|
 | `manual/*.md` | The text, one file per chapter, in order |
-| `img/` | Screenshots of a demo account on a local stack; «Cómo llegar» and the business with its map are from the staging demo, which has the maps. Fictional data only |
+| `img/` | Screenshots of the seeded test data, on a local stack or on staging (the pages with a map). Fictional data only |
 | `build/pdf.mjs`, `build/print.css` | Turn the text into the PDF |
 
 ## Build the PDF
@@ -28,9 +28,11 @@ It writes `docs/qa/guidesk-guia-qa.pdf`, which git ignores. Pass another path to
 - When a route is added, moved or removed, change its page here.
 - No partner emails, stay links or real names.
 
-## Give a partner a demo account
+## Give a partner access to the test data
 
-The partner signs in once on staging. Staff then open the admin portal → «Cuentas» → «Límites y
-herramientas», type the partner's email under «Cuenta de demostración» and press «Crear». Each account has one
-demo at a time. The partner removes it in «Ajustes» → «Espacio de trabajo» → «Eliminar el espacio de
-trabajo»; it can be restored for 30 days. The six demo businesses are shared and stay.
+There is no demo account anymore (spec 039). The coordinator fills staging with the seed: a host
+workspace «Casas de prueba» with three houses, a network of seven businesses with «Soda La Ceiba»
+for the business account, and «Guía de ejemplo» for the public home. The partner signs in once on
+staging; the owner of «Casas de prueba» then invites them in «Ajustes» → «Equipo», and staff give
+them an access to «Soda La Ceiba» on its page in the admin. Only the master administrator adds
+people to the admin, in «Usuarios».
