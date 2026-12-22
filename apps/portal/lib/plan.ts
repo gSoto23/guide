@@ -63,6 +63,13 @@ export function mixParts(mix: Record<MixPlan, number>): { plan: MixPlan; count: 
     .map((plan) => ({ plan, count: mix[plan] }));
 }
 
+/** Until when replies bought today last (spec 039): 12 months, as the API keeps them. */
+export function packsLastUntil(today: Date): Date {
+  const until = new Date(today);
+  until.setMonth(until.getMonth() + 12);
+  return until;
+}
+
 /** A mail link to Guidesk with a subject naming the workspace (feature 019 FR-012). */
 export function askMoreHref(email: string, subject: string): string {
   return `mailto:${email}?subject=${encodeURIComponent(subject)}`;

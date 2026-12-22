@@ -114,6 +114,8 @@ export const SECURITY_EVENT_TYPES = [
   "billing.card_save_refused",
   "billing.charge_changed",
   "property.plan_changed",
+  // Spec 039: the owner bought packs of AI replies (simulated until a real charge exists).
+  "billing.reply_pack_bought",
   // Spec 029: a business access opened the panel the first time; a route of a business the caller
   // has no access to.
   "business_access.activated",
@@ -219,6 +221,8 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   "billing.card_save_refused": ["reason"],
   "billing.charge_changed": ["month", "to", "cause"],
   "property.plan_changed": ["from", "to"],
+  // Counts, the amount and the gateway only; never the card or the note.
+  "billing.reply_pack_bought": ["packs", "replies", "amountCents", "expiresOn", "gateway"],
   // Nothing: the account is the event's target; the note stays off the log (spec 027).
   "staff.granted": [],
   "staff.revoked": [],

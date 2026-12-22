@@ -79,7 +79,8 @@
     "card_in_use": "Para quitar la tarjeta, todas tus propiedades deben estar en Free y no puede quedar nada por cobrar. También puedes cambiarla.",
     "payments_unavailable": "No pudimos abrir la página de la tarjeta. Inténtalo en unos minutos.",
     "charge_not_open": "Este cobro ya está pagado, condonado o en camino. Vuelve a cargar la cuenta.",
-    "month_too_soon": "Elige un mes que empiece dentro de 30 días o más."
+    "month_too_soon": "Elige un mes que empiece dentro de 30 días o más.",
+    "packs_unavailable": "Por ahora no se pueden comprar respuestas."
   },
   "auth": {
     "signInCta": "Entrar o crear cuenta",
@@ -1211,7 +1212,8 @@
           "card_added": "Tarjeta agregada",
           "card_removed": "Tarjeta quitada",
           "card_save_refused": "Intento de guardar una tarjeta",
-          "charge_changed": "Cobro del mes actualizado"
+          "charge_changed": "Cobro del mes actualizado",
+          "reply_pack_bought": "Respuestas de IA compradas"
         },
         "business_access": {
           "activated": "Acceso a un comercio activado"
@@ -2434,44 +2436,23 @@
       "business": "Business"
     },
     "custom": "Límite acordado con Guidesk.",
-    "resets": "Se renuevan el {date}.",
-    "whatCountsTitle": "¿Qué cuenta como respuesta de IA?",
-    "whatCounts": "Cada respuesta que el asistente escribe con IA: en el chat de la guía y en las pruebas del asistente. Los mensajes fijos, como la respuesta que remite a los huéspedes contigo, no cuentan. Al llegar al límite del mes, la IA sigue con tus recargas; sin recarga, se pide a los huéspedes que te escriban por su plataforma de reserva. Tus guías siempre siguen funcionando.",
-    "contact": "Escribir a {email}",
     "noContact": "Responde a cualquier correo de Guidesk para pedirlo.",
-    "workspaceId": "ID del espacio de trabajo",
     "link": "Ver plan ›",
     "bannerWarning": "Quedan {left} de {limit} respuestas de IA este mes.",
     "bannerReached": "Se acabaron las respuestas de IA de este mes y no tienes recargas. La IA vuelve el {date}; puedes pedir más respuestas.",
-    "fromTopUps": "{count, plural, one {# respuesta de este mes salió de una recarga.} other {# respuestas de este mes salieron de recargas.}}",
-    "topUpsTitle": "Recargas",
-    "topUpsIntro": "Cuando se acaban las respuestas del mes, la IA sigue respondiendo con tus recargas, empezando por la más antigua. Cada recarga vale 12 meses.",
-    "topUpsBalance": "Te {balance, plural, one {queda # respuesta} other {quedan # respuestas}} de recarga.",
-    "topUpsNone": "No tienes recargas. Sin recarga, cuando se acaban las respuestas del mes la IA se pausa hasta el día 1; tus guías siguen funcionando.",
-    "topUpItem": "Quedan {remaining} de {granted} · vence el {date}",
     "askMore": "Pedir más respuestas",
     "askMoreSubject": "Más respuestas de IA para el espacio de trabajo {workspaceId}",
     "bannerTopUp": "Se acabaron las respuestas de IA del mes; tu recarga sigue respondiendo (quedan {left}).",
-    "replies": "Respuestas de IA",
     "perHouseTitle": "Plan de cada propiedad",
     "price": "{amount} al mes",
     "pilotNote": "Durante el piloto no se cobra. Te avisamos 30 días antes de empezar a cobrar.",
     "volume": "Precios por volumen acordados con Guidesk.",
-    "free": "Free: {used} de {limit}",
     "freeHint": "Cada cuenta tiene hasta 2 propiedades Free, sin tarjeta.",
-    "extra": "Las propiedades nuevas después de las 2 Free quedan en {plan}.",
-    "extraNone": "Para tener más de 2 propiedades, agrega una tarjeta y elige Pro o Business.",
     "noHouses": "Aún no tienes propiedades activas.",
-    "repliesRule": "50 al mes si tienes alguna propiedad Free, más 100 por cada Pro y 200 por cada Business.",
-    "changed": "Último cambio: {date}",
-    "extraChoose": "Eliges el plan de cada propiedad nueva al crearla.",
     "chargesFrom": "Cobramos desde el {date}.",
     "chargesMonthly": "El día 1 de cada mes cobramos los días usados del mes anterior.",
-    "estimate": "Estimado de {month}: {amount}, por los días de cada plan.",
     "repliesUnpaid": "El límite bajó porque hay un mes sin pagar. Vuelve al de tus planes cuando se pague.",
     "cardNeeded": "Agrega una tarjeta para usar Pro o Business.",
-    "howChargedTitle": "¿Cómo se cobra?",
-    "howCharged": "Cada propiedad cuenta los días que estuvo activa en Pro o Business. El día 1 sumamos los del mes anterior y cobramos una sola vez, en dólares. Free no cuesta nada.",
     "bannerUnpaid": "No pudimos cobrar tu plan ({amount}).",
     "bannerUnpaidCap": "Mientras tanto tienes {limit} respuestas de IA al mes; tus guías siguen funcionando.",
     "bannerChangeCard": "Cambiar la tarjeta ›",
@@ -2489,7 +2470,6 @@
       "removed": "Tarjeta quitada.",
       "saved": "Tarjeta guardada.",
       "failed": "No pudimos guardar la tarjeta. Inténtalo de nuevo.",
-      "keep": "Para quitarla, todas tus propiedades deben estar en Free y no puede quedar nada por cobrar.",
       "safe": "Escribes la tarjeta en la página segura de pago; Guidesk no ve el número.",
       "ownerOnly": "Solo la persona dueña de la cuenta cambia la tarjeta y los planes."
     },
@@ -2510,7 +2490,8 @@
       "daysUsed": "Los días que ya usó este mes en un plan de pago se cobran.",
       "action": "Cambiar plan",
       "saved": "{name} está en {plan}.",
-      "freeFull": "Ya tienes {limit} propiedades Free, el máximo por cuenta."
+      "freeFull": "Ya tienes {limit} propiedades Free, el máximo por cuenta.",
+      "replies": "{count} respuestas · {amount}"
     },
     "newHouse": {
       "label": "Plan de esta propiedad",
@@ -2521,11 +2502,44 @@
     "pilotShort": "Durante el piloto no se cobra.",
     "repliesUsed": "{used} <of>de {limit}</of>",
     "moreTitle": "Más respuestas de IA",
-    "topUpsEmpty": "No tienes. Se usan cuando se acaban las del mes y duran 12 meses.",
-    "howToAsk": "Cómo pedirlas",
-    "how": "Cómo se calcula",
-    "howHint": "Estimado del mes, propiedades Free, respuestas por plan e historial.",
-    "freeTitle": "Propiedades Free"
+    "repliesOf": "Respuestas de IA, {month}",
+    "left": "Quedan {count}",
+    "resetsShared": "Se renuevan el {date}. Las comparten todas tus casas.",
+    "houses": "{count, plural, one {# casa.} other {# casas.}}",
+    "pack": {
+      "offer": "{replies} respuestas más por {amount}",
+      "hint": "Se usan cuando se acaban las del mes. Duran 12 meses.",
+      "buy": "Comprar",
+      "extra": "+ {count} extra",
+      "until": "Duran hasta el {date}",
+      "firstUntil": "Las primeras vencen el {date}",
+      "buyMore": "Comprar más",
+      "cardNeeded": "Agrega una tarjeta para comprar respuestas.",
+      "bought": "Listo, tienes {count} respuestas más"
+    },
+    "buy": {
+      "title": "Comprar respuestas",
+      "close": "Cerrar",
+      "packs": "Paquetes de {replies}",
+      "each": "{amount} cada uno",
+      "less": "Un paquete menos",
+      "more": "Un paquete más",
+      "count": "{count, plural, one {# paquete} other {# paquetes}}",
+      "get": "Recibes",
+      "replies": "{count} respuestas",
+      "until": "Duran hasta",
+      "card": "Tarjeta",
+      "today": "Pagas hoy",
+      "pay": "Pagar {amount}",
+      "simulated": "Compra de prueba: no se cobra nada."
+    },
+    "pricesTitle": "Precio al mes, por casa",
+    "prices": {
+      "freeReplies": "{count} respuestas en total",
+      "freeHouses": "Hasta {limit} casas por cuenta",
+      "replies": "{count} respuestas por casa",
+      "unlimited": "Casas sin límite"
+    }
   },
   "calendar": {
     "title": "Calendario",

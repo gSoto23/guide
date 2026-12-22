@@ -145,6 +145,7 @@ const TITLES: Record<ProblemCode, string> = {
   payments_unavailable: "The payment gateway is not answering",
   charge_not_open: "This month can't be charged or waived now",
   month_too_soon: "The first month must start at least 30 days from today",
+  packs_unavailable: "Reply packs can't be bought here yet",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

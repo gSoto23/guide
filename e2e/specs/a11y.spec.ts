@@ -576,10 +576,10 @@ test("the Plan card and the AI usage banner have no WCAG A/AA violations (featur
   ] as const) {
     await host.setViewportSize({ width, height: 844 });
     await host.goto(`/${locale}/settings/plan`);
-    await expect(host.locator(".plan-figure")).toHaveCount(3);
+    // Spec 039: the replies with the packs, and the total with the card.
+    await expect(host.locator(".plan-figure")).toHaveCount(2);
     await expect(host.locator(".plan-banner")).toBeVisible();
-    for (const row of await host.locator("button.setting-more").all()) await row.click();
-    await expectNoViolations(host, `Plan, its details open, with the banner (${locale}, ${width} px)`);
+    await expectNoViolations(host, `Plan with the banner (${locale}, ${width} px)`);
     await host.goto(`/${locale}/properties`);
     await expect(host.locator(".plan-summary-card")).toBeVisible();
     await expectNoViolations(host, `the houses with their plans (${locale}, ${width} px)`);

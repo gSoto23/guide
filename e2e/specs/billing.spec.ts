@@ -9,8 +9,8 @@ import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
 /**
  * Card billing (spec 034b, T029) with the simulated gateway: the owner saves a card on the
  * gateway's page, moves a house to Pro, creates a Business house and removes the card; an admin only
- * reads; a month that could not be charged shows on every page until staff try it again from A7 and
- * the gateway confirms it. Fictional data and test cards.
+ * reads; the owner buys reply packs (spec 039); a month that could not be charged shows on every
+ * page until staff try it again from A7 and the gateway confirms it. Fictional data and test cards.
  */
 async function expectAccessible(page: Page, screen: string): Promise<void> {
   for (const width of [390, 1280]) {
@@ -121,6 +121,45 @@ test("the owner saves a card, picks each house's plan and removes the card", asy
   await sure.getByRole("button", { name: "Quitar" }).click();
   await expect(page.getByText("Tarjeta quitada.")).toBeVisible();
   await expect(page.getByText("Sin tarjeta", { exact: true })).toBeVisible();
+});
+
+/** Spec 039: reply packs, bought with the simulated gateway only (founder 2026-12-21). */
+test("the owner buys reply packs, which need a card", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signIn(page, uniqueEmail("packs-owner"));
+  await publishGuide(page, { name: "Casa Paquetes" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/es/settings/plan");
+  const replies = page.getByRole("region", { name: /^Respuestas de IA, / });
+  await expect(replies).toContainText("100 respuestas más por USD 10");
+  await expect(replies).toContainText("Se usan cuando se acaban las del mes. Duran 12 meses.");
+
+  // Without a card nothing opens, and the page says why.
+  await replies.getByRole("button", { name: "Comprar", exact: true }).click();
+  await expect(replies.getByRole("alert")).toHaveText("Agrega una tarjeta para comprar respuestas.");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await chooseCard(page, "Agregar tarjeta", /aprueba el cobro/);
+  await expect(page.getByText("Tarjeta guardada.")).toBeVisible();
+
+  // How many, what they give, until when, the card and what is paid; a test purchase.
+  await replies.getByRole("button", { name: "Comprar", exact: true }).click();
+  const buy = page.getByRole("dialog", { name: "Comprar respuestas" });
+  await expect(buy.getByRole("button", { name: "Un paquete menos" })).toBeDisabled();
+  await buy.getByRole("button", { name: "Un paquete más" }).click();
+  await expect(buy.getByText("200 respuestas", { exact: true })).toBeVisible();
+  await expect(buy.getByText(/^Visa •••• \d{4}$/)).toBeVisible();
+  await expect(buy).toContainText("Compra de prueba: no se cobra nada.");
+  await expectAccessible(page, "buying reply packs");
+  await buy.getByRole("button", { name: "Pagar USD 20" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("Listo, tienes 200 respuestas más")).toBeVisible();
+  await expect(replies).toContainText("+ 200 extra");
+  await expect(replies).toContainText(/Duran hasta el \d{1,2} \S+ \d{4}/);
+  await expect(replies.getByRole("button", { name: "Comprar más", exact: true })).toBeVisible();
+
+  // The security log names the purchase.
+  await page.goto("/es/settings/security-log");
+  await expect(page.getByText("Respuestas de IA compradas", { exact: true }).first()).toBeVisible();
 });
 
 test("a month that could not be charged shows everywhere until staff try it again", async ({

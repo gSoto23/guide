@@ -10,9 +10,10 @@ import { useConfirm } from "../confirm-dialog";
 import type { SectionNotice } from "./section-message";
 
 /**
- * The account's card on «Plan» (spec 034b US1). The owner types it on the gateway's page, never
- * here, and comes back with the result in the address, which is then cleaned. Admins see the brand
- * and the last four digits only. What happened shows at the top of the page (`onMessage`).
+ * The account's card on «Plan» (spec 034b US1), at the foot of «Total al mes» (spec 039). The owner
+ * types it on the gateway's page, never here, and comes back with the result in the address, which
+ * is then cleaned. Admins see the brand and the last four digits only. What happened shows at the
+ * top of the page (`onMessage`).
  */
 export function PaymentCard({
   api,
@@ -87,22 +88,25 @@ export function PaymentCard({
     setBusy(false);
   }
 
+  // «Cambiar» says which card it changes (WCAG 2.4.6) without a name other than its words.
   return (
-    <section className="card plan-figure plan-payment" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{t("title")}</h2>
-      <p className="plan-value">
-        {card ? t("value", { last4: card.last4, brand: card.brand || t("title") }) : t("none")}
+    <div className="plan-figure-foot">
+      <p className="plan-line">
+        <strong id={`${id}-card`}>
+          {card ? t("value", { last4: card.last4, brand: card.brand || t("title") }) : t("none")}
+        </strong>
+        {card?.expiresMonth ? (
+          <span className="muted">
+            {t("expires", { month: card.expiresMonth.split("-").reverse().join("/") })}
+          </span>
+        ) : null}
       </p>
-      {card?.expiresMonth ? (
-        <p className="muted">
-          {t("expires", { month: card.expiresMonth.split("-").reverse().join("/") })}
-        </p>
-      ) : null}
       {canManage ? (
-        <div className="actions">
+        <div className="plan-payment-actions">
           <button
             type="button"
             className="button button-secondary"
+            aria-describedby={`${id}-card`}
             disabled={busy}
             onClick={() => void add()}
           >
@@ -112,6 +116,7 @@ export function PaymentCard({
             <button
               type="button"
               className="button button-danger-quiet"
+              aria-describedby={`${id}-card`}
               disabled={busy}
               onClick={() => void remove()}
             >
@@ -121,6 +126,6 @@ export function PaymentCard({
         </div>
       ) : null}
       {dialog}
-    </section>
+    </div>
   );
 }
