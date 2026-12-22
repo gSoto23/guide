@@ -43,7 +43,14 @@ export function HousePlanRow({
       ) : (
         <strong>{t(`names.${house.plan}`)}</strong>
       )}
-      <span className="muted">{t("price", { amount: formatUsd(locale, house.priceCents) })}</span>
+      <span className="muted">
+        {house.plan === "free"
+          ? t("house.freeReplies", {
+              count: summary.planReplies.freeBase,
+              amount: formatUsd(locale, house.priceCents),
+            })
+          : t("price", { amount: formatUsd(locale, house.priceCents) })}
+      </span>
       {summary.billing.canManage ? (
         <span className="bar-note muted" id={`${id}-asks`}>
           {t("house.asksFirst")}

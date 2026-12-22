@@ -2530,7 +2530,8 @@
       "action": "Cambiar plan",
       "saved": "{name} está en {plan}.",
       "freeFull": "Ya tienes {limit} propiedades Free, el máximo por cuenta.",
-      "replies": "{count} respuestas · {amount}"
+      "replies": "{count} respuestas · {amount}",
+      "freeReplies": "{count} respuestas en total · {amount}"
     },
     "newHouse": {
       "label": "Plan de esta propiedad",
@@ -3450,11 +3451,11 @@
         "extra": "Casas nuevas después de las 2 Free",
         "extraNone": "No se pueden agregar",
         "custom": "Tope y precio propios",
-        "listValues": "Usa los de la lista",
+        "listValues": "Límite y precios de lista",
         "ownCap": "Tope de {replies} respuestas",
         "ownPrice": "{plan} a {price}",
         "newHouses": "casas nuevas en {plan}",
-        "noNewHouses": "sin casas nuevas",
+        "noNewHouses": "solo 2 casas Free",
         "change": "Cambiar",
         "closeCustom": "Cerrar",
         "customHelp": "Vacío usa la suma de los planes y los precios de lista: USD\u00a05 Pro y USD\u00a010 Business por casa al mes.",

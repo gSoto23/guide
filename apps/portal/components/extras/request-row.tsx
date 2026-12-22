@@ -166,11 +166,21 @@ export function UpcomingRow({
   const time = request.requestedTime
     ? formatTime(locale, `1970-01-01T${request.requestedTime}:00Z`, "UTC")
     : null;
+  // Another month than the house's current one shows its own under the day, «VIE 1 ENE», beside
+  // the month's summary card (spec 039 FR-111).
+  const thisMonth = new Intl.DateTimeFormat("en-CA", {
+    timeZone: request.timeZone,
+    year: "numeric",
+    month: "2-digit",
+  }).format(now);
   return (
     <li className="upcoming-row" data-request={request.id}>
       <time className="upcoming-day" dateTime={day}>
         <span aria-hidden="true">{part({ weekday: "short" }).toLocaleUpperCase(tag(lang))}</span>
         <strong aria-hidden="true">{part({ day: "numeric" })}</strong>
+        {day.slice(0, 7) !== thisMonth ? (
+          <span aria-hidden="true">{part({ month: "short" }).toLocaleUpperCase(tag(lang))}</span>
+        ) : null}
         <span className="visually-hidden">{longWeekday(day, lang, now)}</span>
       </time>
       <div className="upcoming-body">

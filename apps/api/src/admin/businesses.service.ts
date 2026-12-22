@@ -496,6 +496,7 @@ export class BusinessesService {
         at: adminAction.createdAt,
         after: adminAction.after,
         staffName: user.name,
+        staffEmail: user.email,
       })
       .from(adminAction)
       .leftJoin(user, eq(user.id, adminAction.staffUserId))
@@ -506,7 +507,8 @@ export class BusinessesService {
       const entry: BusinessHistoryEntry = {
         action: row.action,
         at: row.at.toISOString(),
-        staffName: row.staffName ?? null,
+        // A member with no name is named by their email, as «Revisado por» does (spec 039 FR-111).
+        staffName: row.staffName || row.staffEmail || null,
       };
       if (row.action === "business.status_changed") {
         const after = (row.after ?? {}) as { status?: BusinessStatus; reason?: string | null };

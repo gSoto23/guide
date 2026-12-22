@@ -185,10 +185,11 @@ describe("admin accounts (T047)", () => {
     const first = await insertProperty(db, workspaceId, { name: "Casa Uno" });
     const second = await insertProperty(db, workspaceId, { name: "Casa Dos" });
     const opened = await account();
+    // By name, not by when they were added (spec 039 FR-111): «Casa Dos» before «Casa Uno».
     expect(opened).toMatchObject({
       houses: [
-        { id: first, name: "Casa Uno", plan: "free", status: "active" },
         { id: second, name: "Casa Dos", plan: "free", status: "active" },
+        { id: first, name: "Casa Uno", plan: "free", status: "active" },
       ],
       custom: { aiReplies: null },
       prices: { proCents: null, businessCents: null },

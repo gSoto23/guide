@@ -87,6 +87,8 @@
 - [X] T053 Staging follow-ups from PR A (FR-091 to FR-093a): the preview's house-link view, the house link card, the ended-stay notice's gap, and the texts about the house link and public values
 - [X] T055 Fix the coordinator's screenshot review findings 1 to 22 (FR-095 to FR-104) in two builders' branches, merged
 - [X] T054 Seed follow-ups (FR-094) and the review's seed findings 23 and 24, in the seed builder's branch
+- [X] T056 Fix the coordinator's round-2 review items 1 to 14 (FR-105 to FR-111): the 24-hour clock, Estado's width, the business page's «Guidesk le paga», Cuentas' panel, Resumen's names, the emails' ellipsis and the small fixes
+- [ ] T057 Merge the round-2 seed items 15 to 19 from the seed builder's branch, retake the changed screenshots plus 05-compras-abierta-phone, and update the shots' notes
 - [ ] T052 Run every step of CI's verify job on the final commit, in CI's order, the build included
 
 ## Dependencies

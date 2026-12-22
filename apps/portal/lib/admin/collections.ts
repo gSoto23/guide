@@ -55,3 +55,11 @@ export function collectionTiles(rows: readonly AdminStatementRow[]): CollectionT
     guidesk: { amountCrc: 0 - sum(guidesk), count: guidesk.length },
   };
 }
+
+/**
+ * «Sin dueño con correo» (spec 039 FR-111): only on a month whose reminders are still to go out,
+ * due or overdue; never on a paid one, one Guidesk pays, or one past its reminders to a call.
+ */
+export function missesOwnerEmail(row: Pick<AdminStatementRow, "hasOwnerEmail" | "display">) {
+  return !row.hasOwnerEmail && (row.display === "due" || row.display === "overdue");
+}

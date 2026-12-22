@@ -3491,14 +3491,18 @@ input[type="checkbox"].switch {
   gap: var(--space-1) var(--space-3);
 }
 
-.plan-figure h2,
+/* The card's own title only: «Comprar respuestas» opens inside the card and keeps a dialog's black
+   title (spec 039 FR-111). */
+.plan-figure > h2,
+.plan-figure-head > h2,
 .plan-figure > .muted {
   margin: 0;
   color: var(--color-text-muted);
   font-size: 0.9375rem;
 }
 
-.plan-figure h2 {
+.plan-figure > h2,
+.plan-figure-head > h2 {
   font-weight: 600;
 }
 

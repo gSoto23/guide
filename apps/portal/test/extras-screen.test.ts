@@ -228,6 +228,12 @@ describe("Extras › Pedidos (spec 039, drawings 17 and 21)", () => {
     const noDay = upcoming({ requestedDate: null, requestedTime: null });
     expect(noDay).toContain('dateTime="2026-12-12"');
     expect(noDay).toContain('estadía <span class="nowrap">12–15\u00a0dic</span>');
+    // FR-111: a day in another month than the house's own says which, «VIE 1 ENE».
+    expect(html).not.toContain("DIC</span>");
+    const january = upcoming({ requestedDate: "2027-01-01" });
+    expect(january).toContain(
+      '<span aria-hidden="true">VIE</span><strong aria-hidden="true">1</strong><span aria-hidden="true">ENE</span>',
+    );
   });
 
   it("gives the month's approved amounts per currency and its counts", () => {

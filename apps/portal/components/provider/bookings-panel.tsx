@@ -12,6 +12,7 @@ import type {
 import { addDays, todayIn } from "@guidesk/domain";
 import { chevron, Icon } from "@guidesk/ui";
 import { apiFetch } from "@/lib/api";
+import { startWithCapital } from "@/lib/home";
 import { bookingPath, businessPath } from "@/lib/provider/api";
 import {
   formatAgo,
@@ -45,7 +46,8 @@ export function bookingDay(
       ? t("today")
       : row.date === addDays(today, 1)
         ? t("tomorrow")
-        : formatWeekdayDay(locale, row.date);
+        : // It starts the row's line, so its weekday is capitalized, «Jueves 24» (spec 039 FR-111).
+          startWithCapital(formatWeekdayDay(locale, row.date));
   return row.time ? t("dayAt", { day, time: formatClock(locale, row.time) }) : day;
 }
 

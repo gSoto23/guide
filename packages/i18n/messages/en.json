@@ -2530,7 +2530,8 @@
       "action": "Change plan",
       "saved": "{name} is on {plan}.",
       "freeFull": "You already have {limit} Free properties, the most an account can hold.",
-      "replies": "{count} replies · {amount}"
+      "replies": "{count} replies · {amount}",
+      "freeReplies": "{count} replies in all · {amount}"
     },
     "newHouse": {
       "label": "This property's plan",
@@ -3450,11 +3451,11 @@
         "extra": "New homes after the 2 Free ones",
         "extraNone": "None can be added",
         "custom": "Own cap and price",
-        "listValues": "Uses the list's",
+        "listValues": "List cap and prices",
         "ownCap": "Cap of {replies} replies",
         "ownPrice": "{plan} at {price}",
         "newHouses": "new houses on {plan}",
-        "noNewHouses": "no new houses",
+        "noNewHouses": "only 2 Free homes",
         "change": "Change",
         "closeCustom": "Close",
         "customHelp": "Blank uses the plans' sum and the list prices: USD\u00a05 Pro and USD\u00a010 Business a home a month.",

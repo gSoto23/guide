@@ -106,7 +106,7 @@ function PlanCard({
     ...described(key),
   });
 
-  /** «Usa los de la lista», or the account's own cap and prices, then where new houses go. */
+  /** «Límite y precios de lista», or the account's own, then where houses past the 2 Free go. */
   const ownLine = [
     account.custom.aiReplies === null &&
     account.prices.proCents === null &&

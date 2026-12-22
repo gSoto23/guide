@@ -302,7 +302,7 @@ export async function accountDetail(
   const houses = await db.execute<{ id: string; name: string; plan: string; status: string }>(sql`
     SELECT id, name, plan, status FROM property
      WHERE workspace_id = ${workspaceId}
-     ORDER BY (status = 'active') DESC, created_at, id`);
+     ORDER BY (status = 'active') DESC, name, id`);
   const card = await cardOnFile(db, workspaceId);
   return {
     ...summary,

@@ -456,7 +456,7 @@ export function BusinessDetailView({
                         {entry.reason ? `: ${entry.reason}` : null}
                       </span>
                       <span className="muted">
-                        {entry.staffName ?? t("history.someone")} · {day(entry.at)}
+                        {entry.staffName || t("history.someone")} · {day(entry.at)}
                       </span>
                     </li>
                   ))}

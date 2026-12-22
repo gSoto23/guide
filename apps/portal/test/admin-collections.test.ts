@@ -3,6 +3,7 @@ import type { AdminStatementRow, StatementDisplay } from "@guidesk/contracts";
 import {
   collectionTiles,
   isUnpaid,
+  missesOwnerEmail,
   statementDisplayClass,
   statementGroupOf,
 } from "../lib/admin/collections";
@@ -61,6 +62,14 @@ describe("«Cobros» chips and numbers", () => {
     row("Marisquería Brisa", "paid", 25_440),
     row("Café y Cacao La Loma", "paid", 17_820),
   ];
+
+  it("says «Sin dueño con correo» only where a reminder is still to go out (FR-111)", () => {
+    const shown = (
+      ["due", "overdue", "call", "paid", "guidesk_pays", "guidesk_paid", "settled_zero"] as const
+    ).filter((display) => missesOwnerEmail({ hasOwnerEmail: false, display }));
+    expect(shown).toEqual(["due", "overdue"]);
+    expect(missesOwnerEmail({ hasOwnerEmail: true, display: "overdue" })).toBe(false);
+  });
 
   it("puts each state under one chip", () => {
     expect(month.map((item) => statementGroupOf(item.display))).toEqual([

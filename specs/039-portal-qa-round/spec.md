@@ -325,7 +325,9 @@ the caps, and try an extras request, a booking and a missing-purchase report.
   earnings, payout details and a paid payout.
 - **FR-016**: The business email MUST get owner access to one business only; the host email owns
   the workspace; staff-made rows carry the master administrator, and a stage with no master is
-  refused; nobody else is a member of anything, so only the two accounts and staff can get mail.
+  refused. Every other account and access the seed makes has an address on the email service's
+  simulator, which delivers nothing (review round 2, item 15: each business but one has an accepted
+  Dueño, with no password, passkey or session); so only the two accounts and staff get real mail.
 - **FR-017**: Each house's stored score MUST be the product's own computation, so the unfinished
   house shows below 100.
 - **FR-018**: The seed MUST run in one transaction, the accounts it creates included: a failure
@@ -645,6 +647,24 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
 - **FR-105**: Every time of day in the Spanish portal (admin, business and host) MUST read on the
   24-hour clock, «07:00» and «13:41», as the drawings, the house data and the guide do, from one
   shared formatter; English stays on the 12-hour clock. Emails and WhatsApp texts don't change here.
+- **FR-106**: The business's «Estado» and «Registrar compra» MUST use the page's width from 1024 px,
+  as drawn, so no cell of «Compras de {mes}» is cut or touches the next; each cell ends inside the
+  card's padding.
+- **FR-107**: A business's page in admin MUST say a month Guidesk pays as «{mes}: Guidesk le paga
+  {total}», and once settled «Guidesk le pagó {total} el {fecha}», as «Cobros» and «Estado» do.
+- **FR-108**: The open account in «Cuentas» MUST grow with what it holds, with no scroll of its own,
+  so «Regalar respuestas» and everything under it is reached with the page's scroll.
+- **FR-109**: «Resumen» MUST name each business that is late once, whichever how many of its months
+  are late; the number of statements and their amount stay per statement.
+- **FR-110**: Emails in «Quién entra al panel» and «Cuentas» MUST stay on one line and end in an
+  ellipsis, whole on hover and to screen readers; an access's state sits under its address.
+- **FR-111**: The small fixes of the same review: «Sin dueño con correo» only on a month whose
+  reminders are still to go out; a history entry with no staff name names its email; an approved
+  extra in another month shows that month under its day («VIE 1 ENE»); «Comprar respuestas» has a
+  dialog's black title; a booking's day starts with a capital («Jueves 24»); an account's plan line
+  reads «Límite y precios de lista · solo 2 casas Free» and its houses go by name; a Free house reads
+  «50 respuestas en total · USD 0», never «al mes»; and «Estado» lists the month's purchases newest
+  first, as «Compras» does.
 
 ### Key Entities *(include if feature involves data)*
 

@@ -249,8 +249,9 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
     expect(
       body.purchases.map((line) => [line.purchaseId, line.totalCrc, line.commissionCrc]),
     ).toEqual([
-      [halves.purchaseId, 18_750, 1_501],
+      // Newest first (spec 039 FR-111).
       [plain.purchaseId, 10_000, 800],
+      [halves.purchaseId, 18_750, 1_501],
     ]);
     expect(body.purchases.every((line) => line.code.length > 0 && line.hasPhoto)).toBe(true);
     expect(body.redemptions).toEqual([]);

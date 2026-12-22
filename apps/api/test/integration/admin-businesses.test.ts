@@ -108,7 +108,10 @@ describe("admin businesses (T023)", () => {
       accesses: [],
     });
     expect(created.history).toEqual([
-      expect.objectContaining({ action: "business.created", staffName: expect.any(String) }),
+      expect.objectContaining({
+        action: "business.created",
+        staffName: expect.stringMatching(/\S/),
+      }),
     ]);
     const [record] = await records(created.id);
     expect(record).toMatchObject({

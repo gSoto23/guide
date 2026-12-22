@@ -128,8 +128,10 @@ export class ProviderStatementService {
     return {
       month: current,
       current: true,
-      purchases: draft.lines.flatMap((line) =>
-        line.kind === "purchase" ? [shown(line.purchaseId, line.amountCrc)] : [],
+      purchases: newestFirst(
+        draft.lines.flatMap((line) =>
+          line.kind === "purchase" ? [shown(line.purchaseId, line.amountCrc)] : [],
+        ),
       ),
       adjustments: draft.lines.flatMap((line) =>
         line.kind === "adjustment"
@@ -226,7 +228,7 @@ export class ProviderStatementService {
     return {
       month,
       current: false,
-      purchases: lines.filter((line) => line.kind === "purchase").map(shown),
+      purchases: newestFirst(lines.filter((line) => line.kind === "purchase").map(shown)),
       adjustments: lines
         .filter((line) => line.kind === "adjustment")
         .map((line): ProviderStatementAdjustment => ({
@@ -290,4 +292,12 @@ export class ProviderStatementService {
     );
     return businessTimeZone(rows[0]?.country ?? "CR");
   }
+}
+
+/**
+ * The month's purchases newest first, as drawn and as «Compras» lists them (spec 039 FR-111). The
+ * lines come oldest first; reversing before the stable sort keeps a tie newest-added first.
+ */
+function newestFirst(purchases: ProviderStatementPurchase[]): ProviderStatementPurchase[] {
+  return [...purchases].reverse().sort((a, b) => b.deviceTime.localeCompare(a.deviceTime));
 }

@@ -8,6 +8,7 @@ import {
   collectionTiles,
   isUnpaid,
   STATEMENT_FILTERS,
+  missesOwnerEmail,
   statementDisplayClass,
   statementGroupOf,
   type StatementFilter,
@@ -128,7 +129,7 @@ export function CollectionsPage({
       <>
         <span className={statementDisplayClass(row.display)}>{t(`display.${row.display}`)}</span>
         {line ? <span className="muted">{line}</span> : null}
-        {!row.hasOwnerEmail ? <span className="muted">{t("noOwner")}</span> : null}
+        {missesOwnerEmail(row) ? <span className="muted">{t("noOwner")}</span> : null}
         {late ? (
           <button
             type="button"

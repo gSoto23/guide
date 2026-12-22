@@ -66,6 +66,9 @@ test("quickstart 1 and 2: AI replies and the Free houses follow the plans", asyn
   const plan = page.getByRole("region", { name: "Plan", exact: true });
   // Spec 039: both Free houses are listed, and the price list says the Free limit.
   await expect(plan.locator(".plan-house")).toHaveCount(2);
+  // FR-111: a Free house's replies are for all time, never «USD 0 al mes».
+  await expect(plan.locator(".plan-house").first()).toContainText("50 respuestas en total · USD");
+  await expect(plan.locator(".plan-houses")).not.toContainText("al mes");
   await expect(plan.getByRole("region", { name: "Total al mes" })).toContainText("2 casas.");
   await expect(plan.getByRole("region", { name: "Precio al mes, por casa" })).toContainText(
     "Hasta 2 casas por cuenta",

@@ -36,7 +36,11 @@ export function PlanHouses({
         <ul className="setting-rows plan-houses">
           {properties.map((house) => {
             const amount = formatUsd(locale, house.priceCents);
-            const perMonth = t("price", { amount });
+            // Free's replies are for all time, not a month's (spec 039 FR-111).
+            const perMonth =
+              house.plan === "free"
+                ? t("house.freeReplies", { count: planReplies.freeBase, amount })
+                : t("price", { amount });
             return (
               <li key={house.id} className="plan-house">
                 {house.cover ? (
