@@ -66,14 +66,14 @@ describe("admin frame", () => {
     ]
       .map((m) => m[1] ?? m[2])
       .filter((text) => text !== "Admin");
-    expect(order.slice(0, 11)).toEqual([
+    expect(order.slice(0, 12)).toEqual([
       "Resumen",
       "Red",
       ...["Comercios", "Souvenirs", "Compras"],
       "Dinero",
       ...["Cobros", "Pagos"],
       "Personas",
-      "Cuentas",
+      ...["Cuentas", "Usuarios"],
       "Portal de anfitrión",
     ]);
     expect(html).toContain('<ul aria-labelledby="admin-group-money">');
