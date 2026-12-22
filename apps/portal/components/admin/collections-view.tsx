@@ -22,7 +22,6 @@ import {
 import { PageHeader } from "../shell/page-header";
 import { StatTile, StatTiles } from "../stat-tile";
 import { useAdminAccessCheck } from "./admin-actions";
-import { BillingStartForm } from "./billing-start";
 import { AdminFilters } from "./admin-filters";
 import {
   CallDialog,
@@ -335,7 +334,6 @@ export function CollectionsPage({ locale }: { locale: string }) {
         </>
       ) : null}
       <p className="muted collections-note">{t("remindersNote")}</p>
-      <BillingStartForm locale={locale} />
       {dialog?.kind === "pay" ? (
         <MarkPaidDialog
           row={dialog.row}

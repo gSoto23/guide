@@ -14,7 +14,9 @@ import {
   parseReplies,
   planBody,
   planForm,
+  planFormChanged,
   planFormErrors,
+  planMixLine,
   startMonths,
 } from "../lib/admin/accounts";
 
@@ -141,7 +143,22 @@ describe("account forms", () => {
     expect(accountStatusClass("ok")).toContain("badge-success");
   });
 
-  it("paints the search and the tools, with no demo form (spec 039 FR-001)", () => {
+  it("names the plan mix, the dearest first (spec 039 drawing 08)", () => {
+    const name = (plan: string) => plan.charAt(0).toUpperCase() + plan.slice(1);
+    expect(planMixLine({ free: 0, pro: 4, business: 2 }, name)).toBe("2 Business, 4 Pro");
+    expect(planMixLine({ free: 1, pro: 0, business: 0 }, name)).toBe("1 Free");
+    expect(planMixLine({ free: 0, pro: 0, business: 0 }, name)).toBe("");
+  });
+
+  it("knows when the plans form holds a change, whatever the note says", () => {
+    const form = planForm(ACCOUNT);
+    expect(planFormChanged({ ...form, note: "Socio piloto" }, ACCOUNT)).toBe(false);
+    expect(planFormChanged({ ...form, houses: { ...form.houses, h1: "pro" } }, ACCOUNT)).toBe(true);
+    expect(planFormChanged({ ...form, aiReplies: "2000" }, ACCOUNT)).toBe(true);
+    expect(planFormChanged({ ...form, extra: "pro" }, ACCOUNT)).toBe(true);
+  });
+
+  it("paints the search and «Cobros y límites», with no demo form (spec 039 FR-001)", () => {
     const html = renderToStaticMarkup(
       createElement(NextIntlClientProvider, {
         locale: "es",
@@ -150,10 +167,10 @@ describe("account forms", () => {
         children: createElement(AccountsPage, { locale: "es" }),
       }),
     );
-    expect(html).toContain("Cuentas y planes");
+    expect(html).toContain("<h1");
+    expect(html).toContain(">Cuentas</h1>");
     expect(html).toContain("Buscar cuenta o correo");
-    expect(html).toContain("Límites y herramientas");
-    expect(html).toContain("Ayuda con IA por propiedad");
+    expect(html).toContain("Cobros y límites");
     expect(html).not.toContain("Cuenta de demostración");
   });
 });
@@ -172,7 +189,10 @@ describe("card and charges", () => {
         }),
       }),
     );
-    expect(html).toContain("Tarjeta •••• 4242 · Visa");
+    expect(html).toContain("Visa •••• 4242");
+    // An unpaid month shows the months at once (spec 039 drawing 08).
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain("Ocultar cobros");
     expect(html).toContain("febrero de 2027 · USD\u00a08,23");
     expect(html).toContain("Falló, sin más intentos");
     expect(html).toContain("La tarjeta no pasó · 3 intentos");

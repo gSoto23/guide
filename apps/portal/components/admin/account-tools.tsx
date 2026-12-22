@@ -92,13 +92,13 @@ function AiHelpCapField() {
   );
 }
 
-/** «Límites y herramientas» (A7): the AI-help cap. */
+/** «Límites» (A7; in «Cobros y límites» since spec 039 drawing 08): the AI-help cap. */
 export function AccountTools() {
   const t = useTranslations("admin.accounts.tools");
   const id = useId();
   return (
     <section className="card" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{t("title")}</h2>
+      <h3 id={`${id}-title`}>{t("title")}</h3>
       <AiHelpCapField />
     </section>
   );

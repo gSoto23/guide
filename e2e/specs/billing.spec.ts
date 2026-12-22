@@ -173,8 +173,9 @@ test("a month that could not be charged shows everywhere until staff try it agai
   const row = staff.locator(".ledger-table tbody tr");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("Tarjeta falló");
-  await row.getByRole("button", { name: /^Abrir/ }).click();
-  const billing = staff.locator(".account-panel section").filter({ hasText: "Tarjeta y cobros" });
+  await row.getByRole("button").first().click();
+  // An unpaid month shows the account's charges at once (spec 039 drawing 08).
+  const billing = staff.locator(".account-panel section").filter({ hasText: "Ocultar cobros" });
   const charge = billing.locator('[data-charge="2026-01"]');
   await expect(charge).toContainText("Falló, sin más intentos");
   await expect(charge).toContainText("La tarjeta no pasó · 1 intento");
@@ -195,11 +196,14 @@ test("a month that could not be charged shows everywhere until staff try it agai
   await expect(page.getByText(/^Visa •••• \d{4}$/)).toBeVisible();
   await expect(page.locator('[data-charge="2026-01"]')).toHaveCount(0);
 
-  // «Cobros» says when the plans are charged: not yet, during the pilot.
-  await openAdmin(staff, "/collections");
-  const start = staff.getByRole("region", { name: "Empezar a cobrar los planes" });
+  // Cuentas' «Cobros y límites» says when the plans are charged: not yet, during the pilot.
+  await openAdmin(staff, "/accounts");
+  await staff.getByRole("button", { name: "Cobros y límites" }).click();
+  const start = staff
+    .getByRole("dialog", { name: "Cobros y límites" })
+    .getByRole("region", { name: "Empezar a cobrar los planes" });
   await expect(start).toContainText("Los planes no se cobran: dura el piloto.");
   await expect(start.getByLabel("Empezar a cobrar desde")).toHaveValue("");
-  await expectAccessible(staff, "Cobros with the billing start");
+  await expectAccessible(staff, "«Cobros y límites» with the billing start");
   await staffContext.close();
 });
