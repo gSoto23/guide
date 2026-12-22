@@ -456,6 +456,16 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
   ejemplo» links to, and the build closes what a public link could do: AI replies under a low cap,
   no messages to a business or the host, no real requests, and a device limit the public can't use
   up. The detailed requirements follow the auditor's review of design D5.
+  - **Reply ceiling** (approved by the founder 2026-12-21): the example's workspace gets at most
+    200 AI replies a Costa Rica month. This is a hard ceiling: no plan, custom cap, reply pack or
+    replies given by staff lift it, and no top-up is spent there. The daily caps still apply: 5
+    messages per device and 30 for the stay. Past the month's 200 the chat answers «La guía de
+    ejemplo ya respondió todas las preguntas de este mes. Vuelve el próximo mes.» ("The example
+    guide has answered all its questions for this month. Come back next month."). There is no
+    model call, and the message counts as no reply. The daily caps keep their own text. The three
+    numbers are named constants in `EXAMPLE_STAY` (`packages/domain/src/guest/example-stay.ts`).
+    Estimated cost: USD 6–22 a month, at USD 0.03–0.11 a reply
+    ([ADR-0005](../../docs/architecture/adr/0005-llm-provider-and-agent-design.md)).
 
 ### Key Entities *(include if feature involves data)*
 

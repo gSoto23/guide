@@ -79,3 +79,8 @@ details, never the email.
 
 `stay.public_example`, at most one per stage, set only by the seed. Its migration number and rules
 follow the auditor's review.
+
+Its workspace's AI replies are capped at 200 a month (FR-090). The cap is read from the stay flag,
+with no column of its own: `workspaceLimitInputs` gains `publicExample`, true when the workspace
+holds the example stay, and `replyLimit` never returns more than the ceiling for it. Each reply
+there adds to `chat_usage_daily.replies` before its model call; the cost is added after.

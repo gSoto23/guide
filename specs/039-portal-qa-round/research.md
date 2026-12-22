@@ -148,4 +148,11 @@ Moved to spec 040 Part C, so the coordinator can empty staging before this PR me
   `stay.public_example` flag set only by the seed; the device limit replaced by new sessions per
   address per hour and short sessions; a daily cap on AI replies per device and per stay; no
   `chat.needs_host`; extras, bookings and missing-purchase reports refused with `example_stay`.
+- **Reply ceiling** (founder, 2026-12-21; FR-090): the most AI replies a month in the example's
+  workspace is 200. `replyLimit` applies it whenever the workspace holds the example stay, so the
+  portal, the admin and the worker all read the same cap. The API answers with the fixed text,
+  and queues no reply, once the month's replies reach it. In that workspace the worker counts
+  each reply before its model call, under a lock per workspace, so replies running at the same
+  time can't pass it together; a call that then fails keeps its count. No top-up answers or is
+  spent there. Cost at the ceiling: USD 6–22 a month (USD 0.03–0.11 a reply, ADR-0005).
 
