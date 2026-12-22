@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import {
   accountMonthBill,
   chatUsageDaily,
@@ -45,6 +45,7 @@ import {
   timeAt,
   type SeedPurchase,
 } from "./benefits-history.js";
+import { simulatorAddress } from "./addresses.js";
 import { generator } from "./history.js";
 import { SEED_PAUSED_SOUVENIR, SEED_RESTAURANT, SEED_ZONES } from "./network-content.js";
 import type { SeedNetwork, SeedNetworkBusiness } from "./network.js";
@@ -58,9 +59,10 @@ const CREATED_DAYS_AGO = 75;
 /**
  * The synthetic host accounts (review finding 23): the states of «Pagos» and «Cuentas» that must
  * never touch the seeded host's workspace or the public example (a failed card or a reached cap
- * would change what the founder tests there). Every name says «prueba»; every owner's email is under
- * the reserved `example.com` (RFC 2606), has no password or passkey and can't receive the emailed
- * code, so nobody signs in to these accounts.
+ * would change what the founder tests there). Every name says «prueba»; every owner's email is a
+ * mailbox simulator address (`simulatorAddress`), so whatever the stage sends them is taken as
+ * delivered and nobody reads it. With no password or passkey, and no inbox for the emailed code,
+ * nobody signs in to these accounts.
  */
 interface SyntheticAccount {
   slug: string;
@@ -152,7 +154,7 @@ export const SYNTHETIC_ACCOUNTS: readonly SyntheticAccount[] = [
 
 /** The owner's address of a synthetic account. */
 export function syntheticEmail(slug: string): string {
-  return `anfitrion-${slug}@example.com`;
+  return simulatorAddress(`anfitrion-${slug}`);
 }
 
 /** Last month's points that become the souvenir shop's credit (admin drawing 06). */
@@ -191,15 +193,18 @@ function dueBy(day: string, next: string): boolean {
   }
 }
 
-/** True when a synthetic account already exists: the stage was seeded. */
+/**
+ * True when a synthetic account's workspace already exists: the stage was seeded, by this seed or
+ * by one whose owners had other addresses.
+ */
 export async function syntheticAccountsExist(tx: Tx): Promise<boolean> {
   const [row] = await tx
-    .select({ id: user.id })
-    .from(user)
+    .select({ id: workspace.id })
+    .from(workspace)
     .where(
       inArray(
-        sql`lower(${user.email})`,
-        SYNTHETIC_ACCOUNTS.map((item) => syntheticEmail(item.slug)),
+        workspace.name,
+        SYNTHETIC_ACCOUNTS.map((item) => item.workspace),
       ),
     )
     .limit(1);
@@ -330,7 +335,6 @@ export async function seedSyntheticAccounts(
         ownerId,
         card: account.card,
         email: syntheticEmail(account.slug),
-        at: createdAt,
       });
       await seedCharge(tx, { workspaceId, card: account.card, now });
     }
@@ -448,11 +452,15 @@ export async function seedSyntheticAccounts(
   return { purchases, workspaceIds };
 }
 
-/** A simulated card on file, its token sealed by the vault as the card form's (spec 034b). */
-async function seedCard(
+/**
+ * A card on file from the simulated gateway, stored as `CardsService` stores a confirmed one (spec
+ * 034b): the adapter's token and the email sealed by the vault, the adapter's brand and last four
+ * digits, and the «card added» event. Only for a stage that runs the simulated provider.
+ */
+export async function seedCard(
   tx: Tx,
   vault: Vault,
-  input: { workspaceId: string; ownerId: string; card: SimulatedCard; email: string; at: Date },
+  input: { workspaceId: string; ownerId: string; card: SimulatedCard; email: string },
 ): Promise<void> {
   const id = randomUUID();
   const token = `sim_${input.card}_${randomBytes(12).toString("hex")}`;

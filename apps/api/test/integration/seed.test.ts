@@ -18,10 +18,11 @@ import type {
 } from "@guidesk/contracts";
 import { guestPaysCrc, JOB_QUEUES, statementDueOn as statementDue } from "@guidesk/domain";
 import { replyLimit, workspaceLimitInputs, type DbHandle } from "@guidesk/db";
-import type { ObjectStoragePort } from "@guidesk/integrations";
+import { SIMULATED_CARDS, type ObjectStoragePort } from "@guidesk/integrations";
 import { startTestDatabase, type TestDatabase } from "@guidesk/testing";
 import { withoutGeneratedIds } from "@guidesk/testing/text";
 import type { Vault } from "@guidesk/vault";
+import { API_CONFIG, type ApiConfig } from "../../src/config/config.js";
 import { DB_HANDLE } from "../../src/database/database.module.js";
 import { RequestDb } from "../../src/database/request-db.js";
 import { StayLinkSecrets } from "../../src/guest/stay-link-secrets.js";
@@ -35,6 +36,7 @@ import {
   SEED_PAUSED_SOUVENIR,
 } from "../../src/seed/network-content.js";
 import { FORMER_CASHIER_EMAIL } from "../../src/seed/network.js";
+import { SIMULATOR_DOMAIN } from "../../src/seed/addresses.js";
 import { collectionStateAt } from "../../src/seed/money.js";
 import { SYNTHETIC_ACCOUNTS, syntheticEmail } from "../../src/seed/accounts-history.js";
 import {
@@ -70,6 +72,16 @@ let staff: { email: string; userId: string; cookie: string };
 let result: SeedResult;
 let emailsBefore = 0;
 let emailsAfter = 0;
+/** The transaction ids just before and just after the seed's run: its rows' `xmin` is between. */
+const seedRun = { before: 0, after: 0 };
+
+/** A new transaction's id, as `xmin` shows it (32 bits). */
+async function nextXid(): Promise<number> {
+  const { rows } = await db.query<{ xid: string }>(
+    `SELECT (txid_current() % 4294967296)::text AS xid`,
+  );
+  return Number(rows[0]!.xid);
+}
 
 /** A verified account with no workspace, as one the reset kept (sign-up would make a workspace). */
 async function account(tag: string): Promise<{ email: string; userId: string }> {
@@ -102,6 +114,7 @@ const footprint = async () => ({
   zones: await count(`SELECT count(*)::int AS n FROM zone`),
   businesses: await count(`SELECT count(*)::int AS n FROM business`),
   accesses: await count(`SELECT count(*)::int AS n FROM business_access`),
+  cards: await count(`SELECT count(*)::int AS n FROM plan_card`),
 });
 
 beforeAll(async () => {
@@ -117,7 +130,10 @@ beforeAll(async () => {
     jobs: ctx.app.get(JobQueueService),
     score: (tx, workspaceId, propertyId) =>
       requestDb.run(tx, () => views.liveCompleteness(workspaceId, propertyId)),
+    // As the seed command reads it; the test app runs the simulated provider.
+    paymentsMode: ctx.app.get<ApiConfig>(API_CONFIG).integrations.payments.mode,
   };
+  expect(deps.paymentsMode).toBe("simulated");
   // R4: the host's account doesn't exist yet, so the seed makes it; the business one does.
   const hostEmail = uniqueEmail("seed-host");
   const shopAccount = await account("seed-shop");
@@ -135,10 +151,12 @@ beforeAll(async () => {
   expect(await footprint()).toEqual(before);
 
   emailsBefore = ctx.email.sent.length;
+  seedRun.before = await nextXid();
   const started = Date.now();
   result = await seedStage(deps, inputFor(accounts));
   // Plan Performance Budget: the local run stays within 60 seconds.
   expect(Date.now() - started).toBeLessThan(60_000);
+  seedRun.after = await nextXid();
   emailsAfter = ctx.email.sent.length;
   const { rows: created } = await db.query<{ id: string }>(
     `SELECT id FROM "user" WHERE email = $1`,
@@ -525,8 +543,8 @@ describe("the seeded stage (spec 039 US2)", () => {
       { name: "Heladería Las Garzas", staff_user_id: staff.userId, to: "out" },
     ]);
     // Every business has a Dueño, Marisquería Brisa a Caja too (drawing 03). Only the business
-    // email's access is active: the others are pending under example.com, which no money email
-    // reaches, or the history's removed cashier.
+    // email's access is active: the others are pending at simulator addresses, which no money
+    // email reaches, or the history's removed cashier.
     const accesses = await db.query<{ name: string; email: string; role: string; status: string }>(
       `SELECT b.name, a.email, a.role, a.status FROM business_access a
          JOIN business b ON b.id = a.business_id ORDER BY b.name, a.role DESC, a.email`,
@@ -545,7 +563,7 @@ describe("the seeded stage (spec 039 US2)", () => {
               former,
               {
                 name,
-                email: "caja-marisqueria-brisa@example.com",
+                email: "success+caja-marisqueria-brisa@simulator.amazonses.com",
                 role: "cashier",
                 status: "pending",
               },
@@ -771,7 +789,8 @@ describe("the public example (spec 039, design D5)", () => {
       { staff_user_id: staff.userId, note: "Casa de ejemplo pasa a Business." },
     ]);
     // The auditor's condition (a): its own plan is the public's ceiling, 200 replies a month, while
-    // no charge of it fails (no billing start is set on a seeded stage).
+    // no charge of it fails. Its simulated card keeps a billing start from failing one, and the
+    // ceiling stays 200 with it.
     const inputs = await workspaceLimitInputs(
       ctx.app.get<DbHandle>(DB_HANDLE).db,
       result.example.workspaceId,
@@ -782,6 +801,48 @@ describe("the public example (spec 039, design D5)", () => {
         result.example.workspaceId,
       ]),
     ).toBe(0);
+  });
+
+  it("has the simulated gateway's approved card, as the product stores one; the host's workspace has none", async () => {
+    const { rows } = await db.query<{
+      workspace_id: string;
+      provider: string;
+      brand: string;
+      last4: string;
+      sealed: boolean;
+      added_by: string;
+      removed_at: Date | null;
+    }>(
+      `SELECT k.workspace_id, k.provider, k.brand, k.last4, k.added_by, k.removed_at,
+              (k.token_ciphertext IS NOT NULL AND k.data_key_id IS NOT NULL) AS sealed
+         FROM plan_card k WHERE k.workspace_id = ANY($1)`,
+      [[result.workspaceId, result.example.workspaceId]],
+    );
+    expect(rows).toEqual([
+      {
+        workspace_id: result.example.workspaceId,
+        provider: "simulated",
+        brand: SIMULATED_CARDS.approved.brand,
+        last4: SIMULATED_CARDS.approved.last4,
+        sealed: true,
+        added_by: host.userId,
+        removed_at: null,
+      },
+    ]);
+    const added = await db.query<{ workspace_id: string; actor_user_id: string }>(
+      `SELECT workspace_id, actor_user_id FROM security_event
+        WHERE type = 'billing.card_added' AND workspace_id = ANY($1)`,
+      [[result.workspaceId, result.example.workspaceId]],
+    );
+    expect(added.rows).toEqual([
+      { workspace_id: result.example.workspaceId, actor_user_id: host.userId },
+    ]);
+    // A card raises no limit: the example's stays at its 200-reply ceiling.
+    const inputs = await workspaceLimitInputs(
+      ctx.app.get<DbHandle>(DB_HANDLE).db,
+      result.example.workspaceId,
+    );
+    expect(replyLimit(inputs!)).toMatchObject({ limit: 200 });
   });
 
   it("has the stage's one example stay, a month in and for a year more, with a link and a code", async () => {
@@ -1533,7 +1594,7 @@ describe("the drawings' states (review findings 2, 5 and 23)", () => {
               (SELECT count(*)::int FROM session x WHERE x.user_id = u.id) AS sessions
          FROM "user" u JOIN membership m ON m.user_id = u.id
          JOIN workspace w ON w.id = m.workspace_id
-        WHERE u.email LIKE 'anfitrion-%@example.com' ORDER BY u.email`,
+        WHERE u.email LIKE 'success+anfitrion-%@simulator.amazonses.com' ORDER BY u.email`,
     );
     expect(rows.map((row) => row.email)).toEqual(
       SYNTHETIC_ACCOUNTS.map((item) => syntheticEmail(item.slug)).sort(),
@@ -1734,6 +1795,8 @@ describe("the drawings' states (review findings 2, 5 and 23)", () => {
       { name: "Cabinas Sol (prueba)", brand: "Mastercard", last4: "0002", provider: "simulated" },
       { name: "Casa Tucán (prueba)", brand: "Visa", last4: "4242", provider: "simulated" },
       { name: "Casas del Bosque (prueba)", brand: "Visa", last4: "4242", provider: "simulated" },
+      // The public example's (design D5), so a billing start can't fail its charge.
+      { name: "Guía de ejemplo", brand: "Visa", last4: "4242", provider: "simulated" },
       { name: "Villas Colibrí (prueba)", brand: "Visa", last4: "4242", provider: "simulated" },
     ]);
     const charges = await db.query<{ name: string; status: string }>(
@@ -1823,6 +1886,92 @@ describe("the drawings' states (review findings 2, 5 and 23)", () => {
   });
 });
 
+/**
+ * Staging sends real email: whatever the seeded data makes it send, from a click or a scheduled
+ * job, must go to an Amazon SES mailbox simulator address, or to one of the two accounts the seed
+ * was given. The scan reads every text and JSON column of every table, in the rows the seed's run
+ * wrote (by `xmin`), so other data in the database can't fail it.
+ */
+describe("the seed's addresses (staging never bounces)", () => {
+  const ADDRESS = "([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,})";
+
+  it("writes no address but a mailbox simulator one or the two accounts it was given", async () => {
+    const { rows: columns } = await db.query<{ name: string; column: string }>(
+      `SELECT format('%I.%I', c.table_schema, c.table_name) AS name,
+              format('%I', c.column_name) AS column
+         FROM information_schema.columns c
+         JOIN information_schema.tables t
+           ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+        WHERE t.table_type = 'BASE TABLE'
+          AND c.table_schema NOT IN ('pg_catalog', 'information_schema')
+          AND (c.data_type IN ('text', 'character varying', 'character', 'json', 'jsonb', 'ARRAY')
+               OR c.udt_name = 'citext')
+        ORDER BY 1, 2`,
+    );
+    const tables = new Map<string, string[]>();
+    for (const row of columns) {
+      tables.set(row.name, [...(tables.get(row.name) ?? []), `${row.column}::text`]);
+    }
+    const found = new Map<string, Set<string>>();
+    let seededTables = 0;
+    // Forced row security filters the owner too: lifted for the scan only, and rolled back.
+    await db.query("BEGIN");
+    try {
+      await db.query("SET LOCAL lock_timeout = '10s'");
+      const { rows: forced } = await db.query<{ name: string }>(
+        `SELECT format('%I.%I', n.nspname, c.relname) AS name
+           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE c.relkind = 'r' AND c.relforcerowsecurity
+            AND pg_get_userbyid(c.relowner) = current_user`,
+      );
+      expect(forced.length).toBeGreaterThan(0);
+      for (const { name } of forced) {
+        await db.query(`ALTER TABLE ${name} NO FORCE ROW LEVEL SECURITY`);
+      }
+      for (const [table, texts] of tables) {
+        const { rows } = await db.query<{ seeded: number; addresses: string[] | null }>(
+          `WITH seeded AS (
+             SELECT concat_ws(' ', ${texts.join(", ")}) AS text FROM ${table}
+              WHERE xmin::text::bigint > $1 AND xmin::text::bigint < $2)
+           SELECT (SELECT count(*)::int FROM seeded) AS seeded,
+                  (SELECT array_agg(DISTINCT lower((r.m)[1]))
+                     FROM seeded, LATERAL regexp_matches(seeded.text, $3, 'g') AS r(m)) AS addresses`,
+          [seedRun.before, seedRun.after, ADDRESS],
+        );
+        if (rows[0]!.seeded > 0) seededTables += 1;
+        for (const address of rows[0]!.addresses ?? []) {
+          found.set(address, (found.get(address) ?? new Set()).add(table));
+        }
+      }
+    } finally {
+      await db.query("ROLLBACK");
+    }
+    // The scan read the seed's rows: dozens of tables, and the addresses it is known to write.
+    expect(seededTables).toBeGreaterThan(40);
+    expect([...found.keys()]).toEqual(
+      expect.arrayContaining([
+        host.email.toLowerCase(),
+        seller.email.toLowerCase(),
+        FORMER_CASHIER_EMAIL,
+        "success+caja-marisqueria-brisa@simulator.amazonses.com",
+        "success+pedidos-casas-de-prueba@simulator.amazonses.com",
+        "success+pedidos-guia-de-ejemplo@simulator.amazonses.com",
+        ...SYNTHETIC_ACCOUNTS.map((item) => syntheticEmail(item.slug)),
+      ]),
+    );
+    const given = new Set([host.email.toLowerCase(), seller.email.toLowerCase()]);
+    const strays = [...found]
+      .filter(([address]) => !given.has(address) && !address.endsWith(`@${SIMULATOR_DOMAIN}`))
+      .map(([address, where]) => `${address} in ${[...where].join(", ")}`);
+    expect(strays).toEqual([]);
+    // Labels SES and our validation keep: lowercase letters, digits and hyphens, one per person.
+    for (const address of found.keys()) {
+      if (given.has(address)) continue;
+      expect(address).toMatch(/^success\+[a-z0-9]+(?:-[a-z0-9]+)*@simulator\.amazonses\.com$/);
+    }
+  });
+});
+
 describe("seed refusals (FR-010 to FR-012, AC-SEC-001)", () => {
   it("refuses the production stage, and a deployed stage without STAGE", () => {
     expect(() => assertSeedAllowed({ NODE_ENV: "production", STAGE: "production" })).toThrow(
@@ -1868,6 +2017,19 @@ describe("seed refusals (FR-010 to FR-012, AC-SEC-001)", () => {
       expect((error as SeedError).message).not.toContain("@");
     }
     expect(await footprint()).toEqual(before);
+  });
+
+  it("refuses a stage that doesn't run the simulated payment provider, and writes nothing", async () => {
+    const events = () => count(`SELECT count(*)::int AS n FROM security_event`);
+    const before = { ...(await footprint()), events: await events() };
+    const error = await seedStage(
+      { ...deps, paymentsMode: "tilopay" },
+      inputFor({ host: uniqueEmail("tilopay-host"), business: uniqueEmail("tilopay-shop") }),
+    ).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(SeedError);
+    expect(error).toMatchObject({ code: "payments_not_simulated" });
+    expect((error as SeedError).message).toContain("PAYMENTS_MODE=simulated");
+    expect({ ...(await footprint()), events: await events() }).toEqual(before);
   });
 
   it("refuses a stage with no master administrator", async () => {

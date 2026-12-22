@@ -27,7 +27,7 @@ location stays required.
 |---|---|
 | Host email (created verified, without a password, when missing) | `membership` owner of the seeded workspace; the guides' versions, the answers, the extras' replies |
 | Business email (created the same way when missing) | active owner `business_access` of one business; its validations, purchases, redemptions, bookings |
-| Removed «Caja anterior» access per other business (`…@seed.invalid`) | those businesses' validations, purchases, redemptions, bookings |
+| Removed «Caja anterior» access per other business (`success+caja-anterior@simulator.amazonses.com`) | those businesses' validations, purchases, redemptions, bookings |
 | The master administrator (`user.is_master`) | zones, offers, reviews, statement actions, the paid payout, admin actions |
 
 ## «Usuarios» (added in `0072_staff_users`)
