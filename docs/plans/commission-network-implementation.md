@@ -603,7 +603,8 @@ These go into `docs/architecture/security.md` with their retention:
 - **Production:** stays off until the founder says so. These block its launch:
   - **The portal's own reads of the API and the WAF (spec 042, from the auditor's review).** The
     portal's function reads the API through `PORTAL_URL` on every visit to Inicio, Propiedades,
-    «Agregar propiedad» and the guide editor: two calls each, on in-app navigations too.
+    «Agregar propiedad» and the guide editor: two calls each, on in-app navigations too. The host
+    layout also reads `/me` on the first load of every other host page, one call each.
     `lib/admin-door.ts` already does the same on the admin pages. Production's CloudFront WAF would
     count all of them under the function's few addresses, so a busy hour could block every host at
     once. Before launch: an exception in the WAF for those reads, or another path to the API,

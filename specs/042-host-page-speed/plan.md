@@ -41,7 +41,8 @@ The coordinator chose the fix on 2026-12-22 (`pr042-speed-note.md` and
   four pages the one field shown at once is Propiedades' search box, which keeps words typed early.
 
   The read runs on every visit to these pages, in-app navigations included, since the App Router
-  renders a page's server components for those too: two API calls per visit. On production they
+  renders a page's server components for those too: two API calls per visit. The host layout also
+  reads `/me` on the first load of every other host page: one call each. On production they
   come from the portal function's addresses, which the CloudFront WAF would count; the
   implementation plan's §9 lists that as blocking the production launch.
 
@@ -117,4 +118,6 @@ AA; Spanish and English
 
 ## Complexity Tracking
 
-None yet. Spec 041's waiver of G-13 on the four pages ends with this spec (FR-003).
+| Item | Why | Simpler alternative rejected because |
+|---|---|---|
+| Propiedades' LCP stays unchecked in the signed-in job (its own `assertMatrix` entry), under the founder's waiver of 2026-12-22 (spec 041's Complexity Tracking), until the founder decides. It keeps CLS, TBT and accessibility. The waiver ends for Inicio, «Agregar propiedad» and the guide editor, which pass every check. | Drawn on the server, Propiedades is at 2.9–3.0 s in Lighthouse's simulation and 1.9–2.0 s on a throttled connection. The simulation counts the page's script before its first photo, which this spec doesn't change. Two ideas were measured and reverted (`pr042-propiedades-numbers.md` in the shared notes). The options are with the founder. | Hiding, delaying or shrinking the photo so that Lighthouse picks another element is ruled out by FR-004. Changing the method for one page, or the target, is the founder's decision, not this spec's. |

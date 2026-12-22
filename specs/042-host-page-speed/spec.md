@@ -104,9 +104,11 @@ bottom is above the foot's fade.
 - **FR-002**: The check MUST sign in by the email code (Mailpit), never with a stored session or
   real account, and wait until the seed's photos are ready before measuring.
 - **FR-003**: The four URLs MUST move from `lighthouserc.json` to the signed-in check, page by page
-  as each passes, and that job MUST check every assertion on them. `lighthouserc.json` MUST then
+  as each passes, and that job MUST check every assertion on them, except Propiedades' LCP: it
+  stays under the founder's waiver of 2026-12-22 (spec 041's Complexity Tracking) until the founder
+  decides, with every other check on that page (Complexity Tracking). `lighthouserc.json` MUST then
   check every assertion on every URL it keeps. performance.md §6.2 and spec 041's waiver MUST
-  record that the exception ended. The job MUST use fixed Lighthouse versions and the median of at
+  record which pages the exception ended for. The job MUST use fixed Lighthouse versions and the median of at
   least three runs, and its real duration is reported.
 - **FR-004**: The fix MUST NOT redesign the pages, lower the limit, or cache one account's data
   where another could read it. Only changes that make a page faster for a person count: nothing may
@@ -167,7 +169,9 @@ bottom is above the foot's fade.
 
 ### Measurable Outcomes
 
-- **SC-001**: The four pages' signed-in LCP is ≤ 2.5 s in CI, three runs each.
+- **SC-001**: Inicio's, «Agregar propiedad»'s and the guide editor's signed-in LCP is ≤ 2.5 s in
+  CI, three runs each. Propiedades' is measured and reported, and checked once the founder decides
+  (FR-003).
 - **SC-002**: From `/es` and `/en`, the example guide opens in that language from a browser set to
   the other one.
 - **SC-003**: At 1280 × 750 and 1024 × 640, admin «Usuarios»'s entry is fully above the foot.
