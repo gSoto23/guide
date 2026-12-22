@@ -54,27 +54,22 @@
 
 ## R6. Who the seed's rows belong to
 
-- **Host email**: owner of the workspace (`membership` owner), like the demo.
-- **Business email**: active owner access to one business, the first of the zone.
+- **Host email**: owner of the workspace (`membership` owner), like the demo. Created when missing.
+- **Business email**: active owner access to one business, the first of the zone. Created when
+  missing.
 - **The other businesses**: validations, photos, purchases, redemptions and bookings need a business
   access (the columns are NOT NULL). Each other business gets one *removed* access, «Caja anterior»,
   with an address under the reserved `.invalid` domain (RFC 2606). A removed access can't sign in and
   gets no mail (only active owners do, `businessOwnerAddresses`), so the history is complete and
   no message can leave for a made-up address. Those businesses have no active member, as a business
   that staff added and nobody claimed yet.
-- **Staff email**: the staff account (must already be staff) authors zones, offers, reviews,
-  statements' actions and the paid payout.
+- **Staff**: the master administrator (`user.is_master`) authors zones, offers, reviews,
+  statements' actions and the paid payout. A stage with no master is refused, so the founder's
+  account is set as master (`staff master`) before the first seed.
 
 ## R7. The reset
 
-- **Decision**: `packages/db/src/cli/reset.ts`, run as `reset -- --stage <name> [--accounts]`.
-  It lists the public schema's tables, leaves out the migrations' record and, without `--accounts`,
-  `user`, `account`, `passkey` and `two_factor`; it empties the rest with one `TRUNCATE … RESTART
-  IDENTITY` in a transaction. The kept tables point to no emptied table (their only references are
-  to `user`), so `TRUNCATE` needs no `CASCADE`, and a later table that points into a kept table
-  is caught by the test that runs the reset after every migration.
-- **Sessions**: emptied: everyone signs in again, with the same account and passkey.
-- **Files**: stay in the buckets with no row pointing to them; the storage port has no listing.
+Moved to spec 040 Part C, so the coordinator can empty staging before this PR merges (R1).
 
 ## R8. The optional photo
 
@@ -89,3 +84,68 @@
   `repeat(auto-fit, minmax(max((100% − 3g)/4, min((100% − g)/2, (48rem + 3g − 100%) × 999)), 1fr))`.
   Above the threshold the second term is negative, so each track is a quarter; below it, a half.
 - **Rationale**: no wrapper, so `.home > .stat-tiles` and the other selectors keep working.
+
+## R10. «Usuarios» (design D1, as the auditor approved it)
+
+- **The master**: `user.is_master`, at most one (partial unique index), always staff (check). Set
+  only from the terminal (`staff:master`), which moves it from the previous master in one
+  transaction and refuses an unverified account. The request role has no grant on the column; the
+  auth library declares it `input: false, returned: false`.
+- **Invitations**: `staff_invitation` (email, status, invited by, accepted by, times), owner-only
+  with row security forced. One pending invitation per email (partial unique index). It expires 7
+  days after it is made; an expired one is marked removed when the email is invited again.
+- **Acceptance**: in `AdminGuard`, before the staff check: one `UPDATE … WHERE status = 'pending'
+  AND created_at > now() - 7 days AND email = the verified email RETURNING`, then the role, the
+  security event and the admin log, in one transaction; the inviter is the actor.
+- **One confirmation per change**: `session_assurance.staff_change_at` stores the `strong_auth_at`
+  that the last change used. A change locks the row, needs a passkey confirmation of the last 10
+  minutes newer than `staff_change_at`, and stamps it, in the change's own transaction.
+- **Removal**: role off and every session deleted in one transaction; the master can't be removed,
+  and the person can't remove themselves (the master is the only one who reaches the route).
+- **The email**: through the outbox, rendered in the account's language when it exists. It holds
+  no token: the link is the admin's address, and the person signs in with the invited email.
+- **Coming back after sign-in**: the admin gate remembers `/admin…` before sending a signed-out
+  visitor to sign in, and the sign-in page accepts admin paths as a return path.
+
+## R11. Per-address limits for IPv6 (PR #150 finding)
+
+- **Decision**: `limitNetwork(ip)` keys an IPv6 client by its /64 and an IPv4 or IPv4-mapped client
+  by its address; every per-address key goes through it. A client given a /64 can't rotate past
+  the limits, and IPv4 behaves as before.
+
+## R12. Guide media by id (PR #150 finding)
+
+- **Decision**: the media route resolves the id to its item and house, and serves it only when the
+  item is in the view the caller may see: a stay session of that house for stay-only items, anyone
+  with the house's link for the cover and «Emergencias». Unknown and refused ids answer the same
+  404. Open media is cached for 60 seconds; the rest is `private, no-store`.
+
+## R13. Ids in the admin log for business accesses (PR #150 finding)
+
+- **Decision**: `access.added`, `access.role_changed` and `access.removed` store the access id and
+  role; the email stays on the access row, which staff can read through the business's page. Old
+  entries are left as they are.
+
+## R14. The approved screens
+
+- **Decision**: four builders, one per group (admin 01 to 08 and 12, business panel 13 to 16, host
+  Extras 17 to 22, Plan 23 to 25), each from the same base, each listing what it built, where it
+  differs from the drawing and why, the API it changed, and the data it left out because it isn't
+  stored. Their lists are in the spec (Part G) and the shared notes.
+- **Reply packs**: `POST v1/workspaces/:ws/billing/reply-packs` with `{packs: 1–10}`, the workspace
+  billing capability with a fresh sign-in, sold only while the payment provider is the simulated
+  one. It writes an `ai_top_up` row with its note and the security event
+  `billing.reply_pack_bought`. Nothing else is stored, which is why receipts, the purchase record
+  and «bought or given» are left out.
+- **Extras**: `GET /service-requests?status=upcoming` (approved requests from the house's today on),
+  `status=decided` ordered by when the request was made, an `image` with short-lived links to the
+  extra's current photo, and `GET /service-requests/summary?propertyId=` checked as a uuid within the
+  workspace. Reads only; the write permissions are unchanged.
+
+## R15. The public example stay (design D5)
+
+- **Decision**: pending the auditor's review of `design-demo-stay.md` in the shared notes: a
+  `stay.public_example` flag set only by the seed; the device limit replaced by new sessions per
+  address per hour and short sessions; a daily cap on AI replies per device and per stay; no
+  `chat.needs_host`; extras, bookings and missing-purchase reports refused with `example_stay`.
+

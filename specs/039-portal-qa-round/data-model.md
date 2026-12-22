@@ -25,15 +25,57 @@ location stays required.
 
 | Role | Rows |
 |---|---|
-| Host email | `membership` owner of the seeded workspace; the guides' versions, the answers, the extras' replies |
-| Business email | active owner `business_access` of one business; its validations, purchases, redemptions, bookings |
+| Host email (created verified, without a password, when missing) | `membership` owner of the seeded workspace; the guides' versions, the answers, the extras' replies |
+| Business email (created the same way when missing) | active owner `business_access` of one business; its validations, purchases, redemptions, bookings |
 | Removed «Caja anterior» access per other business (`…@seed.invalid`) | those businesses' validations, purchases, redemptions, bookings |
-| Staff email (already staff) | zones, offers, reviews, statement actions, the paid payout, admin actions |
+| The master administrator (`user.is_master`) | zones, offers, reviews, statement actions, the paid payout, admin actions |
 
-## Reset
+## «Usuarios» (added in `0072_staff_users`)
 
-| Kept by default | Emptied |
+### `user` (changed)
+
+| Field | Rule |
 |---|---|
-| `user` (with `is_staff`), `account`, `passkey`, `two_factor`, the migrations' record | every other table of the public schema, `session` and `verification` included |
+| `is_master boolean NOT NULL DEFAULT false` | at most one true (`user_one_master`, partial unique); true only with `is_staff` (`user_master_is_staff`); no grant to the request role; the auth library neither returns nor accepts it |
 
-With `--accounts`, only the migrations' record is kept.
+### `staff_invitation` (new)
+
+| Field | Rule |
+|---|---|
+| `id` | uuid |
+| `email` | lower case, 3 to 254 characters, with an «@»; one `pending` row per email (`staff_invitation_one_pending`) |
+| `status` | `pending` → `accepted` or `removed` |
+| `created_by` | the master who invited; the actor of the acceptance |
+| `created_at` | valid for 7 days (`STAFF_INVITATION_DAYS`) |
+| `accepted_at`, `accepted_user_id`, `removed_at` | set by the transitions |
+
+Owner-only: row security forced, one policy for the owner connection, every right revoked from the
+request role.
+
+### `session_assurance` (changed)
+
+| Field | Rule |
+|---|---|
+| `staff_change_at` | the `strong_auth_at` the last «Usuarios» change used; a change needs `strong_auth_at` newer than it |
+
+### Events
+
+- Security events: `staff.invited`, `staff.invitation_removed`, `staff.master_set` (with
+  `previousUserId`), and the existing `staff.granted` and `staff.revoked`.
+- Admin log: `staff.invited`, `staff.invitation_removed`, `staff.added`, `staff.removed`; targets
+  `user` and `staff_invitation`. Ids and status only.
+
+## Reply packs (no schema change)
+
+A simulated purchase writes one `ai_top_up` row (replies = packs × 100, 12 months) with a note that
+names the packs, and the security event `billing.reply_pack_bought`.
+
+## Admin log for business accesses (no schema change)
+
+`access.added`, `access.role_changed` and `access.removed` keep the access id and role in their
+details, never the email.
+
+## The public example stay (pending design D5)
+
+`stay.public_example`, at most one per stage, set only by the seed. Its migration number and rules
+follow the auditor's review.
