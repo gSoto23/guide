@@ -40,6 +40,6 @@
   axe and no sideways scroll at 390, 768 and 1280 px); onboarding and the empty state in the layout
   sweep; `us1-signup`, `us5-lifecycle` and `desktop-layout` follow the new screens
 - [x] T015 Amend spec 001 FR-005, FR-007, FR-024 and its «Last workspace removed» edge case
-- [ ] T016 Screenshots in Spanish and English at 390 and 1280 px for the coordinator's review
+- [x] T016 Screenshots in Spanish and English at 390 and 1280 px for the coordinator's review
 - [ ] T017 Fixes from the coordinator's review and staging checks, in this same change
 - [ ] T018 CI's verify job, in order, on the final commit
