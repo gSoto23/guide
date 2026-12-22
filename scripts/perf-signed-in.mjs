@@ -103,10 +103,26 @@ const house = items.find((item) => item.name === HOUSE) ?? items[0];
 const session = [...host].find(([name]) => name.endsWith("guidesk.session_token"));
 if (!session) throw new Error("The host's sign-in set no session cookie");
 const [, token] = session;
+/** The value as the jar keeps it, as a browser may decode it, and the session token alone. */
+function forms(value) {
+  let decoded = value;
+  try {
+    decoded = decodeURIComponent(value);
+  } catch {
+    // Not percent-encoded: the value as is.
+  }
+  // Longest first, so a shorter form never splits a longer one before it is replaced.
+  return [...new Set([value, decoded, decoded.split(".")[0]])]
+    .filter((form) => form.length >= 16)
+    .sort((a, b) => b.length - a.length);
+}
+const secrets = forms(token);
 // The account is synthetic and the database is gone after the run; still, the token never shows.
-if (process.env.GITHUB_ACTIONS) process.stdout.write(`::add-mask::${token}\n`);
+if (process.env.GITHUB_ACTIONS) {
+  for (const secret of secrets) process.stdout.write(`::add-mask::${secret}\n`);
+}
 
-/** Replaces the token in every file under the report folders, however the run ended. */
+/** Replaces the token, in each of its forms, in every file under the report folders. */
 function scrub(folder) {
   let entries;
   try {
@@ -121,7 +137,8 @@ function scrub(folder) {
       continue;
     }
     const text = readFileSync(path, "utf8");
-    if (text.includes(token)) writeFileSync(path, text.replaceAll(token, "[removed]"));
+    const clean = secrets.reduce((result, secret) => result.replaceAll(secret, "[removed]"), text);
+    if (clean !== text) writeFileSync(path, clean);
   }
 }
 

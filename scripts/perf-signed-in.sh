@@ -2,6 +2,9 @@
 # Lighthouse on the host's signed-in pages with real data, as a host sees them (spec 042): the API
 # on a freshly migrated and seeded database, with synthetic accounts only.
 #
+# It migrates and seeds whatever database DATABASE_URL names, so that must be a throwaway one made
+# for this run (CI's service, or a test container), never a database with data anyone needs.
+#
 # Needs PostgreSQL and Mailpit running, and the API, the worker, the database package and the
 # portal built, the portal with API_PROXY_URL set to API_URL: its /api rewrite and its server read
 # go straight to the API, as on staging they go to the portal's own address. The URLs, the seed and
