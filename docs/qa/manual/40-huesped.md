@@ -12,8 +12,10 @@ Una vez que un teléfono abrió la guía de una reserva, la guarda hasta que la 
 
 > **Ojo:** al abrir un enlace de estadía, la dirección cambia sola y queda igual a la del enlace de la casa. Para ver la casa como una persona cualquiera, abre el enlace de la casa en una ventana de incógnito.
 
-![Inicio con el enlace de estadía](../img/guia-estadia-m.jpg)
-![«Check-in» con el enlace de estadía](../img/llegada-checkin-m.jpg)
+Las fotos de este capítulo son de la guía de ejemplo, «Casa de ejemplo». La guía de una estadía de «Casas de prueba» se ve igual, con sus propios datos.
+
+![Inicio de la guía de ejemplo](../img/guia-estadia-m.jpg)
+![«Check-in»](../img/llegada-checkin-m.jpg)
 ![«Cómo llegar»](../img/como-llegar-m.jpg)
 
 ## Qué se ve con cada enlace
@@ -37,7 +39,7 @@ Una vez que un teléfono abrió la guía de una reserva, la guarda hasta que la 
 
 Desde 1024 px de ancho la guía cambia de forma. Las pestañas pasan de abajo a una barra arriba, que siempre muestra el nombre de la casa y no cambia de lugar entre páginas. Las listas van en dos columnas y el chat se abre a un lado, sin tapar la página.
 
-![La guía en computadora](../img/guia-estadia-d.jpg)
+![La guía de ejemplo en computadora](../img/guia-estadia-d.jpg)
 
 ## Páginas de la guía
 
@@ -219,6 +221,9 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Cambia a «English» → ves la misma sección en inglés, o el aviso de que falta la traducción.
   - Cambia algo en el portal **sin publicar** → la guía no cambia. Publica y espera 1 o 2 minutos → sí cambia.
 - Cuidado: los videos no dicen cuánto duran. Es correcto: ese dato no se guarda.
+
+![«Bienvenida y check-in» en el teléfono](../img/bloque-m.jpg)
+![«Bienvenida y check-in» en computadora](../img/bloque-d.jpg)
 
 ### Emergencias
 - URL: `/g/<link>/es/emergency`

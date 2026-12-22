@@ -3,7 +3,7 @@
 
 No piden cuenta. Sirven para conocer Guidesk, entrar y crear la cuenta.
 
-![Página pública](../img/publica-d.jpg)
+![Página pública, con «Ver una guía de ejemplo»](../img/publica-d.jpg)
 
 ## Páginas públicas
 
@@ -89,6 +89,8 @@ No piden cuenta. Sirven para conocer Guidesk, entrar y crear la cuenta.
   - Con la cuenta del equipo Guidesk, abre `/es/sign-in?to=admin` y entra → llegas a la administración.
   - Pide más de 5 códigos en una hora con el mismo correo → «Demasiados intentos. Espera un momento y vuelve a intentarlo.» (deja esta prueba para el final)
 - Cuidado: «Enviarme un código» manda un correo. Entrar desde un equipo nuevo también puede mandar un aviso por correo.
+
+![Entrar o crear una cuenta](../img/entrar-m.jpg)
 
 ### Revisa tu correo
 - URL: `/es/verify`

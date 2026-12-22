@@ -30,6 +30,8 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - Toca «Cerrar sesión» → sales del portal.
 - Cuidado: si tu cuenta no tiene espacio de trabajo, «Portal de anfitrión» te trae de vuelta a Resumen.
 
+![El menú del portal y su pie, con «Cerrar sesión» (prueba local; nombre tapado)](../img/staff-pie-d.jpg)
+
 ## Páginas del equipo
 
 ### Resumen del equipo
@@ -390,3 +392,6 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - Toca «Crear espacio» y luego «Cancelar» → vuelven los botones.
   - Abre «Seguridad» → funciona normal.
 - Cuidado: «Crear espacio» con un nombre crea un espacio de trabajo de verdad. Úsalo solo si te toca probar eso.
+
+![Una cuenta del equipo sin espacio de trabajo (prueba local)](../img/staff-sin-espacio-d.jpg)
+

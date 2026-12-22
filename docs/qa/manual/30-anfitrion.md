@@ -27,8 +27,6 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
 
 ## Entrada e inicio
 
-![Inicio: lo de hoy y lo pendiente](../img/inicio-d.jpg)
-
 ### Destino automático al entrar
 - URL: `/es/start`
 - Para qué sirve: solo redirige; no tiene pantalla propia.
@@ -72,6 +70,9 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - Abrir en el teléfono → no sale «Lo que sigue» y las tres tarjetas caben en una fila.
 - Cuidado: una cuenta sin espacio de trabajo no ve estas preguntas. Al abrir la dirección, va a donde la mandaría `/es/start`.
 
+![Tres preguntas al crear la cuenta (prueba local)](../img/onboarding-d.jpg)
+![En el teléfono (prueba local)](../img/onboarding-m.jpg)
+
 ### Sin espacio de trabajo
 - URL: cualquier página del portal que necesita un espacio, por ejemplo `/es/home` o `/es/properties/new`.
 - Para qué sirve: decirle a una cuenta sin espacio de trabajo qué puede hacer, en vez de quedarse cargando.
@@ -92,6 +93,8 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - Abrir «Mi cuenta» desde el menú → abre normal.
   - Si la cuenta no carga (por ejemplo, sin conexión) → «No pudimos cargar tu cuenta. Revisa tu conexión e inténtalo de nuevo.» con «Reintentar», nunca esta pantalla.
 - Cuidado: tu cuenta de socio tiene espacio, así que no la verás. No salgas de tus espacios para probarla.
+
+![Una cuenta sin espacio de trabajo (prueba local)](../img/sin-espacio-m.jpg)
 
 ### Inicio
 - URL: `/es/home`
@@ -247,10 +250,6 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
 ## Dentro de una casa
 
 Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Calendario», «Extras», «Compartir» y «Ajustes». Las pestañas quedan a la misma altura en todas; encima, salvo en «Resumen», va el nombre de la casa. «Calendario» abre el calendario general con esa casa ya elegida; debajo del mes están sus estadías y sus calendarios conectados.
-
-![Editor de la guía de Casa Prueba Completa](../img/guia-editor-d.jpg)
-
-![Resumen de Casa Prueba Completa](../img/resumen-d.jpg)
 
 ### Resumen de la casa
 - URL: `/es/properties/<casa>`
@@ -476,8 +475,6 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Eliminar un extra de una casa que creaste tú → pregunta «¿Eliminar “…”?…» y luego «Extra eliminado.».
 - Cuidado: los cambios llegan al huésped en menos de un minuto, **sin publicar**.
 
-![Compartir: el mensaje automático, el enlace de la casa, las reservas y el televisor](../img/compartir-d.jpg)
-
 ### Compartir
 - URL: `/es/properties/<casa>/share`
 - Para qué sirve: preparar el mensaje para tus huéspedes, copiar el enlace de cada reserva y conectar el televisor.
@@ -546,14 +543,6 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Cuidado: eliminar pide confirmar identidad. La casa se puede restaurar por 30 días; después se borra con sus estadías, su guía y sus códigos. No elimines las tres casas de prueba.
 
 ## Día a día
-
-![Calendario de las tres casas de prueba](../img/calendario-d.jpg)
-
-![Debajo del mes, con una casa elegida: sus estadías y sus calendarios](../img/calendario-casa-d.jpg)
-
-![Calendario en el teléfono](../img/calendario-m.jpg)
-![Pedidos de extras](../img/extras-host-m.jpg)
-![Ganancias](../img/ganancias-m.jpg)
 
 ### Calendario
 - URL: `/es/calendar` (con `?propertyId=<casa>` abre filtrado)
@@ -755,8 +744,6 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Abrir la dirección como «Invitado» → «Solo los dueños y administradores del espacio ven las ganancias.».
 - Cuidado: usa datos de prueba en staging, no tu cuenta real. Guardar manda un correo al dueño. El pago mínimo es ₡5 000; si no se llega, pasa al mes siguiente.
 
-![Analítica: cuánto usan la guía y qué compran](../img/analitica-d.jpg)
-
 ### Analítica
 - URL: `/es/analytics`
 - Para qué sirve: ver cuánto usan tus huéspedes la guía y qué compran.
@@ -781,10 +768,6 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Entrar como «Invitado» → no sale «Tus ganancias», sino «Compras en la red».
 
 ## Ajustes de la cuenta
-
-![Las secciones de «Ajustes»](../img/ajustes-m.jpg)
-![Contactos y avisos](../img/contactos-m.jpg)
-![Seguridad](../img/seguridad-m.jpg)
 
 ### Ajustes
 - URL: `/es/settings`
@@ -837,9 +820,6 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Guardar ese campo vacío → «Escribe el dato para activar este canal.».
 - Cuidado: se aplica a **todas** las casas. Sin teléfono para urgencias, la página de emergencias de la guía muestra tu WhatsApp. Las emergencias siempre avisan también a dueños y administradores.
 
-![Plan de cada casa](../img/plan-m.jpg)
-![Confirmar un cambio de plan](../img/plan-cambio-m.jpg)
-
 ### Plan
 - URL: `/es/settings/plan`
 - Para qué sirve: ver el plan de cada casa, las respuestas de IA del mes y lo que cuesta; el dueño cambia planes y tarjeta y compra respuestas.
@@ -884,8 +864,6 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - «Quitar» la tarjeta solo sale, junto a «Cambiar», con todas las casas en Free.
   - Puedes abrir la página de pago 5 veces al día por cuenta, y comprar respuestas 10 veces al día.
   - Al llegar al 80 % y al 100 % de las respuestas llega un correo al dueño. Al 100 % sin respuestas extra, el chat deja de contestar con IA hasta que se renuevan.
-
-![La página de pago de staging](../img/pasarela-m.jpg)
 
 ### Pasarela de prueba
 - URL: Se abre sola desde «Plan»; la dirección vence a los 30 minutos.

@@ -9,6 +9,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
 
 **Para probar el canje** hace falta una tienda de souvenirs: «Artesanía El Guayabo» o «Café y Cacao La Loma», también en Santa Teresa. No tienes acceso a ellas, salvo que el fundador te lo dé.
 
+**Las fotos de este capítulo** son de una prueba local, con un comercio de prueba que no es «Soda La Ceiba». El nombre de la cuenta está tapado.
+
 **De dónde sale un código para probar:** de una estadía en curso de «Casas de prueba». Abre su guía como huésped y toca «Mostrar el QR en caja» (ver el capítulo del huésped). Casa Brisa y Casa Prueba Completa están en Santa Teresa, como el comercio.
 
 > **«Soda La Ceiba» es compartida.** Todos los socios entran al mismo comercio. Lo que registres lo ven los demás. No escribas muchos códigos inventados: con 5 en 15 minutos se bloquea tu acceso, y con 20 en un día el comercio queda en pausa para todos.
@@ -43,6 +45,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Con una cuenta que solo tiene comercio, abre una página de anfitrión → «Todavía no tienes propiedades aquí» con «Ir al panel de comercio».
 - Cuidado: pedir el código manda un correo.
 
+![La entrada de los comercios](../img/comercio-entrar-m.jpg)
+
 ### Menú, tu cuenta y «Cerrar sesión»
 - URL: todas las páginas de `/es/provider`
 - Para qué sirve: moverse por el panel y salir de la cuenta.
@@ -64,6 +68,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Guarda una compra sin internet y toca «Cerrar sesión» → «Hay compras por enviar en este teléfono» y «Si sales, se pierden. Envíalas primero.», con «Enviar ahora» y «Salir de todos modos».
 - Cuidado: si sales con compras por enviar, se pierden.
 
+![El menú de tu cuenta](../img/cuenta-comercio-m.jpg)
+
 ### Bienvenida
 - URL: `/es/provider/welcome`
 - Para qué sirve: explica el panel la primera vez.
@@ -81,6 +87,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Toca «Empezar a validar» → llegas a «Validar» y la bienvenida no vuelve a salir sola.
   - Lee el tercer paso → dice que la foto del recibo es opcional.
   - Busca la comisión de Guidesk → no aparece en esta página.
+
+![Bienvenida, en computadora](../img/bienvenida-comercio-d.jpg)
 
 ### Validar
 - URL: `/es/provider`
@@ -107,6 +115,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Escanea el QR con la cámara del teléfono → se abre el panel con el código.
   - Valida un código y vuelve sin registrar → sale en «Falta registrar la compra» una sola vez, aunque lo valides dos veces.
 - Cuidado: cada validación queda guardada. 5 códigos que no existen en 15 minutos bloquean tu acceso 15 minutos.
+
+![Validar](../img/validar-m.jpg)
 
 ### Registrar compra (código válido)
 - URL: `/es/provider/validate/<código>`
@@ -222,6 +232,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Toca «¿Una compra mal registrada? Avísale a Guidesk» → se abre tu programa de correo, con un asunto que nombra el comercio y el día.
 - Cuidado: anular le quita los puntos al huésped. El enlace «Avísale a Guidesk» abre un correo de verdad: no lo envíes.
 
+![Compras](../img/compras-m.jpg)
+
 ### Reservas
 - URL: `/es/provider/bookings`
 - Para qué sirve: ver y responder las reservas que pidieron los huéspedes por WhatsApp.
@@ -242,6 +254,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Abre la página en computadora sin elegir reserva → «Elige una reserva de la lista.» en una tarjeta.
   - Comprueba que no salga el nombre del huésped → solo fecha, hora, personas, nota y código.
 - Cuidado: todos los comercios empiezan con las reservas por WhatsApp apagadas. Para recibir reservas nuevas, la cuenta del equipo Guidesk marca «Recibe reservas por WhatsApp» en la ficha del comercio y escribe el «Número de WhatsApp» del propio comercio. Pídeselo al fundador; los mensajes llegan a ese número.
+
+![Reservas, en computadora](../img/reservas-comercio-d.jpg)
 
 ### Detalle de una reserva
 - URL: `/es/provider/bookings/<reserva>`
@@ -265,6 +279,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - No respondas antes de la hora → queda «Sin confirmar».
   - Toca «No llegaron» → «¿Marcar que no llegaron? El huésped verá la reserva como pasada.»
 - Cuidado: «Confirmar» y «No hay espacio» no piden confirmación y no se pueden cambiar desde el panel. No sale ningún correo.
+
+![Una reserva](../img/reserva-comercio-m.jpg)
 
 ### Enlace de reserva (solo redirige)
 - URL: `/es/provider/bookings/link/<enlace>`
@@ -306,6 +322,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Elige otro mes en el selector → ves ese mes cerrado.
   - Entra como «Caja» y escribe la dirección → te lleva a «Validar».
 - Cuidado: el archivo CSV trae los códigos de los huéspedes: no lo compartas.
+
+![Estado](../img/estado-comercio-m.jpg)
 
 ### Meses anteriores
 - URL: `/es/provider/statement/history`
