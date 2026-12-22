@@ -17,6 +17,7 @@ import {
   type BusinessStatus,
 } from "@/lib/admin/businesses";
 import { auditHref } from "@/lib/admin/audit";
+import { lastStatementLine } from "@/lib/admin/businesses";
 import { focusSoon } from "@/lib/admin/focus";
 import { formatColones, formatMonthName } from "@/lib/provider/format";
 import { problemOf } from "@/lib/properties-api";
@@ -413,13 +414,10 @@ export function BusinessDetailView({
               </div>
               {last ? (
                 <p className="business-month-last">
-                  {t("month.last", {
+                  {lastStatementLine(t, last, {
                     month: capital(formatMonthName(locale, last.month)),
-                    total: formatColones(locale, last.totalCrc),
-                    state:
-                      last.status === "paid" && last.paidOn
-                        ? t("month.paidOn", { date: date(last.paidOn) })
-                        : t(`month.statement.${last.status}`),
+                    money: (crc) => formatColones(locale, crc),
+                    day: (value) => date(value),
                   })}
                 </p>
               ) : null}

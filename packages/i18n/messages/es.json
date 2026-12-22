@@ -2850,6 +2850,8 @@
         "commission": "comisión",
         "last": "{month}: {total}, {state}",
         "paidOn": "pagado el {date}",
+        "lastGuideskPays": "{month}: Guidesk le paga {total}",
+        "lastGuideskPaid": "{month}: Guidesk le pagó {total} el {date}",
         "statement": {
           "sent": "por cobrar",
           "overdue": "vencido",

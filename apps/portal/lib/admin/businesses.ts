@@ -226,3 +226,32 @@ export function zoneOfPin(zones: readonly AdminZone[], pin: Pin | null): AdminZo
     .sort((a, b) => a.meters - b.meters || a.zone.codePrefix.localeCompare(b.zone.codePrefix));
   return containing[0]?.zone ?? null;
 }
+
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+/**
+ * The business page's newest statement (spec 039 drawing 03, FR-107), with `t` on
+ * `admin.businesses`: «Noviembre: ₡25 440, pagado el 8 dic». When souvenirs outweigh the commission
+ * the total is below zero and Guidesk owes the business, as Cobros says: «Noviembre: Guidesk le paga
+ * ₡9 500», and once settled «Noviembre: Guidesk le pagó ₡9 500 el 8 dic».
+ */
+export function lastStatementLine(
+  t: Translate,
+  last: NonNullable<BusinessDetail["lastStatement"]>,
+  format: { month: string; money: (crc: number) => string; day: (value: string) => string },
+): string {
+  const paidOn = last.status === "paid" ? last.paidOn : null;
+  if (last.totalCrc < 0) {
+    const total = format.money(-last.totalCrc);
+    return paidOn
+      ? t("month.lastGuideskPaid", { month: format.month, total, date: format.day(paidOn) })
+      : t("month.lastGuideskPays", { month: format.month, total });
+  }
+  return t("month.last", {
+    month: format.month,
+    total: format.money(last.totalCrc),
+    state: paidOn
+      ? t("month.paidOn", { date: format.day(paidOn) })
+      : t(`month.statement.${last.status}`),
+  });
+}

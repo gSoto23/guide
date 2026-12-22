@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
+import es from "@guidesk/i18n/messages/es.json";
 import type { BusinessDetail, BusinessListItem } from "@guidesk/contracts";
 import { closedAllWeek } from "@guidesk/domain";
 import {
@@ -7,6 +9,7 @@ import {
   emptyBusinessForm,
   filterBusinesses,
   formFromDetail,
+  lastStatementLine,
   listStateOf,
   missingLabels,
   NO_ZONE,
@@ -194,5 +197,45 @@ describe("business form", () => {
       const zone = filterBusinesses(items, { state: "active", zone: ZONE, search: "" });
       expect(zone.shown.map((found) => found.id)).toEqual(["1"]);
     });
+  });
+});
+
+describe("a business's newest statement (spec 039 FR-107)", () => {
+  const t = createTranslator({
+    locale: "es",
+    messages: es,
+    namespace: "admin.businesses",
+  }) as unknown as (key: string, values?: Record<string, string | number>) => string;
+  const format = {
+    month: "Noviembre",
+    money: (crc: number) => `₡${crc}`,
+    day: (value: string) => (value === "2026-12-08" ? "8 dic" : value),
+  };
+  const last = { month: "2026-11", paidOn: null } as const;
+
+  it("says what the business pays, and when it paid", () => {
+    expect(lastStatementLine(t, { ...last, totalCrc: 25440, status: "sent" }, format)).toBe(
+      "Noviembre: ₡25440, por cobrar",
+    );
+    expect(
+      lastStatementLine(
+        t,
+        { ...last, totalCrc: 25440, status: "paid", paidOn: "2026-12-08" },
+        format,
+      ),
+    ).toBe("Noviembre: ₡25440, pagado el 8 dic");
+  });
+
+  it("says Guidesk pays when souvenirs outweigh the commission, as Cobros does", () => {
+    const owed = lastStatementLine(t, { ...last, totalCrc: -9500, status: "sent" }, format);
+    expect(owed).toBe("Noviembre: Guidesk le paga ₡9500");
+    expect(owed).not.toContain("-");
+    expect(
+      lastStatementLine(
+        t,
+        { ...last, totalCrc: -9500, status: "paid", paidOn: "2026-12-08" },
+        format,
+      ),
+    ).toBe("Noviembre: Guidesk le pagó ₡9500 el 8 dic");
   });
 });

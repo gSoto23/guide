@@ -2850,6 +2850,8 @@
         "commission": "commission",
         "last": "{month}: {total}, {state}",
         "paidOn": "paid on {date}",
+        "lastGuideskPays": "{month}: Guidesk pays them {total}",
+        "lastGuideskPaid": "{month}: Guidesk paid them {total} on {date}",
         "statement": {
           "sent": "to collect",
           "overdue": "overdue",
