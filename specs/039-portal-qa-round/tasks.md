@@ -71,13 +71,13 @@
 - [x] T042 [P] [US6] Plan (23 to 25) and reply packs: `POST v1/workspaces/:ws/billing/reply-packs`, apps/portal/components/plan/, tests in apps/api/test/integration/reply-packs.test.ts (FR-083 to FR-086)
 - [x] T043 [P] [US6] Host Extras (17 to 22): Pedidos, Lo que ofreces, Historial and the extra's page; `status=upcoming`, request images and the house summary in the API, with tests in apps/api/test/integration/host-month.test.ts (FR-082)
 - [x] T044 [P] [US6] Business panel (13 to 16): Validar as the purchase page, Compras with Canjes, Reservas, Estado with how the total comes out; `GET /provider/me` person, the day's redemptions and the statement's commission, with tests (FR-081)
-- [ ] T045 [P] [US6] Admin (01 to 08 and 12): the menu in groups, Resumen, Comercios and a business's page, Souvenirs, Compras, Cobros, Pagos, Cuentas, phones (FR-080)
+- [X] T045 [P] [US6] Admin (01 to 08 and 12): the menu in groups, Resumen, Comercios and a business's page, Souvenirs, Compras, Cobros, Pagos, Cuentas, phones (FR-080)
 - [ ] T046 [US6] Merge the four builders' branches, run the gates and the changed areas' browser tests in Linux Chromium, and put screenshots per group in the shared notes for the coordinator
-- [ ] T047 [US6] Add the builders' behaviour lists to the spec's Part G
+- [X] T047 [US6] Add the builders' behaviour lists to the spec's Part G
 
 ## Phase 9: User Story 7 - A public example guide (P3)
 
-- [ ] T048 [US7] Design D5 reviewed by the auditor (shared notes, design-demo-stay.md)
+- [X] T048 [US7] Design D5 reviewed by the auditor (shared notes, design-demo-stay.md)
 - [ ] T049 [US7] Build and test what the review approves; write its requirements in the spec's Part H
 
 ## Phase 10: Polish

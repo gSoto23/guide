@@ -414,13 +414,55 @@ the caps, and try an extras request, a booking and a missing-purchase report.
 The screens follow the mockups in the shared notes (`mockups-batch-3/portal`). Phones keep the
 real bottom bar. Each screen is checked with axe at 375 and 1280 px.
 
-- **FR-080 (admin, 01 to 12)**: the menu in groups (Red, Dinero, Personas) with counts beside
-  Compras, Cobros and Cuentas; Resumen with four numbers, «Por atender» and the commission's split;
-  Comercios as a table with state chips, zone and search, and each business as its own page with
-  its photo, offer, month's sales and money; Souvenirs as cards by shop with state chips, a shop
-  filter and «Agregar a esta tienda»; Compras with the purchases to review, «Sin foto» among them as
-  a label, and who registered each one; Cobros, Pagos and Cuentas as drawn; Usuarios (Part E); the
-  phone layout of drawing 12.
+- **FR-080 (admin, 01 to 12)**:
+  - The menu groups the pages under Red, Dinero and Personas after Resumen, with Usuarios after
+    Cuentas, and shows beside Compras, Cobros and Cuentas how many items wait. «Portal de
+    anfitrión» sits at the sidebar's foot and in the phone's «Más». Phones keep the bottom bar
+    (Resumen, Comercios, Compras with its count, Más) of drawing 12.
+  - Resumen shows the month (with a month select) and four numbers; «Comercios activos» leaves out
+    incomplete businesses. «Por atender» lists a row only when something needs doing, and never a
+    «sin foto» count. The commission's split has its own card.
+  - Comercios is a table from 1024 px (cards on a phone) with Todos, Activos, Con aviso, Incompletos
+    and Fuera chips with counts, a zone filter and a search. A business missing its offer, a photo
+    or its map location shows as «Incompleto», with what is missing.
+  - Each business opens as its own page: photo, state and meta line, «Editar», and a «…» menu with
+    the status actions; the offer as three tiles with «Cambiar oferta»; photos («N de 6») changed
+    only after «Agregar o quitar»; the month's sales, commission and last statement with «Ver
+    compras»; who uses the panel, each with a «…» menu for the role and removal; the history three
+    entries at a time with «Ver todo». With bookings off it says they are turned on in «Editar».
+  - Souvenirs are cards grouped by shop, with points, «Guidesk paga ₡X» and a state badge; Todos,
+    Activos and Pausados chips, a shop filter, «Agregar a esta tienda» on each shop and «Fuera de
+    la red» on a shop that is out.
+  - Compras opens on «Por revisar», with Avisos, Faltantes, Todas and Canjes as tabs; Canjes keeps
+    the month, business and code filters. A purchase without a receipt photo shows «Sin foto» on
+    its row and in its panel, with no alert, and stays in «Por revisar»; «Solo sin foto» shows only
+    those. The panel shows the receipt beside the registered amount, then any odd lines, the code,
+    the commission, when it was validated, who registered it (Dueño or Caja) and the location. The
+    main action reads «La foto coincide», or «Marcar revisada» without a photo; «Corregir monto»
+    and «Anular compra» are in the panel's «…» menu.
+  - Cobros shows «Por cobrar» (red once late), «Cobrado» and «Guidesk paga», with matching chips
+    and each statement's sales beside its commission; «Exportar» keeps the accounting CSV. An
+    unpaid statement shows «Registrar pago», and a late one also «Registrar llamada». A paid one
+    shows «Ver», with its figures, the payment, the simulated invoice reference and «Deshacer
+    pago».
+  - Pagos shows the three steps of a payout and marks the current one; «Listo para pagar», «Faltan
+    datos» and «Espera a comercios»; a waiting host lists every business that hasn't paid, not only
+    the first; earlier payouts by day, with how many hosts and the amount. «Descargar lista del
+    banco» still freezes the batch and asks for the passkey.
+  - Cuentas shows «N cuentas de anfitriones · M casas», Todas, Tarjeta falló and Al tope chips with
+    counts and a search. A row shows the houses and plans and the month's replies (a bar, orange
+    from 80 %). Selecting an account opens its panel beside the table and highlights the row:
+    USD per month and the month's replies, a plan select per house (the note and «Guardar planes»
+    appear once something changes), «Tope y precio propios · Cambiar», the card with «Ver cobros»
+    (open by themselves when a month is unpaid), and «Regalar respuestas · +100» (+50 or another
+    amount still possible). `?status=` and `?account=` preselect a chip or an account. When
+    Guidesk starts charging for plans, and the AI-help cap, move to Cuentas' «Cobros y límites».
+  - API (reads only, staff only, 404 for anyone else): `GET /admin/badges` (the menu's counts,
+    `no-store`); Resumen's new tiles and «Por atender» rows; Cuentas' chip counts; a business's
+    reason, ready photo, offer and month's sales in the list, and its sales and last statement in
+    its page; `photo=none` on the purchases to review (any other value 422) and `registeredBy` on a
+    purchase; each statement's sales; every business a waiting payout waits for. Staff writes keep
+    their step-up and their admin-log entries.
 - **FR-081 (business panel, 13 to 16)**:
   - The code's validation page is the purchase form; there is no separate purchase page. It shows
     what the guest pays and the points they earn before it is sent and, at a shop, which souvenirs
@@ -492,7 +534,9 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
   extra», «Duran hasta el {fecha}» (or «Las primeras vencen el {fecha}») and «Comprar más».
   Replies given by staff show the same way, and staff keep giving replies from the admin.
 - **FR-086 (left out, not stored)**: The screens MUST leave out what isn't stored, and the list is
-  kept here: the administrators' last sign-in; a receipt email and a receipt record for a pack;
+  kept here: the administrators' last sign-in; «Administradora principal» at the foot of the admin
+  menu (the admin's own record doesn't say it yet); «Exportar» on Compras (no export of purchases);
+  the owner's name in Cuentas' panel (stored, not loaded on purpose); a receipt photo example; a receipt email and a receipt record for a pack;
   whether extra replies were bought or given; a one-off charge record. Real packs need a purchase
   record, a source on the replies, a one-off charge confirmed on the server, a receipt email, and
   decisions on taxes, refunds and buying while a month is unpaid.
