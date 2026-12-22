@@ -21,7 +21,9 @@ export default async function GuidePreviewPage({
   setRequestLocale(locale);
   const safeSource =
     source === "published" || (source && /^[1-9]\d{0,5}$/.test(source)) ? source : "draft";
-  const safeView = view === "stay" || view === "outside" ? view : "property";
+  // A host opens «Vista previa» to check the whole guide, so the stay view is the default; since
+  // spec 040 FR-H05 the house's QR alone shows only the house (FR-H09a).
+  const safeView = view === "property" || view === "outside" ? view : "stay";
   const safeLang = lang === "es" || lang === "en" ? lang : undefined;
   return (
     <main>
