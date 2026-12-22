@@ -148,6 +148,10 @@ export interface AdminPayoutHost {
   name: string;
   /** The masked payout details, or null when the host has none. */
   hint: string | null;
+  /**
+   * The row's purchases and amount: what is payable at the payout, or, for a host that waits for
+   * businesses, every share due by then, `waitingCrc` of it not yet paid by them (spec 039 review).
+   */
   purchases: number;
   amountCrc: number;
   waitingCrc: number;
@@ -188,6 +192,7 @@ export interface AdminPayoutBatch {
 
 export interface AdminPayouts {
   payoutOn: string;
+  /** Each the sum of its rows' `amountCrc`, by status. */
   tiles: {
     ready: { amountCrc: number; count: number };
     waiting: { amountCrc: number; count: number };
