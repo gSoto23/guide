@@ -123,7 +123,7 @@ describe("days and times as the business lives them", () => {
       /^Mañana, 15:00/,
     );
     expect(bookingDay(bookings, "es", { date: "2026-12-24", time: null }, "2026-12-21")).toBe(
-      "jueves 24",
+      "Jueves 24",
     );
     expect(bookingDay(bookings, "es", { date: "2026-12-21", time: null }, "2026-12-21")).toBe(
       "Hoy",
@@ -143,7 +143,9 @@ describe("the panel's rows", () => {
     // The row says «Hoy» against the clock, so the test fixes the day.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
-    onTestFinished(() => vi.useRealTimers());
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const html = render(
       createElement(PendingRows, {
         items: [

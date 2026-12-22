@@ -297,7 +297,8 @@ describe("GET /v1/admin/summary (A1)", () => {
     expect(result.pending.oldestMissing).not.toBeNull();
     const after = await badges();
     expect(after.purchases - beforeBadges.purchases).toBe(3);
-    expect(after.collections - beforeBadges.collections).toBe(2);
+    // The menu counts Cobros' rows, one per late statement: b1's two months and b2's one.
+    expect(after.collections - beforeBadges.collections).toBe(3);
     // The month's own figures did not move.
     expect(result.tiles).toEqual(before.tiles);
 
