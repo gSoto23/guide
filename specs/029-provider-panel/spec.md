@@ -53,6 +53,16 @@ carry. The staff audit screens (A4) come in spec 033; this spec stores everythin
   confirms it (coordinator, 2026-12-10). This replaces the earlier wording of US1, US2 scenario 8, US5, US6, FR-004, FR-022,
   FR-031, FR-033 to FR-035 and AC-SEC-002.
 
+### Session 2026-12-21
+
+- Founder decision (2026-12-21, through the coordinator), replacing «Solo el total a pagar del
+  mes» above for Estado only: Estado (still the Dueño's only) shows how the month's total comes
+  out, with the sales, the commission and its rate, each purchase's commission, and the souvenirs'
+  credits and reversals. Guidesk's and the host's parts still never reach the panel or the provider
+  API, and the rest of the 2026-12-10 rule stands: no commission or rate on the welcome, in Compras
+  or on a purchase, and nothing owed for a Caja. Spec 039 FR-081 holds the details. FR-035's and
+  AC-SEC-002's «no rate, no commission per purchase» for Estado read with this change.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A business access signs in and sees its welcome (Priority: P1)

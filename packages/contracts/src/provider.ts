@@ -290,10 +290,10 @@ export interface ProviderIssuedStatement {
 }
 
 /**
- * Estado, for the Dueño only (founder decision, 2026-12-10): the month's total to pay, its purchases
- * and the earlier purchases it bills. Spec 039 (founder's mockups, 2026-12-21) adds how the total
- * comes out: the commission and its rate, and the souvenirs' credits; never the split between
- * Guidesk and the host. The running month is what its statement would hold now; a closed month is
+ * Estado, for the Dueño only: the month's total to pay, its purchases and the earlier purchases it
+ * bills, and how the total comes out: the commission and its rate, each purchase's commission, and
+ * the souvenirs' credits (founder decision, 2026-12-21, spec 039 FR-081, replacing «Solo el total a
+ * pagar del mes» of 2026-12-10). Never Guidesk's or the host's part. The running month is what its statement would hold now; a closed month is
  * its issued statement (spec 031).
  */
 export interface ProviderStatement {

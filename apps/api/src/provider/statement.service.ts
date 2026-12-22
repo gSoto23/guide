@@ -69,10 +69,10 @@ function issuedOf(row: IssuedRow): ProviderIssuedStatement {
  * Estado de cuenta (spec 029 US6, spec 031 US1: FR-008 to FR-010), the Dueño's only. The running
  * month is what its statement would hold now, from the same query and line rule as the month close
  * (research D1, D14): this month's purchases, earlier purchases that arrived late or changed after
- * their close, and the shop's credits by count. A closed month is its issued statement. Spec 039
- * (the founder's mockups, 2026-12-21) shows the Dueño each purchase's commission, the rate, and the
- * credits, where the founder's decision of 2026-12-10 showed the total only; the split between
- * Guidesk and the host never reaches the panel, and a Caja still gets 404.
+ * their close, and the shop's credits by count. A closed month is its issued statement. The Dueño
+ * sees each purchase's commission, the rate and the credits (founder decision, 2026-12-21, spec 039
+ * FR-081, replacing the 2026-12-10 «Solo el total a pagar del mes»); Guidesk's and the host's parts
+ * never reach the panel, and a Caja still gets 404.
  */
 @Injectable()
 export class ProviderStatementService {

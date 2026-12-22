@@ -482,8 +482,10 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
   - Estado (Dueño only) shows how the month's total comes out: sales, the commission and its rate,
     souvenir credits and reversals, and each purchase's commission, never Guidesk's or the host's
     share; a month picker, a CSV download of the month's purchases, and the last three months with
-    «Ver todos los meses». This reverses the 2026-12-10 rule «only the month's total» because the
-    founder approved drawing 16 on 2026-12-21 (to confirm).
+    «Ver todos los meses». The founder decided this on 2026-12-21 («Sí, las dos», through the
+    coordinator), and it replaces the 2026-12-10 decision «Solo el total a pagar del mes» (spec 029
+    Clarifications). Guidesk's and the host's parts never reach the panel or the provider API,
+    tested on the API's answer by key and by value; a Caja still has no Estado (404).
   - The side rail shows the logo and the signed-in person with their role; the phone header shows
     the business's initials. A booking's service name is left out: it isn't stored.
   - API: `GET /provider/me` adds the caller's own name and email; the day's purchases add the day's
