@@ -88,7 +88,7 @@ test("requests by WhatsApp: Pendiente, wa.me, Rechazado with the reason", async 
   // The host sees it as Pendiente, sent by WhatsApp, and rejects it with a reason.
   await page.goto("/es/extras");
   const row = page.locator(".request-row").filter({ hasText: "Cena privada" });
-  await expect(row).toContainText("7:30 p. m.");
+  await expect(row).toContainText("19:30");
   await expect(row).toContainText("«Sin mariscos, por favor");
   // Only WhatsApp is on, so the row doesn't repeat it.
   await expect(row).not.toContainText("WhatsApp");
