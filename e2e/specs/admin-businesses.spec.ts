@@ -169,6 +169,19 @@ test("staff create a business, add its photo, offer and accesses, and change its
   const accessRow = detail.locator(".access-row", { hasText: owner });
   await expect(accessRow).toContainText("Dueño · ve todo el panel");
   await expect(accessRow).toContainText("Pendiente");
+  // FR-110: the address on one line, whole on hover; «Pendiente» under it, never beside it.
+  const address = accessRow.locator(".access-email");
+  await expect(address).toHaveAttribute("title", owner);
+  const lines = await address.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return element.getBoundingClientRect().height / Number.parseFloat(style.lineHeight);
+  });
+  expect(lines, "the access's address").toBeLessThan(1.5);
+  const [addressBox, stateBox] = [
+    (await address.boundingBox())!,
+    (await accessRow.getByText("Pendiente").boundingBox())!,
+  ];
+  expect(stateBox.y).toBeGreaterThanOrEqual(addressBox.y + addressBox.height - 0.5);
   await detail.getByRole("button", { name: `Más acciones de ${owner}` }).click();
   await page.getByRole("menuitem", { name: "Cambiar a Caja" }).click();
   await expect(detail.getByText(`Rol de ${owner} cambiado.`)).toBeVisible();

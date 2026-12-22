@@ -56,6 +56,10 @@ test("staff look after a host account from «Cuentas»", async ({ page, browser 
   const [tableBox, panelBox] = [(await table.boundingBox())!, (await panel.boundingBox())!];
   expect(tableBox.x + tableBox.width).toBeLessThanOrEqual(panelBox.x);
   await page.setViewportSize({ width: 1280, height: 800 });
+  // FR-108: the panel is as tall as what it holds and the page scrolls; no scroll of its own hides
+  // «Regalar respuestas» below the fold.
+  const ownScroll = await panel.evaluate((element) => element.scrollHeight - element.clientHeight);
+  expect(ownScroll, "the panel's own scroll at 1280 px").toBeLessThanOrEqual(0);
   const topUp = panel.locator("section").filter({ hasText: "Regalar respuestas" });
   await expect(topUp).toContainText("Para compensar un problema");
   await topUp.getByRole("button", { name: /^\+100/ }).click();

@@ -231,7 +231,12 @@ export function AccountsPage({
                       >
                         <th scope="row" className="account-cell">
                           {open(item)}
-                          <span className="muted">{item.ownerEmail ?? t("noOwner")}</span>
+                          <span
+                            className="muted truncate-name"
+                            title={item.ownerEmail ?? undefined}
+                          >
+                            {item.ownerEmail ?? t("noOwner")}
+                          </span>
                         </th>
                         <td className="account-cell">
                           {houses(item)}
@@ -254,7 +259,9 @@ export function AccountsPage({
                   <li key={item.workspaceId} className="ledger-row account-row">
                     <div>
                       <p className="ledger-row-name">{open(item)}</p>
-                      <p className="muted">{item.ownerEmail ?? t("noOwner")}</p>
+                      <p className="muted truncate-name" title={item.ownerEmail ?? undefined}>
+                        {item.ownerEmail ?? t("noOwner")}
+                      </p>
                       <p>{t("rowSummary", { houses: houses(item), plan: mix(item) })}</p>
                       <p className="account-replies">
                         {bar(item)}

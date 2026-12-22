@@ -6819,13 +6819,13 @@ p.offer-pays.muted {
   width: 7rem;
 }
 
-.access-row > .badge {
-  flex: none;
+.access-row .badge {
+  justify-self: start;
+  margin: var(--space-1) 0;
 }
 
 .access-email {
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 .access-help {
@@ -7033,10 +7033,14 @@ p.offer-pays.muted {
   font-weight: 400;
 }
 
-/* The address and the plans under the name and the count, smaller, as drawn. */
+/* The address and the plans under the name and the count, smaller, as drawn. An address stays on
+   one line and ends in an ellipsis past 16 rem, whole on hover (spec 039 FR-110). */
 .accounts-table .account-cell .muted {
   font-size: 0.875rem;
-  overflow-wrap: anywhere;
+}
+
+.accounts-table .account-cell .truncate-name {
+  max-width: 16rem;
 }
 
 .account-status .badge {
@@ -7134,12 +7138,10 @@ p.offer-pays.muted {
     grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
   }
 
+  /* As tall as what it holds, with the page scrolling: capped to the window with a scroll of its
+     own, «Regalar respuestas» sat below the fold with nothing saying so (spec 039 FR-108). */
   .accounts-layout.has-panel > .account-panel {
-    position: sticky;
-    top: var(--space-4);
-    max-height: calc(100vh - var(--space-6));
     margin: 0;
-    overflow-y: auto;
   }
 }
 
@@ -7339,6 +7341,10 @@ p.offer-pays.muted {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+.account-panel-head > div {
+  min-width: 0;
 }
 
 .account-panel-head h2 {

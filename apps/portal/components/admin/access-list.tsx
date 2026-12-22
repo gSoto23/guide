@@ -132,7 +132,12 @@ export function AccessList({
           <li key={access.id} className="home-task access-row">
             <Avatar name={null} email={access.email} size={40} />
             <span className="home-task-text">
-              <span className="access-email">{access.email}</span>
+              {/* FR-110: one line, the whole address on hover and to screen readers; the state
+                  goes under it, so the address keeps the row's width. */}
+              <span className="access-email truncate-name" title={access.email}>
+                {access.email}
+              </span>
+              <AccessState access={access} />
               <span className="home-task-detail">
                 {t("roleLine", {
                   role: t(`roles.${access.role}`),
@@ -142,21 +147,6 @@ export function AccessList({
                   ? ` · ${t("lastSeen", { date: formatDay(locale, access.lastSeenAt) })}`
                   : null}
               </span>
-            </span>
-            <span
-              className={
-                access.blocked
-                  ? "badge badge-neutral"
-                  : access.status === "active"
-                    ? "badge badge-success"
-                    : "badge badge-waiting"
-              }
-            >
-              {access.blocked
-                ? t("blocked")
-                : access.status === "active"
-                  ? t("active")
-                  : t("pending")}
             </span>
             <RowMenu
               label={t("moreActions", { email: access.email })}
@@ -241,5 +231,23 @@ export function AccessList({
         </form>
       ) : null}
     </section>
+  );
+}
+
+/** An access's state: «Pendiente» until the first visit, then «Activo», or «Bloqueado». */
+function AccessState({ access }: { access: BusinessAccess }) {
+  const t = useTranslations("admin.accesses");
+  return (
+    <span
+      className={
+        access.blocked
+          ? "badge badge-neutral"
+          : access.status === "active"
+            ? "badge badge-success"
+            : "badge badge-waiting"
+      }
+    >
+      {access.blocked ? t("blocked") : access.status === "active" ? t("active") : t("pending")}
+    </span>
   );
 }

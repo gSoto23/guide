@@ -637,7 +637,9 @@ export function AccountPanel({
               <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>
                 {account.name}
               </h2>
-              <p className="muted">{account.ownerEmail ?? t("noOwner")}</p>
+              <p className="muted truncate-name" title={account.ownerEmail ?? undefined}>
+                {account.ownerEmail ?? t("noOwner")}
+              </p>
             </div>
             <button type="button" className="button button-quiet account-close" onClick={onClose}>
               <Icon data={close} size={20} />
