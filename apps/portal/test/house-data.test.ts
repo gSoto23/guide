@@ -28,6 +28,7 @@ const SAVED: HouseData = {
   codes: { gate: null, lockbox: { fieldId: "l1", set: true } },
   missingCodes: [],
   checkInNote: null,
+  publicExample: false,
   address: {
     country: "CR",
     districtCode: "10105",

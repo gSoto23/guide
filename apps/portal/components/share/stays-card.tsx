@@ -169,7 +169,9 @@ export function StaysCard({
             ...(usable && stay.link.status !== "not_created"
               ? [{ label: t("stays.regenerate"), onSelect: () => act(stay, "regenerate") }]
               : []),
-            ...(stay.link.status === "active" || stay.link.status === "device_limit"
+            // Spec 039: the public example's link is only changed, never turned off.
+            ...((stay.link.status === "active" || stay.link.status === "device_limit") &&
+            !stay.publicExample
               ? [{ label: t("stays.revoke"), danger: true, onSelect: () => act(stay, "revoke") }]
               : []),
           ];
@@ -178,7 +180,12 @@ export function StaysCard({
               <p className="stay-row-who">
                 <strong>{dates}</strong>
                 <span className="muted">
-                  {[stay.guestName, stay.channel, stay.mayBeBlock ? t("stays.mayBeBlock") : null]
+                  {[
+                    stay.guestName,
+                    stay.channel,
+                    stay.mayBeBlock ? t("stays.mayBeBlock") : null,
+                    stay.publicExample ? t("stays.publicExample") : null,
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
