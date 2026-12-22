@@ -133,7 +133,7 @@ export class StaffUsersService {
     });
     // To the invited address only, once the invitation is stored: no token, only the address.
     const rendered = await renderStaffInvitation(locale, {
-      adminUrl: `${this.config.PORTAL_URL}/${locale}/admin`,
+      signInUrl: `${this.config.PORTAL_URL}/${locale}/sign-in?to=admin`,
     });
     await this.outbox.enqueueEmail({
       to: email,

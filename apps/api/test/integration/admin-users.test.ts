@@ -114,7 +114,7 @@ describe("«Usuarios» (spec 039)", () => {
       [email],
     );
     expect(mails).toHaveLength(1);
-    expect(mails[0]!.text).toContain(`${PORTAL_URL}/es/admin`);
+    expect(mails[0]!.text).toContain(`${PORTAL_URL}/es/sign-in?to=admin`);
     const records = await recordsOf(invitation.id);
     expect(records.events).toEqual([{ type: "staff.invited", actor: master.userId, metadata: {} }]);
     expect(records.log).toEqual([

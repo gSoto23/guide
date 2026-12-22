@@ -275,8 +275,8 @@ the caps, and try an extras request, a booking and a missing-purchase report.
   becomes an administrator and keeps its workspace.
 - The master is moved to another account with `staff:master`: the previous master stays an
   administrator and loses the buttons at its next page load.
-- An invited person opens the admin's address while signed out: the admin remembers the page, and
-  after signing in they come back to it instead of a new host's onboarding.
+- An invited person opens the admin's address while signed out: it answers 404 like any unknown
+  page. The email's link is the sign-in page with `?to=admin`, which comes back to the admin.
 - An IPv6 client that rotates its address within its /64 still counts as one address for the
   per-address limits.
 
@@ -387,11 +387,14 @@ the caps, and try an extras request, a booking and a missing-purchase report.
   entry (`staff.invited`, `staff.invitation_removed`, `staff.added`, `staff.removed`) with ids and
   status only, never an email or a name.
 - **FR-059**: The invitation email MUST go through the outbox to the invited address only, in the
-  account's language if it exists, with no token and no link but the admin portal's address.
+  account's language if it exists, with no token. Its one link is the portal's sign-in page with
+  `?to=admin`, which brings the person back to the admin after signing in: the admin pages answer
+  404 to the signed out (spec 027 R2), so a link to the admin itself would show «not found».
 - **FR-060**: The portal MUST show «Usuarios» in the admin menu to every administrator, the buttons
   only to the master, and «Solo {name} puede agregar o quitar administradores.» to the others. The
   passkey dialog says what the change is («Vas a darle a {email} acceso de administrador a
-  Guidesk.»). A signed-out visit to an admin page comes back to it after signing in.
+  Guidesk.»). The sign-in page's `?to=admin` (a fixed word, never an address) comes back to `/{locale}/admin`
+  after signing in; any other remembered return path stays a relative path on the portal.
 
 #### F. Security fixes from the PR #150 review
 

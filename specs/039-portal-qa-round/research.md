@@ -103,9 +103,12 @@ Moved to spec 040 Part C, so the coordinator can empty staging before this PR me
 - **Removal**: role off and every session deleted in one transaction; the master can't be removed,
   and the person can't remove themselves (the master is the only one who reaches the route).
 - **The email**: through the outbox, rendered in the account's language when it exists. It holds
-  no token: the link is the admin's address, and the person signs in with the invited email.
-- **Coming back after sign-in**: the admin gate remembers `/admin…` before sending a signed-out
-  visitor to sign in, and the sign-in page accepts admin paths as a return path.
+  no token: the link is `/{locale}/sign-in?to=admin`, and the person signs in with the invited
+  email. The admin's own address would answer 404 while they are signed out (spec 027 R2).
+- **Coming back after sign-in**: `?to=admin` makes the sign-in page remember `/{locale}/admin`;
+  the remembered path must match the portal's fixed list of relative paths, so another site's
+  address is never followed. The admin gate also remembers the page on a 401, for when the
+  server-side check can't reach the API.
 
 ## R11. Per-address limits for IPv6 (PR #150 finding)
 

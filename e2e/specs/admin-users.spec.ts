@@ -36,11 +36,13 @@ test("the master adds and removes administrators; the others only read", async (
   await expect(row).toContainText("Pendiente");
   await waitForSubject(invited, "Te agregaron como administrador de Guidesk");
 
-  // The invited person follows the email to /admin, signs in and comes back to it.
+  // The invited person follows the email's link to sign in, and comes back to the admin. The admin
+  // itself answers 404 to the signed out (spec 027 R2).
   const other = await browser.newContext({ locale: "es-CR" });
   const otherPage = await other.newPage();
-  await otherPage.goto("/es/admin");
-  await expect(otherPage).toHaveURL(/\/es\/sign-in/);
+  const signedOut = await otherPage.goto("/es/admin");
+  expect(signedOut?.status()).toBe(404);
+  await otherPage.goto("/es/sign-in?to=admin");
   await otherPage.getByLabel("Tu correo").fill(invited);
   await otherPage.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(otherPage).toHaveURL(/\/es\/verify/);
