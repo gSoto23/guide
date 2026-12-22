@@ -308,9 +308,12 @@ test("guest guide and Share screens have no WCAG A/AA violations (feature 004 T0
   await host.getByRole("button", { name: /^Mensaje de estadía, / }).click();
   await expect(host.locator(".stay-message").getByLabel("Idioma del mensaje")).toBeFocused();
   await expectNoViolations(host, "share screen with a stay's message open");
-  await host.goto(`/es/properties/${guide.propertyId}/share/poster`);
-  await expect(host.getByRole("heading", { name: "Casa Colibrí" })).toBeVisible();
-  await expectNoViolations(host, "poster");
+  // Spec 040 Part I: the TV page as a TV first opens it (the poster gave way to it).
+  const tv = await host.request.post(`${guide.base}/share/tv/link`, { data: {} });
+  expect(tv.status(), await tv.text()).toBe(200);
+  await host.goto(((await tv.json()) as { url: string }).url);
+  await expect(host.getByRole("button", { name: "Usar este televisor" })).toBeVisible();
+  await expectNoViolations(host, "TV page");
 
   const copied = await host.request.post(`${guide.base}/share/stays/${stay.id}/link`, { data: {} });
   const { url } = (await copied.json()) as { url: string };

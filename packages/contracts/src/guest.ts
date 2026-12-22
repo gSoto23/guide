@@ -245,6 +245,37 @@ export type ReservationExchangeResponse =
   /** No valid code, or the stay's link was revoked: «Abre el enlace…». */
   | { result: "invalid" };
 
+/**
+ * Spec 040 Part I: the guide server sends the TV link in a body, never in an API path (FR-I07).
+ * The API normalises it (dashes, case) before it hashes it.
+ */
+export const tvLinkSchema = z.object({ link: z.string().min(1).max(40) }).strict();
+export type TvLinkBody = z.infer<typeof tvLinkSchema>;
+
+/** «Usar este televisor» (FR-I02): what the guide does next. */
+export interface TvPairResponse {
+  screen: "paired" | "closed" | "full";
+}
+
+/** What the TV's page shows (FR-I06): never a guest's name or dates. */
+export interface TvView {
+  name: string;
+  zone: string | null;
+  /** A short-lived signed address of the photo's large variant, so the page names no guide link. */
+  cover: { url: string; alt: string } | null;
+  /**
+   * `paired`: this browser is the house's TV. `pair`: it may pair now with «Usar este televisor».
+   * `closed`: the host must press «Conectar otro televisor» first. `full`: five screens are paired.
+   */
+  screen: "paired" | "pair" | "closed" | "full";
+  /** The stay's QR (a ticket), only on a paired screen during a stay. */
+  qr: { size: number; path: string } | null;
+}
+
+/** The ticket in the TV's QR (FR-I05), posted by `/t/`'s script. */
+export const tvTicketExchangeSchema = z.object({ ticket: z.string().min(1).max(100) }).strict();
+export type TvTicketExchangeBody = z.infer<typeof tvTicketExchangeSchema>;
+
 export const guestSessionQuerySchema = z.object({ publicId: publicIdSchema }).strict();
 
 export interface GuestSession {

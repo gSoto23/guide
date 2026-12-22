@@ -547,5 +547,17 @@
     },
     "opensAt": "Abre {when} a las {time}",
     "closesAt": "Cierra {when} a las {time}"
+  },
+  "tv": {
+    "scan": "Escanea para abrir tu guía",
+    "contents": "Llegada, Wi-Fi, normas y qué hacer cerca",
+    "welcome": "Te damos la bienvenida",
+    "pairTitle": "Usar este televisor",
+    "pairBody": "Este navegador mostrará el QR de la guía de cada reserva. Úsalo solo en el televisor de la casa.",
+    "pair": "Usar este televisor",
+    "closedTitle": "Conecta este televisor desde Compartir",
+    "closedBody": "En Guidesk, abre Compartir › Pantalla del televisor y toca «Conectar otro televisor». Luego recarga esta página.",
+    "fullTitle": "Esta casa ya tiene 5 pantallas",
+    "fullBody": "Quita una en Compartir › Pantalla del televisor y recarga esta página."
   }
 }

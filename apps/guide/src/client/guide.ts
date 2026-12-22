@@ -751,12 +751,22 @@ function offlineBanner(): void {
   box.hidden = false;
 }
 
-// Stay link exchange (research R5) -------------------------------------------------------------------
+// Stay link exchange (research R5), and the TV's QR (spec 040 FR-I05) -------------------------------
 
 async function exchange(container: HTMLElement): Promise<void> {
-  const token = location.pathname.split("/")[2] ?? "";
+  const [kind, token = ""] = location.pathname.split("/").slice(1);
+  const tv = kind === "t";
+  // The QR's ticket leaves the address bar and the history before any request.
+  if (tv) history.replaceState(null, "", "/t/");
+  await openStay(container, tv, token);
+}
+
+async function openStay(container: HTMLElement, tv: boolean, token: string): Promise<void> {
   try {
-    const response = await api("stay-sessions", { token });
+    const response = await api(
+      tv ? "tv-tickets" : "stay-sessions",
+      tv ? { ticket: token } : { token },
+    );
     if (response.ok) {
       const result = (await response.json()) as { guideUrl: string; notice: string | null };
       if (result.notice) sessionStorage.setItem("guidesk_notice", result.notice);
@@ -770,10 +780,17 @@ async function exchange(container: HTMLElement): Promise<void> {
   } catch {
     // Network failure: offer a retry below.
   }
+  const failed = el("p", "lead", text("exchange.failed"));
   const retry = el("button", "button-primary", text("exchange.retry"));
   retry.type = "button";
-  retry.addEventListener("click", () => location.reload());
-  container.append(el("p", "lead", text("exchange.failed")), retry);
+  // A ticket is no longer in the address, so the retry posts it again from here.
+  retry.addEventListener("click", () => {
+    if (!tv) return location.reload();
+    failed.remove();
+    retry.remove();
+    void openStay(container, tv, token);
+  });
+  container.append(failed, retry);
 }
 
 // The chat (feature 005 research R10): its script and styles load on the first tap ---------------------

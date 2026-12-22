@@ -105,7 +105,7 @@ function hhmm(time: string | null): string | null {
  * The hero's zone (spec 026 FR-001): the distrito and cantón from the house's distrito in Costa
  * Rica, else the city and region; null when the house has none of them.
  */
-function zoneOf(
+export function zoneOf(
   facts: { districtCode: string | null; city: string | null; region: string | null } | undefined,
 ): string | null {
   if (!facts) return null;

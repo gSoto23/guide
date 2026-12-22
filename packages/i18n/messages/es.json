@@ -787,8 +787,6 @@
     "summary": {
       "link": {
         "title": "Compartir la guía",
-        "qr": "Código QR",
-        "downloadQr": "Código QR: descargar",
         "more": "Más opciones"
       },
       "today": {
@@ -1175,6 +1173,11 @@
           "stay_link_copied": "Enlace de estadía copiado",
           "stay_link_regenerated": "Enlace de estadía cambiado por uno nuevo",
           "stay_link_revoked": "Enlace de estadía anulado",
+          "tv_link_copied": "Enlace del televisor copiado",
+          "tv_link_replaced": "Enlace del televisor cambiado por uno nuevo",
+          "tv_pairing_opened": "Conexión de otro televisor abierta",
+          "tv_screen_paired": "Televisor conectado",
+          "tv_screen_removed": "Televisor quitado",
           "confirmation_changed": "Código de confirmación activado o desactivado",
           "verification_locked": "Demasiados códigos de confirmación incorrectos"
         },
@@ -1928,12 +1931,33 @@
       "more": "Más acciones del enlace de la casa",
       "opens": "{count, plural, =0 {Sin aperturas en 30 días} one {# apertura en 30 días} other {# aperturas en 30 días}}"
     },
-    "qr": {
-      "alt": "Código QR de la guía de {property}",
-      "download": "Descargar QR",
-      "svg": "Descargar SVG",
-      "png": "Descargar PNG",
-      "poster": "Imprimir póster"
+    "tv": {
+      "title": "Pantalla del televisor",
+      "body": "Muestra el QR de la guía. Cambia solo con cada reserva.",
+      "previewAlt": "Así se ve en el televisor",
+      "previewScan": "Escanea para abrir tu guía",
+      "copy": "Copiar enlace",
+      "copyLabel": "Copiar enlace del televisor",
+      "copied": "Enlace copiado",
+      "replace": "Cambiar enlace",
+      "replaceLabel": "Cambiar enlace del televisor",
+      "replaceConfirm": "El enlace actual dejará de funcionar y los televisores conectados dejarán de mostrar el QR. ¿Cambiar el enlace?",
+      "replaced": "Listo: copia el enlace nuevo y ábrelo en el televisor.",
+      "stepOpen": "Abre el enlace en el navegador del televisor.",
+      "stepFull": "Déjalo en pantalla completa.",
+      "image": "Para un marco o pantalla que solo muestra imágenes, agrega .png al final del enlace.",
+      "warning": "Úsalo solo en el televisor: quien lo tenga abre la guía de la reserva actual.",
+      "screens": "Pantallas conectadas: {count} de {limit}",
+      "page": "Televisor",
+      "picture": "Solo imagen",
+      "paired": "Conectada el {date}",
+      "lastSeen": "Vista por última vez: {date}",
+      "remove": "Quitar",
+      "removeLabel": "Quitar {kind}, conectada el {date}",
+      "removeConfirm": "Esta pantalla dejará de mostrar el QR. Para volver a usarla, tendrás que conectarla otra vez. ¿Quitarla?",
+      "connect": "Conectar otro televisor",
+      "open": "Puedes conectar un televisor hasta las {time}. Abre el enlace en él y toca «Usar este televisor».",
+      "full": "Ya hay 5 pantallas conectadas. Quita una para conectar otra."
     },
     "regenerate": {
       "action": "Crear un enlace nuevo",
@@ -1966,14 +1990,6 @@
         "vrboNote": "En Vrbo el enlace puede llegar como texto. El huésped lo copia y lo abre en su navegador.",
         "where": "Copia el enlace o el mensaje de cada reserva en Reservas, más abajo."
       }
-    },
-    "poster": {
-      "title": "Escanea para ver la guía de la casa",
-      "public": "Abre la guía pública. Tus datos de acceso están en los mensajes de tu reserva.",
-      "wifiLabel": "Nombre de la red wifi (opcional, solo para el póster)",
-      "wifi": "Wi-Fi: {network}",
-      "print": "Imprimir",
-      "hint": "Usa tamaño Carta o A4. El nombre de la red no se guarda."
     },
     "stays": {
       "title": "Reservas",

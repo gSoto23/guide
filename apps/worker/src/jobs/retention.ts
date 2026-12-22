@@ -14,6 +14,7 @@ import {
   networkImage,
   planUsageNotice,
   stay,
+  tvScreen,
   upload,
   type Database,
 } from "@guidesk/db";
@@ -143,6 +144,7 @@ export interface RetentionCounts {
   aiRequests: number;
   stayLinks: number;
   propertyLinks: number;
+  tvLinks: number;
   conversations: number;
   chatUsage: number;
   assistantTests: number;
@@ -490,6 +492,15 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
       .returning({ id: guideLink.id });
     return rows.length;
   });
+  // Spec 040 Part I: a TV link «Cambiar enlace» replaced, with its paired screens by cascade, after
+  // 30 days. An active link keeps its removed screens, so it keeps needing the window.
+  await step("tvLinks", async () => {
+    const rows = await db
+      .delete(tvScreen)
+      .where(and(eq(tvScreen.status, "replaced"), lt(tvScreen.replacedAt, monthAgo)))
+      .returning({ id: tvScreen.id });
+    return rows.length;
+  });
 
   // Feature 005 (data model §5, FR-033): conversations, with their messages, drafts, and traces by
   // cascade, 12 months after the stay's checkout, or 12 months after the last message when the
@@ -717,6 +728,7 @@ export function createRetentionHandler(deps: RetentionDeps) {
           "retention.ai_requests": counts.aiRequests,
           "retention.stay_links": counts.stayLinks,
           "retention.property_links": counts.propertyLinks,
+          "retention.tv_links": counts.tvLinks,
           "retention.conversations": counts.conversations,
           "retention.chat_usage": counts.chatUsage,
           "retention.assistant_tests": counts.assistantTests,

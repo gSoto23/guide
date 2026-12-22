@@ -13,8 +13,9 @@ import { expectFitsEverywhere } from "../helpers/layout";
 import { PORTAL_URL } from "../helpers/urls";
 
 /**
- * Feature 004 US1 (quickstart scenario 1, T023; spec 040 Part H): the owner shares the automated
- * message, the house link and its QR code; a guest whose phone is in English opens the house link
+ * Feature 004 US1 (quickstart scenario 1, T023; spec 040 Parts H and I): the owner shares the
+ * automated message and the house link (its QR gave way to the TV screen); a guest whose phone is
+ * in English opens the house link
  * and gets the house and Emergencias, then their stay's link and the whole guide, with codes
  * behind «Show code», the public Wi-Fi password and the benefit disclosure; they switch to Spanish
  * and keep that choice. After unpublishing, the link shows the unavailable page. All data is
@@ -22,39 +23,24 @@ import { PORTAL_URL } from "../helpers/urls";
  */
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-test("quickstart 1: property link and QR", async ({ page, browser }) => {
+test("quickstart 1: property link", async ({ page, browser }) => {
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("guest-us1"));
   const guide = await publishGuide(page, { publicWifi: true });
 
   await page.goto(`/es/properties/${guide.propertyId}/share`);
   await expect(page.getByRole("heading", { name: "Compartir", level: 1 })).toBeVisible();
-  // Spec 040 FR-H11: the automated message first, then the house's link and its QR in
-  // view, then the bookings.
+  // Spec 040 FR-H11: the automated message first, then the house's link, then the bookings;
+  // the house's QR gave way to the TV screen (Part I).
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "Mensaje automático",
     "Enlace de la casa",
     "Reservas",
+    "Pantalla del televisor",
   ]);
-  const qr = page.getByRole("img", { name: "Código QR de la guía de Casa Colibrí" });
-  await expect(qr).toBeVisible();
-  await expect
-    .poll(() => qr.evaluate((image) => (image as HTMLImageElement).naturalWidth))
-    .toBeGreaterThan(0);
+  await expect(page.getByRole("img", { name: /^Código QR de la guía/ })).toHaveCount(0);
   const link = (await page.locator(".share-url code").textContent()) ?? "";
   expect(link).toMatch(new RegExp(`^${escapeRegExp(GUIDE_URL)}/g/[a-z2-7]{26}$`));
-  // FR-023: «Descargar QR» opens PNG and SVG.
-  await page.getByRole("button", { name: "Descargar QR" }).click();
-  for (const [name, type] of [
-    ["Descargar PNG", "image/png"],
-    ["Descargar SVG", "image/svg+xml"],
-  ] as const) {
-    const file = page.getByRole("menuitem", { name });
-    await expect(file).toBeVisible();
-    const response = await page.request.get((await file.getAttribute("href")) ?? "");
-    expect(response.headers()["content-type"]).toContain(type);
-  }
-  await page.keyboard.press("Escape");
   // FR-H11: Airbnb's message ends the house link in the code detail the host swaps for Airbnb's,
   // in the guest's language, with four steps.
   const message = page.locator(".share-message");
@@ -86,7 +72,7 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
   await expect(confirm).toHaveCount(0);
   await expect(page.locator(".share-url code")).toHaveText(link);
   // On the narrowest phone no button of a card leaves it.
-  await expect(page.locator(".share .card")).toHaveCount(3);
+  await expect(page.locator(".share .card")).toHaveCount(4);
   const viewport = page.viewportSize()!;
   for (const width of [320, 375]) {
     await page.setViewportSize({ width, height: viewport.height });

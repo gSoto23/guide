@@ -53,6 +53,27 @@ export function contentSecurityPolicy(
 }
 
 /**
+ * Spec 040 FR-I07: the TV's page and picture run no script at all. The pairing form posts to the
+ * API on this origin, whose origin check needs the page's Origin; a `no-referrer` page sends
+ * `Origin: null`, so only the page with that form sends the referrer to its own origin (as the
+ * booking form does, research D16). Once paired, the page sends none.
+ */
+export function tvHeaders(config: GuideConfig, options: { form: boolean }): Record<string, string> {
+  const media = config.mediaOrigins.map((origin) => ` ${origin}`).join("");
+  return {
+    "content-security-policy": [
+      "default-src 'none'",
+      "style-src 'self'",
+      `img-src 'self'${media}`,
+      "base-uri 'none'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+    ].join("; "),
+    "referrer-policy": options.form ? "same-origin" : "no-referrer",
+  };
+}
+
+/**
  * Spec 030 (research D16): a page with the booking form. Its post must carry the page's origin for
  * the API's origin check, and a navigation from a `no-referrer` page sends `Origin: null`; so these
  * pages send the referrer to their own origin only. WhatsApp, Google and the media origin still get

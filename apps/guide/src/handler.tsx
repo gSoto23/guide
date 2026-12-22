@@ -8,15 +8,24 @@ import {
   fetchBenefitsBusiness,
   fetchExtras,
   fetchGuide,
+  fetchTvImage,
+  fetchTvView,
   type GuestCaller,
 } from "./api-client.js";
 import type { Assets } from "./assets.js";
 import type { PageChrome } from "./components/layout.js";
 import type { GuideConfig } from "./config.js";
-import { bookingFormHeaders, CACHE, contentSecurityPolicy, securityHeaders } from "./headers.js";
+import {
+  bookingFormHeaders,
+  CACHE,
+  contentSecurityPolicy,
+  securityHeaders,
+  tvHeaders,
+} from "./headers.js";
 import { isGuestLocale, preferredLocale, translator, type GuestLocale } from "./i18n.js";
 import { ExtraPage, ExtrasPage, findExtra } from "./pages/extras-pages.js";
 import type { GuestGuide } from "@guidesk/contracts";
+import { formatTvLink, normalizeTvLink } from "@guidesk/domain";
 import { drawsMap, hasArrival } from "@guidesk/guest-ui";
 import {
   benefitsBase,
@@ -44,6 +53,7 @@ import {
   RootPage,
   UnavailablePage,
 } from "./pages/simple-pages.js";
+import { TvPage } from "./pages/tv-page.js";
 
 /**
  * The guest app (feature 004 contracts/guide-web.md): a web-standard Request → Response handler
@@ -105,6 +115,8 @@ function readCookie(header: string | null, name: string): string | undefined {
 export function createHandler({ config, assets }: HandlerDeps) {
   const security = securityHeaders(config);
   const sessionCookie = config.secure ? "__Host-guidesk_guest" : "guidesk_guest";
+  /** Spec 040 FR-I02: a paired TV's cookie, sent to the API on the TV's routes only. */
+  const tvCookie = config.secure ? "__Host-guidesk_tv" : "guidesk_tv";
 
   /**
    * Spec 040 FR-H07: what goes to the API with a guide request: the address, and the guest
@@ -115,6 +127,14 @@ export function createHandler({ config, assets }: HandlerDeps) {
     return {
       forwardedFor: request.headers.get("x-forwarded-for") ?? undefined,
       session: token && SESSION_TOKEN.test(token) ? `${sessionCookie}=${token}` : undefined,
+    };
+  };
+
+  const tvCallerOf = (request: Request): GuestCaller => {
+    const token = readCookie(request.headers.get("cookie"), tvCookie);
+    return {
+      forwardedFor: request.headers.get("x-forwarded-for") ?? undefined,
+      session: token && SESSION_TOKEN.test(token) ? `${tvCookie}=${token}` : undefined,
     };
   };
 
@@ -411,6 +431,38 @@ export function createHandler({ config, assets }: HandlerDeps) {
     return html(<HomePage {...input} opening />, 200, CACHE.private, offlineOf(guide));
   }
 
+  /**
+   * Spec 040 Part I: the house's TV. The page never pairs (a GET); its form posts to the API,
+   * which answers with a redirect back here (FR-I02).
+   */
+  async function tvPage(request: Request, link: string): Promise<Response> {
+    const locale = requestLocale(request);
+    const result = await fetchTvView(config, link, tvCallerOf(request));
+    if (result.kind !== "ok") return failed(locale, result.kind);
+    const { view } = result;
+    const page = <TvPage view={view} link={link} locale={locale} assets={assets} />;
+    return respond(`<!doctype html>${renderToString(page)}`, 200, {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": CACHE.noStore,
+      ...tvHeaders(config, { form: view.screen === "pair" }),
+    });
+  }
+
+  /** The TV's picture, for screens that only load images (FR-I07). */
+  async function tvImage(request: Request, link: string): Promise<Response> {
+    const result = await fetchTvImage(config, link, tvCallerOf(request));
+    if (result.kind !== "ok") {
+      const status = { unavailable: 404, rate_limited: 429, error: 503 }[result.kind];
+      return respond(null, status, { "cache-control": CACHE.noStore });
+    }
+    return respond(result.png, 200, {
+      "content-type": "image/png",
+      "cache-control": CACHE.noStore,
+      ...tvHeaders(config, { form: false }),
+      ...(result.setCookie ? { "set-cookie": result.setCookie } : {}),
+    });
+  }
+
   return async function handle(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -431,8 +483,17 @@ export function createHandler({ config, assets }: HandlerDeps) {
     if (parts[0] === "icons" && parts.length === 2)
       // Spec 036b FR-041: the old fixed names are checked on every use, so they never go stale.
       return staticFile(`icons/${parts[1]}`, CACHE.revalidate);
-    if (parts[0] === "s" && parts.length === 2) {
+    // Spec 040 FR-I05: the TV's QR opens like a stay link; its script takes the ticket out of the
+    // address before posting it.
+    if ((parts[0] === "s" || parts[0] === "t") && parts.length === 2) {
       return html(<ExchangePage {...chrome(requestLocale(request))} />, 200, CACHE.noStore);
+    }
+    if (parts[0] === "tv" && parts.length === 2) {
+      const image = parts[1]!.endsWith(".png");
+      const normal = normalizeTvLink(image ? parts[1]!.slice(0, -4) : parts[1]!);
+      if (!normal) return unavailable(requestLocale(request));
+      const link = formatTvLink(normal);
+      return image ? tvImage(request, link) : tvPage(request, link);
     }
     // Spec 040 FR-H01: the reservation code is read before the house link's redirect drops it.
     if (

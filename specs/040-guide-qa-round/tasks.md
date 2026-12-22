@@ -111,6 +111,24 @@
 - [x] T034 Docs: the risk row in `docs/architecture/security.md` §6, SEC-01 and SEC-22 notes,
   ADR-0016 (Proposed until the founder's written acceptance) and the ADR-0014 amendment
 
+## Phase 4h: Part I, the TV screen (design D3, C1 to C4)
+
+- [X] T035 [US8] Migration `0069_tv_screen` (`tv_screen`, `tv_screen_device`, RLS and grants as
+  `stay_link`); the TV link, its ticket and the TV's stay in `packages/domain/src/guest/tv.ts`; the
+  share and guest contracts
+- [X] T036 [US8] Compartir's TV routes in `apps/api/src/share/tv-screens.service.ts`: copy, change,
+  open the window, list and «Quitar», each with its security event
+- [X] T037 [US7] The guest TV routes in `apps/api/src/guest/tv.service.ts`: view, pair, image (sharp,
+  kept 60 s per screen) and the ticket exchange; the limits; `GuestSessions.linkFor` shared with the
+  reservation path
+- [X] T038 [US7] The guide's `/tv/<link>` page and form, `/tv/<link>.png` and `/t/<ticket>`
+- [X] T039 [US8] Compartir's «Pantalla del televisor» card; the QR download, the poster page and their
+  texts, styles and tests go
+- [X] T040 Tests: the pairing rules (first pairing, window, one per window, 5 under a race, «Quitar»,
+  «Cambiar enlace», never on a GET), the ticket, the limits and the image (API); the page and routes
+  (guide); the card (portal); `tv-screen.spec.ts` in Linux Chromium
+- [X] T041 Docs: SEC-01 note and the TV row in `docs/architecture/security.md`
+
 ## Phase 5: Polish
 
 - [x] T008 Re-check in the iOS Simulator: no box around the ✕; the keyboard path in Chromium

@@ -13,6 +13,8 @@ const assets = {
   style: "/a.css",
   chatScript: "/c.js",
   chatStyle: "/c.css",
+  tvStyle: "/assets/tv.test.css",
+  whiteLogo: "/assets/logo-white.test.svg",
   icons: FIXED_ICONS,
   publicDir: "/tmp",
 };

@@ -33,4 +33,22 @@ export class RateLimitService {
       retryAfterSeconds: Math.max(1, Number(row?.retry_after ?? windowSeconds)),
     };
   }
+
+  /** Whether `key` still has a use left in this window, without using one (spec 040 FR-I08). */
+  async peek(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult> {
+    const result = await this.handle.db.execute<{ count: number; retry_after: number }>(sql`
+      SELECT count,
+        ceil(extract(epoch FROM (window_start + make_interval(secs => ${windowSeconds}) - now())))::int AS retry_after
+      FROM rate_limit_bucket
+      WHERE key = ${key}
+        AND window_start = to_timestamp(floor(extract(epoch FROM now()) / ${windowSeconds}) * ${windowSeconds})
+    `);
+    const row = result.rows[0];
+    const count = Number(row?.count ?? 0);
+    return {
+      allowed: count < limit,
+      count,
+      retryAfterSeconds: Math.max(1, Number(row?.retry_after ?? windowSeconds)),
+    };
+  }
 }

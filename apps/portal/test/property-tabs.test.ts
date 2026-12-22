@@ -53,7 +53,7 @@ describe("a house's tabs (spec 032a US3, T020)", () => {
     expect(at("/guide/sections/s1")).toBe("guide");
     expect(at("/guide/preview")).toBe("preview");
     expect(at("/extras")).toBe("extras");
-    expect(at("/share/poster")).toBe("share");
+    expect(at("/share")).toBe("share");
     expect(at("/settings")).toBe("settings");
   });
 

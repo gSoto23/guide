@@ -145,6 +145,8 @@ describe("where the list sits (R5, FR-016)", () => {
     style: "/assets/guide.test.css",
     chatScript: "/assets/chat.test.js",
     chatStyle: "/assets/chat.test.css",
+    tvStyle: "/assets/tv.test.css",
+    whiteLogo: "/assets/logo-white.test.svg",
     icons: FIXED_ICONS,
     publicDir: "/tmp",
   };

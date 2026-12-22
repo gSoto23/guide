@@ -67,18 +67,10 @@ describe("Share screen, property link (feature 004 US1)", () => {
     expect(agent.stays).toBeUndefined();
   });
 
-  it("serves the QR code as SVG and PNG downloads", async () => {
-    const svg = await share(team.agent, "/qr.svg");
-    expect(svg.statusCode).toBe(200);
-    expect(svg.headers["content-type"]).toContain("image/svg+xml");
-    expect(svg.headers["content-disposition"]).toBe(
-      'attachment; filename="casa-colibri-guide-qr.svg"',
-    );
-    expect(svg.body).toContain("<svg");
-    const png = await share(team.owner, "/qr.png");
-    expect(png.statusCode).toBe(200);
-    expect(png.headers["content-type"]).toBe("image/png");
-    expect(png.rawPayload.subarray(1, 4).toString()).toBe("PNG");
+  it("no longer serves the house QR: the TV screen took its place (spec 040 Part I)", async () => {
+    for (const suffix of ["/qr.svg", "/qr.png"]) {
+      expect((await share(team.owner, suffix)).statusCode, suffix).toBe(404);
+    }
   });
 
   it("lets owners and admins regenerate the link; the old one stops working (FR-019)", async () => {
@@ -103,7 +95,7 @@ describe("Share screen, property link (feature 004 US1)", () => {
     expect(rows).toHaveLength(1);
   });
 
-  it("has no link, template, or QR before the first publish", async () => {
+  it("has no link or template before the first publish", async () => {
     const created = await wsApi(ctx, team.owner, "POST", team.workspaceId, "/properties", {
       ...READY_FACTS,
       name: "Casa Nueva",
@@ -113,8 +105,7 @@ describe("Share screen, property link (feature 004 US1)", () => {
       await guideApi(ctx, team.owner, team, propertyId, "GET", "/share")
     ).json() as ShareOverview;
     expect(overview).toMatchObject({ published: false, propertyLink: null, templates: null });
-    const qr = await guideApi(ctx, team.owner, team, propertyId, "GET", "/share/qr.svg");
-    expect(qr.statusCode).toBe(409);
-    expect(qr.json()).toMatchObject({ code: "guide_not_published" });
+    // Spec 040 Part I: the TV card is there before the first publish; the TV then welcomes.
+    expect(overview.tv).toMatchObject({ hasLink: false, needsWindow: false, screens: [] });
   });
 });

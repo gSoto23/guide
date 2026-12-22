@@ -547,5 +547,17 @@
     },
     "opensAt": "Opens {when} at {time}",
     "closesAt": "Closes {when} at {time}"
+  },
+  "tv": {
+    "scan": "Scan to open your guide",
+    "contents": "Arrival, Wi-Fi, house rules and things to do nearby",
+    "welcome": "Welcome",
+    "pairTitle": "Use this TV",
+    "pairBody": "This browser will show the guide's QR for each booking. Use it only on the house's TV.",
+    "pair": "Use this TV",
+    "closedTitle": "Connect this TV from Share",
+    "closedBody": "In Guidesk, open Share › TV screen and tap «Connect another TV». Then reload this page.",
+    "fullTitle": "This house already has 5 screens",
+    "fullBody": "Remove one in Share › TV screen and reload this page."
   }
 }

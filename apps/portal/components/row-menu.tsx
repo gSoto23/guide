@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { chevronDown, Icon } from "@guidesk/ui";
 import { useConfirm, type ConfirmOptions } from "@/components/confirm-dialog";
 
 export type RowMenuItem =
@@ -46,7 +45,6 @@ export function RowMenu({
   label,
   items,
   text = "…",
-  look = "quiet",
   className,
 }: {
   /** The accessible name, such as «Más acciones de Casa Azul». */
@@ -54,8 +52,6 @@ export function RowMenu({
   items: RowMenuItem[];
   /** The visible text of the button; «…» by default. */
   text?: string;
-  /** «secondary» outlines the button and adds an arrow, for a named menu such as «Descargar QR». */
-  look?: "quiet" | "secondary";
   className?: string;
 }) {
   const ask = useConfirm();
@@ -129,7 +125,7 @@ export function RowMenu({
       <button
         ref={button}
         type="button"
-        className={`button button-${look} row-menu-button`}
+        className="button button-quiet row-menu-button"
         aria-label={text === "…" ? label : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -137,7 +133,6 @@ export function RowMenu({
         onClick={() => setOpen((current) => !current)}
       >
         {text === "…" ? <span aria-hidden="true">…</span> : text}
-        {look === "secondary" && <Icon data={chevronDown} />}
       </button>
       <ul
         ref={list}

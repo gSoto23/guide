@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, gte, sql } from "drizzle-orm";
-import QRCode from "qrcode";
 import type { ShareOverview } from "@guidesk/contracts";
 import { guide, guideLink, guideOpenDaily, property, type DbHandle } from "@guidesk/db";
 import {
@@ -19,6 +18,7 @@ import { SecurityLogService } from "../security-log/security-log.service.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
 import { StayLinksService } from "./stay-links.service.js";
 import { StayMessagesService } from "./stay-messages.service.js";
+import { TvScreensService } from "./tv-screens.service.js";
 
 export interface ShareTarget {
   propertyId: string;
@@ -33,22 +33,10 @@ export interface ShareTarget {
 
 const isManager = (caller: Caller) => caller.role === "owner" || caller.role === "admin";
 
-/** A safe file name for downloads: letters, digits, and hyphens only. */
-function fileSlug(name: string): string {
-  const slug = name
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    // The step above leaves no two hyphens in a row, so one at each end is all there is to trim.
-    .replace(/^-|-$/g, "")
-    .slice(0, 40);
-  return slug || "guide";
-}
-
 /**
- * The Share screen (feature 004 US1, FR-037 to FR-044, research R14): the property link, its QR
- * code, the scheduled-message template, and, for owners and admins, the settings and stays.
+ * The Share screen (feature 004 US1, FR-037 to FR-044, research R14): the property link, the
+ * scheduled-message template, and, for owners and admins, the settings, the stays and the TV
+ * (spec 040 Part I, which replaced the house QR).
  */
 @Injectable()
 export class ShareService {
@@ -60,6 +48,7 @@ export class ShareService {
     private readonly securityLog: SecurityLogService,
     private readonly stayLinks: StayLinksService,
     private readonly stayMessages: StayMessagesService,
+    private readonly tvScreens: TvScreensService,
   ) {}
 
   private get tx() {
@@ -160,7 +149,8 @@ export class ShareService {
       templates: null,
       ...(manager ? { settings: { requireConfirmationCode: target.requireConfirmationCode } } : {}),
     };
-    if (!target.published) return manager ? { ...base, stays: [] } : base;
+    const tv = manager ? { tv: await this.tvScreens.overview(workspaceId, propertyId) } : {};
+    if (!target.published) return manager ? { ...base, stays: [], ...tv } : base;
     const link = await this.ensurePropertyLink(workspaceId, propertyId, caller.userId);
     const url = this.guideUrl(`/g/${link.publicId}`);
     const since = new Date(`${todayIn(target.timeZone)}T00:00:00Z`);
@@ -184,6 +174,7 @@ export class ShareService {
         en: scheduledMessageTemplate("en", input),
       },
       ...(manager ? { stays: await this.stayLinks.list(workspaceId, target) } : {}),
+      ...tv,
     };
   }
 
@@ -229,25 +220,6 @@ export class ShareService {
     };
   }
 
-  /** The property link's QR code as SVG or PNG, error correction M (research R14). */
-  async qr(
-    caller: Caller,
-    workspaceId: string,
-    propertyId: string,
-    format: "svg" | "png",
-  ): Promise<{ body: string | Buffer; fileName: string }> {
-    const target = await this.target(workspaceId, propertyId);
-    if (!target.published) throw new ApiProblem(409, "guide_not_published");
-    const link = await this.ensurePropertyLink(workspaceId, propertyId, caller.userId);
-    const url = this.guideUrl(`/g/${link.publicId}`);
-    const fileName = `${fileSlug(target.propertyName)}-guide-qr.${format}`;
-    const options = { errorCorrectionLevel: "M" as const, margin: 2 };
-    if (format === "svg") {
-      return { body: await QRCode.toString(url, { ...options, type: "svg" }), fileName };
-    }
-    return { body: await QRCode.toBuffer(url, { ...options, type: "png", width: 1024 }), fileName };
-  }
-
   /** The target, with its property link created if needed: stay links open the guide through it. */
   private async stayTarget(caller: Caller, workspaceId: string, propertyId: string) {
     const target = await this.target(workspaceId, propertyId);
@@ -273,6 +245,27 @@ export class ShareService {
   async revokeStayLink(caller: Caller, workspaceId: string, propertyId: string, stayId: string) {
     const target = await this.target(workspaceId, propertyId);
     await this.stayLinks.revoke(caller, workspaceId, target, stayId);
+  }
+
+  /** Spec 040 Part I: «Pantalla del televisor». The target check keeps other houses out. */
+  async copyTvLink(caller: Caller, workspaceId: string, propertyId: string) {
+    await this.target(workspaceId, propertyId);
+    return this.tvScreens.copy(caller, workspaceId, propertyId);
+  }
+
+  async replaceTvLink(caller: Caller, workspaceId: string, propertyId: string) {
+    await this.target(workspaceId, propertyId);
+    return this.tvScreens.replace(caller, workspaceId, propertyId);
+  }
+
+  async openTvPairing(caller: Caller, workspaceId: string, propertyId: string) {
+    await this.target(workspaceId, propertyId);
+    return this.tvScreens.openPairing(caller, workspaceId, propertyId);
+  }
+
+  async removeTvScreen(caller: Caller, workspaceId: string, propertyId: string, screenId: string) {
+    await this.target(workspaceId, propertyId);
+    await this.tvScreens.remove(caller, workspaceId, propertyId, screenId);
   }
 
   /** Turns the confirmation code on or off for the property (FR-033, FR-052). */

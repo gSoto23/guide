@@ -12,6 +12,9 @@ export interface Assets {
   /** Feature 005: the chat's script and styles, loaded only when the guest opens it (FR-002). */
   chatScript: string;
   chatStyle: string;
+  /** Spec 040 Part I: the TV page's own styles (no script) and the white logo it shows. */
+  tvStyle: string;
+  whiteLogo: string;
   /** Spec 036b FR-041: the icons under content-hashed names, so a new icon reaches every tab. */
   icons: Icons;
   publicDir: string;
@@ -53,6 +56,8 @@ export function loadAssets(dir: string = publicDir()): Assets {
     style: `/${manifest["guide.css"] ?? "assets/guide.css"}`,
     chatScript: `/${manifest["chat.js"] ?? "assets/chat.js"}`,
     chatStyle: `/${manifest["chat.css"] ?? "assets/chat.css"}`,
+    tvStyle: `/${manifest["tv.css"] ?? "assets/tv.css"}`,
+    whiteLogo: `/${manifest["logo-white.svg"] ?? "assets/logo-white.svg"}`,
     icons: Object.fromEntries(
       Object.entries(ICON_FILES).map(([name, file]) => [
         name,

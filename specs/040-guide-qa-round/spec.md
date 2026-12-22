@@ -316,6 +316,87 @@ detail after `?r=`. The guest taps it and the guide opens, with nothing to type.
 or the host, no real requests, a device limit the public can't use up) come with the seed in PR B,
 which creates that stay. Until then no stay link is public.
 
+## Part I: the TV screen (design D3)
+
+The founder approved the drawing `6-televisor` on 2026-12-21: the house QR becomes a private page
+for the house's TV, replacing the QR download and the poster. The auditor approved D3 with changes,
+then C1 to C4 (`design-batch-3-review.md`). The coordinator chose one pairing per window and
+«Quitar» on each screen; the auditor allowed the first pairing without a window on a link that was
+never paired.
+
+### User Story 7: A guest scans the TV and the stay's guide opens (Priority: P1)
+
+**Acceptance Scenarios**:
+
+1. **Given** a paired TV and a stay from its check-in time on its check-in day until its checkout
+   time, in the house's time zone, **When** the TV shows its page, **Then** it shows the house's
+   photo, the white logo, «Escanea para abrir tu guía» and a QR; scanning it opens that stay's
+   guide as its stay link would, with no name of the guest anywhere on the TV.
+2. **Given** no such stay, an unpublished guide, or a stay that is cancelled, a possible block or a
+   duplicate, **When** the TV shows its page, **Then** it shows the photo, the zone, the name and
+   «Te damos la bienvenida · Welcome», and no QR.
+3. **Given** a photo of the QR taken more than 10 minutes earlier, **When** someone opens it,
+   **Then** it opens nothing.
+
+### User Story 8: The host sets up the TV (Priority: P1)
+
+**Acceptance Scenarios**:
+
+1. **Given** a house, **When** the host copies the TV link in Compartir › «Pantalla del televisor»,
+   types it in the TV's browser and presses «Usar este televisor», **Then** that TV is paired,
+   listed in Compartir with when it paired, and shows its page; a link preview or any other GET
+   never pairs.
+2. **Given** a link that was already paired once, **When** another browser opens it, **Then** it
+   says to press «Conectar otro televisor» in Compartir first; after that press, for 10 minutes, one
+   TV or one image-only screen can pair.
+3. **Given** five paired screens, **When** a sixth tries, **Then** it can't, even if two try at once.
+4. **Given** a listed screen, **When** the host presses «Quitar», **Then** that screen shows no QR
+   again; **When** the host presses «Cambiar enlace» and confirms, **Then** the old link, every
+   pairing and every open QR stop working, and the new link pairs its first TV without a window.
+
+### Requirements
+
+- **FR-I01**: Each house MUST have at most one active TV link: 16 random base32 characters (80
+  bits), shown in groups of four, looked up only by the SHA-256 of its normalised form (no dashes,
+  lower case) and kept as vault ciphertext bound to its row so «Copiar enlace» shows it again. It is
+  created on the first «Copiar enlace».
+- **FR-I02**: Pairing MUST never happen on a GET of the page. The page pairs on the «Usar este
+  televisor» form (no script), posted to the API's path on the guide's origin, which answers with a
+  redirect back to the page; that page alone sends its referrer to its own origin, so the post
+  carries the origin the API checks, as the booking form does (spec 030 D16). A link that was never paired (no screen row,
+  active or removed) pairs its first page freely; every other pairing, and any pairing of the image,
+  needs the window. A paired browser holds `__Host-guidesk_tv` (32 random bytes, only its hash
+  stored; HttpOnly, Secure, SameSite=Strict, 400 days).
+- **FR-I03**: The window MUST be stored on the server (`pairing_open_until`, 10 minutes), opened
+  only by the host's «Conectar otro televisor» with the same permission and recent sign-in as
+  copying a stay link, and closed by the pairing it allows.
+- **FR-I04**: A link MUST have at most 5 active screens, counted and inserted in one transaction with
+  the link's row locked.
+- **FR-I05**: The QR MUST be a ticket, `/t/<ticket>`: an HMAC (a key derived with HKDF from the
+  existing secret under its own label; purpose and version inside the MAC; compared in constant time)
+  over the screen, the stay and an expiry 10 minutes ahead. The page reloads every 60 s. `/t/` works
+  as `/s/`: `no-store`, `no-referrer`, the ticket out of the address bar before any request and
+  posted in a body. It opens a session on the stay's link (created without an actor if missing)
+  when the screen and its link are still active and the stay is still the TV's, and counts in the
+  30 devices and in the token exchange's 20 per hour.
+- **FR-I06**: The TV MUST show the stay from its check-in time on its check-in day until its
+  checkout time (the stay's times over the house's), in the house's time zone, for an active stay
+  that is not a possible block or a duplicate, with the guide published; when two overlap, the
+  arriving stay. Never a guest's name or dates.
+- **FR-I07**: The page MUST be HTML with `<meta http-equiv="refresh" content="60">` (except while
+  it shows «Usar este televisor»), no script and the QR as an inline SVG path. The image `/tv/<link>.png` MUST be 1920 × 1080, the logo with the QR
+  or the photo and no text, built from the photo's processed variant, and kept per screen for up to
+  60 s. Both answer `no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` (the
+  pairing page `same-origin`, FR-I02) and a CSP without scripts. The guide server sends the link to the API in a POST body, never in a path.
+- **FR-I08**: Views MUST be limited to 600 per hour per network address for a valid link and 20 per
+  hour for unknown links, then a 429 page.
+- **FR-I09**: Compartir MUST show «Pantalla del televisor» as drawn, with «Copiar enlace», «Cambiar
+  enlace» (confirmed), «Conectar otro televisor», and each screen's kind (page or image), when it
+  paired, when it was last seen (written at most every 10 minutes, the time only) and «Quitar»,
+  with how many of the 5 are used. The QR download and the poster go.
+- **FR-I10**: Copying, changing, opening the window, each pairing and each «Quitar» MUST record a
+  security event naming the house, never the link, a cookie or a ticket.
+
 ## Edge Cases
 
 - A sheet without a title: none exists today. The helper focuses nothing extra then, and the

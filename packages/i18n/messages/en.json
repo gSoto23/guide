@@ -787,8 +787,6 @@
     "summary": {
       "link": {
         "title": "Share the guide",
-        "qr": "QR code",
-        "downloadQr": "QR code: download",
         "more": "More options"
       },
       "today": {
@@ -1175,6 +1173,11 @@
           "stay_link_copied": "Stay link copied",
           "stay_link_regenerated": "Stay link replaced with a new one",
           "stay_link_revoked": "Stay link revoked",
+          "tv_link_copied": "TV link copied",
+          "tv_link_replaced": "TV link replaced with a new one",
+          "tv_pairing_opened": "Connecting another TV allowed",
+          "tv_screen_paired": "TV connected",
+          "tv_screen_removed": "TV removed",
           "confirmation_changed": "Confirmation code turned on or off",
           "verification_locked": "Too many wrong confirmation codes"
         },
@@ -1928,12 +1931,33 @@
       "more": "More actions for the house link",
       "opens": "{count, plural, =0 {No opens in 30 days} one {# open in 30 days} other {# opens in 30 days}}"
     },
-    "qr": {
-      "alt": "QR code for the {property} guide",
-      "download": "Download QR",
-      "svg": "Download SVG",
-      "png": "Download PNG",
-      "poster": "Print poster"
+    "tv": {
+      "title": "TV screen",
+      "body": "Shows the guide's QR. It changes on its own with each booking.",
+      "previewAlt": "How it looks on the TV",
+      "previewScan": "Scan to open your guide",
+      "copy": "Copy link",
+      "copyLabel": "Copy the TV link",
+      "copied": "Link copied",
+      "replace": "Change link",
+      "replaceLabel": "Change the TV link",
+      "replaceConfirm": "The current link will stop working and connected TVs will stop showing the QR. Change the link?",
+      "replaced": "Done: copy the new link and open it on the TV.",
+      "stepOpen": "Open the link in the TV's browser.",
+      "stepFull": "Leave it full screen.",
+      "image": "For a frame or screen that only shows pictures, add .png to the end of the link.",
+      "warning": "Use it only on the TV: anyone who has it opens the current booking's guide.",
+      "screens": "Connected screens: {count} of {limit}",
+      "page": "TV",
+      "picture": "Picture only",
+      "paired": "Connected on {date}",
+      "lastSeen": "Last seen: {date}",
+      "remove": "Remove",
+      "removeLabel": "Remove {kind}, connected on {date}",
+      "removeConfirm": "This screen will stop showing the QR. To use it again, you'll have to connect it again. Remove it?",
+      "connect": "Connect another TV",
+      "open": "You can connect a TV until {time}. Open the link on it and tap «Use this TV».",
+      "full": "5 screens are already connected. Remove one to connect another."
     },
     "regenerate": {
       "action": "Create a new link",
@@ -1966,14 +1990,6 @@
         "vrboNote": "On Vrbo the link may arrive as plain text. The guest copies it and opens it in their browser.",
         "where": "Copy each booking's link or message under Bookings, below."
       }
-    },
-    "poster": {
-      "title": "Scan to see the house guide",
-      "public": "Opens the public guide. Your access details are in your booking messages.",
-      "wifiLabel": "Wi-Fi network name (optional, poster only)",
-      "wifi": "Wi-Fi: {network}",
-      "print": "Print",
-      "hint": "Use Letter or A4. The network name is not saved."
     },
     "stays": {
       "title": "Bookings",

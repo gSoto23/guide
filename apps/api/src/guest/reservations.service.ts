@@ -1,8 +1,7 @@
-import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import type { ReservationExchangeResponse } from "@guidesk/contracts";
-import { calendarFeed, stay, stayLink } from "@guidesk/db";
+import { calendarFeed, stay } from "@guidesk/db";
 import {
   airbnbReference,
   JOB_QUEUES,
@@ -11,13 +10,11 @@ import {
   stayWindow,
   type CalendarRefreshJob,
 } from "@guidesk/domain";
-import { isUniqueViolation } from "../common/db-errors.js";
 import { ApiProblem } from "../common/problem.js";
 import { RateLimitService } from "../common/rate-limit.service.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
 import { GuestContext, type GuestTarget } from "./guest-context.js";
 import { GuestSessions } from "./sessions.service.js";
-import { StayLinkSecrets } from "./stay-link-secrets.js";
 
 /**
  * Reservation lookups per network address per hour (spec 040 FR-H04), in their own bucket so a
@@ -37,7 +34,6 @@ export class GuestReservations {
   constructor(
     private readonly context: GuestContext,
     private readonly sessions: GuestSessions,
-    private readonly secrets: StayLinkSecrets,
     private readonly rateLimit: RateLimitService,
     private readonly jobs: JobQueueService,
   ) {}
@@ -68,7 +64,7 @@ export class GuestReservations {
       await this.queueRefresh(target);
       return { body: { result: "waiting" } };
     }
-    const linkId = await this.linkOf(target, found.id);
+    const linkId = await this.sessions.linkFor(target, found.id);
     if (!linkId) return { body: { result: "invalid" } };
     const opened = await this.sessions.open(
       {
@@ -121,50 +117,6 @@ export class GuestReservations {
           (a, b) => a.checkInDate.localeCompare(b.checkInDate) || a.id.localeCompare(b.id),
         )[0] ?? null
     );
-  }
-
-  /**
-   * The stay's active link, or a new one with no actor when it never had one; null when the host
-   * revoked it (FR-H02). The host sees it in Compartir once a device opens it.
-   */
-  private async linkOf(target: GuestTarget, stayId: string): Promise<string | null> {
-    const db = this.context.db;
-    const links = await db
-      .select({ id: stayLink.id, status: stayLink.status })
-      .from(stayLink)
-      .where(and(eq(stayLink.workspaceId, target.workspaceId), eq(stayLink.stayId, stayId)))
-      .orderBy(desc(stayLink.createdAt));
-    const active = links.find((link) => link.status === "active");
-    if (active) return active.id;
-    if (links.length > 0) return null;
-    const id = randomUUID();
-    const secrets = await this.secrets.create(
-      target.workspaceId,
-      id,
-      target.requireConfirmationCode,
-    );
-    try {
-      await db.insert(stayLink).values({
-        id,
-        workspaceId: target.workspaceId,
-        propertyId: target.propertyId,
-        stayId,
-        tokenHash: secrets.tokenHash,
-        tokenCiphertext: secrets.tokenCiphertext,
-        confirmationCiphertext: secrets.confirmationCiphertext,
-        dataKeyId: secrets.dataKeyId,
-      });
-      return id;
-    } catch (error) {
-      // Another device or the host created it a moment ago: use that one.
-      if (!isUniqueViolation(error)) throw error;
-      const [raced] = await db
-        .select({ id: stayLink.id })
-        .from(stayLink)
-        .where(and(eq(stayLink.stayId, stayId), eq(stayLink.status, "active")))
-        .limit(1);
-      return raced?.id ?? null;
-    }
   }
 
   /**

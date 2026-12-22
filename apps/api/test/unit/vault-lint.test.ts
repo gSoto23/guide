@@ -30,6 +30,18 @@ describe("vault decryption imports", () => {
     );
   });
 
+  it("allows the TV link of spec 040, and not the TV screens service or the guest TV", async () => {
+    expect(await ruleIds("apps/api/src/share/tv-link-secrets.ts")).not.toContain(
+      "no-restricted-imports",
+    );
+    for (const file of [
+      "apps/api/src/share/tv-screens.service.ts",
+      "apps/api/src/guest/tv.service.ts",
+    ]) {
+      expect(await ruleIds(file), file).toContain("no-restricted-imports");
+    }
+  });
+
   it("refuses any other API file, including the rest of the locked-fields module", async () => {
     expect(await ruleIds("apps/api/src/locked-fields/locked-fields.service.ts")).toContain(
       "no-restricted-imports",

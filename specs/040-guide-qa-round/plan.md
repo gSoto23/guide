@@ -15,9 +15,14 @@ contract, its test and the guide's fixture drop `links.directions`.
 **Language/Version**: TypeScript 7 on Node.js 24
 
 **Primary Dependencies**: the guide's server-rendered pages and its client script; NestJS for the
-guest API. **No new dependency.**
+guest API. Part I adds **`sharp` 0.35.5** to `apps/api` for the TV's image: already in the lockfile
+for the sandbox (published long before 3 days ago), prebuilt binaries, so nothing joins
+`allowBuilds`. The auditor approved it in D3, condition 4.
 
-**Storage**: no change
+**Storage**: Part I adds migration `0069_tv_screen` (`tv_screen`, `tv_screen_device`), with RLS
+and column grants like `stay_link`: the request role reads neither the link's hash or ciphertext
+nor a screen's cookie hash, and only marks a link replaced, opens the window or removes a screen.
+Retention deletes replaced links 30 days after the change, their screens with them.
 
 **Testing**: Vitest (API integration on disposable PostgreSQL), Playwright in Linux Chromium, and
 the iOS Simulator for the phone checks
@@ -62,3 +67,15 @@ e2e/specs/guide-v2.spec.ts, benefits-guide.spec.ts, benefits-points.spec.ts, boo
   open; the «Llegada» page and a business page had no other path while the phone stayed online.
   Alternative: the service worker keeps `src` when it served the copy after a timeout. Rejected: it
   can't tell a slow network from none, and the page script already knows.
+- **R3 The TV's picture without SVG.** Decision: `tvImage()` draws from pixels: the photo, a scrim
+  row tiled down the picture, the white logo as a 297 × 72 PNG kept in `tv-logo.ts`, and the QR
+  card as raw RGBA from qrData's runs. Rationale: the API loads the sandbox's image decoders
+  in-process, which block every libvips loader but JPEG, PNG and WebP, so an SVG overlay fails at
+  run time; the block stays. A unit test draws the official SVG again and checks the PNG matches,
+  and renders the picture with the block in place. Alternatives: unblocking the SVG loader (weakens
+  the sandbox's rule for the whole process); building the PNG at deploy time (the API's image has
+  no docs folder).
+- **R4 Where the TV link is decrypted.** Decision: `apps/api/src/share/tv-link-secrets.ts`, added to
+  the decrypt allowlist next to the stay link's file, and only for the host's «Copiar enlace».
+  Rationale: FR-I01 keeps the link as vault ciphertext so the same link can be copied again; the
+  guest side looks a link up by its hash only and never decrypts.

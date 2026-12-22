@@ -1,6 +1,6 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { BookingChannel, GuestSession, StayExchangeResponse } from "@guidesk/contracts";
 import {
   calendarFeed,
@@ -19,6 +19,7 @@ import {
   STAY_LINK_DEVICE_LIMIT,
   type LockContext,
 } from "@guidesk/domain";
+import { isUniqueViolation } from "../common/db-errors.js";
 import { ApiProblem } from "../common/problem.js";
 import { RateLimitService } from "../common/rate-limit.service.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
@@ -29,7 +30,7 @@ import {
   unavailable,
   type GuestTarget,
 } from "./guest-context.js";
-import { hashToken } from "./stay-link-secrets.js";
+import { hashToken, StayLinkSecrets } from "./stay-link-secrets.js";
 
 /** Token exchanges per network address per hour (research R17). */
 const EXCHANGES_PER_HOUR = 20;
@@ -68,6 +69,7 @@ export class GuestSessions {
   constructor(
     private readonly context: GuestContext,
     private readonly rateLimit: RateLimitService,
+    private readonly secrets: StayLinkSecrets,
     @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {}
 
@@ -98,16 +100,7 @@ export class GuestSessions {
     ipKey: string,
     cookieHeader: string | undefined,
   ): Promise<{ body: StayExchangeResponse; setCookie?: string }> {
-    const limit = await this.rateLimit.consume(
-      `guest-exchange:ip:${ipKey}`,
-      EXCHANGES_PER_HOUR,
-      3600,
-    );
-    if (!limit.allowed) {
-      throw new ApiProblem(429, "rate_limited", undefined, {
-        retryAfterSeconds: limit.retryAfterSeconds,
-      });
-    }
+    await this.countExchange(ipKey);
     if (!isStayToken(token)) throw unavailable();
     const db = this.context.db;
     const [row] = await db
@@ -145,6 +138,68 @@ export class GuestSessions {
       .limit(1);
     if (!row) throw unavailable();
     return this.open(row, cookieHeader);
+  }
+
+  /** One token exchange of this address: a stay link, or a TV's QR (spec 040 FR-I05). */
+  async countExchange(ipKey: string): Promise<void> {
+    const limit = await this.rateLimit.consume(
+      `guest-exchange:ip:${ipKey}`,
+      EXCHANGES_PER_HOUR,
+      3600,
+    );
+    if (!limit.allowed) {
+      throw new ApiProblem(429, "rate_limited", undefined, {
+        retryAfterSeconds: limit.retryAfterSeconds,
+      });
+    }
+  }
+
+  /**
+   * The stay's active link, or a new one with no actor when it never had one; null when the host
+   * revoked it (FR-H02). The host sees it in Compartir once a device opens it. Shared by the
+   * reservation path and the TV's QR (FR-I05).
+   */
+  async linkFor(
+    target: Pick<GuestTarget, "workspaceId" | "propertyId" | "requireConfirmationCode">,
+    stayId: string,
+  ): Promise<string | null> {
+    const db = this.context.db;
+    const links = await db
+      .select({ id: stayLink.id, status: stayLink.status })
+      .from(stayLink)
+      .where(and(eq(stayLink.workspaceId, target.workspaceId), eq(stayLink.stayId, stayId)))
+      .orderBy(desc(stayLink.createdAt));
+    const active = links.find((link) => link.status === "active");
+    if (active) return active.id;
+    if (links.length > 0) return null;
+    const id = randomUUID();
+    const secrets = await this.secrets.create(
+      target.workspaceId,
+      id,
+      target.requireConfirmationCode,
+    );
+    try {
+      await db.insert(stayLink).values({
+        id,
+        workspaceId: target.workspaceId,
+        propertyId: target.propertyId,
+        stayId,
+        tokenHash: secrets.tokenHash,
+        tokenCiphertext: secrets.tokenCiphertext,
+        confirmationCiphertext: secrets.confirmationCiphertext,
+        dataKeyId: secrets.dataKeyId,
+      });
+      return id;
+    } catch (error) {
+      // Another device or the host created it a moment ago: use that one.
+      if (!isUniqueViolation(error)) throw error;
+      const [raced] = await db
+        .select({ id: stayLink.id })
+        .from(stayLink)
+        .where(and(eq(stayLink.stayId, stayId), eq(stayLink.status, "active")))
+        .limit(1);
+      return raced?.id ?? null;
+    }
   }
 
   /**
