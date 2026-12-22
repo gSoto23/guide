@@ -9,6 +9,7 @@ import { HouseLink } from "../components/share/house-link";
 import { MessageTemplate } from "../components/share/message-template";
 import { StaysCard } from "../components/share/stays-card";
 import { TvCard } from "../components/share/tv-card";
+import { formatClock } from "../lib/plan";
 import { scheduledMessageTemplate } from "@guidesk/domain";
 
 /**
@@ -255,8 +256,12 @@ describe("«Pantalla del televisor» (spec 040 FR-I09)", () => {
   });
 
   it("says until when another TV may connect, and nothing more once five are connected", () => {
-    const open = tvCard({ ...TV, pairingOpenUntil: "2026-12-21T16:20:00.000Z" });
-    expect(open).toContain("Puedes conectar un televisor hasta las 10:20.");
+    const until = "2026-12-21T16:20:00.000Z";
+    const open = tvCard({ ...TV, pairingOpenUntil: until });
+    // The host's own clock, as every time on this screen: 10:20 in Costa Rica, 16:20 in UTC (CI).
+    const clock = formatClock("es", until);
+    expect(clock).toMatch(/^\d{1,2}:20$/);
+    expect(open).toContain(`Puedes conectar un televisor hasta las ${clock}.`);
     expect(open).not.toContain("Conectar otro televisor");
     const five = Array.from({ length: 5 }, (_, index) => ({ ...TV.screens[0]!, id: `d${index}` }));
     const full = tvCard({ ...TV, screens: five });

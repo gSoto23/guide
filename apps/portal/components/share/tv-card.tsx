@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { check, copy, Icon } from "@guidesk/ui";
 import type { ShareTv, TvLinkCopy, TvPairingWindow } from "@guidesk/contracts";
-import { wholeTimes } from "@guidesk/domain/time-text";
-import { formatMoment } from "@/lib/plan";
+import { formatClock, formatMoment } from "@/lib/plan";
 import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -188,11 +187,7 @@ export function TvCard({
             <p className="muted">{t("full")}</p>
           ) : tv.pairingOpenUntil ? (
             <p className="alert alert-success" role="status">
-              {t("open", {
-                time: wholeTimes(
-                  new Date(tv.pairingOpenUntil).toLocaleTimeString(locale, { timeStyle: "short" }),
-                ),
-              })}
+              {t("open", { time: formatClock(locale, tv.pairingOpenUntil) })}
             </p>
           ) : (
             <button type="button" className="button button-secondary" onClick={connect}>
