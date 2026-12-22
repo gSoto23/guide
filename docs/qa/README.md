@@ -32,7 +32,21 @@ It writes `docs/qa/guidesk-guia-qa.pdf`, which git ignores. Pass another path to
 
 There is no demo account anymore (spec 039). The coordinator fills staging with the seed: a host
 workspace «Casas de prueba» with three houses, a network of seven businesses with «Soda La Ceiba»
-for the business account, and «Guía de ejemplo» for the public home. The partner signs in once on
-staging; the owner of «Casas de prueba» then invites them in «Ajustes» → «Equipo», and staff give
-them an access to «Soda La Ceiba» on its page in the admin. Only the master administrator adds
-people to the admin, in «Usuarios».
+for the business account, and «Guía de ejemplo» for the public home. Partners test on this shared
+data, each with their own email: «Administrador» in «Casas de prueba» and «Dueño» of «Soda La
+Ceiba», without the admin portal (the founder's decision of 2026-12-22).
+
+The founder grants both accesses **before the partner first signs in**, in either order:
+
+1. In the admin portal → «Comercios» → «Soda La Ceiba» → «Agregar persona»: the partner's email
+   as «Dueño». This sends no email.
+2. In the host portal, in «Casas de prueba» → «Ajustes» → «Equipo» → «Invitar»: the same email
+   as «Administrador». The invitation email lasts 7 days.
+
+The partner then opens the invitation email, signs in with that address and accepts. Because the
+sign-up comes from the invitation (or has a business access), it creates no empty workspace of
+their own. A partner who signed up before both grants has an extra empty workspace: harmless, and
+the guide doesn't depend on it. There is no member limit; a workspace can send 20 invitations an
+hour, and one address gets at most 5 a day.
+
+Never write a partner's email or name in this repo, the notes or the guide.
