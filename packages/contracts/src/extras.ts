@@ -254,3 +254,6 @@ export interface ServiceRequestPage {
   next: string | null;
   waiting: number;
 }
+
+/** Spec 039 review: the menu's count next to «Extras», the same as «Pedidos»'s. */
+export type ServiceRequestsWaiting = Pick<ServiceRequestPage, "waiting">;

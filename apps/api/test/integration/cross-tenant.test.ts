@@ -736,6 +736,12 @@ describe("feature 008 resources across workspaces (T024, AC-SEC-004)", () => {
       );
     }
     routes.push(["GET", `/api/v1/workspaces/${bruno.workspaceId}/service-requests`, undefined]);
+    // Spec 039 review: the menu's count of another workspace's requests.
+    routes.push([
+      "GET",
+      `/api/v1/workspaces/${bruno.workspaceId}/service-requests/waiting`,
+      undefined,
+    ]);
     // Copying Alicia's own extra into Bruno's property.
     routes.push([
       "POST",

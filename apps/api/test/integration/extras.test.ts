@@ -375,6 +375,21 @@ describe("member answers (feature 008 US3)", () => {
       await wsApi(ctx, team.agent, "GET", team.workspaceId, "/service-requests?lang=es")
     ).json() as ServiceRequestPage;
     expect(page.waiting).toBe(1);
+    // Spec 039 review: the menu's count, the same for an invitado as for the owner.
+    const menuCount = async (member: typeof team.owner) => {
+      const response = await wsApi(
+        ctx,
+        member,
+        "GET",
+        team.workspaceId,
+        "/service-requests/waiting",
+      );
+      expect(response.statusCode).toBe(200);
+      expect(response.headers["cache-control"]).toBe("no-store");
+      return response.json();
+    };
+    expect(await menuCount(team.agent)).toEqual({ waiting: 1 });
+    expect(await menuCount(team.owner)).toEqual({ waiting: 1 });
     const first = page.items[0]!;
     expect(first).toMatchObject({
       status: "waiting",
@@ -406,6 +421,7 @@ describe("member answers (feature 008 US3)", () => {
       `/service-requests/${first.id}/confirm`,
     );
     expect((confirmed.json() as MemberServiceRequest).status).toBe("confirmed");
+    expect(await menuCount(team.agent)).toEqual({ waiting: 0 });
     const late = await wsApi(
       ctx,
       team.owner,
