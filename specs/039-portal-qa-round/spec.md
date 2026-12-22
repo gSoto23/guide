@@ -590,6 +590,18 @@ real bottom bar. Each screen is checked with axe at 375 and 1280 px.
     Estimated cost: USD 6–22 a month, at USD 0.03–0.11 a reply
     ([ADR-0005](../../docs/architecture/adr/0005-llm-provider-and-agent-design.md)).
 
+#### I. Follow-ups from PR A's staging check (coordinator, 2026-12-21)
+
+- **FR-091**: The preview's view without a stay MUST read «Cualquiera con el enlace de la casa»
+  ("Anyone with the house link"): the house QR is gone.
+- **FR-092**: The house Resumen's link card MUST be titled «Enlace de la casa» and say in one line
+  that it shows only the house and Emergencias, with «Más opciones» leading to Compartir for the
+  reservation links.
+- **FR-093**: The guide's «Esta estadía ya terminó…» notice MUST keep the usual gap above the cover.
+- **FR-094**: The seed's Wi-Fi block MUST NOT repeat the network or password in its text (the copy
+  rows show them), and one published block of the main house MUST hold steps, a video and a
+  document together.
+
 ### Key Entities *(include if feature involves data)*
 
 - **Purchase**: its receipt photo becomes optional; everything else stays.
