@@ -14,7 +14,7 @@ test("«Contactos y avisos»: hints, field errors and a version conflict", async
   await signIn(page, uniqueEmail("channels"));
   await page.goto("/es/extras");
   await expect(page.getByText(/^No tienes WhatsApp ni correo activos/)).toBeVisible();
-  await page.getByRole("link", { name: "Cambiar en Ajustes" }).click();
+  await page.getByRole("link", { name: "Cambiar", exact: true }).click();
   await expect(page).toHaveURL(/\/es\/settings\/contacts$/);
 
   const section = page.getByRole("region", { name: "Contactos y avisos", exact: true });

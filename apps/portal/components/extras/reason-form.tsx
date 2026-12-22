@@ -66,10 +66,11 @@ export function ReasonForm({
         {t("reasonTextHint")}
       </p>
       <div className="actions">
-        <button type="submit" className="button button-primary" disabled={busy}>
+        {/* Spec 039: secondary, as «Nuevo extra» stays the page's one filled button. */}
+        <button type="submit" className="button button-secondary" disabled={busy}>
           {t(action === "decline" ? "sendDecline" : "sendCancel")}
         </button>
-        <button type="button" className="button button-secondary" onClick={onBack}>
+        <button type="button" className="button button-quiet" onClick={onBack}>
           {t("back")}
         </button>
       </div>

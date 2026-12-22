@@ -794,8 +794,7 @@ input[type="radio"] {
   color: var(--color-text);
 }
 
-.setup-toggle::after,
-.requests-history > button::after {
+.setup-toggle::after {
   content: "";
   width: 0.75rem;
   height: 0.75rem;
@@ -804,8 +803,7 @@ input[type="radio"] {
     center / contain no-repeat;
 }
 
-.setup-toggle[aria-expanded="true"]::after,
-.requests-history > button[aria-expanded="true"]::after {
+.setup-toggle[aria-expanded="true"]::after {
   transform: rotate(180deg);
 }
 
@@ -1893,8 +1891,7 @@ button {
 /* Feature 016: cover photos, thumbnails, extras photos, photo prompts, and initials avatars. ---- */
 
 .cover-photo,
-.property-thumb,
-.extra-photo-preview {
+.property-thumb {
   display: block;
   width: 100%;
   height: auto;
@@ -2031,11 +2028,6 @@ button {
   place-items: center;
   color: var(--color-tint);
   background: var(--color-tile);
-}
-
-.extra-photo-preview {
-  max-width: 20rem;
-  margin: var(--space-2) 0;
 }
 
 .photo-prompt {
@@ -8386,12 +8378,16 @@ div + .home-next {
   }
 }
 
-/* Extras (spec 032a US5, screen H10; redesigned 2026-12-16): the title with its two tabs, one line
-   of controls, and one row per request or extra from 1024 px. ------------------------------- */
+/* Extras (spec 032a US5; spec 039, drawings 17 to 22): the title with «Nuevo extra», the three tabs
+   with the house filter at their end, then Pedidos (to approve, approved still to do, the month),
+   Lo que ofreces (each house's extras) and Historial (each month's answers). A phone stacks them;
+   from 1024 px they take the drawings' rows, cards and tables. ------------------------------- */
 
 .extras-header {
   display: grid;
-  gap: var(--space-3) var(--space-5);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
   margin-bottom: var(--space-4);
 }
 
@@ -8399,161 +8395,106 @@ div + .home-next {
   margin: 0;
 }
 
-.extras-tabs {
+.extras-new {
+  width: auto;
+  min-height: 42px;
+  margin: 0;
+  padding: 6px 16px 6px 14px;
+}
+
+.extras-new-long {
+  display: none;
+}
+
+.extras-tabs,
+.extras-filter {
+  grid-column: 1 / -1;
   min-width: 0;
 }
 
+/* Each tab as wide as its name at least, so «Lo que ofreces» fits on one line at 320 px. The tabs'
+   rules name `div.segmented` so they win over the segmented control's own. */
 .extras-tabs > .segmented {
   display: grid;
+  grid-auto-columns: minmax(max-content, 1fr);
   margin: 0;
 }
 
-.extras-tabs .button {
+.extras-tabs div.segmented > .button {
   gap: 6px;
-  padding-right: var(--space-2);
-  padding-left: var(--space-2);
+  padding-right: 6px;
+  padding-left: 6px;
+  font-size: 0.875rem;
 }
 
 .tab-count {
-  min-width: 1.25rem;
-  padding: 1px 7px;
-  border-radius: var(--radius-full);
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-  font-size: 0.78125rem;
-  font-weight: 700;
-  line-height: 1.4;
-  text-align: center;
-}
-
-/* A phone goes straight to the list. */
-.extras-intro {
-  display: none;
-  margin: 0;
   color: var(--color-text-muted);
+  font-weight: 600;
 }
 
-.extras-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin: var(--space-4) 0 var(--space-3);
-}
-
-.extras-bar > * {
-  min-width: 0;
-}
-
-.extras-bar h2,
-.extras-bar .segmented {
-  margin: 0;
-}
-
-.extras-bar h2 {
-  font-size: 1.25rem;
-}
-
-.extras-bar select {
-  width: auto;
-  max-width: 100%;
+.extras-filter select {
   min-height: var(--tap-min);
   padding-top: 8px;
   padding-bottom: 8px;
-  field-sizing: content;
 }
 
-.extras-bar-house > :first-child {
-  flex: 1 1 auto;
+.extras-pending > h2,
+.extras-upcoming > h2,
+.requests-month > h2,
+.history-head h2,
+.house-extras-name {
+  margin: 0 0 10px;
+  font-size: 1.125rem;
 }
 
-.extras-bar-house > :empty {
-  display: none;
-}
-
-.extras-bar-house select {
-  width: 100%;
-}
-
-.requests-month {
+.waiting-list {
   display: grid;
-  gap: var(--space-2);
-  min-height: 3.375rem;
-  margin: var(--space-4) 0 0;
-  padding: 14px var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-
-.requests-month h2 {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.requests-month ul {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2) var(--space-4);
-}
-
-.requests-month li {
-  color: var(--color-text-muted);
-}
-
-.requests-month li:last-child {
-  grid-column: 1 / -1;
-}
-
-.requests-month strong {
-  color: var(--color-text);
-  font-size: 1.1875rem;
-}
-
-.request-list {
-  display: grid;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .request-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 3px;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 0 var(--space-3);
   min-width: 0;
-  padding: 14px var(--space-4);
+  padding: var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
+.request-photo {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 13px;
+  background: var(--color-tile);
+  color: var(--color-text-muted);
+  object-fit: cover;
+}
+
 .request-row h3,
-.request-row p {
+.request-row p,
+.upcoming-row h3,
+.upcoming-row p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 .request-row h3 {
   font-size: 1.0625rem;
+  line-height: 1.25;
 }
 
-.request-ends {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px var(--space-3);
-}
-
-.request-due {
-  color: var(--color-warning);
-  font-size: 0.875rem;
+.request-when {
+  margin-top: 2px;
+  color: var(--color-tint);
   font-weight: 600;
 }
 
-.request-when > span {
-  font-weight: 600;
-}
-
-.nowrap {
-  white-space: nowrap;
+.request-details {
+  grid-column: 1 / -1;
+  margin-top: 10px;
 }
 
 .request-line {
@@ -8561,27 +8502,53 @@ div + .home-next {
   font-size: 0.875rem;
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
 .request-text {
+  margin-top: var(--space-1);
   font-size: 0.875rem;
   white-space: pre-wrap;
 }
 
+.request-side {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 10px 0 var(--space-3);
+}
+
+.request-price {
+  font-size: 1.125rem;
+  white-space: nowrap;
+}
+
 .request-row > .actions {
   display: grid;
+  grid-column: 1 / -1;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  margin: var(--space-2) 0 0;
+  gap: var(--space-2);
+  margin: 0;
 }
 
 .request-row > .actions > .button {
   width: 100%;
-  min-height: var(--tap-min);
+  min-height: 46px;
 }
 
-/* As drawn, the rows' buttons are white on the white card. */
-.request-list .button-secondary,
-.extra-list .button-secondary {
+/* As drawn, «Rechazar» is white on the white card. */
+.waiting-list .button-secondary {
   background: var(--color-surface);
+}
+
+.request-row > .reason-form,
+.upcoming-row > .reason-form {
+  grid-column: 1 / -1;
 }
 
 .reason-form {
@@ -8606,115 +8573,338 @@ div + .home-next {
   margin-bottom: 0;
 }
 
-.requests-history {
-  margin: var(--space-4) 0 var(--space-3);
-  font-size: 1rem;
+.extras-columns {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
 }
 
-.requests-history > button {
-  justify-content: space-between;
+.extras-none {
   margin: 0;
-  padding: 12px var(--space-4);
-  border: 0;
+  padding: var(--space-4) 20px;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.extras-foot {
-  display: grid;
-  gap: var(--space-1);
-  margin-top: var(--space-4);
   color: var(--color-text-muted);
-  font-size: 0.875rem;
 }
 
-.extras-foot p {
+.extras-more {
+  margin: var(--space-3) 0 0;
+}
+
+.extras-more .button {
+  width: auto;
   margin: 0;
-  overflow-wrap: anywhere;
 }
 
-.extras-foot strong {
-  color: var(--color-text);
-}
-
-/* Lo que ofreces, and the same rows in a house's own «Extras» tab. */
-
-.extra-list {
+.upcoming-list,
+.extras-history-list,
+.extra-cards {
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
-.extra-row {
-  position: relative;
+/* A phone keeps the price at the top and the «…» under it, so the text keeps its room. */
+.upcoming-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   gap: 0 var(--space-3);
   align-items: center;
-  padding: 12px;
+  padding: 13px var(--space-4);
 }
 
-.extra-row + .extra-row {
+.upcoming-row + .upcoming-row,
+.extras-history-list > li + li,
+.extra-card + .extra-card {
   border-top: 1px solid var(--color-border);
 }
 
-.has-photos > .extra-row {
-  grid-template-columns: 84px minmax(0, 1fr) auto;
-}
-
-.has-photos > .extra-row > .extra-text {
-  grid-column: 2;
-}
-
-.extra-thumb {
-  display: block;
-  width: 84px;
-  height: 64px;
-  object-fit: cover;
-  border-radius: 10px;
-}
-
-/* An extra without a photo among others with one. */
-span.extra-thumb {
+.upcoming-day {
   display: grid;
-  place-items: center;
-  background: var(--color-tile);
-  color: var(--color-text-muted);
+  grid-row: span 2;
+  text-align: center;
 }
 
-.extra-text {
+.upcoming-day > span[aria-hidden] {
+  color: var(--color-text-muted);
+  font-size: 0.78125rem;
+  font-weight: 600;
+}
+
+.upcoming-day > strong {
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+.upcoming-body {
+  grid-row: span 2;
   min-width: 0;
 }
 
-.extra-text p,
-.extra-price {
+.upcoming-row h3 {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.upcoming-row > .request-price {
+  font-size: 1rem;
+  text-align: right;
+}
+
+.upcoming-row > .row-menu {
+  justify-self: end;
+  margin-right: -10px;
+}
+
+.requests-month-card {
+  min-height: 9rem;
+  padding: 20px 22px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.requests-month-card p {
   margin: 0;
 }
 
-.extra-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px var(--space-2);
+.requests-month-label {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
-.extra-name h2 {
+.requests-month-amount {
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.requests-month-amount .muted {
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.requests-month-card dl {
+  margin: 10px 0 0;
+}
+
+.requests-month-card dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px 0 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.requests-month-card dl > div + div {
+  margin-top: 10px;
+}
+
+.requests-month-card dt {
+  color: var(--color-text-muted);
+}
+
+.requests-month-card dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.extras-foot {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+/* Historial */
+
+.history-month + .history-month {
+  margin-top: 22px;
+}
+
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 2px 9px;
+}
+
+.history-head h2 {
+  margin: 0;
+}
+
+.history-head p {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.history-reason {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.history-table s,
+.extras-history-list s {
+  color: var(--color-text-muted);
+}
+
+.extras-history-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 15px;
+}
+
+.extras-history-list > li > div {
   min-width: 0;
+}
+
+.extras-history-list h3 {
   margin: 0;
   font-size: 1rem;
 }
 
-/* On a phone the whole row opens «Editar»; its «…» menu and the copy form stay above it. */
-.extra-open {
-  display: inline;
-  width: auto;
-  min-height: 0;
+.extras-history-list p {
   margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
+}
+
+.history-answer {
+  margin-top: 6px;
+}
+
+.extras-history-list .request-price {
+  font-size: 1rem;
+}
+
+/* Lo que ofreces, and the same extras in a house's own «Extras» tab. On a phone each one is a row
+   that opens its page; from 1024 px a card with its photo. */
+
+.house-extras + .house-extras {
+  margin-top: var(--space-5);
+}
+
+.house-extras-name > span {
+  display: none;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.extras-empty {
+  padding: var(--space-4) 20px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.extras-empty p {
+  margin: 0;
+}
+
+.extras-empty .field-hint {
+  margin-top: var(--space-1);
+}
+
+.extra-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.extra-suggestions .button {
+  margin: 0;
+}
+
+.extra-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  gap: 0 var(--space-3);
+  align-items: start;
+  padding: 13px 14px;
+}
+
+.extra-photo {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: var(--radius-md);
+  background: var(--color-tile);
+  color: var(--color-text-muted);
+  object-fit: cover;
+}
+
+.extra-body {
+  min-width: 0;
+}
+
+.extra-title h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.extra-title .extra-price {
+  display: block;
+  color: var(--color-tint);
+}
+
+.extra-rules {
+  margin: 2px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.extra-foot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: end;
+}
+
+.extra-visible {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* A phone shows the switch alone; its name stays for screen readers. */
+.extra-visible-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.extra-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.extra-actions > .row-menu {
+  margin-right: -10px;
+}
+
+/* On a phone the whole row opens the extra's page; its switch, «…» and copy form stay above it. */
+.extra-open {
   color: inherit;
-  text-align: start;
+  text-decoration: none;
 }
 
 .extra-open::after {
@@ -8733,184 +8923,489 @@ span.extra-thumb {
   outline-offset: -2px;
 }
 
-.extra-row .row-menu-button,
-.extra-row > .extra-copy {
+.extra-card > .extra-copy {
   position: relative;
   z-index: 1;
+  grid-column: 1 / -1;
 }
 
-/* The menu's button is 44 px wide around three dots, so it needs no gap beside the text. */
-@media (max-width: 1023px) {
-  .extra-row > .extra-actions {
-    margin-inline: calc(var(--space-3) * -1) -8px;
-  }
+/* An extra's page */
+
+.extra-page-header {
+  margin-bottom: var(--space-4);
 }
 
-.extra-price {
+.extra-page-header h1 {
+  margin: 0;
+  font-size: 1.5625rem;
+  overflow-wrap: anywhere;
+}
+
+.extra-page-header p {
+  margin: 2px 0 0;
+}
+
+.extra-page-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.extra-page-actions .button {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding-right: 20px;
+  padding-left: 20px;
+}
+
+.extra-page-grid,
+.extra-page-middle {
+  display: grid;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.extra-section {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.extra-section h2 {
+  margin: 0 0 13px;
+  font-size: 1.125rem;
+}
+
+.extra-picks > legend {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.extra-picks > legend + * {
+  clear: both;
+}
+
+.extra-picks > legend h2 {
+  margin-bottom: 10px;
+}
+
+.extra-photo-frame {
+  position: relative;
+}
+
+.extra-photo-frame > img,
+.extra-photo-none {
+  display: block;
+  width: 100%;
+  height: 150px;
+  border-radius: 13px;
+  object-fit: cover;
+}
+
+.extra-photo-none {
+  display: grid;
+  place-items: center;
+  background: var(--color-tile);
+  color: var(--color-text-muted);
+}
+
+.extra-photo-frame > .button {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 13px;
+  background: var(--color-surface);
+  font-size: 0.875rem;
+}
+
+.extra-photo-remove {
+  min-height: var(--tap-min);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+}
+
+.extra-translation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.extra-translation > div {
+  display: grid;
+  min-width: 0;
+}
+
+.extra-translation .muted {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.extra-translation .button-link {
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.extra-price-fields {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.extra-price-fields select {
+  flex: none;
+  width: auto;
+}
+
+.extra-choice {
+  border-top: 1px solid var(--color-border);
+}
+
+.extra-choice > label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: var(--space-3) 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.extra-choice > label input {
+  width: 22px;
+  height: 22px;
+}
+
+.extra-choice > label > span {
+  display: grid;
+}
+
+.extra-choice .muted {
+  font-size: 0.875rem;
+}
+
+.extra-choice-more {
+  padding: 0 0 var(--space-3) 34px;
+}
+
+.extra-choice-more fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.extra-choice-more legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
-.extra-text > .extra-price {
-  color: var(--color-tint);
+.extra-choice-more .checkbox {
+  min-height: var(--tap-min);
+  margin: 0;
 }
 
-.extra-rules {
+.extra-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: 11px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.extra-rule > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.extra-rule label {
+  margin: 0;
+}
+
+.extra-rule .field-hint {
+  margin: 2px 0 0;
+}
+
+.extra-rule select {
+  width: auto;
+  min-height: var(--tap-min);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.extra-days {
+  margin: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.extra-days legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 9px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.extra-days > div {
+  display: flex;
+  clear: both;
+  gap: 6px;
+}
+
+.extra-days label {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 40px;
+  margin: 0;
+}
+
+.extra-days input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.extra-day {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.extra-days input:checked + .extra-day {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.extra-days input:focus-visible + .extra-day {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.extra-policy {
+  margin: var(--space-3) 0 0;
+}
+
+/* «Así lo ve el huésped» needs a third column, so it shows from 1400 px. */
+.extra-preview {
+  display: none;
+}
+
+.extra-preview h2 {
+  margin: 0 0 var(--space-2);
   color: var(--color-text-muted);
   font-size: 0.875rem;
 }
 
-.extra-row > .extra-copy {
-  grid-column: 1 / -1;
+.extra-preview-card {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
-.extra-add {
-  margin-top: var(--space-4);
+.extra-preview-card > img {
+  display: block;
+  width: 100%;
+  height: 150px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  object-fit: cover;
+}
+
+.extra-preview-card > div {
+  padding: 15px var(--space-4);
+}
+
+.extra-preview-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.extra-preview-title {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.extra-preview-title > strong:last-child {
+  white-space: nowrap;
+}
+
+.extra-preview-card .muted {
+  margin-top: 5px;
+  font-size: 0.875rem;
+}
+
+.extra-preview-ask {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  margin-top: 13px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
 }
 
 @media (min-width: 1024px) {
   .extras-header {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    row-gap: 6px;
-    margin-bottom: var(--space-5);
+    row-gap: var(--space-4);
+    margin-bottom: 20px;
+  }
+
+  .extras-new {
+    min-height: 44px;
+    padding-right: 20px;
+    padding-left: 16px;
+  }
+
+  .extras-new-long {
+    display: inline;
+  }
+
+  .extras-new-short {
+    display: none;
+  }
+
+  .extras-tabs {
+    grid-column: 1;
   }
 
   .extras-tabs > .segmented {
     display: inline-grid;
   }
 
-  .extras-tabs .button {
-    padding-right: 18px;
-    padding-left: 18px;
+  .extras-tabs div.segmented > .button {
+    padding-right: 15px;
+    padding-left: 15px;
+    font-size: 0.9375rem;
   }
 
-  .extras-intro {
-    display: block;
-    grid-column: 1 / -1;
+  .extras-filter {
+    grid-column: 2;
   }
 
-  .extras-bar {
-    margin: var(--space-5) 0 14px;
-  }
-
-  .extras-bar select {
+  .extras-filter select {
+    width: auto;
     max-width: 20rem;
+    field-sizing: content;
   }
 
-  .extras-bar-house > :first-child {
-    flex: 0 1 auto;
-  }
-
-  .extras-bar-house select {
-    width: auto;
-  }
-
-  .extras-bar .extra-add,
-  .page-header-action .extra-add {
-    width: auto;
-    margin: 0;
-    padding-right: 22px;
-    padding-left: 22px;
-  }
-
-  .requests-month {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 26px;
-    align-items: center;
-    margin: 0;
-    padding: 12px 22px;
-  }
-
-  /* Equal columns while the numbers fit, and a second line when they don't. */
-  .requests-month ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) 26px;
-  }
-
-  .requests-month li {
-    flex: 1 1 0;
-    min-width: max-content;
-  }
-
-  .requests-month li:last-child {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  /* The rows' own side padding comes out of their first column (subgrid). «Vence hoy,» and its time
-     take a line each, so the text beside them keeps its room. */
-  .request-list {
-    grid-template-columns: calc(7.5rem + 22px) minmax(0, 1fr) fit-content(7.5rem) auto;
-    gap: 0 20px;
+  .extras-pending {
     border-radius: var(--radius-lg);
     background: var(--color-surface);
   }
 
+  .extras-pending > h2 {
+    margin: 0;
+    padding: var(--space-4) 20px 14px;
+  }
+
+  .extras-pending .empty-state {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .extras-pending .extras-more {
+    margin: 0;
+    padding: 0 20px var(--space-4);
+  }
+
+  .waiting-list {
+    gap: 0;
+  }
+
+  /* The price and «Vence» over the buttons, until 1280 px gives them a column each. */
   .request-row {
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    gap: 0 20px;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    gap: var(--space-1) 18px;
     align-items: center;
-    padding: 15px 22px;
+    padding: 18px 20px;
+    border-top: 1px solid var(--color-border);
     border-radius: 0;
     background: none;
   }
 
-  .request-row + .request-row {
-    border-top: 1px solid var(--color-border);
+  .request-photo {
+    grid-row: 1 / span 2;
+    width: 72px;
+    height: 72px;
   }
 
-  .request-when > span {
-    display: block;
-    color: var(--color-text-muted);
-    font-size: 0.8125rem;
-    font-weight: 400;
+  .request-head {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
   }
 
-  .request-when > strong {
-    font-size: 1.0625rem;
+  .request-details {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin: 0;
   }
 
-  .request-body {
-    min-width: 0;
+  .request-line {
+    margin-top: 3px;
   }
 
-  .request-title > h3 {
-    display: inline;
-    font-size: 1rem;
+  .request-text {
+    font-size: 0.9375rem;
   }
 
-  .request-title > span {
-    color: var(--color-text-muted);
-  }
-
-  .request-row > .request-due,
-  .request-row > .badge {
-    justify-self: end;
+  .request-side {
+    display: grid;
+    grid-column: 3;
+    grid-row: 1;
+    align-self: end;
+    justify-items: end;
+    margin: 0;
     text-align: right;
-  }
-
-  .request-row > .badge {
-    white-space: nowrap;
   }
 
   .request-row > .actions {
     display: flex;
-    flex-wrap: nowrap;
+    grid-column: 3;
+    grid-row: 2;
+    align-self: start;
     justify-content: flex-end;
-    margin: 0;
+    gap: var(--space-3);
   }
 
   .request-row > .actions > .button {
     width: auto;
-    min-height: 36px;
-    padding-right: 18px;
-    padding-left: 18px;
+    min-height: 40px;
+    padding-right: 17px;
+    padding-left: 17px;
   }
 
   .request-row > .reason-form {
-    grid-column: 1 / -1;
+    grid-column: 2 / -1;
+    grid-row: 3;
     margin-top: var(--space-3);
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-border);
@@ -8922,85 +9417,246 @@ span.extra-thumb {
     gap: var(--space-2) var(--space-5);
   }
 
-  .extra-list {
+  .upcoming-row {
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto auto;
+    gap: 0 var(--space-4);
+    padding: 13px 20px;
+  }
+
+  .upcoming-day,
+  .upcoming-body {
+    grid-row: auto;
+  }
+
+  .requests-month-card dl {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 0 20px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-5);
   }
 
-  .extra-list.has-photos {
-    grid-template-columns: calc(128px + 18px) minmax(0, 1fr) auto auto;
+  .requests-month-card dl > div + div {
+    margin-top: 0;
   }
 
-  .extra-row,
-  .has-photos > .extra-row {
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    gap: 0 20px;
-    padding: 14px 18px;
+  .history-card {
+    overflow-x: auto;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
   }
 
-  .extra-thumb {
-    width: 128px;
-    height: 76px;
+  .history-table th:first-child,
+  .history-table td:first-child {
+    width: 6.5rem;
+    padding-left: 20px;
   }
 
-  .extra-row > .extra-price {
-    justify-self: end;
-    font-size: 1.0625rem;
+  .history-table th:last-child,
+  .history-table td:last-child {
+    padding-right: 20px;
   }
 
-  .extra-actions {
+  .history-table tbody th {
+    font-weight: 600;
+  }
+
+  .history-table td:nth-child(4) {
+    width: 30%;
+  }
+
+  /* Each month after the first keeps its column names for screen readers only. */
+  .history-table.later thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .house-extras-name {
+    margin: 6px 2px 11px;
+  }
+
+  .house-extras-name > span {
+    display: inline;
+  }
+
+  .extra-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: var(--space-4);
+    border-radius: 0;
+    background: none;
+  }
+
+  .extra-card {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .extra-card + .extra-card {
+    border-top: 0;
+  }
+
+  .extra-photo {
+    width: 100%;
+    height: 158px;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  a.extra-photo {
+    gap: 6px;
+    place-content: center;
+    color: var(--color-disclosure);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  a.extra-photo:hover {
+    text-decoration: underline;
+  }
+
+  .extra-body {
+    flex: 1;
+    padding: 15px 17px 0;
+  }
+
+  .extra-title {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .extra-title h3,
+  .extra-title .extra-price {
+    font-size: 1.03125rem;
+    line-height: 1.3;
+  }
+
+  .extra-title .extra-price {
+    color: var(--color-text);
+    white-space: nowrap;
+  }
+
+  .extra-rules {
+    margin-top: var(--space-1);
+    font-size: 0.84375rem;
+  }
+
+  .extra-foot {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
-  }
-}
-
-@media (min-width: 1200px) {
-  .extras-foot {
-    display: flex;
     justify-content: space-between;
-    gap: var(--space-5);
-  }
-}
-
-/* Beside the menu, a small window has no room for one line: «Vence» goes over the buttons. The first
-   column fits a whole «10:30 p. m.» in the widest fallback font. */
-@media (min-width: 1024px) and (max-width: 1199px) {
-  .request-list {
-    grid-template-columns: calc(6.5rem + 22px) minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    margin: var(--space-3) 17px 0;
+    padding: var(--space-1) 0 6px;
+    border-top: 1px solid var(--color-border);
   }
 
-  .request-list,
-  .request-row {
-    column-gap: 14px;
+  .extra-foot > .badge {
+    margin: 10px 0;
   }
 
-  .request-when > strong {
-    font-size: 1rem;
+  .extra-visible-word {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
   }
 
-  .request-when,
-  .request-body {
-    grid-row: 1 / span 2;
+  .extra-actions .button {
+    margin: 0;
   }
 
-  .request-row > .request-due,
-  .request-row > .badge {
-    grid-column: 3;
-    align-self: end;
+  .extra-card > .extra-copy {
+    padding: 0 17px 17px;
   }
 
-  .request-row > .actions {
-    grid-column: 3;
-    align-self: start;
+  .extra-page-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 18px;
+  }
+
+  .extra-page-header h1 {
+    font-size: 2rem;
+  }
+
+  .extra-page-header p {
     margin-top: var(--space-1);
   }
 
-  .request-row > .badge:last-child {
+  .extra-page-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .extra-page-middle {
+    gap: var(--space-4);
+  }
+
+  .extra-section {
+    padding: 20px 22px;
+  }
+
+  .extra-photo-frame > img,
+  .extra-photo-none {
+    height: 190px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .request-row {
+    grid-template-columns: 96px minmax(0, 1fr) auto auto;
+    gap: 0 18px;
+  }
+
+  .request-photo {
+    width: 96px;
+    height: 96px;
+  }
+
+  .request-side {
     grid-row: 1 / span 2;
     align-self: center;
+    margin-right: var(--space-3);
+  }
+
+  .request-row > .actions {
+    grid-column: 4;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .extras-columns {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    align-items: start;
+  }
+
+  .requests-month-card dl {
+    display: block;
+  }
+
+  .requests-month-card dl > div + div {
+    margin-top: 10px;
+  }
+}
+
+@media (min-width: 1400px) {
+  .extra-page-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 18rem;
+  }
+
+  .extra-preview {
+    display: block;
   }
 }
 

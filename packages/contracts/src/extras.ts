@@ -205,8 +205,12 @@ export interface GuestServiceRequests {
 
 export const serviceRequestsQuerySchema = z
   .object({
-    /** Spec 032a FR-029/030: «Por aprobar» oldest first, the decided ones newest first. */
-    status: z.enum(["waiting", "decided", "all"]).optional(),
+    /**
+     * Spec 032a FR-029/030: «Por aprobar» oldest first, the decided ones newest first (by when the
+     * guest asked, spec 039). Spec 039: «upcoming» is the approved ones still to be done, from the
+     * house's today on, the soonest first.
+     */
+    status: z.enum(["waiting", "decided", "upcoming", "all"]).optional(),
     propertyId: z.uuid().optional(),
     /** Feature 018: one stay's requests (the stay view). */
     stayId: z.uuid().optional(),
@@ -232,6 +236,8 @@ export const serviceRequestAnswerSchema = z
 export type ServiceRequestAnswerBody = z.infer<typeof serviceRequestAnswerSchema>;
 
 export interface MemberServiceRequest extends GuestServiceRequest {
+  /** Spec 039: the extra's current photo (signed URLs, valid for 15 minutes), or null. */
+  image: { url: string; smallUrl: string | null } | null;
   propertyId: string;
   propertyName: string;
   stay: { checkInDate: string; checkoutDate: string; guestName: string | null };
