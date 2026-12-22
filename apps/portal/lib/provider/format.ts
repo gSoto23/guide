@@ -55,6 +55,19 @@ export function formatShortDay(locale: string, day: string): string {
     .replace(/\.(?= |$)/g, "");
 }
 
+/** A calendar day `YYYY-MM-DD` with its year, as "30 nov 2026" (es), "Nov 30, 2026" (en). */
+export function formatShortDate(locale: string, day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Intl.DateTimeFormat(tag(locale), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+    .format(new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, date ?? 1)))
+    .replace(/\.(?= |$)/g, "");
+}
+
 /** A calendar day `YYYY-MM-DD` as "12 de diciembre" (es), "December 12" (en). */
 export function formatLongDay(locale: string, day: string): string {
   const [year, month, date] = day.split("-").map(Number);

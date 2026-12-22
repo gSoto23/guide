@@ -6813,6 +6813,111 @@ p.offer-pays.muted {
   margin-top: var(--space-3);
 }
 
+/* «Pagos» (spec 039 drawing 07): the three steps in a white band, with a line between them from
+   768 px; the step to do now and the done ones in green. Earlier payouts as rows of day, hosts
+   and amount. */
+.payout-steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.payout-steps > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.payout-steps > li[aria-current="step"] {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.payout-step-number {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color-fill);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.payout-steps > li[aria-current="step"] > .payout-step-number,
+.payout-steps > li.is-done > .payout-step-number {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.payout-batch {
+  margin: var(--space-4) 0;
+}
+
+.payout-batch h2 {
+  margin-top: 0;
+}
+
+.payout-amount {
+  font-weight: 700;
+}
+
+.payout-history h2 {
+  margin: var(--space-6) 0 var(--space-3);
+  font-size: 1.125rem;
+}
+
+.payout-history-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payout-history-list > li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.payout-history-list > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.payout-history-day,
+.payout-history-amount {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .payout-steps {
+    display: flex;
+    align-items: center;
+  }
+
+  .payout-steps > li:not(:last-child) {
+    flex: 1;
+  }
+
+  .payout-steps > li:not(:last-child)::after {
+    content: "";
+    flex: 1;
+    min-width: var(--space-4);
+    height: 1px;
+    background: var(--color-border-strong);
+  }
+}
+
 .account-panel {
   display: grid;
   gap: var(--space-3);

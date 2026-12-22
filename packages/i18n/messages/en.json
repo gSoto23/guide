@@ -3582,16 +3582,24 @@
       }
     },
     "payouts": {
-      "title": "Host payouts",
-      "help": "What Guidesk pays each host on the month's last business day.",
-      "payoutOn": "Payout of {date}",
+      "title": "Payouts",
+      "help": "What Guidesk pays the hosts on {date}",
       "loading": "Loading payouts…",
       "loadFailed": "We couldn't load the payouts.",
-      "tiles": {
-        "ready": "Ready to pay · {count, plural, one {# host} other {# hosts}}",
-        "waiting": "Waiting for businesses · {count, plural, one {# host} other {# hosts}}",
-        "rollsOver": "Passes to next month · {count, plural, one {# host} other {# hosts}}"
+      "steps": {
+        "label": "Payout steps",
+        "download": "Download the list for the bank",
+        "pay": "Pay at the bank",
+        "mark": "Mark them paid",
+        "done": "(done)"
       },
+      "tiles": {
+        "ready": "Ready to pay",
+        "missing": "Details missing",
+        "waiting": "Waiting for businesses",
+        "hosts": "{count, plural, one {# host} other {# hosts}}"
+      },
+      "caption": "Payout of {date}",
       "columns": {
         "host": "Host",
         "details": "Payout details",
@@ -3603,30 +3611,32 @@
       "noDetails": "No payout details",
       "status": {
         "ready": "Ready",
-        "waiting": "Waiting for {business}",
+        "waiting": "Waiting for {count, plural, one {# business} other {# businesses}}",
         "rolls_over": "Passes to {month}",
         "missing_details": "Details missing"
       },
+      "notPaid": "{names} {count, plural, one {hasn't paid} other {haven't paid}}",
       "requestDetails": "Ask for details",
       "requested": "Details asked on {date}",
       "requestedNotice": "We asked {name} for payout details.",
       "rowSummary": "{details} · {purchases, plural, one {# purchase} other {# purchases}} · {amount}",
       "empty": "No host has a payout this month.",
-      "export": "Export the bank list",
+      "export": "Download the bank list",
       "exportHelp": "Freezes the ready payouts in a batch and downloads the list with the full details. Asks for your passkey.",
       "exported": "List downloaded.",
       "pending": {
         "title": "Batch of {date}",
         "summary": "{count, plural, one {# payout} other {# payouts}} · {amount} · {exports, plural, one {downloaded # time} other {downloaded # times}}",
+        "help": "Pay at the bank with the list, then mark them paid: each host gets an email. The ones you leave unchecked return to the next payout.",
         "markPaid": "Mark as paid",
         "download": "Download the list again",
         "detailsChanged": "Not in the list because their payout details changed after the batch was frozen: {names}. If you already paid them from an earlier list, mark them paid. If not, leave them unchecked and they move to the next payout with the new details.",
         "deletedHost": "Deleted account"
       },
       "batches": {
-        "title": "Earlier batches",
-        "row": "{date}: {count, plural, one {# payout} other {# payouts}} · {amount}",
-        "none": "No closed batches yet."
+        "title": "Earlier payouts",
+        "hosts": "{count, plural, one {# host} other {# hosts}}",
+        "none": "No earlier payouts yet."
       },
       "paidDialog": {
         "title": "Mark as paid",
@@ -3638,8 +3648,6 @@
         "cancel": "Cancel",
         "detailsChanged": "Their payout details changed: not in the list"
       },
-      "rulesTitle": "How it works",
-      "rulesBody": "Exporting freezes the ready payouts in a batch, and no purchase enters another one. Marking them paid emails the hosts; unchecked ones return to the next payout.",
       "problems": {
         "details_not_needed": "This host no longer needs payout details. Reload the list.",
         "details_requested_recently": "We already asked for the details in the last 7 days.",

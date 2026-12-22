@@ -3582,16 +3582,24 @@
       }
     },
     "payouts": {
-      "title": "Pagos a anfitriones",
-      "help": "Lo que Guidesk paga a cada anfitrión el último día hábil del mes.",
-      "payoutOn": "Pago del {date}",
+      "title": "Pagos",
+      "help": "Lo que Guidesk les paga a los anfitriones el {date}",
       "loading": "Cargando pagos…",
       "loadFailed": "No pudimos cargar los pagos.",
-      "tiles": {
-        "ready": "Listo para pagar · {count, plural, one {# anfitrión} other {# anfitriones}}",
-        "waiting": "Espera a comercios · {count, plural, one {# anfitrión} other {# anfitriones}}",
-        "rollsOver": "Pasa al próximo mes · {count, plural, one {# anfitrión} other {# anfitriones}}"
+      "steps": {
+        "label": "Pasos del pago",
+        "download": "Descargar la lista para el banco",
+        "pay": "Pagar en el banco",
+        "mark": "Marcar como pagados",
+        "done": "(hecho)"
       },
+      "tiles": {
+        "ready": "Listo para pagar",
+        "missing": "Faltan datos",
+        "waiting": "Espera a comercios",
+        "hosts": "{count, plural, one {# anfitrión} other {# anfitriones}}"
+      },
+      "caption": "Pago del {date}",
       "columns": {
         "host": "Anfitrión",
         "details": "Datos de pago",
@@ -3603,30 +3611,32 @@
       "noDetails": "Sin datos de pago",
       "status": {
         "ready": "Listo",
-        "waiting": "Espera a {business}",
+        "waiting": "Espera a {count, plural, one {# comercio} other {# comercios}}",
         "rolls_over": "Pasa a {month}",
         "missing_details": "Faltan datos"
       },
+      "notPaid": "{names} no {count, plural, one {ha pagado} other {han pagado}}",
       "requestDetails": "Pedir datos",
       "requested": "Datos pedidos el {date}",
       "requestedNotice": "Le pedimos los datos de pago a {name}.",
       "rowSummary": "{details} · {purchases, plural, one {# compra} other {# compras}} · {amount}",
       "empty": "Ningún anfitrión tiene pagos este mes.",
-      "export": "Exportar lista para el banco",
+      "export": "Descargar lista del banco",
       "exportHelp": "Congela los pagos listos en un lote y descarga la lista con los datos completos. Pide tu llave de acceso.",
       "exported": "Lista descargada.",
       "pending": {
         "title": "Lote del {date}",
         "summary": "{count, plural, one {# pago} other {# pagos}} · {amount} · {exports, plural, one {descargado # vez} other {descargado # veces}}",
+        "help": "Paga en el banco con la lista y después márcalos como pagados: cada anfitrión recibe un correo. Los que no marques vuelven al próximo pago.",
         "markPaid": "Marcar como pagados",
         "download": "Descargar la lista otra vez",
         "detailsChanged": "No van en la lista porque sus datos de pago cambiaron después de congelar el lote: {names}. Si ya les pagaste con una lista anterior, márcalos como pagados. Si no, déjalos sin marcar y pasarán al próximo pago con los datos nuevos.",
         "deletedHost": "Cuenta eliminada"
       },
       "batches": {
-        "title": "Lotes anteriores",
-        "row": "{date}: {count, plural, one {# pago} other {# pagos}} · {amount}",
-        "none": "Aún no hay lotes cerrados."
+        "title": "Pagos anteriores",
+        "hosts": "{count, plural, one {# anfitrión} other {# anfitriones}}",
+        "none": "Aún no hay pagos anteriores."
       },
       "paidDialog": {
         "title": "Marcar como pagados",
@@ -3638,8 +3648,6 @@
         "cancel": "Cancelar",
         "detailsChanged": "Sus datos de pago cambiaron: no va en la lista"
       },
-      "rulesTitle": "Cómo funciona",
-      "rulesBody": "Al exportar, los pagos listos quedan congelados en un lote y ninguna compra entra en otro. Al marcar como pagados, los anfitriones reciben un correo; los no marcados vuelven al próximo pago.",
       "problems": {
         "details_not_needed": "Este anfitrión ya no necesita datos de pago. Recarga la lista.",
         "details_requested_recently": "Ya le pedimos los datos en los últimos 7 días.",
