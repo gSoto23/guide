@@ -101,9 +101,13 @@ export const SECURITY_EVENT_TYPES = [
   // Feature 014: a demo workspace was made. Nothing writes it since spec 039 removed the demo; it
   // stays so stored events still read (research R3).
   "workspace.demo_seeded",
-  // Spec 027: the founder's command granted or removed the staff role (no actor).
+  // Spec 027: the founder's command granted or removed the staff role (no actor). Spec 039: also
+  // the master on «Usuarios» (the master is the actor), and the master's own command.
   "staff.granted",
   "staff.revoked",
+  "staff.invited",
+  "staff.invitation_removed",
+  "staff.master_set",
   // Spec 034b: the account's card, the owner's plan changes and the monthly charge. Never a token.
   "billing.card_added",
   "billing.card_removed",
@@ -218,6 +222,10 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   // Nothing: the account is the event's target; the note stays off the log (spec 027).
   "staff.granted": [],
   "staff.revoked": [],
+  // The invitation or the account is the target; never the email (spec 039).
+  "staff.invited": [],
+  "staff.invitation_removed": [],
+  "staff.master_set": ["previousUserId"],
   // The access is the target; the business and the role only, never the email (spec 029).
   "business_access.activated": ["businessId", "role"],
   "access.cross_business_denied": [],

@@ -125,6 +125,12 @@ export const accessInputSchema = z
   .strict();
 export const accessRoleChangeSchema = z.object({ role: accessRoleSchema }).strict();
 
+/** Spec 039 «Usuarios»: the master invites an email to be an administrator. */
+export const staffInviteSchema = z
+  .object({ email: z.string().trim().toLowerCase().pipe(z.email().max(254)) })
+  .strict();
+export type StaffInviteInput = z.infer<typeof staffInviteSchema>;
+
 export const imageCreateSchema = z
   .object({
     businessId: z.uuid().optional(),
@@ -212,6 +218,37 @@ export type MissingBusinessItem = "pin" | "offer" | "photo";
 export interface AdminMe {
   name: string;
   email: string;
+}
+
+/** Spec 039 «Usuarios»: one Guidesk administrator. Who added them is known for invited ones. */
+export interface StaffAdministrator {
+  userId: string;
+  name: string;
+  email: string;
+  master: boolean;
+  addedBy: string | null;
+  addedAt: string | null;
+}
+
+/** An invitation the master sent; it can be accepted for 7 days, then it shows as expired. */
+export interface StaffInvitationView {
+  id: string;
+  email: string;
+  invitedBy: string | null;
+  invitedAt: string;
+  expiresAt: string;
+  expired: boolean;
+}
+
+/**
+ * Every staff member reads «Usuarios»; only the master (`canManage`) adds and removes. `masterName`
+ * names the one who can, for the others' note; null until the terminal command sets a master.
+ */
+export interface StaffUsers {
+  administrators: StaffAdministrator[];
+  invitations: StaffInvitationView[];
+  canManage: boolean;
+  masterName: string | null;
 }
 
 /** Spec 028 FR-007: a zone is a circle around its center, with its code prefix. */

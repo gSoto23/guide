@@ -1,10 +1,12 @@
 import { createHmac } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, gt, inArray, lte, ne } from "drizzle-orm";
+import { and, eq, gt, inArray, lte, ne, sql } from "drizzle-orm";
 import {
   businessAccess,
   invitation,
   session,
+  STAFF_INVITATION_DAYS,
+  staffInvitation,
   usedTotpCode,
   user,
   verification,
@@ -88,10 +90,12 @@ export class AuthEventsService implements AuthEventHandlers {
     // A sign-up from a valid invitation for this very email joins that workspace instead of
     // getting one of its own (FR-020). A business access's email, and any sign-up that started on
     // the provider sign-in page, opens the provider panel and never gets an empty host workspace
-    // (spec 029 FR-003). Anything else, including a forged invitation cookie, gets one.
+    // (spec 029 FR-003). Nor does an email the master invited to be an administrator (spec 039).
+    // Anything else, including a forged invitation cookie, gets one.
     if (await this.isInvitedSignUp(created.email, headers)) return;
     if (startedAtProviderSignIn(headers)) return;
     if (await this.isBusinessAccess(created.email)) return;
+    if (await this.isStaffInvitation(created.email)) return;
     await this.tenancy.createWorkspaceForNewUser(created);
   }
 
@@ -103,6 +107,22 @@ export class AuthEventsService implements AuthEventHandlers {
         and(
           eq(businessAccess.email, email.trim().toLowerCase()),
           inArray(businessAccess.status, ["pending", "active"]),
+        ),
+      )
+      .limit(1);
+    return Boolean(row);
+  }
+
+  /** A pending invitation to be an administrator that can still be accepted (spec 039). */
+  private async isStaffInvitation(email: string): Promise<boolean> {
+    const [row] = await this.handle.db
+      .select({ id: staffInvitation.id })
+      .from(staffInvitation)
+      .where(
+        and(
+          eq(staffInvitation.email, email.trim().toLowerCase()),
+          eq(staffInvitation.status, "pending"),
+          sql`${staffInvitation.createdAt} > now() - make_interval(days => ${STAFF_INVITATION_DAYS})`,
         ),
       )
       .limit(1);

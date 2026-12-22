@@ -29,6 +29,11 @@ export const sessionAssurance = pgTable(
     strongAuthAt: timestamptz("strong_auth_at"),
     method: text("method", { enum: ["passkey", "totp", "email_otp", "google"] }),
     mfaSatisfied: boolean("mfa_satisfied").notNull().default(false),
+    /**
+     * The last administrator change this session made (spec 039): each change on «Usuarios» needs
+     * an identity step newer than this one, so one confirmation is used up by one change.
+     */
+    staffChangeAt: timestamptz("staff_change_at"),
     updatedAt: timestamptz("updated_at").notNull().defaultNow(),
   },
   (t) => [

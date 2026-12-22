@@ -85,6 +85,10 @@ export type ProblemCode =
   | "offer_changed"
   | "offer_started"
   | "access_exists"
+  // Spec 039 «Usuarios».
+  | "master_required"
+  | "already_admin"
+  | "master_protected"
   | "too_many_images"
   | "shop_out"
   | "plan_changed"
