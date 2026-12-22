@@ -166,9 +166,10 @@ test("admin and the provider panel use the desktop width, not a phone column (st
   // A business uses the width (spec 039, drawing 03): its two columns side by side, each wider
   // than the 72 px the detail column was when the 480 px phone column held.
   await openAdmin(page, `/businesses/${businessId}`);
-  expect((await box(page.getByRole("main"))).width).toBeGreaterThan(900);
   const columns = page.locator(".business-columns > .business-column");
   await expect(columns).toHaveCount(2);
+  await expect(columns.first()).toBeVisible();
+  expect((await box(page.getByRole("main"))).width).toBeGreaterThan(900);
   const [left, right] = [await box(columns.nth(0)), await box(columns.nth(1))];
   expect(left.width).toBeGreaterThan(450);
   expect(right.width).toBeGreaterThan(300);
