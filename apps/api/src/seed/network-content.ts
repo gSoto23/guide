@@ -44,7 +44,7 @@ export const SEED_ZONES = {
  * Teresa is in Cóbano (Puntarenas), La Fortuna in La Fortuna (San Carlos, Alajuela). Their postal
  * code is the same five digits.
  */
-export const SEED_DISTRICTS = { santaTeresa: "60111", laFortuna: "21007" } as const;
+const SEED_DISTRICTS = { santaTeresa: "60111", laFortuna: "21007" } as const;
 
 /**
  * The business the business email owns (spec 039 research R6): open every day and taking bookings

@@ -6,7 +6,7 @@ import { wholeTimes } from "@guidesk/domain/time-text";
  * it; "7:00 AM" in English. The one place that sets how an hour is written: a test keeps the rest
  * of the portal from setting its own.
  */
-export function clockOptions(locale: string): Intl.DateTimeFormatOptions {
+function clockOptions(locale: string): Intl.DateTimeFormatOptions {
   return locale === "en"
     ? { hour: "numeric", minute: "2-digit", hour12: true }
     : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
