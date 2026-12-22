@@ -335,7 +335,6 @@ export async function seedSyntheticAccounts(
         ownerId,
         card: account.card,
         email: syntheticEmail(account.slug),
-        at: createdAt,
       });
       await seedCharge(tx, { workspaceId, card: account.card, now });
     }
@@ -453,11 +452,15 @@ export async function seedSyntheticAccounts(
   return { purchases, workspaceIds };
 }
 
-/** A simulated card on file, its token sealed by the vault as the card form's (spec 034b). */
-async function seedCard(
+/**
+ * A card on file from the simulated gateway, stored as `CardsService` stores a confirmed one (spec
+ * 034b): the adapter's token and the email sealed by the vault, the adapter's brand and last four
+ * digits, and the «card added» event. Only for a stage that runs the simulated provider.
+ */
+export async function seedCard(
   tx: Tx,
   vault: Vault,
-  input: { workspaceId: string; ownerId: string; card: SimulatedCard; email: string; at: Date },
+  input: { workspaceId: string; ownerId: string; card: SimulatedCard; email: string },
 ): Promise<void> {
   const id = randomUUID();
   const token = `sim_${input.card}_${randomBytes(12).toString("hex")}`;

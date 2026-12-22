@@ -49,7 +49,7 @@ import {
   type SegDocument,
   type SharedBlockSnapshot,
 } from "@guidesk/domain";
-import type { ObjectStoragePort } from "@guidesk/integrations";
+import type { IntegrationSettings, ObjectStoragePort } from "@guidesk/integrations";
 import { createDataKeyStore, type Vault } from "@guidesk/vault";
 import {
   SEED_ASSISTANT_INSTRUCTIONS,
@@ -74,7 +74,7 @@ import {
   seedStayCodes,
   type PhotoQueue,
 } from "./benefits-history.js";
-import { seedSyntheticAccounts, syntheticAccountsExist } from "./accounts-history.js";
+import { seedCard, seedSyntheticAccounts, syntheticAccountsExist } from "./accounts-history.js";
 import { simulatorAddress } from "./addresses.js";
 import { aiReplies, planHistory, type PlannedQuestion, type PropertyHistory } from "./history.js";
 import { seedBookings } from "./bookings-history.js";
@@ -107,7 +107,8 @@ export type SeedErrorCode =
   | "same_account"
   | "host_busy"
   | "business_busy"
-  | "already_seeded";
+  | "already_seeded"
+  | "payments_not_simulated";
 
 /** The two emails the seed takes; messages name the role, never the address. */
 type SeedRole = "host" | "business";
@@ -171,6 +172,11 @@ export interface SeedDeps {
   jobs: PhotoQueue;
   /** The product's own guide score (spec 039 FR-017), read inside the seed's transaction. */
   score: (tx: Tx, workspaceId: string, propertyId: string) => Promise<number>;
+  /**
+   * The stage's payment provider (`PAYMENTS_MODE`, as the API and the worker read it). The public
+   * example gets a card from the simulated one, so the seed runs only where that is the provider.
+   */
+  paymentsMode: IntegrationSettings["payments"]["mode"];
 }
 
 export interface SeedInput {
@@ -406,6 +412,14 @@ async function masterOf(tx: Tx): Promise<{ id: string }> {
 }
 
 export async function seedStage(deps: SeedDeps, input: SeedInput): Promise<SeedResult> {
+  // Before any write: the example's card can only come from the simulated gateway.
+  if (deps.paymentsMode !== "simulated") {
+    throw new SeedError(
+      "payments_not_simulated",
+      "This stage doesn't run the simulated payment provider (PAYMENTS_MODE=simulated): the " +
+        "public example's card can only be a simulated one.",
+    );
+  }
   const hostEmail = input.hostEmail.trim().toLowerCase();
   const businessEmail = input.businessEmail.trim().toLowerCase();
   if (hostEmail === businessEmail) {
@@ -1530,6 +1544,14 @@ async function seedExample(
     createdAt,
   });
   await tx.insert(membership).values({ workspaceId, userId: ownerId, role: "owner" });
+  // The simulated gateway's approved card: a billing start month on the stage can't fail the
+  // example's charge and lower its replies from the 200 ceiling, which a card doesn't raise.
+  await seedCard(tx, deps.vault, {
+    workspaceId,
+    ownerId,
+    card: "approved",
+    email: simulatorAddress("tarjeta-guia-de-ejemplo"),
+  });
   await tx.insert(assistantSettings).values({ workspaceId, updatedBy: ownerId });
   await tx.insert(workspaceContact).values({
     workspaceId,

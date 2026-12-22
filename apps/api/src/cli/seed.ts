@@ -24,8 +24,8 @@ import { UploadsModule } from "../uploads/uploads.module.js";
  * when missing, in one transaction, then queues the files' processing; staff's part is the master
  * administrator's. On AWS: `scripts/aws-task.sh <stage> seed …`. It prints the stage, the houses
  * with their plans and scores, and counts: never an email, a code, a link or a secret.
- * Exit 1: wrong arguments; exit 3: refused (production, no master, a busy account, or a stage
- * already seeded).
+ * Exit 1: wrong arguments; exit 3: refused (production, no master, a busy account, a stage
+ * already seeded, or a stage whose payment provider isn't the simulated one).
  */
 @Module({
   imports: [ConfigModule, DatabaseModule, IntegrationsModule, UploadsModule],
@@ -72,6 +72,7 @@ async function main(): Promise<void> {
         jobs: app.get(JobQueueService),
         score: (tx, workspaceId, propertyId) =>
           requestDb.run(tx, () => views.liveCompleteness(workspaceId, propertyId)),
+        paymentsMode: config.integrations.payments.mode,
       },
       { hostEmail, businessEmail, guideUrl: config.GUIDE_URL },
     );
