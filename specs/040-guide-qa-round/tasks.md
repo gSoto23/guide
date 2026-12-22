@@ -140,5 +140,7 @@
   test, and the changed browser specs in Linux Chromium (guide-v2, benefits-guide, benefits-points,
   bookings-guest, bookings-guest-status, bookings-after, guest-requests-email, requests-whatsapp,
   guest-us1, guest-us2, guest-us3, guest-us5, a11y, guide-preview: all pass)
-- [ ] T010 Ask the coordinator whether the founder saw «Sin conexión. Copia guardada de las …»
-  when the map was missing; add a requirement here if the answer shows another cause
+- [X] T010 Ask the coordinator whether the founder saw «Sin conexión. Copia guardada de las …»
+  when the map was missing; add a requirement here if the answer shows another cause. Answered
+  2026-12-21: the map loads on the founder's iPhone at c7fac57 (fix confirmed); the banner wasn't
+  mentioned, so the cause stays unconfirmed and no requirement is added
