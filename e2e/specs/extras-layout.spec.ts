@@ -15,12 +15,14 @@ import { drawnPhoto } from "../helpers/photo";
  * The tallest allowed row or card, by width: a long name, a time and a note included. The row as
  * drawn (spec 039 drawing 17: photo, details, price and two buttons) is about 362 px at 320 px
  * (the long English name takes three lines beside the photo) and 168 px from 1280 px, still one
- * row per request.
+ * row per request. From 375 px to 800 px the expiry with its hour («Vence mañana, 11:00 p. m.», as
+ * Inicio says it) may go under a long price («₡45 000 c/u»): in CI's font the two need 347 px and
+ * the row has 311 px at 375 px, so that row is about 320 px.
  */
 const REQUEST_LIMIT: Record<(typeof LAYOUT_WIDTHS)[number], number> = {
   320: 370,
-  375: 300,
-  800: 300,
+  375: 330,
+  800: 330,
   1024: 180,
   1280: 180,
   1440: 180,
