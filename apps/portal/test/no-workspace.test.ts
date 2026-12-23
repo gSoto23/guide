@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsWorkspace, noWorkspacePath, startTarget } from "../lib/no-workspace";
+import { hostStart, needsWorkspace, noWorkspacePath, startTarget } from "../lib/no-workspace";
 
 const MEMBERSHIP = {
   workspaceId: "3f6c2a1e-8b7d-4c2e-9f1a-0d5e6b7c8a91",
@@ -34,6 +34,35 @@ describe("/start (spec 041 FR-010; spec 029 FR-003)", () => {
     expect(noWorkspacePath("es", "empty")).toBe("/es/home");
     expect(noWorkspacePath("en", "admin")).toBe("/en/admin");
     expect(noWorkspacePath("es", "provider")).toBe("/es/provider");
+  });
+});
+
+describe("/start for someone with a workspace (spec 041 FR-029)", () => {
+  const NEVER = { answeredAt: null, skipped: false };
+  const ANSWERED = { answeredAt: "2026-12-22T15:00:00.000Z", skipped: false };
+  const SKIPPED = { answeredAt: null, skipped: true };
+  const failed = () => Promise.reject(new Error("503"));
+
+  it("skips the questions when the workspace already has a house, answered or not", async () => {
+    expect(await hostStart(Promise.resolve(NEVER), Promise.resolve(true))).toBe("home");
+    expect(await hostStart(Promise.resolve(SKIPPED), Promise.resolve(true))).toBe("home");
+  });
+
+  it("asks a new account with an empty workspace, and not once answered or skipped", async () => {
+    expect(await hostStart(Promise.resolve(NEVER), Promise.resolve(false))).toBe("onboarding");
+    expect(await hostStart(Promise.resolve(ANSWERED), Promise.resolve(false))).toBe("home");
+    expect(await hostStart(Promise.resolve(SKIPPED), Promise.resolve(false))).toBe("home");
+  });
+
+  it("keeps the old way when the houses can't be read, and never waits for them once answered", async () => {
+    expect(await hostStart(Promise.resolve(NEVER), failed())).toBe("onboarding");
+    expect(await hostStart(Promise.resolve(ANSWERED), new Promise<boolean>(() => {}))).toBe("home");
+  });
+
+  it("sends a failed onboarding read to onboarding, as before, unless there is a house", async () => {
+    expect(await hostStart(failed(), Promise.resolve(false))).toBe("onboarding");
+    expect(await hostStart(failed(), failed())).toBe("onboarding");
+    expect(await hostStart(failed(), Promise.resolve(true))).toBe("home");
   });
 });
 

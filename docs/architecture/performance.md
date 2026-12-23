@@ -1,6 +1,6 @@
 # Performance Architecture
 
-> **Status:** Draft v0.2 · **Owner:** Founder · **Last updated:** 2026-12-22 ·
+> **Status:** Draft v0.2 · **Owner:** Founder · **Last updated:** 2026-12-23 ·
 > **Related:** [PRD](../product/prd.md) · [Architecture overview](overview.md) · [Security](security.md) · [ADR-0004 stack](adr/0004-typescript-monorepo-stack.md) · [ADR-0005 agent](adr/0005-llm-provider-and-agent-design.md) · [ADR-0006 PWAs](adr/0006-web-first-pwa-no-native-apps.md) · [ADR-0010 guide](adr/0010-guest-guide-server-rendered-without-client-framework.md) · [ADR-0011 Google Maps](adr/0011-google-maps-recorded-third-party-exception.md) · [ADR-0013 provider panel](adr/0013-provider-panel-browser-page-with-offline-queue.md)
 
 Guests open the guide on mid-range phones over mobile networks across the Americas, often while
@@ -348,6 +348,10 @@ pages' simulated LCP be a warning at 2.5 s in the signed-in job. Two checks bloc
 
 CLS, accessibility, the runs and the 1 s server read deadline are unchanged. The exception ends
 when the separate work that cuts the host pages' scripts lands, as for TBT and Propiedades.
+
+The same fetch also fails the job when any of the four pages' HTML holds a `style` attribute
+(spec 042 FR-016): the production CSP refuses those, and the page is then drawn without them on a
+direct load, which no Lighthouse assertion sees.
 
 ## 7. Resilience and degraded modes
 

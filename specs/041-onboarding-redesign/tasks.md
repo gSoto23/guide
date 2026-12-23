@@ -83,6 +83,17 @@
 - [x] T018 CI's verify job, in order, on the final commit: every step passed on 6b3deb99, the
   head #152 merged as 2ca2fce1 (checked in spec 042)
 
+## Phase 5: User Story 4, a workspace with houses opens Inicio (added 2026-12-23)
+
+- [x] T032 [US4] `hostStart` in `apps/portal/lib/no-workspace.ts` and
+  `components/start-redirect.tsx`: the first house of the current workspace, read at the same time
+  as the onboarding answer, sends anyone to Inicio; a failed read counts as no house (FR-029).
+  Tests: `apps/portal/test/no-workspace.test.ts` (each answer with and without a house, failed
+  reads, an answer that doesn't wait for the houses) and `e2e/specs/start-with-houses.spec.ts` (an
+  owner with a house, then with only a removed one; an Administrador invited to a workspace with
+  houses; a new account). Records: spec 001 FR-024, `docs/qa/manual/20-publicas.md` and
+  `30-anfitrion.md`
+
 ## Follow-ups
 
 - The signed-in Lighthouse run and bringing those four pages under 2.5 s: moved to spec 042

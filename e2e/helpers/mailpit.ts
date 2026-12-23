@@ -41,6 +41,14 @@ export async function latestCodeFor(address: string): Promise<string> {
   return code;
 }
 
+/** How many emails to an address have a subject containing the given text (up to 50). */
+export async function countSubject(address: string, subject: string): Promise<number> {
+  const query = encodeURIComponent(`to:${address} subject:"${subject}"`);
+  const response = await fetch(`${MAILPIT_URL}/api/v1/search?query=${query}&limit=50`);
+  const body = (await response.json()) as { messages: MailpitSummary[] };
+  return body.messages.length;
+}
+
 /** Waits for an email to an address whose subject contains the given text. */
 export async function waitForSubject(
   address: string,

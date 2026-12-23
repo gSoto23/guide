@@ -33,7 +33,8 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
 - Cómo se llega: al entrar, o tocando el logo.
 - Cómo funciona:
   - Si ya contestaste u omitiste las preguntas iniciales → «Inicio».
-  - Si es tu primera vez → «Cuéntanos de tus propiedades».
+  - Si el espacio de trabajo en que entras ya tiene alguna propiedad → «Inicio», aunque nunca hayas contestado las preguntas. Así pasa, por ejemplo, al entrar a un espacio al que te invitaron.
+  - Si es tu primera vez y tu espacio todavía no tiene propiedades → «Cuéntanos de tus propiedades».
   - Si tu cuenta no tiene ningún espacio de trabajo:
     - del equipo Guidesk → Administración; <!-- complete -->
     - con acceso de comercio → panel de comercio;
@@ -44,13 +45,14 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
 - Solo lectura: no aplica.
 - Qué probar:
   - Tocar el logo con una cuenta ya en uso → abre «Inicio».
-  - Entrar con una cuenta nueva → abre «Cuéntanos de tus propiedades».
+  - Entrar con una cuenta nueva, con su espacio vacío → abre «Cuéntanos de tus propiedades».
+  - Entrar a un espacio que ya tiene casas sin haber contestado las preguntas (por ejemplo, después de aceptar una invitación) → abre «Inicio».
   - Entrar con una cuenta sin espacio de trabajo que solo tiene acceso de comercio → abre el panel de comercio.
 
 ### Cuéntanos de tus propiedades
 - URL: `/es/onboarding`
 - Para qué sirve: hacer 3 preguntas opcionales a una cuenta nueva para mostrarle primero lo que necesita.
-- Cómo se llega: sale sola la primera vez que entras. También abre escribiendo la dirección.
+- Cómo se llega: sale sola la primera vez que entras, si tu espacio todavía no tiene propiedades. También abre escribiendo la dirección.
 - Cómo funciona:
   - Tiene su propio marco, como la página de entrada: sin menú del portal ni selector de espacio. Arriba están el logo y «Cerrar sesión».
   - En computadora, a la derecha está «Lo que sigue» con tres pasos: «Agrega tu primera propiedad», «Completa la guía» y «Comparte el enlace». En el teléfono no sale.

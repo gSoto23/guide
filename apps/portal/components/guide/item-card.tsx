@@ -273,7 +273,7 @@ export function ItemCard({
               width={item.media.width ?? undefined}
               height={item.media.height ?? undefined}
               loading="lazy"
-              style={{ maxWidth: "100%", height: "auto" }}
+              className="content-item-media"
             />
           )}
           {item.kind === "video" && item.media.urls.original && (
@@ -281,7 +281,7 @@ export function ItemCard({
               src={item.media.urls.original}
               controls
               preload="metadata"
-              style={{ maxWidth: "100%" }}
+              className="content-item-media"
             />
           )}
           {item.kind === "video" && item.media.videoCodec === "hevc" && (
@@ -332,7 +332,7 @@ export function ItemCard({
                 width={item.media.width ?? undefined}
                 height={item.media.height ?? undefined}
                 loading="lazy"
-                style={{ maxWidth: "100%", height: "auto" }}
+                className="content-item-media"
               />
             )}
             <strong>{paragraphTexts(text?.doc)[0]}</strong>

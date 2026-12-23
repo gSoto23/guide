@@ -583,6 +583,13 @@ input[type="radio"] {
   opacity: 0.6;
 }
 
+/* An item's photo or video fits the card. A rule here, never a style attribute: the editor
+   arrives drawn by the server (spec 042), and the CSP refuses style attributes in that HTML. */
+.content-item-media {
+  max-width: 100%;
+  height: auto;
+}
+
 .content-item-head {
   display: flex;
   flex-wrap: wrap;
@@ -997,6 +1004,72 @@ input[type="radio"] {
 .guide-editor-content {
   min-height: 6rem;
   padding: 0.75rem;
+}
+
+/* TipTap's base rules (@tiptap/core 3, `injectCSS`), here because the CSP refuses the <style>
+   element TipTap would add to the page; text-item-editor.tsx turns that off. */
+.ProseMirror {
+  position: relative;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0;
+}
+
+.ProseMirror [contenteditable="false"] {
+  white-space: normal;
+}
+
+.ProseMirror [contenteditable="false"] [contenteditable="true"] {
+  white-space: pre-wrap;
+}
+
+.ProseMirror pre {
+  white-space: pre-wrap;
+}
+
+img.ProseMirror-separator {
+  display: inline !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+}
+
+.ProseMirror-gapcursor {
+  display: none;
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+
+.ProseMirror-gapcursor::after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 20px;
+  border-top: 1px solid black;
+  animation: prosemirror-cursor-blink 1.1s steps(2, start) infinite;
+}
+
+@keyframes prosemirror-cursor-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+
+.ProseMirror-hideselection * {
+  caret-color: transparent;
+}
+
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
 }
 .guide-editor-content:focus {
   outline: 2px solid var(--color-focus, #1f6feb);
@@ -9299,18 +9372,23 @@ div + .home-next {
     border-top: 0;
   }
 
-  /* Half days, so a departure and an arrival share theirs. */
+  /* Half days, so a departure and an arrival share theirs. Each bar goes on the first row where
+     it fits, in the order stripBars gives them (by arrival), so stays that overlap get rows of
+     their own. */
   .home-strip-track {
     display: grid;
     grid-template-columns: repeat(28, minmax(0, 1fr));
+    grid-auto-flow: row dense;
     gap: var(--space-1) 0;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  /* The 14 days, one after another, two half days each. */
   .home-strip-day {
     display: grid;
+    grid-column: span 2;
     padding: var(--space-1) 0 var(--space-2);
     color: var(--color-text-muted);
     font-size: 0.8125rem;
@@ -9343,6 +9421,232 @@ div + .home-next {
   .home-strip-track > li {
     min-width: 0;
     padding-inline: 1px;
+  }
+
+  /* Where a bar starts and the half day after it ends (lib/home.ts stripBars), as classes: Inicio
+     arrives drawn by the server (spec 042), and the CSP refuses style attributes in that HTML. */
+  .strip-from-1 {
+    grid-column-start: 1;
+  }
+
+  .strip-from-2 {
+    grid-column-start: 2;
+  }
+
+  .strip-from-3 {
+    grid-column-start: 3;
+  }
+
+  .strip-from-4 {
+    grid-column-start: 4;
+  }
+
+  .strip-from-5 {
+    grid-column-start: 5;
+  }
+
+  .strip-from-6 {
+    grid-column-start: 6;
+  }
+
+  .strip-from-7 {
+    grid-column-start: 7;
+  }
+
+  .strip-from-8 {
+    grid-column-start: 8;
+  }
+
+  .strip-from-9 {
+    grid-column-start: 9;
+  }
+
+  .strip-from-10 {
+    grid-column-start: 10;
+  }
+
+  .strip-from-11 {
+    grid-column-start: 11;
+  }
+
+  .strip-from-12 {
+    grid-column-start: 12;
+  }
+
+  .strip-from-13 {
+    grid-column-start: 13;
+  }
+
+  .strip-from-14 {
+    grid-column-start: 14;
+  }
+
+  .strip-from-15 {
+    grid-column-start: 15;
+  }
+
+  .strip-from-16 {
+    grid-column-start: 16;
+  }
+
+  .strip-from-17 {
+    grid-column-start: 17;
+  }
+
+  .strip-from-18 {
+    grid-column-start: 18;
+  }
+
+  .strip-from-19 {
+    grid-column-start: 19;
+  }
+
+  .strip-from-20 {
+    grid-column-start: 20;
+  }
+
+  .strip-from-21 {
+    grid-column-start: 21;
+  }
+
+  .strip-from-22 {
+    grid-column-start: 22;
+  }
+
+  .strip-from-23 {
+    grid-column-start: 23;
+  }
+
+  .strip-from-24 {
+    grid-column-start: 24;
+  }
+
+  .strip-from-25 {
+    grid-column-start: 25;
+  }
+
+  .strip-from-26 {
+    grid-column-start: 26;
+  }
+
+  .strip-from-27 {
+    grid-column-start: 27;
+  }
+
+  .strip-from-28 {
+    grid-column-start: 28;
+  }
+
+  .strip-to-2 {
+    grid-column-end: 2;
+  }
+
+  .strip-to-3 {
+    grid-column-end: 3;
+  }
+
+  .strip-to-4 {
+    grid-column-end: 4;
+  }
+
+  .strip-to-5 {
+    grid-column-end: 5;
+  }
+
+  .strip-to-6 {
+    grid-column-end: 6;
+  }
+
+  .strip-to-7 {
+    grid-column-end: 7;
+  }
+
+  .strip-to-8 {
+    grid-column-end: 8;
+  }
+
+  .strip-to-9 {
+    grid-column-end: 9;
+  }
+
+  .strip-to-10 {
+    grid-column-end: 10;
+  }
+
+  .strip-to-11 {
+    grid-column-end: 11;
+  }
+
+  .strip-to-12 {
+    grid-column-end: 12;
+  }
+
+  .strip-to-13 {
+    grid-column-end: 13;
+  }
+
+  .strip-to-14 {
+    grid-column-end: 14;
+  }
+
+  .strip-to-15 {
+    grid-column-end: 15;
+  }
+
+  .strip-to-16 {
+    grid-column-end: 16;
+  }
+
+  .strip-to-17 {
+    grid-column-end: 17;
+  }
+
+  .strip-to-18 {
+    grid-column-end: 18;
+  }
+
+  .strip-to-19 {
+    grid-column-end: 19;
+  }
+
+  .strip-to-20 {
+    grid-column-end: 20;
+  }
+
+  .strip-to-21 {
+    grid-column-end: 21;
+  }
+
+  .strip-to-22 {
+    grid-column-end: 22;
+  }
+
+  .strip-to-23 {
+    grid-column-end: 23;
+  }
+
+  .strip-to-24 {
+    grid-column-end: 24;
+  }
+
+  .strip-to-25 {
+    grid-column-end: 25;
+  }
+
+  .strip-to-26 {
+    grid-column-end: 26;
+  }
+
+  .strip-to-27 {
+    grid-column-end: 27;
+  }
+
+  .strip-to-28 {
+    grid-column-end: 28;
+  }
+
+  .strip-to-29 {
+    grid-column-end: 29;
   }
 
   .home-bar {

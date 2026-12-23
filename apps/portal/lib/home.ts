@@ -107,7 +107,6 @@ export interface StripBar {
   /** Half days, 1-based; `end` is the first one after the bar, as CSS grid lines are. */
   start: number;
   end: number;
-  lane: number;
   /** The stay began before the first day, or leaves after the last one. */
   cutStart: boolean;
   cutEnd: boolean;
@@ -115,8 +114,9 @@ export interface StripBar {
 
 /**
  * A house's bars over the 14 days, from the arrival day to the departure day. On a day when one
- * guest leaves and the next arrives, each takes half. Stays that do overlap go on lanes of their
- * own, so no bar hides another.
+ * guest leaves and the next arrives, each takes half. The bars come by arrival, so the strip's
+ * grid (`grid-auto-flow: row dense`) puts each on the first row where it fits: stays that do
+ * overlap go on rows of their own, and no bar hides another.
  */
 export function stripBars(stays: readonly StripStay[], date: string): StripBar[] {
   const last = addDays(date, DAYS - 1);
@@ -128,7 +128,6 @@ export function stripBars(stays: readonly StripStay[], date: string): StripBar[]
       (a, b) =>
         a.checkInDate.localeCompare(b.checkInDate) || a.checkoutDate.localeCompare(b.checkoutDate),
     );
-  const laneEnds: number[] = [];
   return shown.map((stay) => {
     const cutStart = stay.checkInDate < date;
     const cutEnd = stay.checkoutDate > last;
@@ -140,9 +139,6 @@ export function stripBars(stays: readonly StripStay[], date: string): StripBar[]
     );
     const start = cutStart ? 1 : index(stay.checkInDate) * 2 + (follows ? 2 : 1);
     const end = cutEnd ? DAYS * 2 + 1 : index(stay.checkoutDate) * 2 + (followed ? 2 : 3);
-    let lane = laneEnds.findIndex((free) => free <= start);
-    if (lane === -1) lane = laneEnds.length;
-    laneEnds[lane] = end;
-    return { stay, start, end, lane: lane + 1, cutStart, cutEnd };
+    return { stay, start, end, cutStart, cutEnd };
   });
 }

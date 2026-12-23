@@ -1,4 +1,4 @@
-import type { MeResponse } from "@guidesk/contracts";
+import type { MeResponse, OnboardingResponse } from "@guidesk/contracts";
 
 type Account = Pick<MeResponse, "memberships" | "isStaff" | "hasProviderAccess">;
 
@@ -15,11 +15,30 @@ export function startTarget(account: Account): "host" | "admin" | "provider" | "
   return "empty";
 }
 
-/** The path a /start target opens; `host` decides later, once it knows about onboarding. */
+/** The path a /start target opens; `host` decides later, with `hostStart`. */
 export function noWorkspacePath(locale: string, target: "admin" | "provider" | "empty"): string {
   if (target === "admin") return `/${locale}/admin`;
   if (target === "provider") return `/${locale}/provider`;
   return `/${locale}/home`;
+}
+
+/**
+ * Where /start sends someone with a workspace (spec 041 FR-029): Inicio once they answered or
+ * skipped onboarding, or when the workspace they land in already has a house that isn't removed (an
+ * owner who never answered, a partner invited to it), with no answer saved for them; onboarding
+ * otherwise. Both reads run at once, and an answer already given goes on without the houses. A
+ * read that fails counts as no, so a failure keeps the old way: onboarding, never a blank screen.
+ */
+export async function hostStart(
+  onboarding: Promise<Pick<OnboardingResponse, "answeredAt" | "skipped">>,
+  hasHouse: Promise<boolean>,
+): Promise<"home" | "onboarding"> {
+  const house = hasHouse.catch(() => false);
+  const answered = await onboarding.then(
+    (answer) => answer.answeredAt !== null || answer.skipped,
+    () => false,
+  );
+  return answered || (await house) ? "home" : "onboarding";
 }
 
 /**

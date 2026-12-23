@@ -6,11 +6,13 @@
 // itself (the portal's server reads the page's data with it) and on the page's own /api/* calls.
 // Nothing in between adds or changes it. The cookie travels in the environment, not in Lighthouse's
 // settings, so no report keeps it; the reports are still scrubbed before they are uploaded.
-// Before each page's runs, that script also fetches Inicio, «Agregar propiedad» and the guide
-// editor signed in and notes whether the server's HTML holds the page's heading (spec 042 FR-015).
+// Before each page's runs, that script also fetches the page signed in and notes whether the
+// server's HTML holds the page's heading, for Inicio, «Agregar propiedad» and the guide editor
+// (spec 042 FR-015), and whether it holds a style attribute, which the production CSP refuses.
 // Then it prints each run's LCP, the server's answer, the runner's CPU and the costliest scripts,
 // and Propiedades runs five more times with DevTools throttling; both are only reported.
-// Exits with Lighthouse CI's code, or 1 when a page arrived without its heading.
+// Exits with Lighthouse CI's code, or 1 when a page arrived without its heading or with a style
+// attribute.
 import { spawn, spawnSync } from "node:child_process";
 import {
   appendFileSync,
@@ -181,6 +183,14 @@ const asHtml = (text) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#x27;");
 
+/** The four pages the portal draws on the server with the host's data (spec 042 FR-006). */
+const PAGES = [
+  "/es/home",
+  "/es/properties",
+  "/es/properties/new",
+  `/es/properties/${house.id}/guide`,
+];
+
 /**
  * Spec 042 FR-015, blocking: each page's heading as the server draws it with the host's data. A
  * page whose server read gave up arrives as the loading skeleton, which has no heading.
@@ -198,15 +208,16 @@ const SIGNED_IN = {
   ...process.env,
   PERF_COOKIE_NAME: session[0],
   PERF_COOKIE_VALUE: token,
-  PERF_HTML_CHECKS: JSON.stringify({ file: CHECKS, headings: HEADINGS }),
+  PERF_HTML_CHECKS: JSON.stringify({ file: CHECKS, pages: PAGES, headings: HEADINGS }),
 };
 
 /**
  * Whether each page in HEADINGS arrived with its heading in the HTML the server sent, signed in
- * (spec 042 FR-015). Prints one line per page and returns false when any page lacked it or was not
- * checked.
+ * (spec 042 FR-015), and whether any of the four held a style attribute: the production CSP
+ * refuses those, and the browser draws the element without them. Prints one line per page and
+ * check, and returns false when a page failed either or was not checked.
  */
-function headingReport() {
+function htmlReport() {
   let notes = [];
   try {
     notes = readFileSync(CHECKS, "utf8")
@@ -224,19 +235,34 @@ function headingReport() {
     "no answer": "no answer within 30 s",
   };
   let passed = true;
-  const lines = Object.keys(HEADINGS).map((page) => {
-    const path = page.replace(/[0-9a-f-]{36}/, "{id}");
-    const note = notes.find((candidate) => candidate.page === page);
+  const pathOf = (page) => page.replace(/[0-9a-f-]{36}/, "{id}");
+  const noteOf = (page) => notes.find((candidate) => candidate.page === page);
+  const headings = Object.keys(HEADINGS).map((page) => {
+    const path = pathOf(page);
+    const note = noteOf(page);
     if (note?.result !== "heading") passed = false;
     if (!note) return `${path}: not checked`;
     if (note.result === "heading") return `${path}: heading in the HTML`;
     return `${path}: no heading in the HTML (${reasons[note.result] ?? note.result})`;
   });
-  const text = `The server's HTML, signed in (spec 042 FR-015):\n${lines.join("\n")}\n`;
+  const styles = PAGES.map((page) => {
+    const path = pathOf(page);
+    const note = noteOf(page);
+    if (note?.styles !== "no style") passed = false;
+    if (!note) return `${path}: not checked`;
+    if (note.styles === "no style") return `${path}: no style attribute`;
+    if (note.styles === "style") return `${path}: a style attribute, which the CSP refuses`;
+    return `${path}: not read (${reasons[note.result] ?? note.result})`;
+  });
+  const text =
+    `The server's HTML, signed in (spec 042 FR-015):\n${headings.join("\n")}\n` +
+    `Style attributes in the server's HTML, which the CSP refuses:\n${styles.join("\n")}\n`;
   process.stdout.write(text);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
   if (!passed && process.env.GITHUB_ACTIONS) {
-    process.stdout.write("::error::A page arrived without its heading in the server's HTML.\n");
+    process.stdout.write(
+      "::error::A page arrived without its heading, or with a style attribute, in the server's HTML.\n",
+    );
   }
   return passed;
 }
@@ -264,7 +290,13 @@ function devtoolsReport() {
         "--puppeteerScript=../../scripts/perf-signed-in-cookie.cjs",
         `--url=${new URL("/es/properties", PORTAL_URL)}`,
       ],
-      { cwd: folder, env: SIGNED_IN, stdio: "inherit", timeout: 6 * 60_000 },
+      // Signed in, without the HTML checks: those run with the four pages above.
+      {
+        cwd: folder,
+        env: { ...SIGNED_IN, PERF_HTML_CHECKS: "" },
+        stdio: "inherit",
+        timeout: 6 * 60_000,
+      },
     );
     const runs = join(folder, ".lighthouseci");
     const values = readdirSync(runs)
@@ -369,24 +401,18 @@ function runnerReport() {
   }
 }
 
-const pages = [
-  "/es/home",
-  "/es/properties",
-  "/es/properties/new",
-  `/es/properties/${house.id}/guide`,
-];
 const lhci = spawn(
   "node_modules/.bin/lhci",
   [
     "autorun",
     "--config=./lighthouserc.signed-in.json",
     "--collect.puppeteerScript=scripts/perf-signed-in-cookie.cjs",
-    ...pages.map((page) => `--collect.url=${new URL(page, PORTAL_URL)}`),
+    ...PAGES.map((page) => `--collect.url=${new URL(page, PORTAL_URL)}`),
   ],
   { env: SIGNED_IN, stdio: "inherit" },
 );
 lhci.on("exit", (code) => {
-  const drawn = headingReport();
+  const drawn = htmlReport();
   runnerReport();
   devtoolsReport();
   for (const folder of REPORTS) scrub(folder);
