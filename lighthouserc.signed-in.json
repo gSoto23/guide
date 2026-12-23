@@ -18,6 +18,13 @@
           "matchingUrlPattern": "^http://localhost:3000/es/(?!properties$)",
           "assertions": {
             "largest-contentful-paint": [
+              "warn",
+              {
+                "maxNumericValue": 2500,
+                "aggregationMethod": "median"
+              }
+            ],
+            "first-contentful-paint": [
               "error",
               {
                 "maxNumericValue": 2500,

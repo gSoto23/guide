@@ -113,9 +113,12 @@ jobs:
   # and Mailpit services with synthetic accounts only; every key here is a throwaway CI value,
   # random per run. Lighthouse and Lighthouse CI are fixed by the lockfile and Chrome by Playwright's
   # (Chrome for Testing), so a new runner image does not move the numbers. Budgets and the median
-  # of three runs: lighthouserc.signed-in.json. Total blocking time is only a warning there, under
-  # the founder's waiver (spec 042's Complexity Tracking); the `performance` job above still checks
-  # it on these pages without the API. The log prints each run's CPU benchmark and costliest scripts.
+  # of three runs: lighthouserc.signed-in.json. Simulated LCP and total blocking time are only
+  # warnings there, under the founder's waivers (spec 042's Complexity Tracking); first contentful
+  # paint is enforced instead, and the job fails when Inicio, Nueva propiedad or the editor arrives
+  # without its heading in the server's HTML. The `performance` job above still checks TBT on these
+  # pages without the API. The log prints each run's LCP, how many µs after the first paint it came,
+  # whether the page arrived drawn on the server, the CPU benchmark and the costliest scripts.
   performance-signed-in:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -184,10 +187,11 @@ jobs:
           echo "Chrome: $("$path" --version)"
           echo "Lighthouse CI: $(node_modules/.bin/lhci --version)"
           echo "Lighthouse: $(ls node_modules/.pnpm | grep -m1 '^lighthouse@' | cut -d_ -f1)"
-      # LCP ≤ 2.5 s, CLS ≤ 0.1, total blocking time ≤ 200 ms and accessibility ≥ 0.95 on each page,
-      # the median of three runs (docs/architecture/performance.md §1 and §6). Propiedades' LCP is a
-      # warning under the founder's waiver, and five more report-only runs measure it with DevTools
-      # throttling (§6.2).
+      # First contentful paint ≤ 2.5 s, CLS ≤ 0.1 and accessibility ≥ 0.95 on each page but
+      # Propiedades' FCP, the median of three runs, and the heading of Inicio, Nueva propiedad and the
+      # editor in the server's HTML (docs/architecture/performance.md §1 and §6). LCP ≤ 2.5 s and
+      # total blocking time ≤ 200 ms are warnings under the founder's waivers, and five more
+      # report-only runs measure Propiedades with DevTools throttling (§6.2).
       - run: scripts/perf-signed-in.sh
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

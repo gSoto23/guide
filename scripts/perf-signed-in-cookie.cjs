@@ -4,6 +4,13 @@
 // page's own /api calls. A Cookie header set through Lighthouse reaches only the page itself, and
 // Lighthouse clears no cookies between runs. scripts/perf-signed-in.mjs passes the cookie in the
 // environment, so it is in no file and no report.
+//
+// For the pages scripts/perf-signed-in.mjs lists in PERF_HTML_CHECKS, it then fetches the page
+// itself, signed in, and notes whether the HTML the server sends holds the page's heading (spec 042
+// FR-015). Without the host's data the page arrives as the loading skeleton, which has no heading.
+// The note holds the path, the status, the size and the result, never the page or the cookie.
+const { appendFileSync } = require("node:fs");
+
 module.exports = async (browser, { url }) => {
   const { PERF_COOKIE_NAME: name, PERF_COOKIE_VALUE: value } = process.env;
   if (!name || !value) throw new Error("PERF_COOKIE_NAME and PERF_COOKIE_VALUE are required");
@@ -15,4 +22,25 @@ module.exports = async (browser, { url }) => {
     httpOnly: true,
     sameSite: "Lax",
   });
+
+  const checks = process.env.PERF_HTML_CHECKS ? JSON.parse(process.env.PERF_HTML_CHECKS) : null;
+  const page = new URL(url).pathname;
+  const heading = checks?.headings[page];
+  if (!heading) return;
+  let status = 0;
+  let html = "";
+  try {
+    const response = await fetch(url, {
+      headers: { cookie: `${name}=${value}` },
+      redirect: "manual",
+      signal: AbortSignal.timeout(30_000),
+    });
+    status = response.status;
+    html = await response.text();
+  } catch {
+    // No answer: noted as a page without its heading.
+  }
+  const drawn = status === 200 && html.includes(heading);
+  const note = { page, status, kb: Math.round(html.length / 1024), heading: drawn };
+  appendFileSync(checks.file, `${JSON.stringify(note)}\n`);
 };

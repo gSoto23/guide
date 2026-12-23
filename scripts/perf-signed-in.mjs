@@ -6,20 +6,24 @@
 // itself (the portal's server reads the page's data with it) and on the page's own /api/* calls.
 // Nothing in between adds or changes it. The cookie travels in the environment, not in Lighthouse's
 // settings, so no report keeps it; the reports are still scrubbed before they are uploaded.
-// Then it prints each run's CPU benchmark and costliest scripts, and Propiedades runs five more
-// times with DevTools throttling; both are only reported.
-// Exits with Lighthouse CI's code.
+// Before each page's runs, that script also fetches Inicio, «Agregar propiedad» and the guide
+// editor signed in and notes whether the server's HTML holds the page's heading (spec 042 FR-015).
+// Then it prints each run's LCP, the server's answer, the runner's CPU and the costliest scripts,
+// and Propiedades runs five more times with DevTools throttling; both are only reported.
+// Exits with Lighthouse CI's code, or 1 when a page arrived without its heading.
 import { spawn, spawnSync } from "node:child_process";
 import {
   appendFileSync,
   closeSync,
   ftruncateSync,
   mkdirSync,
+  mkdtempSync,
   openSync,
   readdirSync,
   readFileSync,
   writeSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const { API_URL, MAILPIT_URL, PORTAL_URL } = process.env;
@@ -168,8 +172,67 @@ function scrub(folder) {
   }
 }
 
+/** As React writes text into HTML. */
+const asHtml = (text) =>
+  text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#x27;");
+
+/**
+ * Spec 042 FR-015, blocking: each page's heading as the server draws it with the host's data. A
+ * page whose server read gave up arrives as the loading skeleton, which has no heading.
+ */
+const HEADINGS = {
+  "/es/home": '<h1 id="home-title">Inicio</h1>',
+  "/es/properties/new": "<h1>Nueva propiedad</h1>",
+  [`/es/properties/${house.id}/guide`]: `<h1 id="guide-title">${asHtml(house.name)} · Guía</h1>`,
+};
+// scripts/perf-signed-in-cookie.cjs notes each page's check here; the folder is the system's own.
+const CHECKS = join(mkdtempSync(join(tmpdir(), "perf-html-")), "checks.jsonl");
+
 // For scripts/perf-signed-in-cookie.cjs, which Lighthouse CI runs before each page.
-const SIGNED_IN = { ...process.env, PERF_COOKIE_NAME: session[0], PERF_COOKIE_VALUE: token };
+const SIGNED_IN = {
+  ...process.env,
+  PERF_COOKIE_NAME: session[0],
+  PERF_COOKIE_VALUE: token,
+  PERF_HTML_CHECKS: JSON.stringify({ file: CHECKS, headings: HEADINGS }),
+};
+
+/**
+ * Whether each page in HEADINGS arrived with its heading in the HTML the server sent, signed in
+ * (spec 042 FR-015). Prints one line per page and returns false when any page lacked it or was not
+ * checked.
+ */
+function headingReport() {
+  let notes = [];
+  try {
+    notes = readFileSync(CHECKS, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
+  } catch {
+    // Nothing noted: every page counts as not checked.
+  }
+  let passed = true;
+  const lines = Object.keys(HEADINGS).map((page) => {
+    const path = page.replace(/[0-9a-f-]{36}/, "{id}");
+    const note = notes.find((candidate) => candidate.page === page);
+    if (!note?.heading) passed = false;
+    if (!note) return `${path}: not checked`;
+    const found = note.heading ? "heading in the HTML" : "no heading in the HTML";
+    return `${path}: ${found} (HTTP ${note.status}, ${note.kb} KB)`;
+  });
+  const text = `The server's HTML, signed in (spec 042 FR-015):\n${lines.join("\n")}\n`;
+  process.stdout.write(text);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+  if (!passed && process.env.GITHUB_ACTIONS) {
+    process.stdout.write("::error::A page arrived without its heading in the server's HTML.\n");
+  }
+  return passed;
+}
 
 /**
  * Propiedades with DevTools throttling, five runs, only reported (spec 042 FR-003). Under the
@@ -218,10 +281,25 @@ function devtoolsReport() {
   }
 }
 
+/** The paths the portal's server reads for these pages (apps/portal/lib/server-read.ts). */
+const SERVER_READS =
+  /^\/api\/v1\/(me|workspaces\/[^/]+\/(home|properties|properties\/(limits|start-options)|properties\/[^/]+\/guide))$/;
+const LCP_PARTS = {
+  timeToFirstByte: "first byte",
+  resourceLoadDelay: "load delay",
+  resourceLoadDuration: "load",
+  elementRenderDelay: "render delay",
+};
+
 /**
- * The runner's CPU and each run's costliest scripts, only reported (spec 042 FR-003). Lighthouse
- * slows the CPU 4× on any machine, so a slower runner blocks longer; these lines give the founder
- * the runner's benchmark for a later choice of CPU slowdown. Nothing here can fail the job.
+ * Each run, in order, only reported (spec 042 FR-003): the LCP with its element's tag, how many
+ * microseconds after the first contentful paint it was painted, and its observed parts (Lighthouse
+ * estimates a text LCP painted with the FCP from the FCP's requests, and any other LCP from every
+ * request that is not a low-priority image); how long the server took to answer the page; whether the page arrived drawn on
+ * the server, which shows as the browser not fetching the server read's data itself; the runner's
+ * CPU benchmark; and the run's costliest scripts. Lighthouse slows the CPU 4× on any machine, so a
+ * slower runner blocks longer; the benchmark is for a later choice of CPU slowdown. Only derived
+ * values are printed: no ids, addresses or page text. Nothing here can fail the job.
  */
 function runnerReport() {
   const name = (url, page) => {
@@ -237,25 +315,50 @@ function runnerReport() {
       .map((lhr) => {
         const page = lhr.finalDisplayedUrl ?? lhr.requestedUrl;
         const path = new URL(page).pathname.replace(/[0-9a-f-]{36}/, "{id}");
-        const blocking = Math.round(lhr.audits["total-blocking-time"].numericValue);
-        const tasks = lhr.audits["long-tasks"]?.details?.items ?? [];
-        const longest = Math.round(Math.max(0, ...tasks.map((task) => task.duration)));
-        const scripts = (lhr.audits["bootup-time"]?.details?.items ?? [])
-          .slice(0, 3)
-          .map((item) => `${name(item.url, page)} ${Math.round(item.total)} ms`)
+        const audit = (id) => lhr.audits[id] ?? {};
+        const ms = (value) => `${Math.round(value)} ms`;
+        const breakdown = audit("lcp-breakdown-insight").details?.items ?? [];
+        const node = breakdown.find((item) => item.type === "node");
+        const tag = node?.path?.split(",").at(-1)?.toLowerCase() ?? "?";
+        const observed = audit("metrics").details?.items?.[0] ?? {};
+        const gap =
+          observed.observedLargestContentfulPaintTs - observed.observedFirstContentfulPaintTs;
+        const afterFcp = Number.isFinite(gap) ? `${gap} µs after FCP` : "FCP not read";
+        const parts = (breakdown.find((item) => item.type === "table")?.items ?? [])
+          .filter((part) => LCP_PARTS[part.subpart])
+          .map((part) => `${LCP_PARTS[part.subpart]} ${ms(part.duration)}`)
           .join(", ");
-        return (
-          `${path}: benchmark ${Math.round(lhr.environment.benchmarkIndex)}, TBT ${blocking} ms, ` +
-          `${tasks.length} long tasks (longest ${longest} ms); costliest: ${scripts}`
-        );
+        const browserReads = (audit("network-requests").details?.items ?? []).filter(
+          (request) =>
+            URL.canParse(request.url) && SERVER_READS.test(new URL(request.url).pathname),
+        ).length;
+        const drawn =
+          browserReads === 0
+            ? "drawn on the server"
+            : `loaded in the browser (${browserReads} of the server's reads)`;
+        const tasks = audit("long-tasks").details?.items ?? [];
+        const longest = Math.max(0, ...tasks.map((task) => task.duration));
+        const scripts = (audit("bootup-time").details?.items ?? [])
+          .slice(0, 3)
+          .map((item) => `${name(item.url, page)} ${ms(item.total)}`)
+          .join(", ");
+        const text =
+          `${path}: LCP ${ms(audit("largest-contentful-paint").numericValue)} ` +
+          `(${tag}, ${afterFcp}; ${parts}), ` +
+          `server answered in ${ms(audit("server-response-time").numericValue)}, ${drawn}; ` +
+          `benchmark ${Math.round(lhr.environment.benchmarkIndex)}, ` +
+          `TBT ${ms(audit("total-blocking-time").numericValue)}, ${tasks.length} long tasks ` +
+          `(longest ${ms(longest)}); costliest: ${scripts}`;
+        return { path, time: lhr.fetchTime, text };
       })
-      .sort();
+      .sort((a, b) => a.path.localeCompare(b.path) || a.time.localeCompare(b.time))
+      .map((run) => run.text);
     if (lines.length === 0) throw new Error("no run finished");
-    const text = `Runner CPU and costliest scripts, report only:\n${lines.join("\n")}\n`;
+    const text = `Each run, report only:\n${lines.join("\n")}\n`;
     process.stdout.write(text);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
   } catch (error) {
-    process.stdout.write(`Runner CPU and costliest scripts: not read (${error.message})\n`);
+    process.stdout.write(`Each run: not read (${error.message})\n`);
   }
 }
 
@@ -276,8 +379,9 @@ const lhci = spawn(
   { env: SIGNED_IN, stdio: "inherit" },
 );
 lhci.on("exit", (code) => {
+  const drawn = headingReport();
   runnerReport();
   devtoolsReport();
   for (const folder of REPORTS) scrub(folder);
-  process.exit(code ?? 1);
+  process.exit(code !== 0 ? (code ?? 1) : drawn ? 0 : 1);
 });
