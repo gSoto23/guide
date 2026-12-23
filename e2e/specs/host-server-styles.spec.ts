@@ -84,9 +84,11 @@ async function publish(page: Page, guide: PublishedGuide): Promise<void> {
  */
 async function loadDirectly(page: Page, path: string): Promise<void> {
   const html = await (await page.request.get(path)).text();
-  expect(html.match(/<[a-z][^>]*\sstyle="[^"]*"/gi) ?? [], `${path}: style attributes`).toEqual(
-    [],
+  // Each attribute with the markup before it, to show which element carried it.
+  const attributes = [...html.matchAll(/\sstyle="[^"]*"/g)].map((found) =>
+    html.slice(Math.max(0, found.index - 80), found.index + found[0].length),
   );
+  expect(attributes, `${path}: style attributes`).toEqual([]);
   await page.goto(path);
   await page.waitForLoadState("networkidle");
   const refused = await page.evaluate(
