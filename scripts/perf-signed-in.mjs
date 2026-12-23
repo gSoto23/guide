@@ -184,17 +184,12 @@ const asHtml = (text) =>
     .replaceAll("'", "&#x27;");
 
 /**
- * The four pages the portal draws on the server with the host's data (spec 042 FR-006), each with
- * what the report prints for it: fixed words, never a path read from the API, since the report goes
- * to the step summary file.
+ * The four pages the portal draws on the server with the host's data (spec 042 FR-006), as the
+ * report prints them: fixed words, never a path read from the API, since the report goes to the
+ * step summary file. PAGES holds the same pages, in the same order, with the house's id.
  */
-const PAGE_LIST = [
-  { path: "/es/home", label: "/es/home" },
-  { path: "/es/properties", label: "/es/properties" },
-  { path: "/es/properties/new", label: "/es/properties/new" },
-  { path: `/es/properties/${house.id}/guide`, label: "/es/properties/{id}/guide" },
-];
-const PAGES = PAGE_LIST.map((entry) => entry.path);
+const LABELS = ["/es/home", "/es/properties", "/es/properties/new", "/es/properties/{id}/guide"];
+const PAGES = LABELS.map((label) => label.replace("{id}", house.id));
 
 /**
  * Spec 042 FR-015, blocking: each page's heading as the server draws it with the host's data. A
@@ -243,20 +238,21 @@ function htmlReport() {
   // Each line names its page by its label and its reason from `reasons`, both fixed words.
   const reasonOf = (note) => reasons[note.result] ?? "an unknown result";
   const noteOf = (page) => notes.find((candidate) => candidate.page === page);
-  const headings = PAGE_LIST.filter(({ path }) => path in HEADINGS).map(({ path, label }) => {
-    const note = noteOf(path);
+  const headings = LABELS.flatMap((label, index) => {
+    if (!(PAGES[index] in HEADINGS)) return [];
+    const note = noteOf(PAGES[index]);
     if (note?.result !== "heading") passed = false;
-    if (!note) return `${label}: not checked`;
-    if (note.result === "heading") return `${label}: heading in the HTML`;
-    return `${label}: no heading in the HTML (${reasonOf(note)})`;
+    if (!note) return [`${label}: not checked`];
+    if (note.result === "heading") return [`${label}: heading in the HTML`];
+    return [`${label}: no heading in the HTML (${reasonOf(note)})`];
   });
   // The cookie script checks only the pages of PAGES, so a heading for any other is never checked.
   if (Object.keys(HEADINGS).some((page) => !PAGES.includes(page))) {
     passed = false;
     headings.push("A heading is set for a page that isn't checked");
   }
-  const styles = PAGE_LIST.map(({ path, label }) => {
-    const note = noteOf(path);
+  const styles = LABELS.map((label, index) => {
+    const note = noteOf(PAGES[index]);
     if (note?.styles !== "no style") passed = false;
     if (!note) return `${label}: not checked`;
     if (note.styles === "no style") return `${label}: no style attribute`;
