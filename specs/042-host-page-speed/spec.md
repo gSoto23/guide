@@ -185,6 +185,23 @@ bottom is above the foot's fade.
   arrived without their heading and the job failed, though every Lighthouse assertion passed (the
   skeleton's first paint stayed at 0.94–1.26 s); on the normal build the three headings were there
   and the job passed.
+- **FR-016**: The four pages the server draws (FR-006) MUST carry no `style` attribute in their
+  HTML. The production CSP (SEC-11) takes styles only from the stylesheet and from `<style>`
+  elements with the request's nonce, so the browser refuses every style attribute in a page the
+  server drew, and hydration does not apply it again: the element stays as the stylesheet alone
+  draws it. A navigation inside the app is not affected, because React then sets styles through
+  the CSSOM, which the CSP allows; only a page loaded or reloaded directly shows it. Found on
+  staging after this spec shipped: on a direct load «Próximos 14 días» drew its days on the left
+  half and its stays under the wrong days, and the editor drew its photos at their full width, so
+  the page scrolled sideways. Positions and sizes come from the stylesheet: the strip's days fill
+  its grid two half days each, each bar takes classes from a fixed set for its first half day and
+  the one after its last, and the grid puts each bar on the first row where it fits, in arrival
+  order; the editor's photos, step photos and videos fit their card by a rule. The e2e spec
+  `host-server-styles` loads the four pages directly, signed in, at 1280 px, with three stays in
+  the 14 days and two photos 1600 px wide in the first block, before and after publishing, and
+  fails on a style attribute in the HTML, a style the CSP refuses, a page wider than the window or
+  a bar off its days. The signed-in job also fails when the seed's data, a video included, brings
+  a style attribute into any of the four pages' HTML.
 
 **Part B: the example guide's language**
 

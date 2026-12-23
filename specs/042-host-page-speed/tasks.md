@@ -109,3 +109,13 @@
   the server read pointed at a port that never answers, and passes on the normal build; the
   thumbnail change was measured with DevTools throttling too (Inicio, «Agregar propiedad» and the
   editor: medians 1.85, 1.84 and 2.04 s, 5 runs each)
+- [x] T032 [US1] No style attribute in the four pages' server HTML (FR-016): «Próximos 14 días»
+  places its days and bars with classes and the grid's row packing
+  (`components/home/home-stays.tsx`, `lib/home.ts`, `app/globals.css`), and the editor's media
+  fit their card by a rule (`components/guide/item-card.tsx`), with unit tests in
+  `test/home-screen.test.ts` and `test/guide-builder.test.ts`, the e2e spec
+  `e2e/specs/host-server-styles.spec.ts`, and a style check in the signed-in job
+  (`scripts/perf-signed-in-cookie.cjs`, `scripts/perf-signed-in.mjs`). The e2e spec fails on
+  `main`'s components (17 style attributes on Inicio) and passes with the change. The text editor
+  adds no `<style>` element of its own, which the CSP refused on every load: TipTap's base rules
+  are in the stylesheet (`components/guide/text-item-editor.tsx`)
