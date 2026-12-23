@@ -6,7 +6,8 @@
 // itself (the portal's server reads the page's data with it) and on the page's own /api/* calls.
 // Nothing in between adds or changes it. The cookie travels in the environment, not in Lighthouse's
 // settings, so no report keeps it; the reports are still scrubbed before they are uploaded.
-// Then Propiedades runs five more times with DevTools throttling, only to report its numbers.
+// Then it prints each run's CPU benchmark and costliest scripts, and Propiedades runs five more
+// times with DevTools throttling; both are only reported.
 // Exits with Lighthouse CI's code.
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -217,6 +218,47 @@ function devtoolsReport() {
   }
 }
 
+/**
+ * The runner's CPU and each run's costliest scripts, only reported (spec 042 FR-003). Lighthouse
+ * slows the CPU 4× on any machine, so a slower runner blocks longer; these lines give the founder
+ * the runner's benchmark for a later choice of CPU slowdown. Nothing here can fail the job.
+ */
+function runnerReport() {
+  const name = (url, page) => {
+    if (url === page) return "the page";
+    if (!URL.canParse(url)) return url;
+    return new URL(url).pathname.split("/").at(-1) || url;
+  };
+  try {
+    const runs = join(process.cwd(), ".lighthouseci");
+    const lines = readdirSync(runs)
+      .filter((file) => /^lhr-.*\.json$/.test(file))
+      .map((file) => JSON.parse(readFileSync(join(runs, file), "utf8")))
+      .map((lhr) => {
+        const page = lhr.finalDisplayedUrl ?? lhr.requestedUrl;
+        const path = new URL(page).pathname.replace(/[0-9a-f-]{36}/, "{id}");
+        const blocking = Math.round(lhr.audits["total-blocking-time"].numericValue);
+        const tasks = lhr.audits["long-tasks"]?.details?.items ?? [];
+        const longest = Math.round(Math.max(0, ...tasks.map((task) => task.duration)));
+        const scripts = (lhr.audits["bootup-time"]?.details?.items ?? [])
+          .slice(0, 3)
+          .map((item) => `${name(item.url, page)} ${Math.round(item.total)} ms`)
+          .join(", ");
+        return (
+          `${path}: benchmark ${Math.round(lhr.environment.benchmarkIndex)}, TBT ${blocking} ms, ` +
+          `${tasks.length} long tasks (longest ${longest} ms); costliest: ${scripts}`
+        );
+      })
+      .sort();
+    if (lines.length === 0) throw new Error("no run finished");
+    const text = `Runner CPU and costliest scripts, report only:\n${lines.join("\n")}\n`;
+    process.stdout.write(text);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+  } catch (error) {
+    process.stdout.write(`Runner CPU and costliest scripts: not read (${error.message})\n`);
+  }
+}
+
 const pages = [
   "/es/home",
   "/es/properties",
@@ -234,6 +276,7 @@ const lhci = spawn(
   { env: SIGNED_IN, stdio: "inherit" },
 );
 lhci.on("exit", (code) => {
+  runnerReport();
   devtoolsReport();
   for (const folder of REPORTS) scrub(folder);
   process.exit(code ?? 1);

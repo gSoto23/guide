@@ -113,7 +113,9 @@ jobs:
   # and Mailpit services with synthetic accounts only; every key here is a throwaway CI value,
   # random per run. Lighthouse and Lighthouse CI are fixed by the lockfile and Chrome by Playwright's
   # (Chrome for Testing), so a new runner image does not move the numbers. Budgets and the median
-  # of three runs: lighthouserc.signed-in.json.
+  # of three runs: lighthouserc.signed-in.json. Total blocking time is only a warning there, under
+  # the founder's waiver (spec 042's Complexity Tracking); the `performance` job above still checks
+  # it on these pages without the API. The log prints each run's CPU benchmark and costliest scripts.
   performance-signed-in:
     runs-on: ubuntu-latest
     timeout-minutes: 25
