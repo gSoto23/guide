@@ -14,7 +14,13 @@ import { Icon, plus } from "@guidesk/ui";
 import { FilterBar } from "@/components/filter-bar";
 import { PageHeader } from "@/components/shell/page-header";
 import { PROPERTY_PAGE } from "@/lib/properties-api";
-import { filterProperties, guideUnfinished, type GridFilter } from "@/lib/property-grid";
+import {
+  filterProperties,
+  FIRST_SCREEN_PHOTOS,
+  guideUnfinished,
+  photoLoading,
+  type GridFilter,
+} from "@/lib/property-grid";
 import { useServerRead, type ServerRead } from "@/lib/use-server-read";
 import { useWorkspace } from "@/lib/use-workspace";
 import { PlanSummaryCard } from "./plan-summary-card";
@@ -37,10 +43,13 @@ const AT_A_GLANCE = 6;
 export function PropertyListView({
   locale,
   read = null,
+  onFirstScreen = FIRST_SCREEN_PHOTOS.phone,
 }: {
   locale: string;
   /** The server's first read (spec 042 FR-006): every house and the limits. */
   read?: ServerRead<{ items: PropertySummary[]; limits: PropertyLimits }> | null;
+  /** How many photos the first screen shows on this device (spec 042 FR-013). */
+  onFirstScreen?: number;
 }) {
   const t = useTranslations("properties");
   const plan = useTranslations("plan");
@@ -151,6 +160,7 @@ export function PropertyListView({
   const plans = new Map(planSummary?.properties.map((house) => [house.id, house.plan]));
   const searchable = items.length > AT_A_GLANCE;
   const shown = searchable ? filterProperties(items, query, filter) : items;
+  const firstPhoto = shown.findIndex((item) => item.cover);
   const counts: Record<GridFilter, number> = {
     all: items.length,
     unfinished: items.filter(guideUnfinished).length,
@@ -244,9 +254,14 @@ export function PropertyListView({
       {shown.length === 0 ? <p className="muted">{t("list.noMatches", { query })}</p> : null}
       <div className="property-grid-layout">
         <ul className="property-list card-grid">
-          {shown.map((item) => (
+          {shown.map((item, index) => (
             <li key={item.id}>
-              <PropertyCard locale={locale} item={item} plan={plans.get(item.id)} />
+              <PropertyCard
+                locale={locale}
+                item={item}
+                plan={plans.get(item.id)}
+                photo={photoLoading(index, firstPhoto, onFirstScreen)}
+              />
             </li>
           ))}
         </ul>

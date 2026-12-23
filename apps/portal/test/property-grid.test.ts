@@ -6,7 +6,7 @@ import es from "@guidesk/i18n/messages/es.json";
 import type { PlanSummary, PropertySummary } from "@guidesk/contracts";
 import { PlanSummaryCard } from "../components/properties/plan-summary-card";
 import { PropertyCard } from "../components/properties/property-card";
-import { filterProperties, foldText } from "../lib/property-grid";
+import { filterProperties, firstScreenPhotos, foldText, photoLoading } from "../lib/property-grid";
 
 const BASE: PropertySummary = {
   id: "p1",
@@ -66,6 +66,39 @@ describe("the property grid (spec 032a US2, T015)", () => {
     // Spec 034a FR-010: those who manage the account see the house's plan as a pill.
     const pro = render(createElement(PropertyCard, { locale: "es", item: BASE, plan: "pro" }));
     expect(pro).toContain('<span class="badge badge-neutral">Pro</span>');
+  });
+
+  it("loads the first screen's photos at once, the first one first (spec 042 FR-013)", () => {
+    const phone =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1";
+    const android = "Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131.0 Mobile Safari/537.36";
+    const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.0 Safari/605.1.15";
+    expect(firstScreenPhotos("?1", mac)).toBe(2);
+    expect(firstScreenPhotos("?0", android)).toBe(4);
+    expect(firstScreenPhotos(null, phone)).toBe(2);
+    expect(firstScreenPhotos(null, android)).toBe(2);
+    expect(firstScreenPhotos(null, mac)).toBe(4);
+    expect(firstScreenPhotos(null, null)).toBe(2);
+
+    // A long list whose first house has no photo: the next one is the first photo; past the
+    // first screen, every photo waits until it nears the screen.
+    const loading = Array.from({ length: 8 }, (_, index) => photoLoading(index, 1, 4));
+    expect(loading).toEqual(["now", "first", "now", "now", "later", "later", "later", "later"]);
+    // No photo on the first screen: none is fetched at high priority.
+    expect(photoLoading(0, 7, 2)).toBe("now");
+    expect(photoLoading(7, 7, 2)).toBe("later");
+
+    const cover = { mediaId: "m1", url: "/large.webp", smallUrl: "/small.webp", alt: "" };
+    const card = (photo?: "first" | "now" | "later") =>
+      render(createElement(PropertyCard, { locale: "es", item: { ...BASE, cover }, photo }));
+    expect(card("first")).toMatch(/<img[^>]*loading="eager"[^>]*fetchPriority="high"/);
+    expect(card("now")).toMatch(/<img[^>]*loading="eager"[^>]*fetchPriority="auto"/);
+    expect(card("later")).toMatch(/<img[^>]*loading="lazy"/);
+    expect(card()).toMatch(/<img[^>]*loading="lazy"/);
+    // A house without a photo keeps its band, wherever it is.
+    const bare = render(createElement(PropertyCard, { locale: "es", item: BASE, photo: "first" }));
+    expect(bare).not.toContain("<img");
+    expect(bare).toContain("property-thumb-empty");
   });
 
   it("shows the month's total, the plan mix and the replies, linking to the plan (spec 034a)", () => {
