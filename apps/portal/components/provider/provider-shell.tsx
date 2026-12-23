@@ -7,6 +7,7 @@ import { bag, calendar, chart, Icon, qr } from "@guidesk/ui";
 import { Avatar } from "../avatar";
 import { InlineBrandLogo } from "../brand-logo";
 import { NavLink } from "../shell/nav-link";
+import { SideNavScroll } from "../shell/side-nav-scroll";
 import { BusinessSwitcher } from "./business-switcher";
 import { providerDestinations, type ProviderDestinationId } from "./destinations";
 import { useProvider } from "./provider-context";
@@ -79,6 +80,7 @@ export function ProviderShell({ children }: { children: ReactNode }) {
               </div>
               <ProviderSignOut className="side-item more-item-button" />
             </div>
+            <SideNavScroll />
           </nav>
         </header>
         <nav aria-label={t("shell.nav")} className="bottom-bar provider-bottom-bar">

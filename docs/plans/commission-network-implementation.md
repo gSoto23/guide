@@ -122,18 +122,26 @@ The UI plan §8.2 budgets apply to every spec:
 - portal JS ≤ 175 KB gzip per route;
 - guide script ≤ 15 KB and page ≤ 150 KB;
 - Lighthouse LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms and accessibility ≥ 0.95, with the LCP painted as text.
-- **Follow-up (2026-12-22, spec 041):** the portal's Lighthouse job runs with no API, so it cannot
-  measure LCP on `/es/home`, `/es/properties`, `/es/properties/new` or a house's guide. Those four
-  pages keep CLS, TBT and accessibility there, and nothing in CI checks their LCP for now
-  ([performance §6.2](../architecture/performance.md#62-exception-four-signed-in-pages-are-not-checked-for-lcp)).
-  Two things are left to do:
-  - a Lighthouse run in CI, signed in against a seeded API, with LCP checked at 2.5 s;
-  - bringing those pages under 2.5 s. Measured locally signed in, they are at 3.0–3.5 s on `main`
-    and on spec 041 alike.
-
-  Owner: the implementer, scheduled by the coordinator. The target is not lowered; any change to it
-  is the founder's decision. The founder's waiver is in spec 041's Complexity Tracking, and §13's
-  definition of done waits on this follow-up.
+- **Signed-in pages (spec 041's follow-up, done in spec 042):** the portal's Lighthouse job runs
+  with no API, so `/es/home`, `/es/properties`, `/es/properties/new` and a house's guide editor
+  are measured by their own job, `performance-signed-in`, signed in against a seeded API
+  ([performance §6.2](../architecture/performance.md#62-the-signed-in-check-and-propiedades-exception)).
+  The pages now draw their first data on the server. Inicio, «Agregar propiedad» and the guide
+  editor must arrive with their heading in the server's HTML and pass first contentful paint, CLS
+  and accessibility signed in. The portal's job still checks the four pages' TBT without the API.
+  - **Open:** those three pages' simulated LCP is a warning, under the founder's waiver of
+    2026-12-22. A heading painted even 1 µs after the first paint is estimated from everything
+    before it: 2.6–3.7 s locally, and over 2.5 s on the scripts alone. With DevTools throttling the
+    pages are at 1.85, 1.84 and 2.04 s (local medians). It ends when the work that cuts the host
+    pages' scripts lands.
+  - **Open:** Propiedades is at 3.1–3.2 s in Lighthouse's simulation and 1.9–2.3 s with DevTools
+    throttling (on CI: 3.20 s and 2.16–2.17 s, medians). Its LCP stays unchecked, under the founder's waiver in spec 041's Complexity
+    Tracking, until the founder decides. The target is not lowered; any change to it or to the
+    method is the founder's decision. §13's definition of done waits on that decision.
+  - **Open:** signed in, on CI's runner, the four pages block for 201–1271 ms per run, with or
+    without the server read, so TBT is only a warning in the signed-in job, under the founder's waiver of 2026-12-22
+    (spec 042's Complexity Tracking). It ends when the separate work that cuts the host pages'
+    scripts brings them under 200 ms on CI's runner.
 
 API targets, measured at p95 in staging with the `perf/` scripts:
 - code validation ≤ 300 ms;
@@ -602,7 +610,15 @@ These go into `docs/architecture/security.md` with their retention:
 - **Migrations:** forward-only. The founder allowed destructive ones in staging for removed features; anything else that drops data still asks first.
 - **Demo workspace:** the command from spec 014 grows with each phase (businesses, offers, codes, purchases, points, bookings and statements), so the product can be demoed end to end. Since spec 039 it is the seed command, with no demo mark.
   - **Follow-up (found in the 026 staging check, 2026-12-09):** the seed stores each demo guide as 100 % complete (`completeness: 100` in `apps/api/src/demo/seed.ts`, since spec 014), but the score computed from the seeded content is lower: the Casa Brisa editor shows 64 %. The property list shows the stored value until the next draft change recomputes it. 026 did not cause it: the score (`packages/domain/src/guides/completeness.ts`) has not changed since spec 003, it does not read the access method, and its one house-data input, whether the property has an address, is set for Casa Brisa. The seed should store the computed score, and seed enough content to reach a realistic one; 032 may also want the seed to fill the new house fields. *Done in spec 039: the seed stores the score the guide screen computes (Casa Brisa 66, Loft Escazú 49, Casa Prueba Completa 100).*
-- **Production:** stays off until the founder says so.
+- **Production:** stays off until the founder says so. These block its launch:
+  - **The portal's own reads of the API and the WAF (spec 042, from the auditor's review).** The
+    portal's function reads the API through `PORTAL_URL` on every visit to Inicio, Propiedades,
+    «Agregar propiedad» and the guide editor: two calls each, on in-app navigations too. The host
+    layout also reads `/me` on the first load of every other host page, one call each.
+    `lib/admin-door.ts` already does the same on the admin pages. Production's CloudFront WAF would
+    count all of them under the function's few addresses, so a busy hour could block every host at
+    once. Before launch: an exception in the WAF for those reads, or another path to the API,
+    checked on a production-like stack. Staging has no WAF, so staging cannot show it.
 - **The presentation:** gets a new version at the end of each phase.
 
 ## 10. Autonomy protocol
@@ -686,3 +702,5 @@ While one spec waits, work continues on any spec whose dependencies are met.
 - 2026-12-08, later: the founder said to start now, allowed merges to `main` (staging) including the drops of removed features' data, removed the commission disclosure rule, and set a USD 20 budget for paid eval runs.
 - 2026-12-09: §9 notes a demo seed follow-up: the stored guide completeness does not match the computed one.
 - 2026-12-22: §2.5 adds the follow-up for the LCP of the signed-in portal pages (spec 041).
+- 2026-12-22, later: §2.5 records spec 042's signed-in check; §9 adds the portal's API reads and
+  the WAF as an item that blocks the production launch.

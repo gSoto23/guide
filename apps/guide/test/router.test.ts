@@ -21,6 +21,36 @@ describe("guest app routes", () => {
     expect(fallback.headers.get("location")).toBe(`/g/${FIXTURE_PUBLIC_ID}/es`);
   });
 
+  it("takes the link's own language first, and only a guide language (spec 042 FR-011)", async () => {
+    const asked = await handle(
+      get(`/g/${FIXTURE_PUBLIC_ID}?lang=en`, {
+        "accept-language": "es",
+        cookie: "guidesk_lang=es",
+      }),
+    );
+    expect(asked.headers.get("location")).toBe(`/g/${FIXTURE_PUBLIC_ID}/en`);
+    // The link wins only when it's opened: the guest's own choice is never overwritten.
+    expect(asked.headers.get("set-cookie")).toBeNull();
+    const later = await handle(get(`/g/${FIXTURE_PUBLIC_ID}`, { cookie: "guidesk_lang=es" }));
+    expect(later.headers.get("location")).toBe(`/g/${FIXTURE_PUBLIC_ID}/es`);
+    // Anything else behaves exactly like no value, by cookie and by browser alike.
+    const variants: Record<string, string>[] = [
+      { cookie: "guidesk_lang=en" },
+      { "accept-language": "en" },
+      {},
+    ];
+    for (const headers of variants) {
+      const none = await handle(get(`/g/${FIXTURE_PUBLIC_ID}`, headers));
+      for (const lang of ["", "fr", "EN", "en/../x", "//evil.example"]) {
+        const ignored = await handle(
+          get(`/g/${FIXTURE_PUBLIC_ID}?lang=${encodeURIComponent(lang)}`, headers),
+        );
+        expect(ignored.status, lang).toBe(none.status);
+        expect([...ignored.headers], lang).toEqual([...none.headers]);
+      }
+    }
+  });
+
   it("serves guide pages never cached, kept for offline reading (spec 040 FR-H06)", async () => {
     for (const path of ["", "/emergency", "/00000000-0000-4000-8000-000000000001"]) {
       const response = await handle(get(`/g/${FIXTURE_PUBLIC_ID}/es${path}`));

@@ -4,6 +4,9 @@
  */
 import { ApiError, apiFetch, type Problem } from "./api";
 
+/** Houses per page of the list, in the browser and in the server's first read (spec 042). */
+export const PROPERTY_PAGE = 100;
+
 export function workspacePath(workspaceId: string, path: string): string {
   return `/api/v1/workspaces/${encodeURIComponent(workspaceId)}${path}`;
 }

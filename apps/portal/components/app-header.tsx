@@ -6,6 +6,7 @@ import { DESTINATIONS, type Destination, type DestinationId } from "./shell/dest
 import { ExtrasCount } from "./shell/extras-count";
 import { ManagersOnly, MoreButton, NavLink, PageLink } from "./shell/nav-link";
 import { ShellAccountLink, ShellSwitcher } from "./shell/shell-account";
+import { SideNavScroll } from "./shell/side-nav-scroll";
 import { SignOutButton } from "./shell/sign-out-button";
 
 export type ShellIcons = Record<DestinationId | "more" | "account" | "security", ReactNode>;
@@ -92,6 +93,7 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
             <ShellAccountLink href={href("/settings/account")} hint={t("nav.account")} />
             <SignOutButton locale={locale} className="side-item more-item-button" />
           </div>
+          <SideNavScroll />
         </nav>
       </header>
       <nav aria-label="Guidesk" className="bottom-bar">

@@ -12,6 +12,7 @@ import { rememberReturnTo } from "@/lib/sign-in-email";
 import { LoadingSkeleton } from "../loading-skeleton";
 import { ProviderContext, type ProviderContextValue } from "./provider-context";
 import { ProviderShell } from "./provider-shell";
+import { leaveSignedOut } from "@/lib/full-load";
 
 type GateState =
   | { kind: "loading" }
@@ -60,7 +61,7 @@ export function ProviderGate({ locale, children }: { locale: string; children: R
     } catch (error) {
       if (error instanceof ApiError && error.problem.status === 401) {
         rememberReturnTo(window.location.pathname);
-        router.replace(`/${locale}/provider/sign-in`);
+        leaveSignedOut(`/${locale}/provider/sign-in`);
         return;
       }
       setState({ kind: "error" });
@@ -102,7 +103,7 @@ export function ProviderGate({ locale, children }: { locale: string; children: R
 
   async function otherEmail() {
     await (await loadAuthClient()).signOut();
-    router.replace(`/${locale}/provider/sign-in`);
+    leaveSignedOut(`/${locale}/provider/sign-in`);
   }
 
   if (value) {

@@ -223,6 +223,9 @@ export function monthWeeks(stays: readonly CalendarStay[], month: Month): MonthW
 /** Filters are kept per workspace (spec 041 FR-020): a house of one never filters another. */
 const filtersKey = (workspaceId: string) => `guidesk.calendar.filters.${workspaceId}`;
 
+/** The one key every workspace shared before spec 041, removed from the device (spec 042 FR-012). */
+const OLD_FILTERS_KEY = "guidesk.calendar.filters";
+
 export interface CalendarFilters {
   propertyId: string;
   channel: string;
@@ -234,6 +237,7 @@ export const DEFAULT_FILTERS: CalendarFilters = { propertyId: "", channel: "", c
 /** The member's filters for a workspace on this device (FR-006); storage may be blocked. */
 export function loadFilters(workspaceId: string): CalendarFilters {
   try {
+    window.localStorage.removeItem(OLD_FILTERS_KEY);
     const raw = window.localStorage.getItem(filtersKey(workspaceId));
     if (!raw) return DEFAULT_FILTERS;
     const parsed = JSON.parse(raw) as Partial<CalendarFilters>;

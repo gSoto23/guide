@@ -10,6 +10,7 @@ import { apiFetch } from "@/lib/api";
 import { Avatar } from "../avatar";
 import { InlineBrandLogo } from "../brand-logo";
 import { MoreButton, NavLink } from "../shell/nav-link";
+import { SideNavScroll } from "../shell/side-nav-scroll";
 import { SignOutButton } from "../shell/sign-out-button";
 import {
   ADMIN_DESTINATIONS,
@@ -133,6 +134,7 @@ export function AdminFrame({
             </div>
             <SignOutButton locale={locale} className="side-item more-item-button" />
           </div>
+          <SideNavScroll />
         </nav>
       </header>
       <nav aria-label={t("menu")} className="bottom-bar admin-bottom-bar">

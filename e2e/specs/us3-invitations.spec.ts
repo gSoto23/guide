@@ -91,5 +91,8 @@ test("V11: an invitation opened with another email is refused", async ({ browser
   await stranger.goto(invitePath);
   await stranger.getByRole("button", { name: "Aceptar invitación" }).click();
   await expect(stranger.getByText(/es para otra dirección de correo/)).toBeVisible();
-  await expect(stranger.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
+  // Signing out loads the same invitation again, signed out (spec 042 FR-008).
+  await stranger.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(stranger.getByText(/Inicia sesión o crea tu cuenta con el correo/)).toBeVisible();
+  expect(new URL(stranger.url()).pathname).toBe(invitePath);
 });

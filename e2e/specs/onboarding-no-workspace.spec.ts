@@ -263,9 +263,16 @@ test("a failed account load says so with a retry, instead of looking like no wor
       body: JSON.stringify({ type: "about:blank", title: "Error", status: 500, code: "internal_error" }),
     }),
   );
+  // The server's read of the account (spec 042 FR-006) gives nothing either, as when the API is
+  // late: the page loads without the session, so the browser's own read decides.
+  const session = (await page.context().cookies()).filter((cookie) =>
+    cookie.name.endsWith("session_token"),
+  );
+  await page.context().clearCookies({ name: /session_token$/ });
   await page.goto("/es/home");
   await expect(page.getByText("No pudimos cargar tu cuenta.")).toBeVisible();
   await expect(page.getByText(EMPTY)).toHaveCount(0);
+  await page.context().addCookies(session);
   await page.unroute("**/api/v1/me");
   await page.getByRole("button", { name: "Reintentar" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();

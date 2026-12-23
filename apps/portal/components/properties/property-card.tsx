@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { PlanProperty, PropertySummary } from "@guidesk/contracts";
 import { house, Icon } from "@guidesk/ui";
-import { guideUnfinished } from "@/lib/property-grid";
+import { guideUnfinished, type PhotoLoading } from "@/lib/property-grid";
 
 /**
  * One house in the grid (spec 032a FR-010): cover, name, zone and the guide's state, «Guía
@@ -13,10 +13,13 @@ export function PropertyCard({
   locale,
   item,
   plan,
+  photo = "later",
 }: {
   locale: string;
   item: PropertySummary;
   plan?: PlanProperty["plan"];
+  /** Whether the photo is on the page's first screen (spec 042 FR-013). */
+  photo?: PhotoLoading;
 }) {
   const t = useTranslations("properties");
   const plans = useTranslations("plan");
@@ -30,7 +33,8 @@ export function PropertyCard({
           alt=""
           width={640}
           height={360}
-          loading="lazy"
+          loading={photo === "later" ? "lazy" : "eager"}
+          fetchPriority={photo === "first" ? "high" : "auto"}
         />
       ) : (
         <span className="property-thumb property-thumb-empty" aria-hidden="true">

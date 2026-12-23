@@ -98,6 +98,8 @@ test("a business access signs in, sees the welcome once and is active in A2 (T02
   const strangerEmail = uniqueEmail("sin-acceso");
   await stranger.goto("/es/provider");
   await expect(stranger).toHaveURL(/\/es\/provider\/sign-in$/);
+  // The gate leaves by a full page load (spec 042 FR-008): type once the page has loaded.
+  await stranger.waitForLoadState("load");
   await stranger.getByLabel("Tu correo").fill(strangerEmail);
   await stranger.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(stranger).toHaveURL(/\/es\/verify/);

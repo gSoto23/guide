@@ -1,6 +1,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { START_OPTION_ICONS } from "@/components/properties/start-option-icons";
 import { StartOptionsPanel } from "@/components/properties/start-options";
+import { ServerDrawn } from "@/lib/me-context";
+import { serverStartOptions } from "@/lib/server-read";
 
 /**
  * "Add property": the starting options, the recommended one first (FR-008, T045). Coming from
@@ -19,18 +21,23 @@ export default async function NewPropertyPage({
   setRequestLocale(locale);
   const t = await getTranslations("properties");
   const first = path === "manager" || path === "individual";
+  // Spec 042 FR-006: drawn with the options; the browser loads them if this read gives up.
+  const read = await serverStartOptions();
   return (
     <main>
-      <StartOptionsPanel
-        locale={locale}
-        icons={START_OPTION_ICONS}
-        {...(first
-          ? {
-              title: t("firstTitle"),
-              subtitle: t(path === "manager" ? "managerSubtitle" : "individualSubtitle"),
-            }
-          : {})}
-      />
+      <ServerDrawn>
+        <StartOptionsPanel
+          locale={locale}
+          icons={START_OPTION_ICONS}
+          read={read}
+          {...(first
+            ? {
+                title: t("firstTitle"),
+                subtitle: t(path === "manager" ? "managerSubtitle" : "individualSubtitle"),
+              }
+            : {})}
+        />
+      </ServerDrawn>
     </main>
   );
 }

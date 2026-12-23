@@ -30,6 +30,11 @@ overrides:
   # pac-proxy-agent > get-uri (dev). get-uri asks for ^5.3.1 and uses only Client's access, lastMod,
   # list, downloadTo and close, which 6.x keeps. Remove once get-uri depends on >=6.2.4 itself.
   basic-ftp: ^6.2.4
+  # GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (high): domutils <=4.0.2, reached only through
+  # @react-email/render > html-to-text > htmlparser2 (8.x and 10.x ask for ^3), which every email
+  # uses for its plain-text part. No 3.x fix exists; 4.1.x keeps the functions htmlparser2 calls.
+  # Remove once htmlparser2 under html-to-text depends on domutils >=4.1.0 itself.
+  domutils: ^4.1.2
 
 # Advisories that `pnpm audit` (CI, SEC-12) skips. Each entry needs a reason and an exit condition.
 auditConfig:

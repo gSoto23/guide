@@ -1,9 +1,19 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import type { MeResponse } from "@guidesk/contracts";
 import { ApiError, apiFetch } from "./api";
+import { leaveSignedOut } from "@/lib/full-load";
 
 interface MeContextValue {
   me: MeResponse | null;
@@ -13,15 +23,28 @@ interface MeContextValue {
   refresh: () => Promise<void>;
 }
 
-const MeContext = createContext<MeContextValue | null>(null);
+const MeContext = createContext<(MeContextValue & { ready: boolean }) | null>(null);
+/** Inside `ServerDrawn`: the part may draw the account before the page is ready. */
+const DrawnContext = createContext(false);
+
+const never = () => () => {};
 
 /**
  * Loads /api/v1/me once for every signed-in screen and shares it, so the workspace switcher and
  * the page always agree on the current workspace (US4). Signed-out visitors go to sign-in.
  */
-export function MeProvider({ locale, children }: { locale: string; children: ReactNode }) {
-  const router = useRouter();
-  const [me, setMe] = useState<MeResponse | null>(null);
+export function MeProvider({
+  locale,
+  initialMe = null,
+  children,
+}: {
+  locale: string;
+  /** `/me` as the server read it for this page (spec 042 FR-006); the first load then skips it. */
+  initialMe?: MeResponse | null;
+  children: ReactNode;
+}) {
+  const [me, setMe] = useState<MeResponse | null>(initialMe);
+  const given = useRef(initialMe);
   const [failed, setFailed] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -30,20 +53,45 @@ export function MeProvider({ locale, children }: { locale: string; children: Rea
       setFailed(false);
     } catch (error) {
       if (error instanceof ApiError && error.problem.status === 401) {
-        router.replace(`/${locale}/sign-in`);
+        leaveSignedOut(`/${locale}/sign-in`);
       } else {
         setFailed(true);
       }
     }
-  }, [locale, router]);
+  }, [locale]);
 
   useEffect(() => {
+    if (given.current) {
+      given.current = null;
+      return;
+    }
     void refresh();
   }, [refresh]);
 
-  return <MeContext.Provider value={{ me, failed, refresh }}>{children}</MeContext.Provider>;
+  // False on the server and while the page hydrates, true once React has taken over.
+  const ready = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  const value = useMemo(() => ({ me, failed, refresh, ready }), [me, failed, refresh, ready]);
+  return <MeContext.Provider value={value}>{children}</MeContext.Provider>;
+}
+
+/**
+ * The parts the server draws from its read (spec 042 FR-006): the four pages it reads for and the
+ * header. Everywhere else the account arrives once the page is ready, as before: a form drawn
+ * earlier would show before it can take typing, and React would drop what was typed into it.
+ */
+export function ServerDrawn({ children }: { children: ReactNode }) {
+  return <DrawnContext.Provider value={true}>{children}</DrawnContext.Provider>;
 }
 
 export function useMeContext(): MeContextValue | null {
-  return useContext(MeContext);
+  const context = useContext(MeContext);
+  const drawn = useContext(DrawnContext);
+  return useMemo(
+    () => (context && !context.ready && !drawn ? { ...context, me: null } : context),
+    [context, drawn],
+  );
 }

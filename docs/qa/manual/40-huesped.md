@@ -1,30 +1,37 @@
 <!-- base: https://guia.staging.guidesk.io -->
 # Guía del huésped
 
-Es lo que ve la persona que se hospeda. No pide cuenta: se abre con un enlace. Hay dos, y entender la diferencia es lo más importante de esta parte.
+Es lo que ve la persona que se hospeda. No pide cuenta: se abre con un enlace. Lo más importante de esta parte es entender qué enlace abre qué.
 
-- **Enlace de la propiedad.** Hay uno por casa. Lo puede ver cualquiera, por ejemplo con el QR pegado en la pared. No muestra los códigos de la puerta.
-- **Enlace de estadía.** Hay uno por reserva. Muestra los códigos durante la estadía, los puntos y los pedidos de esa persona.
+- **Enlace de la casa, solo.** Hay uno por casa y es el mismo para todas las reservas. El anfitrión lo copia en Compartir › «Enlace de la casa». Solo muestra el nombre, la foto, la zona y Emergencias.
+- **Enlace de la casa con el código de reserva de Airbnb.** Es el enlace de la casa con `?r=` y el código de la reserva al final. Lo lleva el mensaje automático que el anfitrión programa en Airbnb. Abre la guía completa de esa reserva.
+- **Enlace de estadía.** Hay uno por reserva. El anfitrión lo copia en Compartir › «Reservas». Sirve para Booking.com, Vrbo y las reservas directas. Abre la guía completa de esa reserva.
+- **QR del televisor.** Abre la guía completa de la reserva que está en la casa en ese momento.
 
-> **Ojo:** al abrir un enlace de estadía, la dirección cambia sola y queda igual a la de la propiedad. Para ver la guía como una persona cualquiera, abre el enlace de la propiedad en una ventana de incógnito.
+Una vez que un teléfono abrió la guía de una reserva, la guarda hasta que la estadía termina. En ese teléfono, el enlace de la casa solo ya muestra la guía completa.
 
-![Inicio con el enlace de estadía](../img/guia-estadia-m.jpg)
-![«Check-in» con el enlace de estadía](../img/llegada-checkin-m.jpg)
+> **Ojo:** al abrir un enlace de estadía, la dirección cambia sola y queda igual a la del enlace de la casa. Para ver la casa como una persona cualquiera, abre el enlace de la casa en una ventana de incógnito.
+
+Las fotos de este capítulo son de la guía de ejemplo, «Casa de ejemplo». La guía de una estadía de «Casas de prueba» se ve igual, con sus propios datos.
+
+![Inicio de la guía de ejemplo](../img/guia-estadia-m.jpg)
+![«Check-in»](../img/llegada-checkin-m.jpg)
 ![«Cómo llegar»](../img/como-llegar-m.jpg)
 
 ## Qué se ve con cada enlace
 
 «Durante» empieza a las 00:00 del día de entrada y termina 2 horas después de la hora de salida.
 
-| Qué se ve | Enlace de propiedad | Estadía: antes de llegar | Estadía: durante | Estadía: después de la salida |
+| Qué se ve | Enlace de la casa, solo | Estadía: antes de llegar | Estadía: durante | Estadía: después de la salida |
 |---| --- |---| --- |---|
-| Secciones, dirección, mapa, horarios, emergencias, chat | Sí | Sí | Sí | Sí |
-| Tarjeta «Tu estadía» con fechas | No | Sí | Sí | No |
-| Códigos de caja o portón | «El código se ve con tu enlace de estadía.» | «Disponible desde el ….» | Botón «Mostrar código» | No se ven |
-| Contraseña del Wi-Fi | Solo si el anfitrión la hizo pública | Igual que los códigos, salvo que sea pública | «Mostrar código» o visible si es pública | Solo si es pública |
-| Código de Beneficios | **Sí, si hay una estadía en curso hoy**; si no, «Tu código aparece durante tu estadía» | «Tu código aparece durante tu estadía» | Sí | Debería verse hasta el final del día de salida; hoy puede que no (ver «Posibles fallas») |
-| Puntos y compras | «Tus puntos se ven con tu enlace de estadía» | Sí (normalmente en cero) | Sí | No |
-| Pedir extras | No, solo mirar | **Sí** | Sí | No |
+| Nombre, foto, zona, idioma y Emergencias | Sí | Sí | Sí | Sí |
+| «Llegada», bloques de la guía y chat | No. Dice «Abre el enlace que te envió tu anfitrión» | Sí | Sí | No. Vuelve a la casa sola, con «Esta estadía ya terminó. La guía completa se abre solo durante la estadía.» |
+| Fechas de la estadía en «Check-in» | No | Sí | Sí | No |
+| Códigos de caja o portón | No | «Disponible desde el ….» | Botón «Mostrar código» | No |
+| Contraseña del Wi-Fi | No | Igual que los códigos, salvo que sea pública | «Mostrar código», o visible si es pública | No |
+| Código de Beneficios | No | «Tu código aparece durante tu estadía» | Sí | No |
+| Puntos y compras | No | Sí (normalmente en cero) | Sí | No |
+| Pedir extras | No | **Sí** | Sí | No |
 | Reservar en comercios | No | No (el código aún no está activo) | Sí | No |
 | Avisar de una compra que falta | No | No | Sí | No |
 
@@ -32,16 +39,71 @@ Es lo que ve la persona que se hospeda. No pide cuenta: se abre con un enlace. H
 
 Desde 1024 px de ancho la guía cambia de forma. Las pestañas pasan de abajo a una barra arriba, que siempre muestra el nombre de la casa y no cambia de lugar entre páginas. Las listas van en dos columnas y el chat se abre a un lado, sin tapar la página.
 
-![La guía en computadora](../img/guia-estadia-d.jpg)
+![La guía de ejemplo en computadora](../img/guia-estadia-d.jpg)
 
 ## Páginas de la guía
 
 En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es` por `/en`.
 
+### La casa sola («Abre el enlace que te envió tu anfitrión»)
+- URL: `/g/<link>/es`, abierta sin una estadía en ese navegador.
+- Para qué sirve: muestra solo lo básico de la casa a quien no tiene una reserva en curso. Así nadie ve la guía ni los códigos sin una reserva.
+- Cómo se llega: con el enlace de la casa, en un navegador que nunca abrió una reserva de esa casa, o cuya estadía ya terminó.
+- Cómo funciona:
+  - Arriba están la foto, el nombre de la casa y la zona.
+  - Debajo dice «Abre el enlace que te envió tu anfitrión» y «Tu guía se abre desde el mensaje de tu reserva. Mientras tanto, aquí tienes Emergencias.»
+  - La fila «Emergencias» abre la página de emergencias.
+  - El menú de idioma funciona igual que en la guía completa.
+  - No hay «Llegada», cuadros de la guía, Beneficios, extras ni chat. Cualquier otra página de la guía te devuelve aquí.
+- Datos que muestra y de dónde vienen:
+  - Foto, nombre e idiomas → lo escribe el anfitrión
+  - Zona → calculado por Guidesk con la dirección de la casa
+  - Aviso de estadía terminada o de enlace apagado → calculado por Guidesk
+- Solo lectura: todo.
+- Qué probar:
+  - Abre el enlace de la casa en una ventana de incógnito → ves solo la casa y Emergencias.
+  - En esa ventana, agrega `/extras`, `/benefits` o `/arrival` al final de la dirección → vuelves a la casa sola.
+  - Abre la guía con un enlace de estadía actual y luego, en el mismo navegador, el enlace de la casa → ves la guía completa.
+  - En otro navegador, abre el enlace de una estadía que ya terminó → ves la casa sola con «Esta estadía ya terminó. La guía completa se abre solo durante la estadía.»
+  - En el portal, revoca el enlace de una estadía que abriste en ese navegador y recarga → ves la casa sola con «Este enlace ya no está activo. Pídele uno nuevo a tu anfitrión.»
+- Cuidado: revocar o cambiar un enlace de estadía corta la guía en todos los teléfonos que lo abrieron. Hazlo solo con estadías de las casas de prueba.
+
+![La casa sola, con el enlace de Casa Prueba Completa](../img/casa-sola-m.jpg)
+
+### Abrir con el código de reserva de Airbnb
+- URL: `/g/<link>?r=<código de reserva>`
+- Para qué sirve: abre la guía de una reserva de Airbnb sin que el huésped escriba nada. Airbnb pone el código de cada reserva al final del enlace del mensaje automático.
+- Cómo se llega: con el enlace del mensaje automático de Airbnb. Para probar, arma el enlace a mano: el enlace de la casa, `?r=` y el «Código de reserva» de una estadía de Airbnb. Ese código sale en el portal al abrir la estadía desde el calendario.
+- Cómo funciona:
+  - Verás «Abriendo tu guía…» un momento. El código desaparece de la dirección enseguida.
+  - Si el código es de una reserva de esa casa que no ha terminado, se abre su guía, igual que con su enlace de estadía.
+  - Si el código tiene la forma de un código de Airbnb pero el calendario todavía no tiene esa reserva, dice «Estamos buscando tu reserva…». Guidesk le pide a Airbnb el calendario de la casa y vuelve a buscar después de 30 segundos, 1, 2 y 4 minutos.
+  - Si no la encuentra, dice «Todavía no encontramos tu reserva. Vuelve a abrir el enlace más tarde o pídele a tu anfitrión tu enlace personal.» y debajo muestra la casa sola.
+  - Si lo que va después de `?r=` no es un código de Airbnb, muestra la casa sola.
+  - Si el navegador ya tenía la guía de otra reserva, el código nuevo gana: se abre la guía de la reserva nueva. Si el código no se encuentra, el navegador se queda con la guía que ya tenía.
+- Datos que muestra y de dónde vienen:
+  - Reserva y sus fechas → calendario o estadía (el código de reserva viene en el calendario de Airbnb)
+  - Mensajes de espera → texto fijo
+- Solo lectura: todo.
+- Qué probar:
+  - Arma el enlace con el código de una estadía de Airbnb de Casa Prueba Completa que no haya terminado → se abre su guía con las fechas en «Check-in», y la dirección ya no tiene `?r=`.
+  - Escribe el mismo código en minúsculas → funciona igual.
+  - Cambia una de las últimas letras del código → «Estamos buscando tu reserva…» y, unos 8 minutos después, «Todavía no encontramos tu reserva…».
+  - Escribe `?r=hola` → ves la casa sola enseguida.
+  - Usa el código de una estadía de otra casa → pasa lo mismo que con un código cambiado.
+  - Con la guía de una estadía ya abierta, abre el enlace con el código de otra estadía de Airbnb de la misma casa → ves la guía de la otra estadía.
+- Cuidado:
+  - Cada navegador que abre la guía así cuenta en el límite de 30 dispositivos de esa estadía.
+  - Una búsqueda que espera le pide el calendario a Airbnb. Guidesk lo pide como mucho 6 veces al día por casa, y no más de una vez cada 5 minutos.
+  - Hay un máximo de 60 búsquedas por hora desde la misma conexión a internet.
+  - Las estadías de Booking.com, Vrbo y las directas no traen código en el calendario: solo abren con su enlace de estadía.
+
+![Con un código de Airbnb que Guidesk aún no conoce](../img/reserva-buscando-m.jpg)
+
 ### Abrir el enlace de estadía («Abriendo tu guía…»)
 - URL: `/s/<código de estadía>`
 - Para qué sirve: reconoce la reserva del huésped y lo lleva a la guía con sus datos.
-- Cómo se llega: con el enlace que el anfitrión copia en el portal y manda por el chat de la reserva.
+- Cómo se llega: con el enlace que el anfitrión copia en Compartir › «Reservas» y manda por el chat de la reserva.
 - Cómo funciona:
   - Abre el enlace. Verás «Abriendo tu guía…» un momento.
   - La guía de la casa se abre sola.
@@ -51,27 +113,31 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Mensajes de espera y error → texto fijo
 - Solo lectura: todo.
 - Qué probar:
-  - Abre un enlace de una estadía actual → llegas al inicio y ves «Tu estadía» con las fechas.
-  - Abre un enlace de una estadía que ya terminó → ves «Este enlace de estadía terminó. Esta es la guía pública de la casa.»
+  - Abre un enlace de una estadía actual → llegas al inicio y ves las fechas en la fila «Check-in».
+  - Abre un enlace de una estadía que ya terminó → ves la casa sola con «Esta estadía ya terminó. La guía completa se abre solo durante la estadía.»
+  - Abre un enlace revocado o reemplazado de una estadía que aún no termina → ves la casa sola con «Este enlace ya no está activo. Pídele uno nuevo a tu anfitrión.»
   - Cambia una letra del enlace → ves «Esta guía no está disponible».
   - Abre el mismo enlace dos veces en el mismo navegador → funciona igual las dos veces.
-- Cuidado: cada enlace sirve para 10 dispositivos. Cada navegador y cada ventana de incógnito nueva cuenta como otro. Después sale «Este enlace ya se abrió en demasiados dispositivos. Pídele uno nuevo a tu anfitrión.» También hay un máximo de 20 aperturas por hora desde la misma conexión a internet.
+- Cuidado: cada enlace sirve para 30 dispositivos. Cada navegador y cada ventana de incógnito nueva cuenta como otro. Después sale la casa sola con «Este enlace ya se abrió en demasiados dispositivos. Pídele uno nuevo a tu anfitrión.» También hay un máximo de 60 aperturas por hora desde la misma conexión a internet.
 
 ### Inicio de la guía
 - URL: `/g/<link>/es` (`/g/<link>` te lleva aquí)
 - Para qué sirve: reúne lo más importante de la casa en una sola página.
-- Cómo se llega: al abrir cualquiera de los dos enlaces, con la pestaña «Inicio» o tocando el nombre de la casa.
+- Cómo se llega: al abrir la guía con una estadía, con la pestaña «Inicio» o tocando el nombre de la casa.
 - Cómo funciona:
-  - «Llegada» tiene tres filas: «Check-in», «Wi-Fi» y «Cómo llegar». Cada una abre una ventana. Toca el título «Llegada» para cerrar o abrir el bloque.
-  - En «Check-in» están los horarios, la forma de entrar, la nota del anfitrión y «Ver los pasos con fotos». Durante la estadía, «Mostrar código» enseña el código de la caja o del portón.
+  - «Llegada» tiene tres filas: «Check-in», «Wi-Fi» y «Cómo llegar». Cada una abre una ventana desde abajo. Toca el título «Llegada» para cerrar o abrir el bloque.
+  - La fila «Check-in» muestra las fechas de la estadía: el día y la hora de entrada, una flecha, y el día y la hora de salida.
+  - En la ventana «Check-in» están «Entrada, desde las …» con el día de llegada y «Salida, hasta las …» con el día de salida. Debajo, la forma de entrar, la nota del anfitrión y «Ver los pasos con fotos». Durante la estadía, «Mostrar código» enseña el código de la caja o del portón.
   - En «Wi-Fi», toca el botón de copiar junto a la red o la contraseña.
   - En «Cómo llegar», copia la dirección, o toca uno de los tres botones bajo el mapa: «Google Maps», «Waze» o «Uber».
+  - Cierra cada ventana con la ✕ o con la tecla Esc.
   - En el bloque verde está tu código de Beneficios, con «Mostrar el QR en caja». Debajo, «Ver comercios con descuento».
-  - En «Tu guía» toca un cuadro para abrir esa sección.
+  - En «Tu guía» toca un cuadro para abrir ese bloque.
+  - Ya no existe la tarjeta «Tu estadía»: las fechas están en «Check-in».
 - Datos que muestra y de dónde vienen:
-  - Foto, nombre de la casa y zona → lo escribe el anfitrión
-  - Fechas de «Tu estadía» → calendario o estadía
-  - Horarios de entrada y salida → lo escribe el anfitrión (una estadía puede tener su propio horario)
+  - Foto y nombre de la casa → lo escribe el anfitrión
+  - Zona → calculado por Guidesk con la dirección. Si el distrito y el cantón se llaman igual, sale una sola vez
+  - Fechas y horas de «Check-in» → calendario o estadía (una estadía puede tener su propio horario; si no, usa el de la casa)
   - Forma de acceso, códigos, nota y Wi-Fi → lo escribe el anfitrión
   - «Dirección» y «Para el formulario de migración» → calculado por Guidesk con la dirección que escribe el anfitrión
   - Mapa → lo escribe el anfitrión (el punto en el mapa); el dibujo es de Google
@@ -80,11 +146,15 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Cuadros de «Tu guía» y «Servicios extra» → lo escribe el anfitrión
 - Solo lectura: todo. El huésped solo copia, revela y navega.
 - Qué probar:
-  - Con el enlace de la propiedad, busca el código de la caja → dice «El código se ve con tu enlace de estadía.»
+  - Con una estadía actual, mira la fila «Check-in» → dice los días y las horas de esa estadía.
+  - Abre «Check-in» → arriba salen «Entrada, desde las …» y «Salida, hasta las …», cada una con su día.
   - Abre y cierra cada fila de «Llegada» con la ✕ → vuelves al mismo lugar del inicio.
+  - En un iPhone, toca «Cómo llegar» → la ventana se abre sin un cuadro azul alrededor de la ✕.
+  - En computadora, llega a «Cómo llegar» con la tecla Tab y ábrela con Enter → la ventana se abre en su título. Un Tab más llega a «Cerrar», con un anillo redondo alrededor de la ✕.
   - Cierra el bloque «Llegada» y recarga → vuelve a salir abierto.
   - Con una estadía actual, toca «Check-in» y «Mostrar código» → sale el código, con «Copiar» y «Tu anfitrión puede ver cuándo se vio el código.»
   - Con una estadía futura → dice «Disponible desde el ….» y no hay botón.
+  - Toca el botón de copiar del Wi-Fi → el ícono cambia a un visto por 2 segundos.
   - Toca «Google Maps» o «Waze» → se abre en el punto de la casa.
   - Copia la dirección y pégala en otro lugar → sale el mismo texto.
   - Compara el código del bloque verde con el de «Beneficios» → es el mismo.
@@ -95,14 +165,16 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### Llegada
 - URL: `/g/<link>/es/arrival`
 - Para qué sirve: reúne en una sola página «Check-in», «Wi-Fi» y «Cómo llegar».
-- Cómo se llega: escribiendo la dirección. Es el respaldo de las ventanas del inicio si el navegador no puede abrirlas.
+- Cómo se llega: escribiendo la dirección. Es el respaldo de las ventanas del inicio si el navegador no puede abrirlas, y la página que se lee sin conexión.
 - Cómo funciona:
   - Es lo mismo que las tres ventanas, una debajo de otra.
 - Datos que muestra y de dónde vienen:
+  - Fechas de la estadía → calendario o estadía
   - Horarios, acceso, Wi-Fi y dirección → lo escribe el anfitrión
 - Solo lectura: todo.
 - Qué probar:
   - Compárala con las ventanas del inicio → dicen lo mismo.
+  - Ábrela con una conexión muy lenta, hasta que salga «Sin conexión. Copia guardada de las ….» → con internet, el mapa carga igual bajo la dirección.
 
 ### Confirma tu reserva
 - URL: Sin dirección propia: es una ventana sobre la página.
@@ -118,32 +190,49 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Qué probar:
   - Escribe el código correcto → se muestra el código de acceso y no lo vuelve a pedir en ese dispositivo.
   - Escribe uno incorrecto → «Ese código no es correcto. Te quedan … intentos.»
-- Cuidado: 5 errores en 15 minutos bloquean 15 minutos o más, y **mandan un correo a los dueños y administradores** de la casa.
+- Cuidado:
+  - 5 errores en 15 minutos bloquean 15 minutos o más, y **mandan un correo a los dueños y administradores** de la casa.
+  - Este código no va en el mensaje automático de Airbnb. El anfitrión lo manda en el chat de cada reserva.
 
 ### Sección de la guía (Wi-Fi, Normas de la casa, Salida y otras)
 - URL: `/g/<link>/es/<id de la sección>`
 - Para qué sirve: muestra todo lo que el anfitrión escribió sobre un tema.
-- Cómo se llega: Inicio › «Tu guía» › un cuadro. También desde los enlaces «De la guía:» del chat.
+- Cómo se llega: Inicio › «Tu guía» › un cuadro. También desde los enlaces «De la guía:» del chat, y desde «Más de la guía» al final de otro bloque.
 - Cómo funciona:
-  - Lee los textos, los pasos numerados y mira las fotos o videos.
-  - Toca «Abrir» en un PDF.
-  - En Wi-Fi, toca «Copiar contraseña» si es pública.
-  - Toca «¿Te queda una duda? Pregúntale al asistente ›» para abrir el chat.
+  - Arriba va la foto del bloque, como una franja ancha y baja, con el título encima.
+  - Después, los textos, las fotos y las recomendaciones, en el orden del anfitrión. El primer texto y la foto que lo sigue van juntos en una tarjeta.
+  - «Paso a paso» numera todos los pasos del bloque. Cada paso tiene su título, una línea y su foto pequeña a la derecha.
+  - «Video» (o «Videos») reúne los videos. «Documentos» reúne los PDF: cada uno con la marca «PDF», su título, su tamaño y «Abrir».
+  - Al final, la tarjeta «¿Te queda una duda?» con «Pregúntale al asistente» abre el chat.
+  - Debajo, «Más de la guía» lleva a los tres bloques que siguen en el inicio. Al llegar al último, vuelve a empezar por el primero.
+  - En el bloque Wi-Fi, arriba están la red y la contraseña, cada una con su botón de copiar. Si la contraseña no es pública, sale «Mostrar código».
+  - En computadora hay dos columnas. Si el bloque tiene videos o documentos, van a la derecha, con la tarjeta del asistente y «Más de la guía». Si no, a la derecha van las fotos.
 - Datos que muestra y de dónde vienen:
   - Textos, pasos, fotos, videos, PDF y recomendaciones → lo escribe el anfitrión (siempre la versión publicada)
   - Título de la sección → texto fijo, o el título que puso el anfitrión
+  - Tamaño del PDF → calculado por Guidesk
+  - «Más de la guía» → calculado por Guidesk con el orden de los bloques del inicio
   - «Todavía no está traducido.» → calculado por Guidesk
 - Solo lectura: todo.
 - Qué probar:
   - Abre cada cuadro → el contenido coincide con lo publicado en el portal.
+  - En Casa Prueba Completa, abre «Bienvenida y check-in» → ves «Paso a paso» con los pasos numerados, «Video» y «Documentos» con un PDF.
+  - Toca «Abrir» en el PDF → se ve completo.
+  - Mira «Más de la guía» en el último bloque → empieza otra vez por los primeros bloques y no repite el bloque en el que estás.
+  - Toca «Pregúntale al asistente» → se abre el chat.
+  - Abre el bloque Wi-Fi → arriba están la red y la contraseña, cada una con su botón de copiar. Ya no hay un botón grande «Copiar contraseña».
+  - Abre «Bienvenida y check-in» en computadora → el video y el PDF van a la derecha.
   - Cambia a «English» → ves la misma sección en inglés, o el aviso de que falta la traducción.
   - Cambia algo en el portal **sin publicar** → la guía no cambia. Publica y espera 1 o 2 minutos → sí cambia.
-  - Abre un PDF → se ve completo.
+- Cuidado: los videos no dicen cuánto duran. Es correcto: ese dato no se guarda.
+
+![«Bienvenida y check-in» en el teléfono](../img/bloque-m.jpg)
+![«Bienvenida y check-in» en computadora](../img/bloque-d.jpg)
 
 ### Emergencias
 - URL: `/g/<link>/es/emergency`
 - Para qué sirve: da los teléfonos y la dirección que se necesitan en una emergencia.
-- Cómo se llega: con el botón «Emergencia» arriba a la derecha, en casi todas las páginas.
+- Cómo se llega: con el botón «Emergencia» arriba a la derecha, en casi todas las páginas. Con el enlace de la casa solo, con la fila «Emergencias».
 - Cómo funciona:
   - Toca «Llamar al 911» para llamar.
   - En «Dirección de la casa», toca el botón de copiar o «Abrir en el mapa».
@@ -155,8 +244,8 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Distancia «en línea recta» → calculado por Guidesk
 - Solo lectura: todo.
 - Qué probar:
-  - Abre la página con el enlace de la propiedad → se ve completa, no pide nada.
-  - Compara la dirección con la del inicio → es la misma.
+  - Abre la página con el enlace de la casa solo → se ve todo menos «Dirección de la casa», y no pide nada.
+  - Ábrela con una estadía y compara la dirección con la del inicio → es la misma.
   - Toca «Cómo llegar» del centro de salud → el mapa abre en ese lugar.
 - Cuidado: **no llames al 911 para probar**. Si tocas el botón, cancela antes de marcar. «Llamar a tu anfitrión» y «Escribir por WhatsApp» usan números reales en casas reales.
 
@@ -171,17 +260,17 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Cómo funciona:
   - Toca una tarjeta para ver el detalle.
   - Toca «Pedir» para ir directo al formulario.
-  - Con el enlace de estadía, «Mis pedidos y reservas» está al final. Si algo espera respuesta, arriba sale «1 pedido pendiente ›», que te lleva ahí.
+  - «Mis pedidos y reservas» está al final. Si algo espera respuesta, arriba sale «1 pedido pendiente ›», que te lleva ahí.
 - Datos que muestra y de dónde vienen:
   - Foto, nombre, precio y descripción → lo escribe el anfitrión
   - «El pago se coordina directo con tu anfitrión. Guidesk no cobra los extras.» → texto fijo
   - Pedidos y su estado → actividad del huésped y respuesta del anfitrión
 - Solo lectura: los servicios y los precios.
 - Qué probar:
-  - Con el enlace de la propiedad → ves los servicios, sin botón «Pedir», y «Podrás pedirlos durante tu estadía.»
   - Con una estadía actual o futura → aparece «Pedir».
-  - Con la estadía actual de Casa Demo Completa → arriba dice «1 pedido pendiente». Tócalo → baja a «Mis pedidos y reservas».
-  - Oculta un extra en el portal → desaparece de la lista en 1 o 2 minutos.
+  - Pide un extra y vuelve a la lista → arriba dice «1 pedido pendiente». Tócalo → baja a «Mis pedidos y reservas».
+  - Con el enlace de la casa solo, agrega `/extras` a la dirección → vuelves a la casa sola.
+  - Con el enlace de una estadía de una casa tuya, oculta uno de sus extras en el portal → desaparece de la lista en 1 o 2 minutos.
 
 ### Un servicio extra y su formulario
 - URL: `/g/<link>/es/extras/<id del extra>`
@@ -202,16 +291,15 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Pide un extra que el anfitrión marcó como aprobado de antemano → queda «Aprobado».
   - Elige una fecha fuera de la estadía o sin la anticipación pedida → sale un aviso y no se guarda.
   - Envía dos veces lo mismo en menos de un minuto → «Ya enviaste esta misma solicitud hace un momento.»
-  - Abre la página con el enlace de la propiedad → dice que abras la guía desde tu enlace de estadía.
 - Cuidado:
   - **Al guardar el pedido se manda un correo y un aviso push al anfitrión, aunque no envíes el WhatsApp.**
-  - Las casas demo usan un WhatsApp que no existe (+506 0000 0000). El mensaje no le llega a nadie.
+  - Las casas de prueba usan un WhatsApp que no existe (+506 0000 0000). El mensaje no le llega a nadie.
   - Máximo 10 pedidos en espera y 20 pedidos en 24 horas por estadía.
 
 ### Mis pedidos y reservas
 - URL: Es una lista dentro de `/g/<link>/es/extras`. Si la casa no tiene extras, las reservas están en Beneficios como «Mis reservas».
 - Para qué sirve: muestra el estado de lo que el huésped pidió o reservó.
-- Cómo se llega: pestaña «Extras», con el enlace de estadía y al menos un pedido o reserva.
+- Cómo se llega: pestaña «Extras», con al menos un pedido o reserva.
 - Cómo funciona:
   - Mira el estado de cada tarjeta.
   - Toca «Cancelar solicitud» en un extra que aún espera respuesta.
@@ -226,8 +314,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Qué probar:
   - Aprueba un pedido en el portal y vuelve a abrir la página → dice «Aprobado».
   - Cancela un pedido en espera → dice «Cancelado» y ya no tiene botón.
-  - En Casa Brisa o Loft Escazú, busca la reserva con otra hora propuesta y toca «Aceptar …» → queda «Confirmada». Hazlo en los 2 días después de crear la demo.
-  - Abre la misma página con el enlace de la propiedad en incógnito → la lista no aparece.
+  - En las estadías actuales de las casas de prueba, busca la reserva que dice «Propuesta: …» y toca «Aceptar …» → queda «Confirmada». Hazlo en los 2 días siguientes a la carga de los datos de prueba.
 - Cuidado: el huésped no recibe avisos cuando le responden. Tiene que volver a abrir la página. Un extra sin respuesta vence solo: a las 48 horas si no tiene fecha, o al acabarse el tiempo de anticipación.
 
 ![Beneficios: código y comercios](../img/benefits-m.jpg)
@@ -250,7 +337,8 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Abre «Cómo funciona» para leer los pasos.
 - Datos que muestra y de dónde vienen:
   - Código y «Válido hasta el …» → calculado por Guidesk con las fechas de la estadía
-  - Comercios, fotos y descuentos → red de comercios
+  - Comercios, fotos y descuentos → red de comercios. Son los mismos que la administración lista en «Comercios» para esa zona <!-- complete -->
+  - Comercios, fotos y descuentos → red de comercios <!-- partners -->
   - Distancia y cantidad de comercios → calculado por Guidesk, en línea recta desde la casa
   - Puntos → actividad del huésped
 - Solo lectura: el código, los descuentos y la lista.
@@ -260,7 +348,9 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Mueve la barra → la página no salta arriba y el número de comercios cambia.
   - Mira una categoría → el más cercano va primero.
   - Entra a un comercio y vuelve → sigue la distancia que elegiste.
+  - Con la cuenta del equipo Guidesk, compara la lista con «Comercios» en la administración → salen los mismos comercios de la zona. <!-- complete -->
   - Abre una casa sin punto en el mapa → no existe la pestaña «Beneficios» y la dirección te lleva al inicio.
+  - Con el enlace de la casa solo, agrega `/benefits` a la dirección → vuelves a la casa sola.
 
 ### Tu código (QR)
 - URL: `/g/<link>/es/benefits/code`, o `/g/<link>/es/benefits/<id del comercio>/code`. Normalmente se abre como ventana, sin cambiar de página.
@@ -277,7 +367,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Escanea el QR con la cámara de otro teléfono → abre la página de validación del portal para ese código.
   - Compara el código en dos comercios → es el mismo.
   - Abre una estadía futura → dice «Tu código aparece durante tu estadía».
-  - Ábrelo con internet, apaga los datos y vuelve a abrirlo con el enlace de estadía → el código sigue ahí.
+  - Ábrelo con internet, apaga los datos y vuelve a abrirlo → el código sigue ahí.
 
 ### Página de un comercio
 - URL: `/g/<link>/es/benefits/<id del comercio>`
@@ -286,7 +376,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Cómo funciona:
   - Lee «Tu descuento» y su condición.
   - Toca «Mostrar mi código».
-  - Toca «Reservar por WhatsApp» si el comercio acepta reservas.
+  - Toca «Reservar por WhatsApp», si el comercio activó las reservas.
   - En «Dirección», toca «Google Maps», «Waze» o «Uber», debajo del mapa.
   - Toca «Instagram» o «TikTok», si el comercio los tiene.
   - En una tienda de souvenirs, mira los productos y cuántos puntos te faltan.
@@ -300,12 +390,14 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Compara «Abierto ahora» con el horario de hoy → coinciden. Si está cerrado, dice cuándo abre.
   - Abre una tienda de souvenirs → dice «Aquí canjeas tus puntos» y no muestra un descuento.
   - Toca «Google Maps» y «Waze» → abren en el comercio.
+  - Abre un comercio que no activó las reservas → no hay botón «Reservar por WhatsApp», ni ningún aviso debajo.
+  - Ábrela con una conexión muy lenta, hasta que salga «Sin conexión. Copia guardada de las ….» → con internet, el mapa carga igual.
 - Cuidado: «Uber» abre Uber de verdad. No confirmes un viaje. Si el comercio no tiene punto en el mapa, «Uber» no sale; si tampoco tiene dirección, no sale ninguno.
 
 ### Reservar en un comercio
 - URL: Se abre como ventana; también existe `/g/<link>/es/benefits/<id del comercio>/book`
 - Para qué sirve: pide una reserva y deja listo el mensaje de WhatsApp para el comercio.
-- Cómo se llega: página del comercio › «Reservar por WhatsApp», durante la estadía y con el enlace de estadía.
+- Cómo se llega: página del comercio › «Reservar por WhatsApp», durante la estadía.
 - Cómo funciona:
   - Elige «Fecha», y «Hora» y «Personas» si el comercio las pide.
   - Escribe una «Nota para el comercio (opcional)».
@@ -315,14 +407,15 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Mensaje (fecha, hora, personas, nota, código y enlace para responder) → calculado por Guidesk
 - Solo lectura: el código y el texto del enlace para responder.
 - Qué probar:
-  - Abre un comercio demo → el botón está apagado y dice «Demo: las reservas por WhatsApp están desactivadas para este comercio.»
-  - Entra con el enlace de la propiedad → dice que las reservas se hacen desde el enlace de tu estadía.
-- Cuidado: con la demo no se pueden crear reservas. Para ver cómo quedan, usa las que ya trae, en las estadías en curso de Casa Brisa y Loft Escazú. No reserves en comercios reales: **el mensaje le llega a una persona de verdad**.
+  - Solo si el equipo Guidesk activó las reservas de un comercio de prueba: desde una estadía actual de una casa cercana, reserva ahí → se abre WhatsApp con el mensaje. No lo envíes. Los comercios no activan las reservas desde su panel.
+  - Abre un comercio que no activó las reservas → no hay botón para reservar.
+  - Con una estadía futura → no se puede reservar: el código aún no está activo.
+- Cuidado: todos los comercios de prueba empiezan con las reservas apagadas. Para ver reservas ya hechas, usa las que traen las estadías actuales de las casas de prueba. No reserves en comercios reales: **el mensaje le llega a una persona de verdad**.
 
 ### Mis puntos
 - URL: `/g/<link>/es/benefits/points`
 - Para qué sirve: muestra los puntos ganados y gastados.
-- Cómo se llega: Beneficios › «Ver mis puntos», con el enlace de estadía.
+- Cómo se llega: Beneficios › «Ver mis puntos».
 - Cómo funciona:
   - Mira el total y la lista de movimientos.
   - Toca «¿Falta una compra? Avísanos y la revisamos» si falta una.
@@ -334,7 +427,6 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Solo lectura: los puntos y los movimientos.
 - Qué probar:
   - Registra en el comercio una compra de ₡12.900 → suma 12 puntos, no 13.
-  - Abre la página con el enlace de la propiedad → dice «Tus puntos se ven con tu enlace de estadía».
   - Abre una estadía sin compras → dice «Todavía no hay compras registradas.»
 
 ### ¿Falta una compra?
@@ -373,12 +465,12 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### Chat («Asistente»)
 - URL: Sin dirección propia: es una ventana sobre la página.
 - Para qué sirve: responde preguntas con la información que publicó el anfitrión.
-- Cómo se llega: pestaña «Chat», o «¿Te queda una duda? Pregúntale al asistente ›» en una sección.
+- Cómo se llega: pestaña «Chat», o «Pregúntale al asistente» al final de un bloque. Solo existe con una estadía: la casa sola no tiene chat.
 - Cómo funciona:
   - Toca una pregunta sugerida o escribe en «Escribe tu pregunta».
   - Toca «Enviar».
   - Toca un enlace en «De la guía:» para ver de dónde salió la respuesta.
-  - Si el asistente no sabe, te dice que le escribas al anfitrión. Con el enlace de estadía sale además un botón para hacerlo.
+  - Si el asistente no sabe, te dice que le escribas al anfitrión, con un botón para hacerlo. En una reserva de Airbnb, Booking.com o Vrbo, el botón abre los mensajes de esa plataforma. En una reserva directa, la respuesta no nombra ninguna plataforma y el botón abre el WhatsApp o el correo del anfitrión.
 - Datos que muestra y de dónde vienen:
   - Respuestas → calculado por Guidesk (IA) con lo que escribe el anfitrión
   - Preguntas sugeridas → calculado por Guidesk según las secciones que existen
@@ -388,10 +480,11 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Pregunta algo que está en la guía («¿A qué hora es la salida?») → responde bien y enlaza la sección.
   - Pregunta el código de la puerta → **no lo dice**; explica en qué sección verlo.
   - Pregunta algo que no está en la guía → no inventa; te manda con el anfitrión.
-  - Escribe «Hay un incendio» en una casa demo → sale la tarjeta «Emergencia» con el número para llamar.
+  - En una casa de prueba, escribe que hay un incendio → sale la tarjeta «Emergencia» con el número para llamar.
   - Pregunta en inglés → responde en inglés.
+  - Abre el enlace de la casa en incógnito → no hay pestaña «Chat».
 - Cuidado:
-  - **Cada respuesta cuesta IA y gasta las respuestas del mes del plan**, también en casas demo. Haz pocas preguntas.
+  - **Cada respuesta cuesta IA y gasta las respuestas del mes del plan**, también en las casas de prueba. Haz pocas preguntas.
   - Una pregunta sin respuesta, una queja o una emergencia **mandan un correo y un push al anfitrión**. El correo incluye tu mensaje.
   - Máximo 25 mensajes en 10 minutos por dispositivo.
 
@@ -409,11 +502,13 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Estando en una sección, cambia a «English» → ves la misma sección en inglés.
   - Cierra y abre `/g/<link>` → abre en el último idioma que elegiste.
   - Cambia `/es` por `/en` en una casa solo en español → vuelve a español.
+  - En la casa sola, cambia a «English» → la casa sola sale en inglés.
+  - Copia el enlace de la casa, agrégale `?lang=en` al final y ábrelo → sale en inglés, si la casa publicó el inglés. Con `?lang=es`, sale en español. Con otra cosa, como `?lang=fr`, abre igual que el enlace sin esa parte.
 
 ### Instalar la guía
 - URL: es una tarjeta al final del inicio.
 - Para qué sirve: pone un ícono en la pantalla del teléfono.
-- Cómo se llega: Inicio › «Instala la guía en tu teléfono».
+- Cómo se llega: Inicio › «Instala la guía en tu teléfono», con una estadía.
 - Cómo funciona:
   - En Android con Chrome, toca «Instalar».
   - En iPhone con Safari, sigue «En Safari, toca Compartir y luego «Agregar a inicio».»
@@ -427,10 +522,13 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### Sin conexión
 - URL: `/offline`, pero normalmente aparece en la página que intentas abrir.
 - Para qué sirve: deja leer las páginas ya visitadas aunque no haya internet.
-- Cómo se llega: abre la guía con internet, apaga los datos y el Wi-Fi, y vuelve a entrar.
+- Cómo se llega: abre la guía con una estadía y con internet, apaga los datos y el Wi-Fi, y vuelve a entrar.
 - Cómo funciona:
   - Las páginas ya abiertas muestran «Sin conexión. Copia guardada de las ….»
   - Las que no abriste muestran «Esta página no está guardada para usarla sin conexión.»
+  - Sin internet, el mapa no carga: en su lugar sale la dirección. Con internet, el mapa carga aunque la página sea la copia guardada.
+  - Solo se guardan las páginas de una guía abierta con una estadía. La casa sola no se guarda.
+  - Cuando la estadía termina y el teléfono abre la casa sola con internet, se borran las páginas y fotos guardadas de esa casa.
 - Datos que muestra y de dónde vienen:
   - Páginas guardadas → lo último que se abrió en ese dispositivo
 - Solo lectura: todo. Sin internet no se puede pedir, reservar, cancelar ni chatear.
@@ -438,11 +536,12 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Abre el inicio y dos secciones, ponte en modo avión y vuelve a abrirlas → se leen, con el aviso de copia guardada.
   - Toca una sección que no habías abierto → sale el aviso de que no está guardada.
   - Busca el código de la puerta sin conexión → «Conéctate a internet para ver el código.» Es correcto: nunca se guarda.
+  - Abre «Llegada» sin conexión → en vez del mapa sale la dirección. Quita el modo avión y recarga → el mapa carga.
 
 ### Esta guía no está disponible
 - URL: cualquier dirección que no exista, o `/g/<link>` de una guía sin publicar.
 - Para qué sirve: avisa que la guía no existe o no está activa, sin revelar nada de la casa.
-- Cómo se llega: con un enlace mal copiado, reemplazado, o de una casa inactiva o sin publicar.
+- Cómo se llega: con un enlace mal copiado, reemplazado, o de una casa inactiva o sin publicar. También con una foto vieja del QR del televisor.
 - Cómo funciona:
   - Lee el mensaje. No hay nada que tocar.
 - Datos que muestra y de dónde vienen:
@@ -450,8 +549,9 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Solo lectura: todo.
 - Qué probar:
   - Cambia una letra de `/g/<link>` → sale esta página.
-  - Reemplaza el enlace de la propiedad en el portal y abre el viejo → sale esta página en 1 o 2 minutos.
+  - En una casa tuya, crea un enlace nuevo de la casa en el portal y abre el viejo → sale esta página en 1 o 2 minutos.
   - Revisa el texto → no aparece el nombre de la casa.
+- Cuidado: un enlace nuevo de la casa deja sin servir el del mensaje automático de Airbnb. Hazlo solo en una casa de prueba.
 
 ### Un momento
 - URL: la misma que estabas abriendo.
@@ -489,3 +589,91 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Qué probar:
   - Ábrela en una casa con Beneficios → llegas a Beneficios.
   - Ábrela en una casa sin Beneficios → llegas al inicio.
+
+## La guía de ejemplo
+
+### Guía de ejemplo
+- URL: la abre «Ver una guía de ejemplo» en la página pública. Es el enlace de estadía de «Casa de ejemplo», del espacio de trabajo «Guía de ejemplo».
+- Para qué sirve: deja que cualquier persona vea una guía completa, como la ve un huésped durante su estadía, sin tener una reserva.
+- Cómo se llega: en la página pública de Guidesk, toca «Ver una guía de ejemplo». Se abre en otra pestaña.
+- Cómo funciona:
+  - Verás «Abriendo tu guía…» y después la guía de «Casa de ejemplo».
+  - Abre en el idioma de la página pública: en español desde la página en español, en inglés desde «English». Si cambias el idioma dentro de la guía, se queda el que elegiste; al tocar otra vez el enlace de la página pública, abre de nuevo en el idioma de esa página.
+  - Es una estadía que dura un año desde que se cargaron los datos de prueba: se ve todo, como en «durante». La salida es del año que viene, aunque la guía no muestra el año.
+  - El contenido es el de Casa Prueba Completa con otro nombre. El código de la puerta y el Wi-Fi son de mentira.
+  - Pedir un extra, reservar en un comercio, responder a una reserva o avisar de una compra no se envía. Sale «En la guía de ejemplo no se envían pedidos.»
+  - El chat sí responde con IA, pero con límites: 5 mensajes por navegador al día, 30 al día entre todas las personas y 200 respuestas al mes. Pasado un límite, responde con un aviso fijo, sin IA.
+  - Las preguntas no le mandan correo ni push al anfitrión.
+- Datos que muestra y de dónde vienen:
+  - Guía, extras y fotos → lo escribe el anfitrión (los cargan los datos de prueba)
+  - Comercios → red de comercios
+  - Código de Beneficios → calculado por Guidesk, el de esa estadía
+- Solo lectura: todo. Nada de lo que hagas aquí le llega a nadie.
+- Qué probar:
+  - Toca «Ver una guía de ejemplo» en la página pública → se abre la guía de «Casa de ejemplo» en otra pestaña.
+  - Desde la página pública en «English», abre la guía de ejemplo → sale en inglés. En el inicio de la guía, cámbiala a «Español»: la dirección termina en `/es`. Copia la dirección sin ese `/es`, cierra la pestaña y abre lo que copiaste en una nueva → sigue en español. Toca otra vez «See an example guide» → abre en inglés.
+  - Toca «Check-in» y «Mostrar código» → sale un código de mentira.
+  - Pide un extra → sale «En la guía de ejemplo no se envían pedidos.» y no se guarda nada.
+  - En «Mis puntos», avisa de una compra que falta → sale el mismo aviso.
+  - Haz una pregunta en el chat → responde.
+- Cuidado:
+  - Cada navegador nuevo que la abre cuenta: hay un máximo de 10 por hora desde la misma conexión a internet. Pasado eso, sale «No pudimos abrir tu guía. Revisa tu conexión e inténtalo de nuevo.» Espera una hora.
+  - Un navegador la guarda 24 horas. Después ve la casa sola y tiene que volver a tocar «Ver una guía de ejemplo».
+  - Cada respuesta del chat cuesta IA de verdad. Haz pocas preguntas.
+  - Las conversaciones se borran cada día, cuando tienen más de 24 horas.
+
+## El televisor
+
+Esta parte cubre lo que se ve en el televisor y en el teléfono del huésped. Cómo el anfitrión copia el enlace, conecta pantallas y las quita está en la parte del anfitrión, en Compartir › «Pantalla del televisor».
+
+### Pantalla del televisor
+- URL: `/tv/<enlace del televisor>`. Para un marco que solo muestra imágenes, el mismo enlace con `.png` al final.
+- Para qué sirve: muestra en el televisor de la casa un QR que abre la guía de la reserva en curso. Reemplaza al QR impreso y al póster.
+- Cómo se llega: abre en el navegador del televisor el enlace que el anfitrión copia en Compartir › «Pantalla del televisor» › «Copiar enlace».
+- Cómo funciona:
+  - La primera vez muestra la foto de la casa, el logo, «Usar este televisor» y «Este navegador mostrará el QR de la guía de cada reserva. Úsalo solo en el televisor de la casa.» Nada se conecta hasta que tocas el botón «Usar este televisor».
+  - Ya conectado, durante una estadía (desde la hora de entrada del día de llegada hasta la hora de salida) muestra el nombre de la casa, «Escanea para abrir tu guía», «Llegada, Wi-Fi, normas y qué hacer cerca», «Scan to open your guide» y un QR sobre una tarjeta blanca.
+  - Entre estadías muestra la zona, el nombre de la casa y «Te damos la bienvenida · Welcome», sin QR.
+  - Nunca muestra el nombre del huésped ni sus fechas.
+  - La página se recarga sola cada minuto.
+  - En otro navegador, el mismo enlace dice «Conecta este televisor desde Compartir». Cuando el anfitrión toca «Conectar otro televisor», en menos de un minuto sale «Usar este televisor».
+  - Con 5 pantallas conectadas, dice «Esta casa ya tiene 5 pantallas».
+- Datos que muestra y de dónde vienen:
+  - Foto y nombre de la casa → lo escribe el anfitrión
+  - Zona → calculado por Guidesk con la dirección
+  - Si hay QR → calendario o estadía (la reserva en curso)
+  - Textos → texto fijo, en español y en inglés a la vez
+- Solo lectura: todo, menos el botón «Usar este televisor».
+- Qué probar:
+  - Abre el enlace en una computadora → ves la foto, el logo y «Usar este televisor».
+  - Recarga varias veces sin tocar el botón → sigue sin conectarse.
+  - Toca «Usar este televisor» con el enlace de Casa Prueba Completa, que tiene una estadía en curso → sale el QR con los textos en español e inglés.
+  - Busca el nombre del huésped o las fechas → no aparecen.
+  - Abre el mismo enlace en otro navegador → «Conecta este televisor desde Compartir».
+  - Con el enlace de una casa sin estadía en curso → ves la zona, el nombre y «Te damos la bienvenida · Welcome», sin QR.
+  - Con «Conectar otro televisor» abierto, abre el enlace con `.png` al final → ves una imagen con la foto, el logo y el QR, sin texto.
+  - Después de que el anfitrión cambia el enlace, abre el viejo → sale «Esta guía no está disponible».
+- Cuidado:
+  - Tocar «Usar este televisor» conecta ese navegador como una de las 5 pantallas de la casa. Al terminar, quítalo en Compartir con «Quitar».
+  - Quien tenga el enlace del televisor abre la guía de la reserva en curso. No lo compartas.
+
+![El televisor antes de conectarlo](../img/tv-pair-d.jpg)
+![El televisor durante una estadía (QR tapado)](../img/tv-qr-d.jpg)
+
+### Abrir la guía con el QR del televisor
+- URL: `/t/<…>`: el QR lleva aquí. Lo que va después de `/t/` desaparece de la dirección enseguida.
+- Para qué sirve: abre en el teléfono la guía de la reserva en curso, como su enlace de estadía.
+- Cómo se llega: escaneando con la cámara del teléfono el QR del televisor.
+- Cómo funciona:
+  - Verás «Abriendo tu guía…» un momento.
+  - Se abre la guía completa de la reserva en curso, con sus fechas en «Check-in».
+  - Si no hay internet, aparece «Intentar de nuevo».
+- Datos que muestra y de dónde vienen:
+  - Reserva → calendario o estadía (la que está en la casa)
+- Solo lectura: todo.
+- Qué probar:
+  - Escanea el QR con un teléfono → se abre la guía de la estadía en curso de esa casa.
+  - Compara las fechas de «Check-in» con la estadía en el calendario del portal → son las mismas.
+  - Toma una foto del QR, espera más de 10 minutos y escanea la foto → sale «Esta guía no está disponible».
+  - Escanea el QR que está en pantalla en ese momento → funciona.
+- Cuidado: cada teléfono que escanea cuenta en el límite de 30 dispositivos de la estadía. Hay un máximo de 60 escaneos por hora desde la misma conexión a internet.

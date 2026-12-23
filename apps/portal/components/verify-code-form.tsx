@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
+import { enterSignedIn } from "@/lib/full-load";
 import {
   forgetReturnTo,
   forgetSignInEmail,
@@ -52,7 +53,7 @@ export function VerifyCodeForm({ locale }: { locale: string }) {
     forgetSignInEmail();
     const returnTo = readReturnTo();
     forgetReturnTo();
-    router.push(returnTo ?? `/${locale}/start`);
+    enterSignedIn(returnTo ?? `/${locale}/start`);
   }
 
   async function resend() {

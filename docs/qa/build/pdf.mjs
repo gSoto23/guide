@@ -1,5 +1,10 @@
 // Builds the partner QA guide: docs/qa/manual/*.md (Spanish) → one HTML page → PDF, printed with the
-// Chromium that e2e/ already installs. Usage: node docs/qa/build/pdf.mjs [output.pdf]
+// Chromium that e2e/ already installs. Usage: node docs/qa/build/pdf.mjs [--edition partners] [output.pdf]
+//
+// Two editions come from the same sources. `complete` (the default) is for the founder. `partners`
+// leaves out what needs the Guidesk team's access: a file that holds `<!-- edition: complete -->`,
+// the lines between `<!-- complete -->` and `<!-- /complete -->`, and a line that ends in
+// `<!-- complete -->`. `<!-- partners -->` marks, the same ways, what only the partners' edition has.
 //
 // The sources use a small part of Markdown: headings, paragraphs, lists, tables, quotes, images,
 // **bold**, `code` and links. A `### Page` whose first list entry is `- URL:` becomes a page card,
@@ -10,7 +15,38 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const QA = fileURLToPath(new URL("../", import.meta.url));
-const output = process.argv[2] ?? join(QA, "guidesk-guia-qa.pdf");
+const args = process.argv.slice(2);
+const editionAt = args.indexOf("--edition");
+const edition = editionAt >= 0 ? args.splice(editionAt, 2)[1] : "complete";
+if (edition !== "complete" && edition !== "partners") {
+  throw new Error(`Unknown edition «${edition}»: use complete or partners.`);
+}
+const output = args[0] ?? join(QA, `guidesk-guia-qa-${edition}.pdf`);
+
+/** The source as this edition prints it (see the marks above). */
+function forEdition(source) {
+  const kept = [];
+  let only = null;
+  for (const line of source.split("\n")) {
+    const open = /^<!-- (complete|partners) -->$/.exec(line.trim());
+    if (open) {
+      only = open[1];
+      continue;
+    }
+    if (/^<!-- \/(complete|partners) -->$/.test(line.trim())) {
+      only = null;
+      continue;
+    }
+    if (only && only !== edition) continue;
+    const mark = /\s*<!-- (complete|partners) -->$/.exec(line);
+    if (mark) {
+      if (mark[1] === edition) kept.push(line.slice(0, mark.index));
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept.join("\n");
+}
 
 const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escape = (text) => text.replace(/[&<>"']/g, (char) => ENTITIES[char]);
@@ -154,12 +190,13 @@ function render(source, file) {
   return out.join("\n");
 }
 
-const files = readdirSync(join(QA, "manual"))
+const sources = readdirSync(join(QA, "manual"))
   .filter((name) => name.endsWith(".md"))
-  .sort();
-const bodies = files.map((name) =>
-  render(readFileSync(join(QA, "manual", name), "utf8"), name.replace(/\W+/g, "")),
-);
+  .sort()
+  .map((name) => ({ name, text: readFileSync(join(QA, "manual", name), "utf8") }))
+  .filter(({ text }) => edition === "complete" || !text.includes("<!-- edition: complete -->"));
+const files = sources.map(({ name }) => name);
+const bodies = sources.map(({ name, text }) => render(forEdition(text), name.replace(/\W+/g, "")));
 
 const chapters = [...new Set(pages.map((page) => page.chapter))];
 const index = `<h1 id="index">Todas las direcciones</h1>
@@ -181,9 +218,9 @@ const contents = `<nav><h2>Contenido</h2><ol>${toc
 
 const logo = readFileSync(join(QA, "../brand/logo/guidesk-logo.svg"), "utf8");
 const css = readFileSync(join(QA, "build/print.css"), "utf8");
-const edition = new Intl.DateTimeFormat("es-CR", { dateStyle: "long", timeZone: "America/Costa_Rica" });
-const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Guidesk: guía de pruebas para socios</title><style>${css}</style></head><body>
-<div class="cover">${logo}<h1>Guía de pruebas para socios</h1><p>Todas las páginas, qué hace cada una, de dónde salen sus datos y cómo probarlas.</p><p class="edition">Ambiente de pruebas (staging) · ${edition.format(new Date())}</p>${contents}</div>
+const printedOn = new Intl.DateTimeFormat("es-CR", { dateStyle: "long", timeZone: "America/Costa_Rica" });
+const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Guidesk: guía de pruebas${edition === "complete" ? " (completa)" : " para socios"}</title><style>${css}</style></head><body>
+<div class="cover">${logo}<h1>Guía de pruebas${edition === "complete" ? "" : " para socios"}</h1><p>Todas las páginas, qué hace cada una, de dónde salen sus datos y cómo probarlas.${edition === "complete" ? " Edición completa, con el portal del equipo Guidesk." : ""}</p><p class="edition">Ambiente de pruebas (staging) · ${printedOn.format(new Date())}</p>${contents}</div>
 ${bodies.join("\n")}
 ${index}
 </body></html>`;
@@ -208,4 +245,4 @@ try {
 } finally {
   await browser.close();
 }
-console.log(`${output}: ${pages.length} pages of the product, ${files.length} source files`);
+console.log(`${output}: ${edition} edition, ${pages.length} pages of the product, ${files.length} source files`);
