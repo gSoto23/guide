@@ -72,6 +72,8 @@ export default function TextItemEditor({
   changeRef.current = onChange;
   const editor = useEditor({
     immediatelyRender: false,
+    // Its base rules are in globals.css: the CSP refuses the <style> element TipTap would add.
+    injectCSS: false,
     autofocus: autoFocus ? "end" : false,
     extensions: [
       StarterKit.configure({
