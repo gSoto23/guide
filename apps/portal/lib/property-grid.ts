@@ -16,11 +16,12 @@ export function guideUnfinished(item: Pick<PropertySummary, "guide">): boolean {
 /**
  * How many house photos load at once on Propiedades (spec 042 FR-013): the ones on the first
  * screen. The rest load only as they near the screen. The server can't see the window, so it goes
- * by the device the browser says it is, and takes the count every common window of that kind shows
- * whole, so nothing off screen loads at once:
+ * by the device the browser says it is, and takes the count those windows show whole:
  * - a phone (360 to 430 px wide) shows the first photo whole and the second whole or its top;
  * - a computer from 1280 px shows two rows of two (1280 × 800, 1366 × 768). From 1440 px the grid
  *   has three columns and shows nine; the five after the first four load once the page is laid out.
+ *   At 1024 × 768 the grid has one column beside the plan card and shows two, so two photos below
+ *   the edge load at once.
  */
 export const FIRST_SCREEN_PHOTOS = { phone: 2, computer: 4 } as const;
 
