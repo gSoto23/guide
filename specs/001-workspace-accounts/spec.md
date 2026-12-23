@@ -279,7 +279,8 @@ access within one minute; a user exports their data and receives a complete file
 - **FR-024**: At sign-in, the system MUST open the workspace the user used last. With no
   workspace, Guidesk staff go to Administración (also when they have a business access), a
   business access goes to its panel, and anyone else to Inicio's empty state, never to onboarding
-  *(spec 041 FR-010, 2026-12-22)*.
+  *(spec 041 FR-010, 2026-12-22)*. A workspace that already has a house opens Inicio, never
+  onboarding, even if it was never answered *(spec 041 FR-029, 2026-12-23)*.
 
 **Membership lifecycle and personal data**
 

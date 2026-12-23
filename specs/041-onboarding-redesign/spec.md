@@ -19,6 +19,7 @@ master administrator, who has no workspace, waited forever on Inicio and «Agreg
 | A | Onboarding gets its own frame and the drawn questions | 001 FR-005, FR-007; 015 portal shell (onboarding was inside it) |
 | B | An account with no workspace lands somewhere that works and never waits forever | 001 FR-024, edge case «Last workspace removed»; 029 FR-003 |
 | C | Twelve small fixes from the staging check of 2026-12-22 (findings 1 to 7 and 9 to 12; finding 8 is part B) | 004 US4 scenario 3; 018 calendar filters; 029 FR-004 welcome order; 032a FR-008 zone; 032a FR-014 house tabs; 035 FR-019 sign-out |
+| D | After sign-in, a workspace that already has houses opens Inicio, not the questions (added 2026-12-23) | 001 FR-024; 032a FR-004 |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -97,6 +98,29 @@ fixes.
 3. **Given** a business welcome at 1233 × 680, **When** it opens, **Then** «Empezar a validar» is
    in sight under the header and the menu marks «Validar».
 
+### User Story 4 - A host whose workspace has houses goes straight to Inicio (Priority: P1)
+
+Added 2026-12-23, approved by the founder that day («Sí, quítalas»). On staging the test host, owner
+of «Casas de prueba» with three houses, landed on «Cuéntanos de tus propiedades» after signing in,
+because `/start` asked everyone who never answered or skipped it; a partner invited to that
+workspace would too, and both of its buttons lead to creating a first house.
+
+**Independent Test**: Sign in as an owner whose workspace has a house and who never answered, and as
+an Administrador invited to it, and check that both land on Inicio with no answer saved for them.
+
+**Acceptance Scenarios**:
+
+1. **Given** an owner whose current workspace has a house that isn't removed, and who never
+   answered or skipped onboarding, **When** they sign in, **Then** they land on Inicio, and their
+   onboarding is still unanswered.
+2. **Given** an Administrador or invitado of a workspace with houses, **When** they open `/start`
+   or sign in, **Then** they land on Inicio.
+3. **Given** a new account whose workspace is empty, or has only removed houses, **When** they sign
+   in, **Then** they get the questions, as before; once answered or skipped, Inicio.
+4. **Given** the houses can't be read, **When** `/start` decides, **Then** it does as before: the
+   questions unless answered or skipped, never a blank screen or a loop.
+
+### Edge Cases
 
 - Staff WITH a workspace keep today's behavior: `/start` opens the host portal.
 - A workspace waiting for deletion is still a workspace: its notice stays as spec 038 FR-055 says.
@@ -212,6 +236,16 @@ fixes.
   on one line at 1024, 1233 and 1440 px (finding 11).
 - **FR-028**: Compras → Canjes with no redemptions on any day shown MUST say «Todavía no hay
   canjes.» once (finding 12).
+
+**Part D: after sign-in (founder, 2026-12-23)**
+
+- **FR-029**: `/start` MUST send someone with a workspace to Inicio when the workspace it opens
+  already has a house that isn't removed, whatever their role, even if they never answered or
+  skipped onboarding; it MUST NOT save an answer for them. With no house, it keeps the old way:
+  onboarding until answered or skipped, then Inicio. It reads the houses at the same time as the
+  answer and doesn't wait for them once the answer is known, so signing in is no slower; a read
+  that fails counts as no house. Staff and business accounts with no workspace go where FR-010
+  says, and onboarding opened by its address stays as it is.
 
 ### Key Entities
 

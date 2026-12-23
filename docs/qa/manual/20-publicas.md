@@ -76,7 +76,7 @@ No piden cuenta. Sirven para conocer Guidesk, entrar y crear la cuenta.
   - «Entrar con passkey» usa la huella, la cara o el PIN del equipo (solo si ya agregaste una passkey a tu cuenta).
   - O escribe «Tu correo» y toca «Enviarme un código».
   - Al terminar vas al inicio de tu cuenta, en el último espacio de trabajo que usaste.
-  - Si la cuenta es nueva, vas a «Cuéntanos de tus propiedades», las tres preguntas del comienzo. Están en la parte del anfitrión.
+  - Si la cuenta es nueva y su espacio de trabajo no tiene propiedades, vas a «Cuéntanos de tus propiedades», las tres preguntas del comienzo. Están en la parte del anfitrión. Si el espacio ya tiene alguna, vas al inicio.
   - Si la cuenta no tiene espacio de trabajo: la cuenta del equipo Guidesk va a la administración, una cuenta de comercio va a su panel y cualquier otra va al inicio, que ofrece «Crear espacio». <!-- complete -->
   - Si la cuenta no tiene espacio de trabajo: una cuenta de comercio va a su panel y cualquier otra va al inicio, que ofrece «Crear espacio». <!-- partners -->
   - Con `?to=admin`, al terminar vas a la administración. <!-- complete -->
