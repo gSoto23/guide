@@ -11,11 +11,13 @@
 import { spawn, spawnSync } from "node:child_process";
 import {
   appendFileSync,
+  closeSync,
+  ftruncateSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
-  statSync,
-  writeFileSync,
+  writeSync,
 } from "node:fs";
 import { join } from "node:path";
 
@@ -131,23 +133,37 @@ if (process.env.GITHUB_ACTIONS) {
   for (const secret of secrets) process.stdout.write(`::add-mask::${secret}\n`);
 }
 
-/** Replaces the token, in each of its forms, in every file under the report folders. */
+/**
+ * Replaces the token, in each of its forms, in every file under the report folders. Each file is
+ * read and rewritten through one descriptor, so it can't change between the two.
+ */
 function scrub(folder) {
   let entries;
   try {
-    entries = readdirSync(folder);
+    entries = readdirSync(folder, { withFileTypes: true });
   } catch {
     return;
   }
   for (const entry of entries) {
-    const path = join(folder, entry);
-    if (statSync(path).isDirectory()) {
+    const path = join(folder, entry.name);
+    if (entry.isDirectory()) {
       scrub(path);
       continue;
     }
-    const text = readFileSync(path, "utf8");
-    const clean = secrets.reduce((result, secret) => result.replaceAll(secret, "[removed]"), text);
-    if (clean !== text) writeFileSync(path, clean);
+    const file = openSync(path, "r+");
+    try {
+      const text = readFileSync(file, "utf8");
+      const clean = secrets.reduce(
+        (result, secret) => result.replaceAll(secret, "[removed]"),
+        text,
+      );
+      if (clean !== text) {
+        ftruncateSync(file, 0);
+        writeSync(file, clean, 0, "utf8");
+      }
+    } finally {
+      closeSync(file);
+    }
   }
 }
 
