@@ -3,7 +3,7 @@
 
 Es donde el anfitrión maneja sus casas. Pide cuenta.
 
-- **Menú en computadora:** a la izquierda están «Inicio», «Propiedades», «Calendario», «Preguntas», «Extras», «Ganancias», «Analítica» y «Ajustes». Al pie, siempre a la vista, están tu nombre con «Mi cuenta» y «Cerrar sesión». Si el menú no cabe en la pantalla, se desliza por detrás del pie, y al abrir una página deja su entrada a la vista, encima del pie.
+- **Menú en computadora:** a la izquierda están «Inicio», «Propiedades», «Calendario», «Preguntas», «Extras», «Ganancias», «Analítica» y «Ajustes». Al pie, siempre a la vista, están tu nombre con «Mi cuenta» y «Cerrar sesión». Si el menú no cabe en la pantalla, se desliza por detrás del pie, y al abrir una página su opción del menú queda a la vista, encima del pie.
 - **Menú en teléfono:** abajo están «Inicio», «Propiedades», «Calendario» y «Más». En «Más» está el resto, y al final «Mi cuenta» y «Cerrar sesión».
 - **Al lado de «Extras»** sale un número: los pedidos que esperan respuesta en todo el espacio. Sin pedidos, no sale.
 - **Arriba está el espacio de trabajo.** Tócalo y elige «Casas de prueba». Ahí están las casas de prueba.
