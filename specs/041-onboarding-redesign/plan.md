@@ -74,9 +74,11 @@ AA, Spanish and English
 |---|---|---|
 | Waiver of audit item G-13 (LCP ≤ 2.5 s) on four Lighthouse URLs: `/es/home`, `/es/properties`, `/es/properties/new` and a house's `/guide`. They keep CLS, TBT and accessibility; the other seven URLs keep every check. Waived by the founder on 2026-12-22 (below). | CI's Lighthouse job runs no API, so on these pages it can only score what shows when the account fails to load. Before this spec that was the shell's first paint, about 1.2 s; now it is FR-015's retry message, about 3.0–3.5 s. Signed in, with the API, the real pages take 3.0–3.5 s on `main` and on this spec alike (performance.md §6.2). | Showing the retry above the page instead of in its place still made it the LCP, at 3.1–3.3 s. A stub that answers only `/me` made each page's own error or the workspace name the LCP, at 3.0–3.4 s. A stub that holds `/me` open keeps the number green but measures nothing a host sees. Raising the budget is the founder's call, and the target stays. |
 
-**Spec 042 ends the waiver for three of the four pages.** Inicio, Nueva propiedad and the guide
-editor are now measured signed in, LCP included, in their own CI job. Propiedades keeps the
-waiver until the founder decides (performance.md §6.2). `lighthouserc.json` keeps the four pages
+**Spec 042 measures the four pages signed in.** In their own CI job, Inicio, Nueva propiedad and
+the guide editor must arrive with their heading in the server's HTML and have their first paint
+within 2.5 s. Their simulated LCP is a warning under the founder's waiver of 2026-12-22 (spec
+042's Complexity Tracking), until the work that cuts the host pages' scripts lands. Propiedades
+keeps this waiver until the founder decides (performance.md §6.2). `lighthouserc.json` keeps the four pages
 as here, so their TBT stays checked without the API; signed in it is a warning (spec 042's
 Complexity Tracking).
 

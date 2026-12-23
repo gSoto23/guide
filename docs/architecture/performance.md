@@ -27,7 +27,7 @@ leave with them (§6.1).
 | Guest guide | Initial page weight with above-the-fold images | ≤ 500 KB, excluding lazy-loaded media and the map frame |
 | Host portal, provider panel, admin portal | LCP and INP | ≤ 2.5 s and ≤ 200 ms at p75 on mobile |
 | Host portal, provider panel, admin portal | Initial JavaScript | ≤ 175 KB gzip per route (`bundle:check`); editor routes 130 KB. Raised from 150 KB on 2026-11-23 because React and Next.js alone take about 133 KB |
-| Every app in Lighthouse CI | Lab thresholds, median of 3 runs | LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, accessibility ≥ 0.95. Four host pages are also measured signed in (§6.2): their TBT is checked without the API and is only a warning signed in, and Propiedades' LCP is not checked until the founder decides (§6.2) |
+| Every app in Lighthouse CI | Lab thresholds, median of 3 runs | LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, accessibility ≥ 0.95. Four host pages are also measured signed in (§6.2): their TBT is checked without the API and is only a warning signed in; signed in, their LCP is a warning, and Inicio, «Agregar propiedad» and the guide editor are held to their first paint and to their heading in the server's HTML instead, under the founder's waivers (§6.2) |
 | API (excluding LLM calls) | Latency | p95 ≤ 300 ms, p99 ≤ 1 s |
 | API | Code validation (P2) | p95 ≤ 300 ms |
 | API | Purchase registration (P3), without the photo upload | p95 ≤ 500 ms |
@@ -258,8 +258,8 @@ interleaved runs, so both sides share the load.
 **Propiedades' exception.** The founder approved a temporary exception for these four pages on
 2026-12-22, through the coordinator. Asked «¿Publico ahora con la excepción temporal de velocidad
 para esas cuatro páginas, o prefieres arreglar primero la velocidad?», the founder answered «Sí,
-publica». Spec 042 ends it for Inicio, «Agregar propiedad» and the guide editor, whose LCP passes
-signed in.
+publica». Spec 042 measures the four pages signed in; Inicio, «Agregar propiedad» and the guide
+editor have their own waiver since (below).
 
 Propiedades still misses 2.5 s in the simulation, so `lighthouserc.signed-in.json` does not enforce
 its LCP until the founder decides. It keeps CLS and accessibility; its TBT is a warning, as on the
@@ -310,10 +310,44 @@ swung by up to 900 ms on both sides.
 So `lighthouserc.signed-in.json` shows TBT as a warning at 200 ms (median of 3), under
 the founder's waiver of 2026-12-22 (spec 042's Complexity Tracking). `lighthouserc.json` still checks TBT on the four
 pages without the API, as before spec 042. After the checked runs, the script prints each run's
-CPU benchmark, long tasks and costliest scripts, in the log and the run's summary; nothing in that
-step can fail the job. The exception ends when the separate work that cuts the host pages' scripts
+LCP element, how many µs after the first paint it was painted, the server's answer time, whether
+the page arrived drawn on the server, the CPU benchmark, long tasks and costliest scripts, in the
+log and the run's summary; nothing in that step can fail the job. The exception ends when the separate work that cuts the host pages' scripts
 brings them under 200 ms on CI's runner. A change of CPU slowdown would be a change of method, the
 founder's decision.
+
+**The LCP of Inicio, «Agregar propiedad» and the guide editor (spec 042 FR-014, FR-015).** Each
+page's LCP is a heading drawn on the server, and the server's read came in time in every CI run.
+Lighthouse's simulation estimates a text LCP painted at the same microsecond as the first paint
+from the first paint's requests: 0.9–1.2 s. One painted later, even by 1 µs, is estimated from
+everything that finished before it, scripts included. On PR 153's CI run the editor's heading came
+1 µs after the first paint in two of three runs, which measured 3.55 s and 4.57 s against 0.97 s.
+Saved local loads, scored with the heading moved 1 µs:
+
+| Page | As it came (0 µs) | Heading 1 µs later |
+|---|---|---|
+| The guide editor, thumbnails as before | 0.94–1.13 s | 4.22–5.86 s |
+| The guide editor, thumbnails lazy and low priority | 0.93–1.25 s | 3.23–3.65 s |
+| The guide editor, no photos or video at all | — | 2.79–2.93 s |
+| Inicio | 0.94–1.01 s | 2.93–3.01 s |
+| «Agregar propiedad» (no photos) | 0.94–0.96 s | 2.62–2.79 s |
+
+Chrome had raised some of the editor's 48 px thumbnails to high priority. They now load lazily at
+low priority (FR-014), which helps a phone and cuts 1–2 s from that case, but no change to the
+photos passes it: the page's scripts alone cost 2.8–2.9 s there. With DevTools throttling, which
+measures the page on the machine, the three pages' LCP medians are 1.85, 1.84 and 2.04 s (5 runs
+each, local, with the thumbnail change).
+
+The founder approved on 2026-12-22, through the coordinator («Sí, publica así»), that the three
+pages' simulated LCP be a warning at 2.5 s in the signed-in job. Two checks block in its place:
+- first contentful paint ≤ 2.5 s, the median of three runs;
+- the page's heading in the HTML the server sends, signed in. Before each page's runs, the cookie
+  script fetches the page with the session cookie and looks for «Inicio», «Nueva propiedad» or
+  «{house} · Guía» as the server draws them. A page whose read gave up arrives as the loading
+  skeleton, which has no heading, and the job fails.
+
+CLS, accessibility, the runs and the 1 s server read deadline are unchanged. The exception ends
+when the separate work that cuts the host pages' scripts lands, as for TBT and Propiedades.
 
 ## 7. Resilience and degraded modes
 

@@ -17,7 +17,7 @@ calendar's old saved-filter key.
 
 | Part | What changes | Older requirements it changes |
 |---|---|---|
-| A | A signed-in Lighthouse check in CI on Inicio, Propiedades, Nueva propiedad and a house's guide editor; the four pages under 2.5 s; spec 041's waiver removed | 041 Complexity Tracking (G-13 waiver); performance.md §6.2 |
+| A | A signed-in Lighthouse check in CI on Inicio, Propiedades, Nueva propiedad and a house's guide editor; the pages drawn on the server, with their heading in the server's HTML and their first paint under 2.5 s; their simulated LCP a warning under the founder's waivers (FR-003, FR-015) | 041 Complexity Tracking (G-13 waiver); performance.md §6.2 |
 | B | The public home's «Ver una guía de ejemplo» opens in the page's language | 014 US1 (the home's example link); 039 D2 |
 | C | The sidebar shows the current page's entry on a short window | 041 FR-017 (the sticky foot) |
 | D | The calendar's old saved-filter key is removed from the device | 041 FR-020 |
@@ -33,14 +33,18 @@ with real data, these pages take 3.3–5.4 s.
 **Why this priority**: These are the pages a host opens most; the founder waived their target in
 #152 only until this measurement and fix exist.
 
-**Independent Test**: Run the signed-in Lighthouse check against a seeded local stack: each of the
-four pages has LCP ≤ 2.5 s, CLS ≤ 0.1 and accessibility ≥ 0.95. Their TBT ≤ 200 ms is checked
-without the API, as on `main` (FR-003).
+**Independent Test**: Run the signed-in Lighthouse check against a seeded local stack: Inicio,
+«Agregar propiedad» and the guide editor arrive with their heading in the server's HTML and have
+FCP ≤ 2.5 s; the four pages have CLS ≤ 0.1 and accessibility ≥ 0.95, and their simulated LCP shows
+as a warning at 2.5 s under the founder's waivers. Their TBT ≤ 200 ms is checked without the API,
+as on `main` (FR-003, FR-015).
 
 **Acceptance Scenarios**:
 
 1. **Given** a seeded host signed in, **When** Lighthouse opens each of the four pages, **Then**
-   each passes the same four assertions as the other portal pages, with no exception.
+   Inicio, «Agregar propiedad» and the guide editor arrive with their heading and pass FCP, CLS and
+   accessibility, Propiedades passes CLS and accessibility, and LCP and TBT show as warnings under
+   the founder's waivers (FR-003).
 2. **Given** a host of one workspace, **When** a page is drawn with their data, **Then** no other
    account can ever receive that data: nothing is cached between requests or accounts.
 3. **Given** the API is slow or fails while the page is drawn, **When** the host opens the page,
@@ -100,21 +104,25 @@ bottom is above the foot's fade.
 
 - **FR-001**: CI MUST run a signed-in Lighthouse check on `/es/home`, `/es/properties`,
   `/es/properties/new` and the guide editor of the seed's fullest house, against a freshly migrated
-  and seeded database with synthetic accounts only, with LCP ≤ 2500 ms, CLS ≤ 0.1 and
-  accessibility ≥ 0.95, and TBT ≤ 200 ms shown as a warning (FR-003).
+  and seeded database with synthetic accounts only, with CLS ≤ 0.1, accessibility ≥ 0.95 and, on
+  all but Propiedades, FCP ≤ 2500 ms; LCP ≤ 2500 ms and TBT ≤ 200 ms show as warnings (FR-003).
 - **FR-002**: The check MUST sign in by the email code (Mailpit), never with a stored session or
   real account, and wait until the seed's photos are ready before measuring.
-- **FR-003**: The signed-in check MUST check LCP, CLS and accessibility on the four pages, except
-  Propiedades' LCP: it stays under the founder's waiver of 2026-12-22 (spec 041's Complexity
-  Tracking) until the founder decides. Its simulated LCP MUST still show as a warning at 2.5 s, and
-  the job MUST run it five more times with DevTools throttling, reporting the values and their
-  spread without ever failing the job. Total blocking time MUST show as a warning at 200 ms in the
-  signed-in check, under the founder's waiver of 2026-12-22 (Complexity Tracking). `lighthouserc.json` MUST keep the
-  four URLs as on `main`, checking their TBT, CLS and accessibility without the API. The job MUST
-  print each run's CPU benchmark, long tasks and costliest scripts, without ever failing the job.
-  performance.md §6.2 and spec 041's waiver MUST record which pages the LCP exception ended for.
-  The job MUST use fixed Lighthouse versions and the median of at least three runs, and its real
-  duration is reported.
+- **FR-003**: The signed-in check MUST check CLS and accessibility on the four pages, and first
+  contentful paint ≤ 2.5 s on Inicio, «Agregar propiedad» and the guide editor. Their simulated LCP
+  MUST show as a warning at 2.5 s, under the founder's waiver of 2026-12-22 (Complexity Tracking;
+  FR-014 gives the cause), with FR-015 blocking in its place. Propiedades' LCP stays under the
+  founder's earlier waiver of the same day (spec 041's Complexity Tracking): its simulated LCP
+  MUST show as a warning at 2.5 s, and the job MUST run it five more times with DevTools
+  throttling, reporting the values and their spread without ever failing the job. Total blocking
+  time MUST show as a warning at 200 ms in the signed-in check, under the founder's waiver of
+  2026-12-22 (Complexity Tracking). `lighthouserc.json` MUST keep the four URLs as on `main`,
+  checking their TBT, CLS and accessibility without the API. The job MUST print, for each run, the
+  LCP element and how many µs after the first paint it was painted, the server's answer time and
+  whether the page arrived drawn on the server, the CPU benchmark, long tasks and costliest
+  scripts, without ever failing the job. performance.md §6.2 and spec 041's waiver MUST record
+  which exception each page keeps. The job MUST use fixed Lighthouse versions and the median of at
+  least three runs, and its real duration is reported.
 - **FR-004**: The fix MUST NOT redesign the pages, lower the limit, or cache one account's data
   where another could read it. Only changes that make a page faster for a person count: nothing may
   hide, delay or shrink a page's photo so that Lighthouse picks another element. Propiedades gets
@@ -157,6 +165,26 @@ bottom is above the foot's fade.
   chose this on 2026-12-22, since what a person sees comes first: the photo arrives 0.8–1.1 s
   sooner on a throttled connection, while the simulated LCP, only a warning on that page, and the
   first paint each get 0.1–0.2 s slower (performance.md §6.2).
+- **FR-014**: The guide editor's block thumbnails (48 px, decorative) MUST load lazily at low
+  priority, in the photo's smallest stored size (640 px). Cause, from CI's reports of 2026-12-23:
+  the editor's LCP is its heading, drawn on the server in every run, with the server's read in
+  time. Lighthouse's simulation estimates a heading painted at the same microsecond as the first
+  paint from the first paint's requests (0.9–1.2 s), and one painted later, even by 1 µs, from
+  everything that finished before it. In two of three CI runs it was 1 µs later: 3.55 s and
+  4.57 s, with 3 and 4 thumbnails raised to high priority. Locally, with the LCP moved 1 µs, the
+  page measures 2.8–2.9 s even with no photos or video at all. The heading stays the largest
+  element, so nothing hides it from Lighthouse (FR-004).
+- **FR-015**: The signed-in job MUST fail when Inicio, «Agregar propiedad» or the guide editor
+  arrives without its heading in the HTML the server sends. The check fetches each page itself,
+  signed in with the session cookie, before Lighthouse's runs of that page, and looks for the
+  heading as the server draws it with the host's data: «Inicio», «Nueva propiedad» and
+  «{house} · Guía». It reads the response, not the page after its scripts: a page whose server
+  read gave up arrives as the loading skeleton, which has no heading. This and FCP (FR-003) block
+  while the founder's waiver keeps the three pages' LCP a warning. Shown locally on 2026-12-22
+  with the whole job: with the server read pointed at a port that never answers, the three pages
+  arrived without their heading and the job failed, though every Lighthouse assertion passed (the
+  skeleton's first paint stayed at 0.94–1.26 s); on the normal build the three headings were there
+  and the job passed.
 
 **Part B: the example guide's language**
 
@@ -183,9 +211,11 @@ bottom is above the foot's fade.
 
 ### Measurable Outcomes
 
-- **SC-001**: Inicio's, «Agregar propiedad»'s and the guide editor's signed-in LCP is ≤ 2.5 s in
-  CI, three runs each. Propiedades' is measured and reported, and checked once the founder decides
-  (FR-003).
+- **SC-001**: Inicio, «Agregar propiedad» and the guide editor arrive with their heading in the
+  server's HTML and have a signed-in FCP ≤ 2.5 s in CI, three runs each. Their LCP and
+  Propiedades' are measured and shown as warnings until the founder's waivers end (FR-003,
+  FR-015). With DevTools throttling, locally, the three pages' LCP medians are 1.85, 1.84 and
+  2.04 s (5 runs each, 2026-12-22).
 - **SC-002**: From `/es` and `/en`, the example guide opens in that language from a browser set to
   the other one.
 - **SC-003**: At 1280 × 750 and 1024 × 640, admin «Usuarios»'s entry is fully above the foot.

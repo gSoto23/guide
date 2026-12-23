@@ -13,7 +13,7 @@
 - [x] T003 [US1] `.github/workflows/ci.yml`: the `performance-signed-in` job, with Postgres and
   Mailpit services, throwaway keys, and Lighthouse and Chrome at fixed versions (FR-001, FR-003)
 - [x] T004 [US1] `lighthouserc.json` keeps the four URLs as on `main`: TBT, CLS and accessibility
-  without the API, LCP checked in the signed-in job instead (FR-003)
+  without the API, LCP measured in the signed-in job instead (FR-003)
 - [x] T005 [US1] `docs/architecture/performance.md` §6 and §6.2,
   `docs/plans/commission-network-implementation.md` §2.5 and spec 041's Complexity Tracking: the
   exception ends where a page passes, with the job's real duration (FR-003). The job took
@@ -95,3 +95,17 @@
   founder's waiver, the four pages stay in `lighthouserc.json` as on `main`, and
   `scripts/perf-signed-in.mjs` prints each run's CPU benchmark, long tasks and costliest scripts,
   report-only (FR-003)
+- [x] T030 [US1] The guide editor's block thumbnails load lazily at low priority
+  (`components/guide/builder/block-list.tsx`), with a unit test in `test/guide-builder.test.ts`,
+  and each run's line also prints the LCP element, its µs after the first paint, the server's
+  answer time and whether the page arrived drawn on the server (FR-003, FR-014). Lighthouse's
+  saved artifacts of the editor were scored as they are and with the LCP moved 1 µs later, before
+  and after the change; the four values go to the coordinator
+- [x] T031 [US1] Under the founder's waiver of 2026-12-22, the simulated LCP of Inicio, «Agregar
+  propiedad» and the guide editor is a warning in `lighthouserc.signed-in.json`, and two checks
+  block there instead: FCP ≤ 2.5 s (median of three runs), and each page's heading in the HTML the
+  server sends, signed in, fetched by `scripts/perf-signed-in-cookie.cjs` before that page's runs
+  and checked by `scripts/perf-signed-in.mjs` (FR-003, FR-015). Shown locally: the job fails with
+  the server read pointed at a port that never answers, and passes on the normal build; the
+  thumbnail change was measured with DevTools throttling too (Inicio, «Agregar propiedad» and the
+  editor: medians 1.85, 1.84 and 2.04 s, 5 runs each)

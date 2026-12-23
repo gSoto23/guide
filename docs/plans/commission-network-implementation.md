@@ -127,10 +127,15 @@ The UI plan §8.2 budgets apply to every spec:
   are measured by their own job, `performance-signed-in`, signed in against a seeded API
   ([performance §6.2](../architecture/performance.md#62-the-signed-in-check-and-propiedades-exception)).
   The pages now draw their first data on the server. Inicio, «Agregar propiedad» and the guide
-  editor pass LCP, CLS and accessibility signed in. The portal's job still checks the four pages'
-  TBT without the API.
-  - **Open:** Propiedades is at 2.99 s in Lighthouse's simulation and 1.9–2.0 s on a throttled
-    connection. Its LCP stays unchecked, under the founder's waiver in spec 041's Complexity
+  editor must arrive with their heading in the server's HTML and pass first contentful paint, CLS
+  and accessibility signed in. The portal's job still checks the four pages' TBT without the API.
+  - **Open:** those three pages' simulated LCP is a warning, under the founder's waiver of
+    2026-12-22. A heading painted even 1 µs after the first paint is estimated from everything
+    before it: 2.6–3.7 s locally, and over 2.5 s on the scripts alone. With DevTools throttling the
+    pages are at 1.85, 1.84 and 2.04 s (local medians). It ends when the work that cuts the host
+    pages' scripts lands.
+  - **Open:** Propiedades is at 3.1–3.2 s in Lighthouse's simulation and 1.9–2.3 s with DevTools
+    throttling (on CI: 3.20 s and 2.16–2.17 s, medians). Its LCP stays unchecked, under the founder's waiver in spec 041's Complexity
     Tracking, until the founder decides. The target is not lowered; any change to it or to the
     method is the founder's decision. §13's definition of done waits on that decision.
   - **Open:** signed in, on CI's runner, the four pages block for 201–1271 ms per run, with or
