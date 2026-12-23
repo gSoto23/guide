@@ -198,6 +198,83 @@ describe("the block editor (spec 032b US1, T009)", () => {
     expect(html).not.toContain("No aplica");
     expect(html).not.toContain("Quitar foto");
   });
+
+  it("fits photos, step photos and videos to the card with a rule, never a style attribute", () => {
+    // The editor arrives drawn by the server (spec 042), and the CSP refuses style attributes in
+    // that HTML: the browser would draw a 1600 px photo at 1600 px and the page would scroll.
+    const media = (id: string, kind: "image" | "video") => ({
+      id,
+      kind,
+      status: "ready",
+      rejectReason: null,
+      width: 1600,
+      height: 1200,
+      durationMs: kind === "video" ? 6000 : null,
+      videoCodec: kind === "video" ? "h264" : null,
+      bytes: 1,
+      urls:
+        kind === "video"
+          ? { original: "https://media.test/v.mp4" }
+          : { small: "https://media.test/s.webp" },
+    });
+    const text = (...lines: string[]) => ({
+      es: {
+        doc: {
+          type: "doc",
+          content: lines.map((line) => ({
+            type: "paragraph",
+            content: [{ type: "text", text: line }],
+          })),
+        },
+        origin: "host",
+        state: "current",
+        pendingReason: null,
+      },
+    });
+    const item = (id: string, kind: string, extra: object) => ({
+      id,
+      kind,
+      position: 0,
+      source: "manual",
+      sourceDetail: null,
+      reviewed: true,
+      sourceLanguage: "es",
+      topics: [],
+      factKey: null,
+      media: null,
+      recommendation: null,
+      texts: {},
+      sharedBlockId: null,
+      ...extra,
+    });
+    const view = {
+      ...VIEW,
+      sections: VIEW.sections.map((block) =>
+        block.id === "s-arrival"
+          ? {
+              ...block,
+              items: [
+                item("i-photo", "image", {
+                  media: media("m-photo", "image"),
+                  texts: text("Entrada"),
+                }),
+                item("i-video", "video", { media: media("m-video", "video") }),
+                item("i-step", "step", {
+                  media: media("m-step", "image"),
+                  texts: text("La puerta azul", "Al fondo del jardín"),
+                }),
+              ],
+            }
+          : block,
+      ),
+    } as unknown as GuideView;
+    for (const canEdit of [true, false]) {
+      const html = editor({ ...view, canEdit }, "s-arrival");
+      expect(html.match(/class="content-item-media"/g), `canEdit ${canEdit}`).toHaveLength(3);
+      expect(html, `canEdit ${canEdit}`).not.toMatch(/\sstyle="/);
+      expect(list({ ...view, canEdit })).not.toMatch(/\sstyle="/);
+    }
+  });
 });
 
 describe("«Más» (spec 032b US5)", () => {

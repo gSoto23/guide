@@ -250,6 +250,10 @@ describe("Inicio (spec 032a US1, T014; spec 038 US2)", () => {
     expect(strip).toContain("home-bar-block");
     expect(strip).toContain("Sin estadías");
     expect(strip).toContain('href="/es/calendar">Ver 2 casas más en Calendario</a>');
+    // Inicio arrives drawn by the server (spec 042), where the CSP refuses style attributes: each
+    // bar is placed by classes, each day by the stylesheet.
+    expect(strip).toMatch(/<li class="strip-from-1 strip-to-\d+"><a class="home-bar/);
+    expect(render(OWNER)).not.toMatch(/\sstyle="/);
   });
 
   it("shows each house with its photo, its guide's state and who is in it", () => {
@@ -347,12 +351,10 @@ describe("Inicio's days (spec 038 US2)", () => {
       ],
       "2026-12-11",
     );
-    expect(
-      bars.map(({ stay: { stayId }, start, end, lane }) => [stayId, start, end, lane]),
-    ).toEqual([
-      ["before", 1, 4, 1],
-      ["after", 4, 9, 1],
-      ["long", 19, 29, 1],
+    expect(bars.map(({ stay: { stayId }, start, end }) => [stayId, start, end])).toEqual([
+      ["before", 1, 4],
+      ["after", 4, 9],
+      ["long", 19, 29],
     ]);
     expect(bars.map(({ cutStart, cutEnd }) => [cutStart, cutEnd])).toEqual([
       [true, false],
@@ -361,12 +363,16 @@ describe("Inicio's days (spec 038 US2)", () => {
     ]);
   });
 
-  it("puts stays that overlap on lanes of their own", () => {
+  it("gives the bars by arrival, so the strip's grid puts stays that overlap on rows of their own", () => {
+    // The grid packs each bar on the first row where it fits, in this order (globals.css).
     const bars = stripBars(
-      [booking("a", "2026-12-11", "2026-12-15"), booking("b", "2026-12-13", "2026-12-16")],
+      [booking("b", "2026-12-13", "2026-12-16"), booking("a", "2026-12-11", "2026-12-15")],
       "2026-12-11",
     );
-    expect(bars.map((bar) => bar.lane)).toEqual([1, 2]);
+    expect(bars.map(({ stay: { stayId }, start, end }) => [stayId, start, end])).toEqual([
+      ["a", 1, 11],
+      ["b", 5, 13],
+    ]);
   });
 
   it("says when a request expires in its house's time zone", () => {

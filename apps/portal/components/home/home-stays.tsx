@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import type { HomeStay, HomeSummary } from "@guidesk/contracts";
 import { startWithCapital, stripBars, stripDays, weekdayAndDay } from "@/lib/home";
@@ -117,7 +116,6 @@ export function HomeStrip({
                 <span
                   key={day.date}
                   className={index === 0 ? "home-strip-day home-strip-today" : "home-strip-day"}
-                  style={{ gridColumn: `${index * 2 + 1} / span 2` }}
                 >
                   {day.initial}
                   <b>{day.number}</b>
@@ -140,12 +138,10 @@ export function HomeStrip({
                   ]
                     .filter(Boolean)
                     .join(" · ");
-                  const style: CSSProperties = {
-                    gridColumn: `${bar.start} / ${bar.end}`,
-                    gridRow: bar.lane,
-                  };
                   return (
-                    <li key={stay.stayId} style={style}>
+                    // Classes, not a style attribute: the page arrives drawn by the server (spec
+                    // 042), and the CSP refuses style attributes in that HTML.
+                    <li key={stay.stayId} className={`strip-from-${bar.start} strip-to-${bar.end}`}>
                       <Link
                         className={[
                           "home-bar",
