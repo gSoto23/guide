@@ -8,7 +8,8 @@
 // For the pages scripts/perf-signed-in.mjs lists in PERF_HTML_CHECKS, it then fetches the page
 // itself, signed in, and notes whether the HTML the server sends holds the page's heading (spec 042
 // FR-015). Without the host's data the page arrives as the loading skeleton, which has no heading.
-// The note holds the path, the status, the size and the result, never the page or the cookie.
+// The note holds the path and the result, picked from fixed words, never the page, the cookie or
+// anything else read from the response.
 const { appendFileSync } = require("node:fs");
 
 module.exports = async (browser, { url }) => {
@@ -40,7 +41,15 @@ module.exports = async (browser, { url }) => {
   } catch {
     // No answer: noted as a page without its heading.
   }
-  const drawn = status === 200 && html.includes(heading);
-  const note = { page, status, kb: Math.round(html.length / 1024), heading: drawn };
-  appendFileSync(checks.file, `${JSON.stringify(note)}\n`);
+  const result =
+    status === 0
+      ? "no answer"
+      : status >= 300 && status < 400
+        ? "redirect"
+        : status !== 200
+          ? "error status"
+          : html.includes(heading)
+            ? "heading"
+            : "no heading";
+  appendFileSync(checks.file, `${JSON.stringify({ page, result })}\n`);
 };

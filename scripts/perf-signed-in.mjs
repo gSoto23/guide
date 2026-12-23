@@ -216,14 +216,21 @@ function headingReport() {
   } catch {
     // Nothing noted: every page counts as not checked.
   }
+  /** Why a page failed, by the cookie script's result. */
+  const reasons = {
+    "no heading": "HTTP 200",
+    redirect: "a redirect",
+    "error status": "an error status",
+    "no answer": "no answer within 30 s",
+  };
   let passed = true;
   const lines = Object.keys(HEADINGS).map((page) => {
     const path = page.replace(/[0-9a-f-]{36}/, "{id}");
     const note = notes.find((candidate) => candidate.page === page);
-    if (!note?.heading) passed = false;
+    if (note?.result !== "heading") passed = false;
     if (!note) return `${path}: not checked`;
-    const found = note.heading ? "heading in the HTML" : "no heading in the HTML";
-    return `${path}: ${found} (HTTP ${note.status}, ${note.kb} KB)`;
+    if (note.result === "heading") return `${path}: heading in the HTML`;
+    return `${path}: no heading in the HTML (${reasons[note.result] ?? note.result})`;
   });
   const text = `The server's HTML, signed in (spec 042 FR-015):\n${lines.join("\n")}\n`;
   process.stdout.write(text);
