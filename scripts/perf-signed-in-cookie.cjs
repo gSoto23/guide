@@ -15,7 +15,7 @@
 const { appendFileSync } = require("node:fs");
 
 /** An element's style attribute, as the server would send one. */
-const STYLE_ATTRIBUTE = /<[a-z][^>]*\sstyle=/i;
+const STYLE_ATTRIBUTE = /\sstyle="/;
 
 module.exports = async (browser, { url }) => {
   const { PERF_COOKIE_NAME: name, PERF_COOKIE_VALUE: value } = process.env;
