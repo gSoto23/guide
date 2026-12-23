@@ -148,6 +148,15 @@ describe("the guide builder's block list (spec 032b US1, T009)", () => {
     );
   });
 
+  it("loads each thumbnail in its smallest size, lazily and at low priority (spec 042 FR-014)", () => {
+    const img = list(VIEW).match(/<img [^>]*>/g) ?? [];
+    expect(img).toHaveLength(1);
+    expect(img[0]).toContain('src="https://media.test/s.webp"');
+    expect(img[0]).toContain('alt=""');
+    expect(img[0]).toContain('loading="lazy"');
+    expect(img[0]).toMatch(/fetchpriority="low"/i);
+  });
+
   it("is read-only for an invitado: no handles and no new block", () => {
     const html = list({ ...VIEW, canEdit: false });
     expect(html).not.toContain("drag-handle");

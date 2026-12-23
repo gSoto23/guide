@@ -15,7 +15,10 @@ import { useWorkspace } from "@/lib/use-workspace";
 /** «Bienvenida y check-in»: always first, never moved, hidden or shared (spec 032b R3). */
 export const FIXED_KIND = "arrival";
 
-/** The block's photo, else its first photo, as a small thumbnail (spec 032b R2). */
+/**
+ * The block's photo, else its first photo, as a small thumbnail (spec 032b R2): its smallest stored
+ * size, 640 px on the long side.
+ */
 function thumbnailOf(section: SectionView): string | null {
   const media =
     section.cover ?? section.items.find((item) => item.kind === "image" && item.media)?.media;
@@ -156,8 +159,17 @@ export function BlockList({
         >
           <span className="block-thumb" aria-hidden="true">
             {thumbnail ? (
-              // A signed URL that expires, shown as a plain image.
-              <img src={thumbnail} alt="" width={48} height={48} />
+              // A signed URL that expires, shown as a plain image. Decorative and 48 px, so it
+              // waits for the page's layout and never competes with its scripts (spec 042 FR-014).
+              <img
+                src={thumbnail}
+                alt=""
+                width={48}
+                height={48}
+                loading="lazy"
+                decoding="async"
+                fetchPriority="low"
+              />
             ) : (
               <Icon data={sectionIconData(section.kind)} />
             )}
