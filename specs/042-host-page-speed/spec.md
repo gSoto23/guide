@@ -145,6 +145,14 @@ bottom is above the foot's fade.
   restored from the browser's history loads again.
 - **FR-009**: The server's read MUST NOT sign anyone out or shorten a session, including when the API
   renews the session on that read.
+- **FR-013**: On Propiedades, the house photos on the first screen MUST load at once, the first of
+  them at high priority; every other photo loads as it nears the screen. The server can't see the
+  window, so it picks the count by the device the browser reports (`Sec-CH-UA-Mobile`, else "Mobi"
+  in the user agent): 2 on a phone and 4 on a computer, the photos every common window of that kind
+  shows whole; with no hint, a phone's. A house without a photo keeps its band. The coordinator
+  chose this on 2026-12-22, since what a person sees comes first: the photo arrives 0.8–1.1 s
+  sooner on a throttled connection, while the simulated LCP, only a warning on that page, and the
+  first paint each get 0.1–0.2 s slower (performance.md §6.2).
 
 **Part B: the example guide's language**
 

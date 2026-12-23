@@ -229,28 +229,30 @@ budget is checked on the median of three runs.
 
 The pages draw their first data on the server with the request's own session (spec 042 FR-006),
 so the content arrives with the page. Measured locally on 2026-12-22, signed in, with Lighthouse's
-simulated throttling (LCP, median of 3 runs):
+simulated throttling (LCP, median of 5 runs; `main` median of 3):
 
 | Page | `main` at 2ca2fce1 | Spec 042 |
 |---|---|---|
-| Inicio | 3.58 s | 0.97 s |
-| Propiedades | 3.70 s | 2.99 s |
-| «Agregar propiedad» | 3.32 s | 0.95 s |
-| The guide editor | 5.35 s | 1.14 s |
+| Inicio | 3.58 s | 0.95 s |
+| Propiedades | 3.70 s | 3.22 s |
+| «Agregar propiedad» | 3.32 s | 0.94 s |
+| The guide editor | 5.35 s | 1.04 s |
 
-The same pages with DevTools throttling, which measures real time on the machine (median of 3).
-"Before" is the same build with the page request sent without the session, so the page loads as on
-`main`:
+The same pages with DevTools throttling, which measures real time on the machine (median of 5;
+"Before" median of 3). "Before" is a build of this branch with the page request sent without the
+session, so the page loads as on `main`:
 
 | Page | Before | Spec 042 |
 |---|---|---|
-| Inicio | 4.23 s | 1.92 s |
-| Propiedades | 4.66 s¹ | 2.99 s |
-| «Agregar propiedad» | 3.85 s | 1.87 s |
-| The guide editor | 4.58 s | 2.29 s |
+| Inicio | 4.23 s | 1.87 s |
+| Propiedades | 4.66 s | 1.94 s |
+| «Agregar propiedad» | 3.85 s | 1.84 s |
+| The guide editor | 4.58 s | 2.21 s |
 
-¹ Measured on a test build that loaded the on-screen photos at once (below); Propiedades' largest
-element is its first photo, so its "before" may differ a little on this branch's code.
+DevTools throttling counts the machine's own load: later in the same session, with the machine
+busy, the three pages that spec 042 FR-013 doesn't touch measured medians of 2.06–2.73 s with the
+same code, and total blocking time rose from about 15 ms to 60–120 ms. The comparisons below are
+interleaved runs, so both sides share the load.
 
 **Propiedades' exception.** The founder approved a temporary exception for these four pages on
 2026-12-22, through the coordinator. Asked «¿Publico ahora con la excepción temporal de velocidad
@@ -266,22 +268,34 @@ without failing the job:
   It prints the five values, their median and spread, and the minutes this took, in the log and the
   run's summary, and keeps those reports under `devtools/` in the uploaded folder. Nothing in that
   step can fail the job. It gives the founder numbers from CI's own runners before any change of
-  method. Its largest element is the
-first house photo. That photo paints one frame after the first paint, once the scripts have run,
-so the simulation counts all of them (§9). Of those 167 KB of scripts, 115 KB is React and Next.js.
+  method.
 
-Two changes were measured and dropped, since neither made the page faster in the simulation:
-- on-screen photos loaded at once, the first at high priority: 3.16–3.31 s;
-- the same, decoded in the first frame: 3.09–3.23 s.
+Its largest element is the first house photo. The simulation counts every script that runs before
+that photo's frame (§9); of those 167 KB of scripts, 115 KB is React and Next.js.
 
-The two methods disagree on the first one. With DevTools throttling, the photos loaded at once
-measured 1.87–1.90 s (1.94–2.02 s without the high priority), and this branch's lazy photos
-2.91–3.00 s. A lazy photo waits for the page's layout, which waits for the scripts; a photo loaded
-at once starts downloading as soon as the browser reads the page. The simulation counts every script
-before the photo's frame either way. Any change of method is the founder's decision (spec 041's
-Complexity Tracking).
+**The first screen's photos load at once (spec 042 FR-013).** The photos on Propiedades' first
+screen load as soon as the browser reads the page, the first at high priority; the rest load as
+they near the screen. That is 2 photos on a phone and 4 on a computer, picked by the device the
+browser reports. The coordinator chose this on 2026-12-22, since what a person sees comes first and
+the page's simulated LCP is only a warning. Measured against the same build with every photo lazy,
+phone profile:
 
-The 2.5 s target in §1 still applies to Propiedades.
+| | Every photo lazy | First screen at once |
+|---|---|---|
+| DevTools, LCP (two interleaved sets, 5 runs each) | 3.09 s, 3.01 s | 2.30 s, 2.24 s |
+| DevTools, first paint | 2.07 s, 2.04 s | 2.30 s, 2.24 s |
+| DevTools on a quieter machine, LCP / first paint | 3.07 s / 1.82 s | 1.94 s / 1.94 s |
+| Simulated, LCP (each set's median) | 3.00–3.09 s | 3.08–3.22 s |
+| Layout shift | 0 | 0 |
+
+A lazy photo waits for the page's layout, which waits for the scripts, so it starts downloading at
+about 2.1 s and shows at about 3.0 s, a second after the rest of the page. Loaded at once, it starts
+at about 0.65 s and shows with the first paint. It shares the connection with the stylesheet,
+though, which then arrives about 0.1 s later, so the first paint comes 0.1–0.2 s later. The high
+priority made no difference in these runs. The simulation counts every script before the photo's
+frame either way, and the earlier request costs it 0.1–0.2 s. Decoding the photo in the first frame
+(3.09–3.23 s simulated) was measured and dropped. Any change of method is the founder's decision
+(spec 041's Complexity Tracking).
 
 ## 7. Resilience and degraded modes
 

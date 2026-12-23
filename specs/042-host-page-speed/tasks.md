@@ -84,3 +84,8 @@
   dropped if they add more than about 3 minutes. The session cookie goes in the browser's cookie
   jar (`scripts/perf-signed-in-cookie.cjs`), so the page's own `/api/*` calls are signed in too.
   The PR's CI values and their spread go to the coordinator (FR-003)
+- [x] T028 [US1] Propiedades' first-screen photos load at once, the first at high priority, the
+  rest lazy: 2 on a phone, 4 on a computer, by the device the browser reports
+  (`lib/property-grid.ts`, `property-card.tsx`, `property-list.tsx`, the page), with a unit test
+  for the count, a long list and a house without a photo. Measured on the branch's own build with
+  both methods, 5 runs each, against the same build with lazy photos (FR-013)
