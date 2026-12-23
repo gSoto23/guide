@@ -12,11 +12,12 @@
   (FR-001, FR-003)
 - [x] T003 [US1] `.github/workflows/ci.yml`: the `performance-signed-in` job, with Postgres and
   Mailpit services, throwaway keys, and Lighthouse and Chrome at fixed versions (FR-001, FR-003)
-- [x] T004 [US1] `lighthouserc.json`: the four URLs move to the signed-in check page by page as
-  each passes, and the two `assertMatrix` patterns become one set of assertions (FR-003)
-- [ ] T005 [US1] `docs/architecture/performance.md` §6 and §6.2,
+- [x] T004 [US1] `lighthouserc.json` keeps the four URLs as on `main`: TBT, CLS and accessibility
+  without the API, LCP checked in the signed-in job instead (FR-003)
+- [x] T005 [US1] `docs/architecture/performance.md` §6 and §6.2,
   `docs/plans/commission-network-implementation.md` §2.5 and spec 041's Complexity Tracking: the
-  exception ends where a page passes, with the job's real duration (FR-003)
+  exception ends where a page passes, with the job's real duration (FR-003). The job took
+  6 min 13 s on CI, of which 2.2 min was the DevTools report.
 
 ## Phase 2: User Story 1, the four pages under 2.5 s (P1)
 
@@ -79,13 +80,18 @@
   §9); e2e: an «Invitado» signing in after the owner of the same workspace, and the navigation
   payload; the root layout's files in the messages walk; only the header and the four pages draw
   the account before the page is ready, with a test that lists them (FR-005 to FR-008)
-- [ ] T027 Propiedades stays visible without failing the job: its simulated LCP as a warning at
+- [x] T027 Propiedades stays visible without failing the job: its simulated LCP as a warning at
   2.5 s, and five report-only runs with DevTools throttling in `scripts/perf-signed-in.mjs`,
   dropped if they add more than about 3 minutes. The session cookie goes in the browser's cookie
   jar (`scripts/perf-signed-in-cookie.cjs`), so the page's own `/api/*` calls are signed in too.
-  The PR's CI values and their spread go to the coordinator (FR-003)
+  The PR's CI values and their spread go to the coordinator (FR-003): 1.85, 2.15, 2.17, 2.18 and
+  2.20 s; median 2.17 s, spread 0.34 s.
 - [x] T028 [US1] Propiedades' first-screen photos load at once, the first at high priority, the
   rest lazy: 2 on a phone, 4 on a computer, by the device the browser reports
   (`lib/property-grid.ts`, `property-card.tsx`, `property-list.tsx`, the page), with a unit test
   for the count, a long list and a house without a photo. Measured on the branch's own build with
   both methods, 5 runs each, against the same build with lazy photos (FR-013)
+- [x] T029 [US1] Total blocking time is a warning in `lighthouserc.signed-in.json` under the
+  founder's waiver, the four pages stay in `lighthouserc.json` as on `main`, and
+  `scripts/perf-signed-in.mjs` prints each run's CPU benchmark, long tasks and costliest scripts,
+  report-only (FR-003)

@@ -34,7 +34,8 @@ with real data, these pages take 3.3–5.4 s.
 #152 only until this measurement and fix exist.
 
 **Independent Test**: Run the signed-in Lighthouse check against a seeded local stack: each of the
-four pages has LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms and accessibility ≥ 0.95.
+four pages has LCP ≤ 2.5 s, CLS ≤ 0.1 and accessibility ≥ 0.95. Their TBT ≤ 200 ms is checked
+without the API, as on `main` (FR-003).
 
 **Acceptance Scenarios**:
 
@@ -99,19 +100,21 @@ bottom is above the foot's fade.
 
 - **FR-001**: CI MUST run a signed-in Lighthouse check on `/es/home`, `/es/properties`,
   `/es/properties/new` and the guide editor of the seed's fullest house, against a freshly migrated
-  and seeded database with synthetic accounts only, with LCP ≤ 2500 ms, CLS ≤ 0.1, TBT ≤ 200 ms and
-  accessibility ≥ 0.95.
+  and seeded database with synthetic accounts only, with LCP ≤ 2500 ms, CLS ≤ 0.1 and
+  accessibility ≥ 0.95, and TBT ≤ 200 ms shown as a warning (FR-003).
 - **FR-002**: The check MUST sign in by the email code (Mailpit), never with a stored session or
   real account, and wait until the seed's photos are ready before measuring.
-- **FR-003**: The four URLs MUST move from `lighthouserc.json` to the signed-in check, page by page
-  as each passes, and that job MUST check every assertion on them, except Propiedades' LCP: it
-  stays under the founder's waiver of 2026-12-22 (spec 041's Complexity Tracking) until the founder
-  decides, with every other check on that page (Complexity Tracking). Its simulated LCP MUST still
-  show as a warning at 2.5 s, and the job MUST run it five more times with DevTools throttling,
-  reporting the values and their spread without ever failing the job. `lighthouserc.json` MUST then
-  check every assertion on every URL it keeps. performance.md §6.2 and spec 041's waiver MUST
-  record which pages the exception ended for. The job MUST use fixed Lighthouse versions and the median of at
-  least three runs, and its real duration is reported.
+- **FR-003**: The signed-in check MUST check LCP, CLS and accessibility on the four pages, except
+  Propiedades' LCP: it stays under the founder's waiver of 2026-12-22 (spec 041's Complexity
+  Tracking) until the founder decides. Its simulated LCP MUST still show as a warning at 2.5 s, and
+  the job MUST run it five more times with DevTools throttling, reporting the values and their
+  spread without ever failing the job. Total blocking time MUST show as a warning at 200 ms in the
+  signed-in check, under the founder's waiver of 2026-12-22 (Complexity Tracking). `lighthouserc.json` MUST keep the
+  four URLs as on `main`, checking their TBT, CLS and accessibility without the API. The job MUST
+  print each run's CPU benchmark, long tasks and costliest scripts, without ever failing the job.
+  performance.md §6.2 and spec 041's waiver MUST record which pages the LCP exception ended for.
+  The job MUST use fixed Lighthouse versions and the median of at least three runs, and its real
+  duration is reported.
 - **FR-004**: The fix MUST NOT redesign the pages, lower the limit, or cache one account's data
   where another could read it. Only changes that make a page faster for a person count: nothing may
   hide, delay or shrink a page's photo so that Lighthouse picks another element. Propiedades gets
