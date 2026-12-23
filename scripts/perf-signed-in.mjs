@@ -190,6 +190,11 @@ const PAGES = [
   "/es/properties/new",
   `/es/properties/${house.id}/guide`,
 ];
+/**
+ * What the report prints for each page of PAGES, in the same order: fixed words, never a path read
+ * from the API, since the report goes to the step summary file.
+ */
+const LABELS = ["/es/home", "/es/properties", "/es/properties/new", "/es/properties/{id}/guide"];
 
 /**
  * Spec 042 FR-015, blocking: each page's heading as the server draws it with the host's data. A
@@ -235,24 +240,26 @@ function htmlReport() {
     "no answer": "no answer within 30 s",
   };
   let passed = true;
-  const pathOf = (page) => page.replace(/[0-9a-f-]{36}/, "{id}");
+  // Each line names its page by LABELS and its reason from `reasons`, both fixed words.
+  const reasonOf = (note) => reasons[note.result] ?? "an unknown result";
   const noteOf = (page) => notes.find((candidate) => candidate.page === page);
-  const headings = Object.keys(HEADINGS).map((page) => {
-    const path = pathOf(page);
+  const headings = PAGES.flatMap((page, index) => {
+    if (!(page in HEADINGS)) return [];
+    const path = LABELS[index];
     const note = noteOf(page);
     if (note?.result !== "heading") passed = false;
-    if (!note) return `${path}: not checked`;
-    if (note.result === "heading") return `${path}: heading in the HTML`;
-    return `${path}: no heading in the HTML (${reasons[note.result] ?? note.result})`;
+    if (!note) return [`${path}: not checked`];
+    if (note.result === "heading") return [`${path}: heading in the HTML`];
+    return [`${path}: no heading in the HTML (${reasonOf(note)})`];
   });
-  const styles = PAGES.map((page) => {
-    const path = pathOf(page);
+  const styles = PAGES.map((page, index) => {
+    const path = LABELS[index];
     const note = noteOf(page);
     if (note?.styles !== "no style") passed = false;
     if (!note) return `${path}: not checked`;
     if (note.styles === "no style") return `${path}: no style attribute`;
     if (note.styles === "style") return `${path}: a style attribute, which the CSP refuses`;
-    return `${path}: not read (${reasons[note.result] ?? note.result})`;
+    return `${path}: not read (${reasonOf(note)})`;
   });
   const text =
     `The server's HTML, signed in (spec 042 FR-015):\n${headings.join("\n")}\n` +
