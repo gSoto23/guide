@@ -76,7 +76,10 @@ Part D: `loadFilters` removes the old shared key.
 **Language/Version**: TypeScript 7 on Node.js 24
 
 **Primary Dependencies**: Next.js App Router and next-intl in `apps/portal`; the guide's own
-handler and client script; Lighthouse CI (already a dev dependency). No new dependencies.
+handler and client script; Lighthouse CI (already a dev dependency). No new dependencies. One
+forced version: `domutils` ^4.1.2 (`pnpm-workspace.yaml` overrides), for two high advisories
+published while this PR's CI ran (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr). It is reached only
+through the emails' `html-to-text`, and the emails' tests pass with it.
 
 **Storage**: none; no migration
 
