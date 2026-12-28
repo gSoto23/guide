@@ -292,7 +292,9 @@ accounts.
   3 hours (FR-023). It spreads them by feed ID so they do not all run at once. Each feed has a
   singleton key, so one feed never runs twice in parallel. Conditional requests use `ETag` and
   `Last-Modified`. "Refresh now" enqueues at high priority.
-- **Changes:** entries missing from a successful read are marked `cancelled` (FR-023). A failing
+- **Changes:** entries match their stays by UID, or by the Airbnb reservation code when the UID is
+  new and exactly one entry and one stay of the feed share the code (FR-023, data model
+  «Matching»). Stays missing from a successful read are marked `cancelled` (FR-023). A failing
   read keeps the last known stays and sets `failing_since`. After 24 hours, owners and admins get
   one email (FR-024).
 - **Deduplication (edge cases):** a PMS stay wins over a feed stay with the same property and
