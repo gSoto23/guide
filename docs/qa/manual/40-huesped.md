@@ -206,7 +206,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### Compartir con tu grupo
 - URL: no tiene: es una ventana del inicio y de «Beneficios».
 - Para qué sirve: que todos los que viajan juntos abran la misma estadía en su teléfono y sumen a los mismos puntos.
-- Cómo se llega: en el inicio de la guía, debajo del bloque verde del código; en «Beneficios», debajo de «Mostrar el QR en caja». Solo con una estadía abierta por su enlace o por el código de reserva de Airbnb, y con internet.
+- Cómo se llega: en el inicio de la guía, debajo del bloque verde del código; en «Beneficios», el botón «Compartir» junto al título (en teléfonos angostos, solo el ícono). Solo con una estadía abierta por su enlace o por el código de reserva de Airbnb, y con internet.
 - Cómo funciona:
   - Toca «Compartir con tu grupo». Se abre «Comparte la guía con tu grupo».
   - Toca «Compartir» para mandarlo por WhatsApp u otra app (no sale en navegadores que no pueden compartir), o «Copiar enlace».
@@ -220,6 +220,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Qué probar:
   - Con una estadía de una casa de prueba, «Copiar enlace» → «Enlace copiado». Ábrelo en otro teléfono → se abre la misma estadía, con el mismo código de Beneficios y los mismos puntos.
   - Con el enlace de la casa solo, o en la pantalla del televisor → no hay fila «Compartir con tu grupo».
+  - En «Beneficios» a 320 px, en español y en inglés → el título queda en una línea y el botón de compartir a su lado; los comercios se ven sin bajar.
   - Sin internet → la fila no sale; vuelve al reconectar.
   - En la vista previa del anfitrión → la fila sale gris y no abre nada.
   - En inglés → «Share with your group».
@@ -378,6 +379,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Para qué sirve: muestra el código de descuento y los comercios cercanos que lo aceptan.
 - Cómo se llega: pestaña «Beneficios» o «Ver comercios con descuento» en el inicio.
 - Cómo funciona:
+  - Toca «Compartir», junto al título, para mandar el enlace a quienes viajan contigo. Ver «Compartir con tu grupo».
   - Toca «Mostrar el QR en caja» para ver el QR.
   - Mueve la barra de distancia: «10 km», «25 km», «50 km», «100 km» o «Todo el país». La lista cambia sin recargar la página.
   - Elige «Todos», «Comida», «Tours» o «Souvenirs».

@@ -170,10 +170,12 @@ describe("G4 Benefits (FR-011 to FR-013)", () => {
     expect(card).toBeDefined();
     expect(card).not.toContain('class="qr"');
     expect(card).toContain(`href="${base}/benefits/code" data-sheet="code-sheet"`);
-    // Spec 044 FR-C01: «Compartir con tu grupo» between the card and the businesses.
-    const row = html.indexOf("Compartir con tu grupo");
-    expect(row).toBeGreaterThan(html.indexOf("Mostrar el QR en caja"));
-    expect(row).toBeLessThan(html.indexOf("Comercios con descuento"));
+    // Spec 044 FR-C01 (image 5, option A): «Compartir» on the title's line, so nothing comes
+    // between the card and the businesses (V1-09).
+    const share = html.indexOf('aria-label="Compartir con tu grupo"');
+    expect(share).toBeGreaterThan(html.indexOf('id="page-title"'));
+    expect(share).toBeLessThan(html.indexOf("Descuentos en comercios cerca de la casa"));
+    expect(html).not.toContain("share-group");
     const sheet = /<dialog class="sheet" id="code-sheet"[^>]*>(.*?)<\/dialog>/s.exec(html)?.[1];
     expect(sheet).toContain('class="qr"');
     expect(sheet).toContain("benefit-code-large");

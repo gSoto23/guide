@@ -12,40 +12,61 @@ import { Sheet } from "./sheet.js";
  * (FR-C06); on the guide the script shows the row when it runs and the phone is online, and the
  * host's preview shows it inactive. After the stay window (Benefits only, ADR-0017) the texts speak
  * of the discounts, not of the house or its codes.
+ *
+ * On Beneficios it is a compact «Compartir» beside the page title (`as="button"`, image 5, option
+ * A), so the businesses keep the first screen above the tab bar (V1-09); its accessible name is
+ * the row's, «Compartir con tu grupo».
  */
 export function ShareGroup({
   guide,
   t,
+  as = "row",
 }: {
   guide: Pick<GuestGuide, "access" | "propertyName" | "share">;
   t: Translate;
+  as?: "row" | "button";
 }) {
   const view = useGuestView();
   if (!guide.share || view?.state === "public") return null;
   const benefitsOnly = guide.access === "benefits";
   return (
     <>
-      <ul className="group share-group">
-        <li>
-          <button
-            type="button"
-            className="row"
-            data-share-open=""
-            aria-haspopup="dialog"
-            aria-disabled={view ? true : undefined}
-            hidden={!view}
-          >
-            <Icon data={shareIcon} size={24} className="row-icon" />
-            <span className="row-body">
-              <span className="row-text">
-                <span className="row-title">{t("share.row")}</span>
-                <span className="row-sub">{t("share.rowSub")}</span>
+      {as === "button" ? (
+        <button
+          type="button"
+          className="button-tinted share-button"
+          data-share-open=""
+          aria-haspopup="dialog"
+          aria-label={t("share.row")}
+          aria-disabled={view ? true : undefined}
+          hidden={!view}
+        >
+          <Icon data={shareIcon} size={20} />
+          <span className="share-button-label">{t("share.send")}</span>
+        </button>
+      ) : (
+        <ul className="group share-group">
+          <li>
+            <button
+              type="button"
+              className="row"
+              data-share-open=""
+              aria-haspopup="dialog"
+              aria-disabled={view ? true : undefined}
+              hidden={!view}
+            >
+              <Icon data={shareIcon} size={24} className="row-icon" />
+              <span className="row-body">
+                <span className="row-text">
+                  <span className="row-title">{t("share.row")}</span>
+                  <span className="row-sub">{t("share.rowSub")}</span>
+                </span>
+                <Icon data={chevron} size={16} className="row-chevron" />
               </span>
-              <Icon data={chevron} size={16} className="row-chevron" />
-            </span>
-          </button>
-        </li>
-      </ul>
+            </button>
+          </li>
+        </ul>
+      )}
       <Sheet id="share-sheet" title={t(benefitsOnly ? "share.titleBenefits" : "share.title")} t={t}>
         <p className="share-body">{t(benefitsOnly ? "share.bodyBenefits" : "share.body")}</p>
         {guide.share.codeRequired && !benefitsOnly ? (

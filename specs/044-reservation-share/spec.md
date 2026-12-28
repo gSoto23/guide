@@ -46,6 +46,9 @@ the iPhone map in the «Cómo llegar» sheet.
   2027»), one more line at 1024 px in CI's font. → A: Keep both years; the layout check allows that
   one line (24 px) only when the stay's dates fall in different years and keeps 180 px on every
   other day, so it passes whatever day it runs (CI failed on 2026-12-28 without it; coordinator).
+- Q: On Beneficios the share row pushed the first business below the first screen at 390 px
+  (V1-09). → A: Option A: a compact «Compartir» beside the title opens the same sheet, so the
+  businesses stay on the first screen; Inicio keeps the full row (founder, 2026-12-28).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -194,9 +197,14 @@ referrer when the sheet opens and when the page comes back online (Google stubbe
 **Part C: share the guide with the group** (image 4)
 
 - **FR-C01** A row «Compartir con tu grupo» / «Todos suman a los mismos puntos» sits under the
-  Benefits card on the guide's home and on Beneficios. In Benefits-only mode (ADR-0017) its texts
-  speak of the discounts: the sheet's title is «Comparte tus descuentos con tu grupo» and the shared
-  text «{house}: los descuentos de nuestra estadía.», since the link no longer opens the guide.
+  Benefits card on the guide's home. On Beneficios it is a compact «Compartir» on the title's line
+  (image 5, option A), so the businesses keep the first screen above the tab bar (V1-09); its name
+  for screen readers is «Compartir con tu grupo», its target at least 44 px, and the title never
+  takes two lines for it: where the phone's font leaves no room, the button keeps only its icon,
+  then the title drops one size. It shows in the same cases as the row. In Benefits-only mode
+  (ADR-0017) its texts speak of the discounts: the sheet's title is «Comparte tus descuentos con tu
+  grupo» and the shared text «{house}: los descuentos de nuestra estadía.», since the link no longer
+  opens the guide.
 - **FR-C02** The row opens a sheet with «Compartir» (Web Share; hidden where the browser has none),
   «Copiar enlace», and the warning «Envíalo solo a quienes viajan contigo: también abre el Wi-Fi y
   los códigos de la casa.»; when the house asks for a confirmation code, the sheet says so. The link

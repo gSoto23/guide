@@ -1002,6 +1002,21 @@ function wireSheet(sheet: HTMLDialogElement): void {
  * for the share dialog (FR-C02). The link stays in this closure while the sheet is open: never in
  * storage, the page or the worker's copies.
  */
+/**
+ * Beneficios' «Compartir» shares the title's line (spec 044, image 5, option A), and the title never
+ * takes two lines for it. The phone's own font decides the widths, so the page measures: the button
+ * first drops its word (its name stays «Compartir con tu grupo»), then the title one size.
+ */
+function fitHead(line: HTMLElement): void {
+  const title = line.querySelector<HTMLElement>(".title");
+  if (!title) return;
+  for (const fit of ["", "icon", "tight"]) {
+    if (fit) line.dataset.fit = fit;
+    else delete line.dataset.fit;
+    if (title.offsetHeight <= parseFloat(getComputedStyle(title).lineHeight) * 1.5) return;
+  }
+}
+
 function wireShare(): void {
   const open = document.querySelector<HTMLButtonElement>("button[data-share-open]");
   const sheet = document.getElementById("share-sheet");
@@ -1012,10 +1027,15 @@ function wireShare(): void {
   const status = sheet.querySelector<HTMLElement>("[data-share-status]");
   const words = sheet.querySelector<HTMLElement>("[data-share-title]");
   if (!send || !copyLink || !status || !words) return;
-  const show = () => (open.hidden = !navigator.onLine || Boolean(root.dataset.offlineAt));
+  const line = open.closest<HTMLElement>(".page-head-line");
+  const show = () => {
+    open.hidden = !navigator.onLine || Boolean(root.dataset.offlineAt);
+    if (line) fitHead(line);
+  };
   show();
   window.addEventListener("online", show);
   window.addEventListener("offline", show);
+  if (line) window.addEventListener("resize", () => fitHead(line));
   send.hidden = typeof navigator.share !== "function";
   copyLink.hidden = !navigator.clipboard;
   let url = "";

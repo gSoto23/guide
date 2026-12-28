@@ -661,6 +661,45 @@ body:has(.banner:not([hidden])) .main-hero {
   margin-bottom: 0.125rem;
 }
 
+/* Spec 044 (image 5, option A): Beneficios' «Compartir» on the title's line, so the businesses keep
+   the first screen above the tab bar (V1-09). The title never takes two lines for it: the guide's
+   script measures, then the button drops its word (`data-fit="icon"`, a 44 px circle named
+   «Compartir con tu grupo»), then the title one size (`tight`, for «Guidesk Benefits» under 346 px). */
+.page-head-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.page-head-line .title {
+  min-width: 0;
+  margin-bottom: 0.125rem;
+}
+
+.share-button {
+  flex: none;
+  padding-inline: 1rem;
+}
+
+.page-head-line[data-fit] .share-button {
+  width: 2.75rem;
+  padding: 0;
+}
+
+.page-head-line[data-fit] .share-button-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page-head-line[data-fit="tight"] .title {
+  font-size: 1.875rem;
+}
+
 .zone {
   margin: 0 0 0.75rem;
   color: var(--label-2);

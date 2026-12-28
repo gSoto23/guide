@@ -68,6 +68,19 @@ describe("a stay link after the stay window (ADR-0017)", () => {
     expect(sheet).not.toMatch(/la guía/);
   });
 
+  it("puts «Compartir» on the title's line, so the businesses keep the first screen (spec 044, V1-09)", async () => {
+    const response = await benefitsOnly()(get(`${stay}/es/benefits`, { cookie }));
+    const html = await response.text();
+    const line = /<div class="page-head-line">(.*?)<\/div>/s.exec(html)?.[1] ?? "";
+    expect(line).toMatch(/^<h1 class="title" id="page-title">Beneficios<\/h1><button /);
+    expect(line).toContain('aria-label="Compartir con tu grupo"');
+    expect(line).toContain("data-share-open");
+    expect(line).toContain('<span class="share-button-label">Compartir</span>');
+    // One way to open the sheet on this page: no row under the code card.
+    expect(html.match(/data-share-open/g)).toHaveLength(1);
+    expect(html).not.toContain("share-group");
+  });
+
   it("keeps Emergencias", async () => {
     const response = await benefitsOnly()(get(`${stay}/es/emergency`, { cookie }));
     expect(response.status).toBe(200);

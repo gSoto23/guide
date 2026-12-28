@@ -154,6 +154,33 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
       bar?.y ?? size.height,
     );
   }
+  // Spec 044 (image 5, option A): «Compartir con tu grupo» shares the title's line, so it adds no
+  // height above the businesses. Its target is 44 px and the title keeps one line in both languages:
+  // the phone's font decides the widths, so the button drops its word first, then the title a size.
+  const benefits = guest.url();
+  for (const [locale, title, name] of [
+    ["es", "Beneficios", "Compartir con tu grupo"],
+    ["en", "Guidesk Benefits", "Share with your group"],
+  ] as const) {
+    await guest.goto(benefits.replace(/\/es\/benefits$/, `/${locale}/benefits`));
+    const heading = guest.getByRole("heading", { name: title, level: 1 });
+    const share = guest.getByRole("button", { name, exact: true });
+    for (const width of [320, 390, 1280]) {
+      await guest.setViewportSize({ width, height: width < 1024 ? 844 : 800 });
+      const at = `${locale}, ${width} px`;
+      await expect(async () => {
+        const h = (await heading.boundingBox())!;
+        const b = (await share.boundingBox())!;
+        const line = await heading.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+        expect(h.height, `the title keeps one line (${at})`).toBeLessThan(line * 1.5);
+        expect(Math.min(b.width, b.height), `a 44 px target (${at})`).toBeGreaterThanOrEqual(44);
+        expect(Math.abs(h.y + h.height / 2 - (b.y + b.height / 2)), `on the title's line (${at})`)
+          .toBeLessThan(h.height / 2);
+        expect(b.x + b.width, `inside the window (${at})`).toBeLessThanOrEqual(width);
+      }).toPass({ timeout: 5_000 });
+    }
+  }
+  await guest.goto(benefits);
   await guest.setViewportSize({ width: 375, height: 812 });
   await expectNoViolations(guest, "Benefits list, 375 px");
   await guest.setViewportSize({ width: 1280, height: 900 });

@@ -111,14 +111,17 @@ export function BenefitsPage(input: GuidePageInput & { benefits: GuestBenefits }
   };
   return (
     <Layout {...chrome(input, "", t("benefits.title"))}>
-      <hgroup className="page-head">
-        <h1 className="title" id="page-title">
-          {t("benefits.title")}
-        </h1>
+      <div className="page-head">
+        {/* Spec 044 (image 5, option A): «Compartir» on the title's line adds no height (V1-09). */}
+        <div className="page-head-line">
+          <h1 className="title" id="page-title">
+            {t("benefits.title")}
+          </h1>
+          <ShareGroup guide={guide} t={t} as="button" />
+        </div>
         <p className="zone">{t("benefits.nearHouse")}</p>
-      </hgroup>
+      </div>
       <BenefitsCodeCard code={code} base={base} t={t} locale={locale} />
-      <ShareGroup guide={guide} t={t} />
       <section aria-labelledby="benefits-list" data-benefits-list={guide.publicId}>
         <h2 className="group-title" id="benefits-list">
           {t("benefits.listTitle")}
