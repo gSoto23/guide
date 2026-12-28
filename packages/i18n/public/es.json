@@ -314,6 +314,15 @@
         ]
       },
       {
+        "id": "support",
+        "title": "Soporte del equipo de Guidesk",
+        "paragraphs": [
+          "Para darte soporte o prestarte el servicio, una persona administradora de Guidesk puede entrar a tu espacio de trabajo sin pedirte permiso antes. Cada acceso dura como máximo 60 minutos y pide su passkey y un motivo. Durante ese tiempo puede crear casas y cambiar las casas, sus guías y sus extras.",
+          "Durante el acceso no ve los códigos de acceso, la clave del Wi-Fi, los nombres ni los datos de tus huéspedes, sus conversaciones, las direcciones de tus calendarios ni tus datos de pago o de cobro. Tampoco puede cambiar tu equipo, tu tarjeta, tus pagos ni quién es el dueño de la cuenta. Puede reemplazar un código sin ver el anterior.",
+          "Cada entrada y cada cambio quedan registrados. La entrada aparece en tu historial de seguridad y, si se cambió algo, el dueño de la cuenta recibe un correo."
+        ]
+      },
+      {
         "id": "children",
         "title": "Menores de edad",
         "paragraphs": [
@@ -357,7 +366,8 @@
         "title": "Cuentas y roles",
         "paragraphs": [
           "Para crear una cuenta debes ser mayor de edad y dar información verdadera. Eres responsable de la seguridad de tu cuenta y de los métodos que usas para entrar.",
-          "Cada espacio de trabajo tiene un dueño, que responde por las acciones de su equipo y decide sus roles (dueño, administrador o agente)."
+          "Cada espacio de trabajo tiene un dueño, que responde por las acciones de su equipo y decide sus roles (dueño, administrador o agente).",
+          "Aceptas que el equipo de Guidesk entre a tu espacio de trabajo para darte soporte o prestarte el servicio, como explica la política de privacidad: hasta 60 minutos por acceso, solo para casas, guías y extras, con registro de cada cambio y un correo al dueño cuando algo cambia."
         ]
       },
       {
