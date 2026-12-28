@@ -14,6 +14,7 @@ import { GuestInterceptor } from "./guest.interceptor.js";
 import { GuestOpens } from "./opens.service.js";
 import { GuestReservations } from "./reservations.service.js";
 import { GuestReveals } from "./reveals.service.js";
+import { GuestShareLinks } from "./share-link.service.js";
 import { GuestSessions } from "./sessions.service.js";
 import { GuestStays } from "./stays.service.js";
 import { StayLinkSecrets } from "./stay-link-secrets.js";
@@ -37,6 +38,7 @@ import { GuestVerification } from "./verification.service.js";
     GuestInterceptor,
     GuestReservations,
     GuestReveals,
+    GuestShareLinks,
     GuestSessions,
     GuestStays,
     StayLinkSecrets,

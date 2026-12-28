@@ -233,6 +233,7 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
     credit: true,
     cover: null,
     benefits: { code: FIXTURE_CODE },
+    share: { codeRequired: false },
   };
 }
 

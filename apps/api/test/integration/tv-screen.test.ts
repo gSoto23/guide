@@ -401,6 +401,39 @@ describe("what the TV shows and its QR (FR-I05, FR-I06, C4)", () => {
     expect(rows).toHaveLength(1);
   });
 
+  it("marks the QR's session as the TV's: it can't share the link until the guest's link opens it", async () => {
+    const opened = await exchange(ticketFor(deviceId, stayId));
+    const cookie = cookieOf(opened)!;
+    const origin = async () => {
+      const hash = createHash("sha256").update(cookie.split("=")[1]!).digest("hex");
+      const { rows } = await db.query<{ opened_by: string | null }>(
+        `SELECT opened_by FROM guide_session WHERE cookie_hash = $1`,
+        [hash],
+      );
+      return rows[0]?.opened_by;
+    };
+    expect(await origin()).toBe("tv");
+    const shareLink = () =>
+      guest(ctx, "POST", "/api/v1/guest/share-link", {
+        payload: { publicId: houses.tele!.publicId },
+        cookie,
+      });
+    expect((await shareLink()).statusCode).toBe(404);
+    // Spec 044 FR-C05: the guest's own link raises it; the QR again never lowers it.
+    const copied = await share("tele", `/stays/${stayId}/link`, "POST");
+    expect(copied.statusCode, copied.body).toBe(200);
+    const token = (copied.json() as { url: string }).url.split("/s/")[1]!;
+    const viaLink = await guest(ctx, "POST", "/api/v1/guest/stay-sessions", {
+      payload: { token },
+      cookie,
+    });
+    expect(viaLink.statusCode, viaLink.body).toBe(200);
+    expect(await origin()).toBe("stay_link");
+    expect((await exchange(ticketFor(deviceId, stayId), { cookie })).statusCode).toBe(200);
+    expect(await origin()).toBe("stay_link");
+    expect((await shareLink()).statusCode).toBe(200);
+  });
+
   it("refuses an expired, altered or foreign ticket, and one for another stay", async () => {
     const later = await addStay(ctx, team, houses.tele!.propertyId, 20, 2);
     const good = ticketFor(deviceId, stayId);

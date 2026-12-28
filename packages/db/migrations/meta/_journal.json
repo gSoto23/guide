@@ -519,6 +519,13 @@
       "when": 1797910649516,
       "tag": "0073_public_example_stay",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798431632450,
+      "tag": "0074_share_link_origin",
+      "breakpoints": true
     }
   ]
 }

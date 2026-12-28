@@ -26,6 +26,7 @@ import {
   guestOpenSchema,
   guestRevealSchema,
   guestSessionQuerySchema,
+  guestShareLinkSchema,
   guestVerifySchema,
   reservationExchangeSchema,
   stayExchangeSchema,
@@ -33,6 +34,8 @@ import {
   type GuestOpenBody,
   type GuestRevealBody,
   type GuestSession,
+  type GuestShareLinkBody,
+  type GuestShareLinkResponse,
   type GuestVerifyBody,
   type ReservationExchangeBody,
   type ReservationExchangeResponse,
@@ -54,6 +57,7 @@ import { GuestReservations } from "./reservations.service.js";
 import { GuestReveals } from "./reveals.service.js";
 import { SESSION_CACHE } from "./session-cache.js";
 import { GuestSessions } from "./sessions.service.js";
+import { GuestShareLinks } from "./share-link.service.js";
 import { GuestVerification } from "./verification.service.js";
 
 const variantSchema = z.enum(GUEST_MEDIA_VARIANTS);
@@ -71,6 +75,7 @@ export class GuestController {
     private readonly opens: GuestOpens,
     private readonly extras: GuestExtrasService,
     private readonly reservations: GuestReservations,
+    private readonly shareLinks: GuestShareLinks,
   ) {}
 
   /** The guide for a stay session of this house, else the house alone (spec 040 FR-H05). */
@@ -229,6 +234,23 @@ export class GuestController {
     const value = await this.reveals.reveal(body.publicId, body.fieldId, request.headers.cookie);
     void reply.header("cache-control", "no-store").header("pragma", "no-cache");
     return { value };
+  }
+
+  /**
+   * Spec 044 FR-C04: the session's own stay link, to share with the group. POST, so the guide
+   * origin check applies and nothing caches it; the response holds the URL only and is never logged.
+   * The public example stay may use it: its link is already public on the home page.
+   */
+  @Post("share-link")
+  @HttpCode(200)
+  @ExampleStayAllowed()
+  async shareLink(
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Body(new ZodValidationPipe(guestShareLinkSchema)) body: GuestShareLinkBody,
+  ): Promise<GuestShareLinkResponse> {
+    void reply.header("cache-control", "no-store").header("pragma", "no-cache");
+    return this.shareLinks.link(body.publicId, request.headers.cookie, guestIpKey(request));
   }
 
   @Post("verify")

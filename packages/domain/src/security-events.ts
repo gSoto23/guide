@@ -73,6 +73,8 @@ export const SECURITY_EVENT_TYPES = [
   "guide.stay_link_copied",
   "guide.stay_link_regenerated",
   "guide.stay_link_revoked",
+  // Spec 044 FR-C04: a guest's device got its stay link to share with the group. Never the link.
+  "guide.stay_link_shared",
   // Spec 040 Part I (FR-I10): the house's TV link and its screens. Never the link or a cookie.
   "guide.tv_link_copied",
   "guide.tv_link_replaced",
@@ -191,6 +193,7 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   "guide.stay_link_copied": STAY_LINK,
   "guide.stay_link_regenerated": STAY_LINK,
   "guide.stay_link_revoked": STAY_LINK,
+  "guide.stay_link_shared": STAY_LINK,
   "guide.tv_link_copied": ["propertyId"],
   "guide.tv_link_replaced": ["propertyId", "screens"],
   "guide.tv_pairing_opened": ["propertyId"],
