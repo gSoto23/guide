@@ -4,8 +4,8 @@
  * page's JSON data block, never from a bundled catalog, and never stores a locked value.
  */
 import type { GuestBookingView } from "@guidesk/contracts";
-import { stayDay, stayEnds, wholeTimes } from "@guidesk/domain/time-text";
-import { createBenefits, rememberedRadius } from "./benefits.js";
+import { stayDay, stayEnds, wholeTimes, yearShown } from "@guidesk/domain/time-text";
+import { createBenefits, rememberedRadius, todayIn } from "./benefits.js";
 import { wireFilters } from "./benefits-filters.js";
 import { createBookings } from "./bookings.js";
 import { createMyBookings } from "./my-bookings.js";
@@ -65,15 +65,19 @@ async function api(path: string, body?: object): Promise<Response> {
   });
 }
 
+/** This year in the house (its time zone, from the session), for the dates' years (spec 045). */
+const thisYear = () => todayIn(session?.timeZone).slice(0, 4);
+
 function formatInstant(iso: string, timeZone: string | undefined): string {
+  const date = new Date(iso);
   const options: Intl.DateTimeFormatOptions = {
     weekday: "short",
     day: "numeric",
     month: "short",
+    ...yearShown(todayIn(timeZone, date), thisYear()),
     hour: "numeric",
     minute: "2-digit",
   };
-  const date = new Date(iso);
   const inProperty = wholeTimes(
     new Intl.DateTimeFormat(lang, { ...options, timeZone, timeZoneName: "short" }).format(date),
   );
@@ -91,6 +95,7 @@ function formatDay(date: string): string {
     weekday: "short",
     day: "numeric",
     month: "short",
+    ...yearShown(date, thisYear()),
     timeZone: "UTC",
   }).format(new Date(Date.UTC(y!, m! - 1, d!)));
 }
@@ -191,15 +196,17 @@ function applyState(): void {
 
 /**
  * Spec 040 item 17: the stay's days go into the Check-in row («15 dic, 15:00 → 25 dic, 10:00») and
- * its sheet («Entrada, desde las 15:00» over «Martes 15 de diciembre»). Without a stay both keep
- * the house's times.
+ * its sheet («Entrada, desde las 15:00» over «Martes 15 de diciembre»), with the year when it isn't
+ * this one (spec 045). Without a stay both keep the house's times.
  */
 function stayDays(): void {
   const stay =
     session?.state === "before" || session?.state === "inside" ? (session.stay ?? null) : null;
   for (const summary of document.querySelectorAll<HTMLElement>("[data-checkin-summary]")) {
     summary.dataset.house ??= summary.textContent ?? "";
-    summary.textContent = stay ? text("stay.dates", stayEnds(stay, lang)) : summary.dataset.house;
+    summary.textContent = stay
+      ? text("stay.dates", stayEnds(stay, lang, thisYear()))
+      : summary.dataset.house;
     summary.hidden = !summary.textContent;
   }
   for (const times of document.querySelectorAll<HTMLElement>("[data-stay-times]")) {
@@ -217,8 +224,14 @@ function stayDays(): void {
         ? text(arriving ? "stay.inFrom" : "stay.outBy", { time })
         : text(arriving ? "stay.in" : "stay.out");
     }
-    if (day)
-      day.textContent = stayDay(arriving ? stay.checkInDate : stay.checkoutDate, lang, "long");
+    if (day) {
+      day.textContent = stayDay(
+        arriving ? stay.checkInDate : stay.checkoutDate,
+        lang,
+        "long",
+        thisYear(),
+      );
+    }
   }
 }
 
@@ -396,9 +409,7 @@ function extraDates(): void {
   const input = card?.querySelector<HTMLInputElement>("input[name=date]");
   const stay = session?.stay;
   if (!card || !input || !stay) return;
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: session?.timeZone }).format(
-    new Date(),
-  );
+  const today = todayIn(session?.timeZone);
   const arrival = card.dataset.dateRange === "before_arrival";
   input.min = arrival || stay.checkInDate < today ? today : stay.checkInDate;
   input.max = arrival ? stay.checkInDate : stay.checkoutDate;
@@ -750,6 +761,7 @@ function endedNotice(): void {
         date: new Intl.DateTimeFormat(lang, {
           day: "numeric",
           month: "long",
+          ...yearShown(until, thisYear()),
           timeZone: "UTC",
         }).format(new Date(`${until}T12:00:00Z`)),
       })

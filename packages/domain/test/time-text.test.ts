@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wholeTimes } from "../src/time-text.js";
+import { stayDay, stayEnds, wholeTimes, yearShown } from "../src/time-text.js";
 
 describe("wholeTimes", () => {
   it.each([
@@ -18,4 +18,38 @@ describe("wholeTimes", () => {
       expect(wholeTimes(text)).toBe(text);
     },
   );
+});
+
+describe("a date's year (spec 045 FR-B01)", () => {
+  it("is named only for a date outside the year given", () => {
+    expect(yearShown("2027-01-04", "2026")).toEqual({ year: "numeric" });
+    expect(yearShown("2025-12-01", "2026")).toEqual({ year: "numeric" });
+    expect(yearShown("2026-12-20", "2026")).toEqual({});
+    expect(yearShown("2027-01-04")).toEqual({});
+  });
+
+  it.each([
+    ["es", "short", "2026-12-20", "20 dic"],
+    ["es", "short", "2027-01-04", "4 ene 2027"],
+    ["es", "long", "2026-12-15", "Martes 15 de diciembre"],
+    ["es", "long", "2027-01-04", "Lunes 4 de enero de 2027"],
+    ["en", "short", "2027-01-04", "Jan 4, 2027"],
+    ["en", "long", "2027-01-04", "Monday, January 4, 2027"],
+  ] as const)("%s %s %s reads %j in 2026", (lang, form, date, text) => {
+    expect(stayDay(date, lang, form, "2026")).toBe(text);
+  });
+
+  it("keeps each end of the Check-in row whole, so it breaks only at the arrow (FR-B03)", () => {
+    const ends = stayEnds(
+      {
+        checkInDate: "2026-12-28",
+        checkInTime: "15:00",
+        checkoutDate: "2027-01-04",
+        checkoutTime: null,
+      },
+      "es",
+      "2026",
+    );
+    expect(ends).toEqual({ checkIn: "28\u00a0dic,\u00a015:00", checkout: "4\u00a0ene\u00a02027" });
+  });
 });

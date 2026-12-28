@@ -5,6 +5,7 @@
  * missing-purchase reports (FR-023). The QR is built with `createElementNS` from checked path data.
  */
 import type { CodeState, GuestBenefitsMe, QrData } from "@guidesk/contracts";
+import { yearShown } from "@guidesk/domain/time-text";
 
 type Text = (key: string, values?: Record<string, string | number>) => string;
 
@@ -182,10 +183,12 @@ export function createBenefits({
 }: BenefitsDeps) {
   /** The house's time zone, from the session (stay link); the phone's otherwise. */
   let timeZone: string | undefined;
+  // The code's last day, with the year when it isn't this one in the house (spec 045 FR-B01).
   const day = (date: string) =>
     new Intl.DateTimeFormat(lang === "es" ? "es-CR" : "en-US", {
       day: "numeric",
       month: "long",
+      ...yearShown(date, todayIn(timeZone).slice(0, 4)),
       timeZone: "UTC",
     }).format(new Date(`${date}T12:00:00Z`));
   const points = (count: number, one: string, other: string) =>

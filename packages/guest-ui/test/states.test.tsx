@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GuestGuide } from "@guidesk/contracts";
 import guestEs from "@guidesk/i18n/messages/guest.es.json";
 import {
@@ -91,22 +91,31 @@ function block(state: GuestViewState | null): string {
   );
 }
 
-const INSIDE: GuestViewState = {
-  state: "inside",
-  stay: {
-    checkInDate: "2026-12-14",
-    checkInTime: "15:00",
-    checkoutDate: "2026-12-17",
-    checkoutTime: "11:00",
-  },
+const STAY = {
+  checkInDate: "2026-12-14",
+  checkInTime: "15:00",
+  checkoutDate: "2026-12-17",
+  checkoutTime: "11:00",
 };
+const INSIDE: GuestViewState = { state: "inside", stay: STAY };
+
+/** Each end of the Check-in row keeps its words together (spec 045 FR-B03). */
+const whole = (text: string) => text.replace(/ /g, "\u00a0");
 
 describe("the guest page for each guest in the preview (spec 032c R2)", () => {
+  // Today is 10 December 2026, so the dates read the same whatever year the tests run in.
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-10T18:00:00Z"), toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("shows the stay link's sample stay and masks every code behind «Mostrar código»", () => {
     const html = home(INSIDE);
     // Spec 040 item 17: the days sit in the Check-in row and its sheet; no stay card.
     expect(html).not.toContain("Tu estadía");
-    expect(html).toContain("14 dic, 15:00 → 17 dic, 11:00");
+    expect(html).toContain(`${whole("14 dic, 15:00")} → ${whole("17 dic, 11:00")}`);
     expect(html).toContain("Entrada, desde las 15:00");
     expect(html).toContain("Lunes 14 de diciembre");
     expect(html).toContain("Salida, hasta las 11:00");
@@ -116,6 +125,13 @@ describe("the guest page for each guest in the preview (spec 032c R2)", () => {
     expect(html).toContain("••••");
     expect(html).toContain("Mostrar código");
     expect(block(INSIDE)).toContain("Mostrar código");
+  });
+
+  it("names the year of a day that isn't in this one (spec 045 FR-B01)", () => {
+    const html = home({ state: "inside", stay: { ...STAY, checkoutDate: "2027-01-04" } });
+    expect(html).toContain(`${whole("14 dic, 15:00")} → ${whole("4 ene 2027, 11:00")}`);
+    expect(html).toContain("Lunes 14 de diciembre");
+    expect(html).toContain("Lunes 4 de enero de 2027");
   });
 
   it("says the property link needs the stay link, and that a stay ended", () => {

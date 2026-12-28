@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BOOKING_LEAD_MINUTES, bookingDays as domainDays } from "@guidesk/domain";
 import {
   BOOKING_ERRORS,
@@ -28,6 +28,14 @@ const FORM: BookingFormData = {
 const NOW = new Date("2026-12-10T21:00:00Z");
 const text = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
+
+// Today is 10 December 2026, so the dates read the same whatever year the tests run in (spec 045).
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-10T18:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("the days and times the code allows (FR-005, research D4)", () => {
   it("offers only the code's days when the business is open", () => {
@@ -158,5 +166,14 @@ describe("the refusals as text", () => {
       "benefits.booking.errors.generic",
     );
     expect(bookingDayLabel("2026-12-14", "es")).toBe("lunes, 14 de diciembre");
+  });
+
+  it("names the year of a day that isn't in this one (spec 045 FR-B01)", () => {
+    expect(bookingDayLabel("2027-01-08", "es")).toBe("viernes, 8 de enero de 2027");
+    expect(bookingDayLabel("2027-01-08", "en")).toBe("Friday, January 8, 2027");
+    expect(bookingDayLabel("2027-01-08", "es", "2027")).toBe("viernes, 8 de enero");
+    expect(bookingErrorText("date_outside_code", "2027-01-08", "es", text)).toBe(
+      'benefits.booking.errors.date_outside_code {"date":"viernes, 8 de enero de 2027"}',
+    );
   });
 });

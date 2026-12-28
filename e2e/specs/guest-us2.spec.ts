@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addStay, LOCKBOX, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { addStay, crDay, guestDay, LOCKBOX, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 
 /**
  * Feature 004 US2 (quickstart scenario 2, T035): the owner copies a stay link; the guest's
@@ -27,9 +27,14 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await guest.goto(stayLink);
   await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/en$/);
   expect(guest.url()).not.toContain("/s/");
-  // Spec 040 item 17: the stay's days sit in the Check-in row, «Dec 21, 15:00 → Dec 24, 11:00».
+  // Spec 040 item 17: the stay's days sit in the Check-in row, «Dec 21, 15:00 → Dec 24, 11:00»,
+  // with the year on a day that isn't this year's (spec 045 FR-B01): the stay is today plus 3 nights.
+  // Each end keeps its words together with no-break spaces, hence `\s`.
+  const rowDay = (date: string) =>
+    guestDay(date, "en-US", { day: "numeric", month: "short" }).replace(/\s/g, "\\s");
+  const time = "(,\\s\\d{2}:\\d{2})?";
   await expect(guest.locator("details.arrival [data-checkin-summary]")).toHaveText(
-    /^[A-Z][a-z]{2} \d{1,2}(, \d{2}:\d{2})? → [A-Z][a-z]{2} \d{1,2}(, \d{2}:\d{2})?$/,
+    new RegExp(`^${rowDay(crDay(0))}${time}\\s→\\s${rowDay(crDay(3))}${time}$`),
   );
   await guest.getByRole("link", { name: "Welcome and check-in" }).click();
   const arrival = guest.url();
