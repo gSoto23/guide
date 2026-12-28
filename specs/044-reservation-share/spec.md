@@ -188,7 +188,8 @@ referrer when the sheet opens and when the page comes back online (Google stubbe
 
 - **FR-C01** A row «Compartir con tu grupo» / «Todos suman a los mismos puntos» sits under the
   Benefits card on the guide's home and on Beneficios. In Benefits-only mode (ADR-0017) its texts
-  speak of the discounts.
+  speak of the discounts: the sheet's title is «Comparte tus descuentos con tu grupo» and the shared
+  text «{house}: los descuentos de nuestra estadía.», since the link no longer opens the guide.
 - **FR-C02** The row opens a sheet with «Compartir» (Web Share; hidden where the browser has none),
   «Copiar enlace», and the warning «Envíalo solo a quienes viajan contigo: también abre el Wi-Fi y
   los códigos de la casa.»; when the house asks for a confirmation code, the sheet says so. The link

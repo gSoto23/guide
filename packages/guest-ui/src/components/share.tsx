@@ -46,7 +46,7 @@ export function ShareGroup({
           </button>
         </li>
       </ul>
-      <Sheet id="share-sheet" title={t("share.title")} t={t}>
+      <Sheet id="share-sheet" title={t(benefitsOnly ? "share.titleBenefits" : "share.title")} t={t}>
         <p className="share-body">{t(benefitsOnly ? "share.bodyBenefits" : "share.body")}</p>
         {guide.share.codeRequired && !benefitsOnly ? (
           <p className="share-body">{t("share.codeRequired")}</p>

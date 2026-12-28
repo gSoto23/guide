@@ -62,6 +62,10 @@ describe("a stay link after the stay window (ADR-0017)", () => {
     const sheet = /<dialog class="sheet" id="share-sheet"[^>]*>(.*?)<\/dialog>/s.exec(html)?.[1];
     expect(sheet).toContain('data-share-text="Casa Demo: los descuentos de nuestra estadía."');
     expect(sheet).not.toContain("código de confirmación");
+    // After the stay the link no longer opens the guide, so the title speaks of the discounts.
+    expect(html).toMatch(/<dialog class="sheet" id="share-sheet"[^>]*aria-labelledby="([^"]+)"/);
+    expect(sheet).toContain("Comparte tus descuentos con tu grupo");
+    expect(sheet).not.toMatch(/la guía/);
   });
 
   it("keeps Emergencias", async () => {

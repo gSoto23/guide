@@ -213,7 +213,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - El aviso «Envíalo solo a quienes viajan contigo: también abre el Wi-Fi y los códigos de la casa.» está siempre a la vista.
   - Si la casa pide el código de confirmación, la ventana dice que a los demás se lo pedirán para ver los códigos.
   - Lo que se manda es el nombre de la casa, una línea y el enlace. Nunca el código de confirmación, el de Airbnb ni un código de la casa.
-  - Después de la salida (solo Beneficios) habla de los descuentos: «Envíalo solo a quienes viajaron contigo: con él usan tu código de Beneficios.».
+  - Después de la salida (solo Beneficios) habla de los descuentos: el título es «Comparte tus descuentos con tu grupo», el aviso «Envíalo solo a quienes viajaron contigo: con él usan tu código de Beneficios.» y el texto compartido «{casa}: los descuentos de nuestra estadía.».
 - Datos que muestra y de dónde vienen:
   - El enlace → el mismo enlace de estadía que copió el anfitrión, pedido al abrir la ventana
 - Solo lectura: todo.
