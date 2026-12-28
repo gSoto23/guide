@@ -67,16 +67,15 @@ follow-ups (`0048`); see plan.md for the numbers at merge time. Applied migratio
   - `benefit_code_system` (`TO CURRENT_USER USING (true)`);
   - `benefit_code_member_read`: `TO guidesk_app USING (workspace_id = app_current_workspace_id())`
     (any member, like stays);
-  - `benefit_code_manage_update`: `TO guidesk_app USING/WITH CHECK (workspace_id =
-    app_current_workspace_id() AND app_current_workspace_role() IN ('owner','admin'))`;
   - `benefit_code_staff_read`: `TO guidesk_app USING (app_is_staff())`.
-- Grants to `guidesk_app`: `SELECT`; `UPDATE (extended_until)`. No `INSERT` or `DELETE`. Since
-  2026-12-27 no route writes `extended_until`; the grant, the policy and the trigger below stay in
-  the database.
-- Trigger `benefit_code_guard` (BEFORE UPDATE): refuses changes to any column except
-  `extended_until` and a first `revoked_at`; checks `extended_until` against the stay's checkout
-  (`extension_out_of_range`). The `revoked_at` change is only allowed from `benefit_code_revoke`
-  (runs as owner, `pg_trigger_depth() > 1`).
+- Grants to `guidesk_app`: `SELECT` only. No `INSERT`, `UPDATE` or `DELETE`.
+- Trigger `benefit_code_guard` (BEFORE UPDATE): the code's identity (`id`, `workspace_id`,
+  `stay_id`, `zone_id`, `code`, `created_at`) never changes, and a `revoked_at` once set is final.
+  Only the owner connection updates the table, through `benefit_code_revoke`.
+- *Until migration 0074 (spec 044 FR-D04, follow-up 4 after #155):* the request role also had
+  `UPDATE (extended_until)` and the owner/admin policy `benefit_code_manage_update`, and the trigger
+  checked `extended_until` against the stay's checkout (`extension_out_of_range`) for «Extender»,
+  which went on 2026-12-27. The column and its data stay.
 
 ### `points_entry` (tenant table, append-only)
 

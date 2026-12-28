@@ -142,6 +142,18 @@ Body `{publicId, fieldId}`. `200` `{ "value": "2704" }` with `Cache-Control: no-
 `Pragma: no-cache`. Errors: `401 no_session`, `409 not_in_window`, `409 verification_required`,
 `404 unavailable` (field not in the published guide), `429 rate_limited` (30 per session per hour).
 
+### `POST /api/v1/guest/share-link` (spec 044 FR-C04)
+
+Body `{publicId}`. `200 { "url": "https://…/s/{token}" }` with `Cache-Control: no-store` and `Pragma: no-cache`:
+the device's own stay link, to share with the people travelling with it. Only while the link is
+active, inside the Benefits window ([ADR-0017](../../../docs/architecture/adr/0017-two-access-windows-on-a-stay-link.md)),
+and for a session opened by the stay link or the booking's code (`guide_session.opened_by`); never
+for the TV's QR or a session of unknown origin. Every refusal is `404 unavailable`, as for an
+unknown house. Limits: 30 per hashed address and 10 per session per hour, refused requests counted.
+It never creates, revives or marks a link as copied, and answers the URL only (no confirmation
+code, Airbnb code or stay data). Logs `guide.stay_link_shared` with the stay as target, no actor
+and no URL. The guide answer's `share` (`{ codeRequired } | null`) says whether the device may ask.
+
 ### `POST /api/v1/guest/opens`
 
 Body `{publicId, kind: "property" | "stay"}`. `204`. Ignored for automated user agents. Limit 60 per

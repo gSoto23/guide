@@ -65,8 +65,8 @@ properties. Agents calling a write route get `403 role_denied`, logged as `acces
 
 | Method and path | Roles | Notes |
 |---|---|---|
-| `GET /locked-fields` | O A Ag | Masked list; agents get only kind, label, and `locked: true` (FR-063) |
-| `POST /locked-fields` | O A, SU, MFA | Body: `{kind, label?, value?, sectionKind?}`. Value ≤ 200 characters. Logs `restricted_value.added`. `201` |
+| `GET /locked-fields` | O A Ag | Masked list; agents get only kind, label, and `locked: true` (FR-063). *Spec 044 FR-B08: each field also says `guestsSee` (the published guide names it, or a house slot holds it); «Campos protegidos» marks a set field guests can't reach with «Tus huéspedes no lo ven todavía»* |
+| `POST /locked-fields` | O A, SU, MFA | Body: `{kind, label?, value?, sectionKind?, placeInDraft?}`. Value ≤ 200 characters. Logs `restricted_value.added`. `201`. *Spec 044 FR-B08: `placeInDraft: true` (the interview's door code or «Otro») also leaves a block naming the field in its section's draft, so guests see it after the next publish* |
 | `PATCH /locked-fields/{fieldId}` | O A, SU, MFA | Body: `{label?, value?}`. Logs `restricted_value.changed`. Takes effect for guests at once (FR-020) |
 | `DELETE /locked-fields/{fieldId}?confirm=` | O A, SU, MFA | `409 locked_field_referenced` without `confirm=true` when a published version references it. Logs `restricted_value.deleted` |
 | `POST /locked-fields/{fieldId}/reveal` | O A, SU, MFA | Returns `{value, hideAfterSeconds: 60}` with `Cache-Control: no-store`. Logs `restricted_value.revealed`. Over the limit: `429 reveal_limit_reached`, logs `restricted_value.reveal_limited`, and emails the owners (FR-016 to FR-018) |

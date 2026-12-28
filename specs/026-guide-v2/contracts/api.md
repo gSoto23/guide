@@ -20,9 +20,15 @@ Capability: property read (any member). Returns `HouseData`:
   address: { districtCode: string | null; otrasSenas: string; postalCode: string | null; printed: string; copyLine: string };
   pin: { latitude: number; longitude: number } | null;
   healthCenter: { name: string; phone: string | null; hours: string | null; pin: { latitude: number; longitude: number } | null } | null;
+  savedCodes: { slot: "gate_code" | "lockbox_code" | "wifi_password"; count: number }[]; // spec 044
   version: string;                                // property updated_at, for optimistic saves
 }
 ```
+
+*Spec 044 FR-B07:* `savedCodes` lists the empty slots that have protected fields of their kind
+saved outside the slots, and how many. With one, the page offers «Usarlo en la llegada»
+(`POST …/house/code/saved`); with several, it links to «Campos protegidos». Field ids never
+travel.
 
 Code values are never returned. The portal shows them through today's locked-field reveal
 (`POST …/locked-fields/:fieldId/reveal`, with step-up; not available to «Invitado»).
@@ -61,6 +67,34 @@ Errors:
 Codes are stored as `restricted_value` rows (kinds `gate_code`, `lockbox_code`, `wifi_password`,
 `source=host`, section `arrival`), and the property's designated field ids point to them.
 
+### `POST /workspaces/:ws/properties/:id/house/code` (spec 044 FR-B05)
+
+The interview's gate code, key box code or Wi-Fi, written into the house's slot. Capability
+`restricted.reveal` with step-up and MFA (as locked-field writes), and `properties.manage`; anyone
+else gets `404 not_found`.
+
+Body: `{ slot: "gate_code" | "lockbox_code", value }` or
+`{ slot: "wifi_password", network, value? }` (value 1–200; network 1–64; an omitted Wi-Fi value
+keeps the saved password, and `422 validation_failed` with `fields.value: ["required"]` when there
+is none). The property row is locked (`FOR UPDATE`) and the slot's designated field read: it is
+updated if there is one, otherwise a field is created and designated in the same transaction, so
+two saves never make two fields. No field id comes from the client. A new Wi-Fi password is
+private; the write never changes whether a password is public.
+
+The access method is set only when it is empty, from the slot (`gate` or `keybox`); a gate code
+with `keybox`, or a key box code with `gate`, makes it `gate_keybox`; any other method («en
+persona», «recepción», `gate_keybox`) stays. Logs `restricted_value.added` or `.changed` and
+`restricted_value.designated` (the field and the slot, never the value). The value never enters the
+interview's answer, its job, the model, the session state or a log.
+
+Response `{ slot, accessMethod, warnings: { noteHasCode } }`; never the value.
+
+### `POST /workspaces/:ws/properties/:id/house/code/saved` (spec 044 FR-B07)
+
+«Usarlo en la llegada»: the same guards. Body `{ slot }`. When the slot is empty and exactly one
+protected field of its kind is saved outside the slots, the server designates that one (the access
+method follows the rule above) and answers as above; otherwise `409 conflict`.
+
 ### `POST /workspaces/:ws/properties` (create blank, changed)
 
 Accepts the optional `address.districtCode` and `pin` above. With a district, `city`, `region`
@@ -72,6 +106,9 @@ Any signed-in member. Rate limit: 30 a minute per user.
 
 Body `{ text: string ≤ 2000 }`. The reply is one of:
 - `200 { latitude, longitude, source: "coordinates" | "google" | "waze" }`;
+- `422 link_without_point` (spec 044 FR-B06): a Google link, or the one redirect of a shared short
+  link, that names a place (by name or `ftid`) but carries no point. No further redirect and no
+  billed lookup; the portal asks the host to tap the map instead;
 - `422 link_not_understood`.
 
 See research R9 for the formats read and the one redirect allowed.
