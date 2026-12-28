@@ -91,7 +91,7 @@ test("staff look after a host account from «Cuentas»", async ({ page, browser 
   await expect(panel.getByText("Recarga corregida: quedan 20.")).toBeVisible();
   await expect(topUp).toContainText("Quedan 20 de 20");
 
-  const plan = panel.locator("section").filter({ hasText: "Planes y precios" });
+  const plan = panel.locator("section.account-plans");
   await expect(plan).toContainText("Límite y precios de lista");
   await plan.getByLabel("Casa Planes").selectOption("pro");
   await plan.getByRole("button", { name: "Cambiar" }).click();

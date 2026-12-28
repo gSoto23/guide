@@ -3541,6 +3541,46 @@
         "status": "Status"
       },
       "houses": "{count, plural, one {# house} other {# houses}}",
+      "housesTitle": "Houses",
+      "team": {
+        "title": "Team",
+        "pending": "Invitation pending",
+        "empty": "No one on this account's team.",
+        "roles": {
+          "owner": "Owner",
+          "admin": "Admin",
+          "agent": "Guest"
+        }
+      },
+      "house": {
+        "open": "Open {name}",
+        "back": "{name}",
+        "backLabel": "Back to {name}",
+        "close": "Close {name}",
+        "loading": "Loading the house…",
+        "loadFailed": "We couldn't load this house. Try again.",
+        "guidePublished": "Guide published",
+        "guideUnpublished": "Not published",
+        "noGuide": "No guide",
+        "place": "Place",
+        "plan": "Plan",
+        "languages": "Guide languages",
+        "lastPublished": "Last published",
+        "missing": "Still to fill in",
+        "missingValue": "{count, plural, =0 {Nothing} one {# fact} other {# facts}}",
+        "calendars": "Connected calendars",
+        "upcoming": "Upcoming bookings",
+        "none": "—",
+        "openGuide": "Open the guide",
+        "openGuideNew": "(opens in a new tab)",
+        "guideNote": "This opens the public guide. It shows no access codes, Wi-Fi password, chats or guest details.",
+        "channels": {
+          "airbnb": "Airbnb",
+          "booking": "Booking.com",
+          "vrbo": "Vrbo",
+          "other": "Other channel"
+        }
+      },
       "noOwner": "No owner",
       "plans": {
         "free": "Free",
@@ -3570,11 +3610,11 @@
       "saving": "Saving…",
       "cancel": "Cancel",
       "plan": {
-        "title": "Plans and prices",
         "houses": "Each home's plan",
         "freeRule": "An account holds at most 2 active Free homes.",
         "noHouses": "This account has no homes.",
         "removedHouse": "{name} · archived",
+        "houseSelect": "Plan for {name}",
         "extra": "New homes after the 2 Free ones",
         "extraNone": "None can be added",
         "custom": "Own cap and price",

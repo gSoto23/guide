@@ -321,7 +321,7 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
 
 ### Cuentas
 - URL: `/es/admin/accounts`
-- Para qué sirve: ver las cuentas de anfitriones, el plan de cada casa, sus respuestas de IA y su tarjeta.
+- Para qué sirve: ver las cuentas de anfitriones, su equipo, sus casas con el plan de cada una, sus respuestas de IA y su tarjeta.
 - Cómo se llega: «Cuentas» (teléfono: «Más» → «Cuentas»).
 - Cómo funciona:
   - Arriba dice «N cuentas de anfitriones · M casas».
@@ -329,19 +329,24 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - Cada fila muestra las casas y sus planes, y las respuestas del mes con una barra. La barra se pone naranja desde 80 %.
   - Toca una cuenta: su panel se abre al lado y la fila queda marcada.
   - El panel muestra lo que paga «al mes» y las respuestas del mes.
-  - «Planes y precios»: un selector de plan por casa. Al cambiar algo salen «Nota (por qué)» y «Guardar planes» (pide passkey).
+  - «Casas»: cada casa con su foto, su nombre, «zona · Guía publicada» (o «Sin publicar», o «Sin guía») y su selector de plan. Al cambiar un plan salen «Nota (por qué)» y «Guardar planes» (pide passkey).
+  - Toca el nombre de una casa: su ficha reemplaza el panel. Muestra la foto, el estado de la guía, «Lugar», «Plan», «Idiomas de la guía», «Última publicación», «Falta por completar», «Calendarios conectados» (solo el nombre del canal) y «Reservas próximas» (solo cuántas). «‹ nombre de la cuenta» vuelve al panel.
+  - «Ver la guía ↗» (solo con la guía publicada y su enlace creado) abre la guía pública de la casa en otra pestaña, como la ve alguien sin reserva. Esa visita no cuenta como apertura en la Analítica del anfitrión.
+  - «Equipo»: cada persona con su correo y su rol (Dueño, Administrador, Invitado), y abajo las invitaciones que no han vencido, con «Invitación pendiente».
   - «Tope y precio propios» → «Cambiar»: tope de respuestas y precios propios de la cuenta.
   - «Tarjeta»: marca y últimos 4 números, y «Ver cobros». Si un mes está sin pagar, los cobros ya salen abiertos, con «Reintentar» y «Condonar» (piden passkey).
   - «Regalar respuestas»: «+100» abre el formulario; también hay +50 y «Otra cantidad». Con nota → «Regalar» (pide passkey).
   - «Cobros y límites», arriba de la página, abre «Empezar a cobrar los planes» y «Ayuda con IA por propiedad (al mes)».
 - Datos que muestra y de dónde vienen:
   - Cuenta, correo y casas → lo escribe el anfitrión
+  - «Equipo» → las personas que el dueño invitó; «Invitación pendiente» → invitaciones sin aceptar
+  - Ficha de una casa → lo escribe el anfitrión; «Reservas próximas» → sus calendarios y reservas; «Falta por completar» → calculado por Guidesk
   - «Respuestas del mes» → actividad de huéspedes
   - Plan de cada casa → lo elige el dueño o staff
   - Precios propios y respuestas regaladas → lo escribe staff
   - Tarjeta → la página de pago; cobros → calculado por Guidesk
   - «Al día», «Llegó al tope», «Tarjeta falló» o «Sin tarjeta» → calculado por Guidesk
-- Solo lectura: el nombre, el correo y las casas.
+- Solo lectura: el nombre, el correo, las casas, el equipo y la ficha de cada casa. La ficha nunca muestra nombres de huéspedes, códigos de acceso, la clave del Wi-Fi ni direcciones de calendarios.
 - Qué probar:
   - Toca «Tarjeta falló» → sale «Cabinas Sol (prueba)». En su panel, los cobros ya están abiertos: «Falló» y «próximo intento el …».
   - Toca «Llegó al tope» → sale «Cabaña al tope (prueba)», con la barra naranja.
@@ -349,6 +354,8 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - En una cuenta «(prueba)», pon 3 casas activas en Free → «Una cuenta tiene como máximo 2 casas Free activas.»
   - Guarda planes sin nota → «Escribe una nota de 1 a 200 caracteres.»
   - Regala 100 respuestas con nota → «Recarga de 100 respuestas agregada.» y la ves en «Recargas abiertas».
+  - Abre «Casas de prueba» → en «Equipo» sale el dueño primero, después los administradores e invitados, y al final las invitaciones pendientes.
+  - Toca una casa con la guía publicada → la ficha dice «Guía publicada» y sus filas; «Ver la guía ↗» abre la guía en otra pestaña. Vuelve con «‹ Casas de prueba».
 - Cuidado: prueba en las cuentas que dicen «(prueba)». «Casas de prueba» es la cuenta con la que todos prueban el portal de anfitrión. En staging los cobros son simulados: no se cobra dinero. **No cambies «Empezar a cobrar desde»**: manda un correo a cada dueño con casas de pago y activa los cobros de todas las cuentas. Debe decir «Los planes no se cobran: dura el piloto.» Tampoco cambies «Ayuda con IA por propiedad (al mes)»: afecta a todas las casas de inmediato. «Condonar» no se puede deshacer.
 
 ![Cuentas](../img/staff-cuentas-d.jpg)

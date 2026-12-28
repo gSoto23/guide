@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, inArray } from "drizzle-orm";
-import { mediaObject } from "@guidesk/db";
+import { mediaObject, type Database } from "@guidesk/db";
 import type { MediaStoragePort } from "@guidesk/integrations";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
@@ -44,12 +44,13 @@ export class PhotosService {
   /** Signed URLs for the ready images among `ids`, by media ID. */
   async memberImages(
     ids: readonly (string | null | undefined)[],
+    /** Spec 046: Admin «Cuentas» reads through the owner handle, since staff are not members. */
+    db: Pick<Database, "select"> = this.requestDb.current(),
   ): Promise<Map<string, MemberImage>> {
     const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))];
     const images = new Map<string, MemberImage>();
     if (wanted.length === 0) return images;
-    const rows = await this.requestDb
-      .current()
+    const rows = await db
       .select({ id: mediaObject.id, variants: mediaObject.variants })
       .from(mediaObject)
       .where(

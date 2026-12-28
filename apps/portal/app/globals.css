@@ -7876,6 +7876,154 @@ p.offer-pays.muted {
   border: 0;
 }
 
+/* Spec 046 drawing 1: «Casas» and «Equipo» titles, a house row (photo, name ›, zone · guide, plan)
+   and a team row (initial, email, role). */
+.account-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.account-section-head h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.account-house-photo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+.account-house-photo-empty {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.account-house-text,
+.account-team-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.account-house-text .muted,
+.account-team-text .muted {
+  font-size: 0.875rem;
+}
+
+.account-house-name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  font-weight: 600;
+  text-align: left;
+}
+
+.account-house-name > span {
+  overflow-wrap: anywhere;
+}
+
+.account-team-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-team-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-bg);
+  color: var(--color-primary-strong);
+  font-weight: 700;
+}
+
+.account-team-email {
+  overflow-wrap: anywhere;
+}
+
+/* Spec 046 drawing 2: one house, read-only, in place of the account's view. */
+.house-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.house-sheet-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  font-weight: 600;
+}
+
+.house-sheet-photo {
+  display: block;
+  width: 100%;
+  height: 150px;
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+}
+
+.house-sheet-photo-empty {
+  background: var(--color-bg);
+}
+
+.house-sheet-badge {
+  margin: 0;
+}
+
+.house-sheet-rows {
+  margin: 0;
+}
+
+.house-sheet-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.house-sheet-row dt {
+  color: var(--color-text-muted);
+}
+
+.house-sheet-row dd {
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.house-sheet-guide {
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+}
+
+.house-sheet-note {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
 .account-custom,
 .account-save {
   display: grid;

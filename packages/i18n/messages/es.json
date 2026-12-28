@@ -3541,6 +3541,46 @@
         "status": "Estado"
       },
       "houses": "{count, plural, one {# casa} other {# casas}}",
+      "housesTitle": "Casas",
+      "team": {
+        "title": "Equipo",
+        "pending": "Invitación pendiente",
+        "empty": "Nadie en el equipo de esta cuenta.",
+        "roles": {
+          "owner": "Dueño",
+          "admin": "Administrador",
+          "agent": "Invitado"
+        }
+      },
+      "house": {
+        "open": "Ver {name}",
+        "back": "{name}",
+        "backLabel": "Volver a {name}",
+        "close": "Cerrar {name}",
+        "loading": "Cargando la casa…",
+        "loadFailed": "No pudimos cargar esta casa. Inténtalo de nuevo.",
+        "guidePublished": "Guía publicada",
+        "guideUnpublished": "Sin publicar",
+        "noGuide": "Sin guía",
+        "place": "Lugar",
+        "plan": "Plan",
+        "languages": "Idiomas de la guía",
+        "lastPublished": "Última publicación",
+        "missing": "Falta por completar",
+        "missingValue": "{count, plural, =0 {Nada} one {# dato} other {# datos}}",
+        "calendars": "Calendarios conectados",
+        "upcoming": "Reservas próximas",
+        "none": "—",
+        "openGuide": "Ver la guía",
+        "openGuideNew": "(se abre en otra pestaña)",
+        "guideNote": "Se abre la guía pública. No muestra códigos de acceso, la clave del Wi-Fi, chats ni datos de huéspedes.",
+        "channels": {
+          "airbnb": "Airbnb",
+          "booking": "Booking.com",
+          "vrbo": "Vrbo",
+          "other": "Otro canal"
+        }
+      },
       "noOwner": "Sin dueño",
       "plans": {
         "free": "Free",
@@ -3570,11 +3610,11 @@
       "saving": "Guardando…",
       "cancel": "Cancelar",
       "plan": {
-        "title": "Planes y precios",
         "houses": "Plan de cada casa",
         "freeRule": "Una cuenta tiene como máximo 2 casas Free activas.",
         "noHouses": "Esta cuenta no tiene casas.",
         "removedHouse": "{name} · archivada",
+        "houseSelect": "Plan de {name}",
         "extra": "Casas nuevas después de las 2 Free",
         "extraNone": "No se pueden agregar",
         "custom": "Tope y precio propios",
