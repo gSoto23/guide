@@ -1208,6 +1208,7 @@
           "version_restored": "Guide version restored",
           "property_link_regenerated": "House link replaced with a new one",
           "stay_link_copied": "Stay link copied",
+          "stay_link_shared": "Stay link shared by a guest",
           "stay_link_regenerated": "Stay link replaced with a new one",
           "stay_link_revoked": "Stay link revoked",
           "tv_link_copied": "TV link copied",
