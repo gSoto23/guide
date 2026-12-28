@@ -387,6 +387,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Contestar el Wi-Fi en una casa tuya → en «Datos de la casa» la contraseña sale «guardada», y el huésped la ve en su bloque Wi-Fi.
   - Guardar el código de la caja de llaves o del portón en una casa tuya → en «Datos de la casa» sale «guardado» y el método se llena si estaba vacío; el huésped lo ve en «Llegada». «Llaves en persona» o «Recepción» no cambian.
   - Guardar el código de la puerta → queda un bloque en el borrador de «Bienvenida y check-in» que lo nombra; el huésped lo ve después de publicar.
+  - Guardar otra vez el código de la puerta → cambia el mismo campo; el borrador sigue con un solo bloque.
   - Saltar todas → «¡Listo! No quedan preguntas por ahora.».
 - Cuidado: empezar gasta una ayuda de IA de la casa. Guardar un código pide confirmar. La voz usa el micrófono: hay que dar permiso.
 
@@ -408,7 +409,10 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Después de verla → aparece tu nombre en «Quién los vio».
   - En una casa tuya, eliminar un campo que la guía publicada usa → avisa que los huéspedes verán un espacio vacío.
   - Entrar como «Invitado» → «Los campos protegidos solo los ven dueños y administradores.», sin «Ver».
-  - Un campo con valor que ni la guía publicada ni «Datos de la casa» usan → dice «Tus huéspedes no lo ven todavía».
+  - Un campo con valor que ni la guía publicada ni «Datos de la casa» usan → dice «Tus huéspedes no lo ven todavía» y qué hacer:
+    - si el borrador ya lo nombra → «Lo verán cuando publiques la guía.»;
+    - si es un código de portón, de caja de llaves o la clave del Wi-Fi → «Usarlo en la llegada» en «Datos de la casa» (el enlace abre esa página) o agregarlo a la guía;
+    - cualquier otro → agregarlo a un bloque de la guía y publicarla.
 - Cuidado: agregar, ver, cambiar y eliminar piden «Confirma que eres tú». Máximo 20 veces «Ver» por hora por persona; al pasarse, se bloquea y llega un correo al dueño. Para eliminar o cambiar campos, usa una casa que creaste tú.
 
 ### Vista previa

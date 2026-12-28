@@ -174,7 +174,12 @@ referrer when the sheet opens and when the page comes back online (Google stubbe
   field); with several, a link to «Campos protegidos».
 - **FR-B08** A door code, an alarm code or «Otro» saved in the interview is a protected field with a
   block «{label}: [field]» at the end of its section's draft; guests see it after the next publish.
-  «Campos protegidos» marks set fields guests can't reach: «Tus huéspedes no lo ven todavía».
+  One block per code: a door or alarm code saved again changes the field its section's draft
+  already names, never a second block («Otro» is always a new field). «Campos protegidos» marks set
+  fields guests can't reach, «Tus huéspedes no lo ven todavía», and says what to do: publish when
+  the draft names it, «Usarlo en la llegada» in «Datos de la casa» or add it to the guide for a gate
+  code, a keybox code or the Wi-Fi password, and add it to the guide otherwise (state from the
+  server, no values).
 - **FR-B09** A Google Maps link (or a short link's one redirect) that names a place but carries no
   point answers `link_without_point`: «Ese enlace no trae el punto exacto. Abre el mapa y toca dónde
   está la casa.» No billed call, no second redirect.

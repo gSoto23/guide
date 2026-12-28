@@ -223,6 +223,12 @@ export type LockedFieldView =
        * house slot holds it); otherwise «Tus huéspedes no lo ven todavía».
        */
       guestsSee: boolean;
+      /**
+       * Spec 044 FR-B08: the guide's draft names it, so guests reach it after the next publish.
+       * With `guestsSee` false, «Campos protegidos» says what to do: publish, use it in the arrival
+       * (a gate or keybox code, the Wi-Fi password) or add it to the guide.
+       */
+      draftNames: boolean;
     }
   | { id: string; kind: (typeof LOCKED_FIELD_KIND_VALUES)[number]; label: string; locked: true };
 

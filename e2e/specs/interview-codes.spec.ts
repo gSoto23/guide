@@ -138,6 +138,9 @@ test("spec 044 B: codes saved in the interview reach the guest", async ({ page, 
   const notYet = "Tus huéspedes no lo ven todavía";
   await expect(item("Código de puerta")).toContainText(notYet);
   await expect(item("Router")).toContainText(notYet);
+  // Both are named in the draft, so the screen says what to do: publish.
+  await expect(item("Código de puerta")).toContainText("Lo verán cuando publiques la guía.");
+  await expect(item("Router")).toContainText("Lo verán cuando publiques la guía.");
   for (const label of ["Código de portón", "Código de caja de llaves", "Contraseña de Wi-Fi"]) {
     await expect(item(label)).not.toContainText(notYet);
   }

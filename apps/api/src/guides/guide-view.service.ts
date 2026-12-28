@@ -47,6 +47,7 @@ import type { MediaStoragePort } from "@guidesk/integrations";
 import { RequestDb } from "../database/request-db.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
 import { MEDIA_STORAGE } from "../uploads/media.provider.js";
+import { draftSnapshot } from "./snapshot-hash.js";
 
 export interface Caller {
   userId: string;
@@ -549,6 +550,7 @@ export class GuideViewService {
 
   private lockedFieldViews(ctx: GuideContext, caller: Caller): LockedFieldView[] {
     const manager = caller.role === "owner" || caller.role === "admin";
+    const drafted = manager ? new Set(snapshotLockedFieldIds(draftSnapshot(ctx))) : new Set();
     return ctx.lockedFields.map((field) =>
       manager
         ? {
@@ -562,6 +564,7 @@ export class GuideViewService {
             valueSetAt: field.valueSetAt?.toISOString() ?? null,
             updatedBy: field.updatedBy,
             guestsSee: ctx.guestFieldIds.has(field.id),
+            draftNames: drafted.has(field.id),
           }
         : { id: field.id, kind: field.kind, label: field.label, locked: true as const },
     );

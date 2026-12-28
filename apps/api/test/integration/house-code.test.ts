@@ -361,12 +361,55 @@ describe("a code with no house slot (spec 044 FR-B08)", () => {
     expect(JSON.stringify(before)).not.toContain("D-7781");
     expect(before.lockedFields.find((each) => each.id === field.id)).toMatchObject({
       guestsSee: false,
+      draftNames: true,
     });
+
+    // Saved again from the interview: the same field changes, and the draft keeps one block.
+    const ciphertext = async () =>
+      (
+        await db.query<{ id: string; value_ciphertext: Buffer }>(
+          `SELECT id, value_ciphertext FROM restricted_value WHERE property_id = $1 AND kind = 'door_code'`,
+          [propertyId],
+        )
+      ).rows;
+    const [first] = await ciphertext();
+    const again = await wsApi(
+      ctx,
+      team.owner,
+      "POST",
+      team.workspaceId,
+      `/properties/${propertyId}/guide/locked-fields`,
+      { kind: "door_code", label: "Código de la puerta", value: "D-9902", placeInDraft: true },
+    );
+    expect(again.statusCode, again.body).toBe(201);
+    expect((again.json() as LockedFieldView).id).toBe(field.id);
+    expect(again.body).not.toContain("D-9902");
+    const rows = await ciphertext();
+    expect(rows.map((row) => row.id)).toEqual([field.id]);
+    expect(rows[0]!.value_ciphertext.equals(first!.value_ciphertext)).toBe(false);
+    const naming = (await guide()).sections
+      .find((section) => section.kind === "arrival")!
+      .items.filter((item) => JSON.stringify(item).includes(field.id));
+    expect(naming).toHaveLength(1);
 
     await publish(ctx, team, propertyId);
     expect((await guide()).lockedFields.find((each) => each.id === field.id)).toMatchObject({
       guestsSee: true,
     });
+  });
+
+  it("says when a set field no block of the draft names, so the host knows what to do", async () => {
+    const propertyId = await newHouse("Casa Código Sin Bloque");
+    const created = await wsApi(
+      ctx,
+      team.owner,
+      "POST",
+      team.workspaceId,
+      `/properties/${propertyId}/guide/locked-fields`,
+      { kind: "alarm_code", label: "Alarma", value: "A-5521" },
+    );
+    expect(created.statusCode, created.body).toBe(201);
+    expect(created.json()).toMatchObject({ guestsSee: false, draftNames: false });
   });
 });
 

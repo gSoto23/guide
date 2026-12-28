@@ -43,6 +43,7 @@ import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
 import { GuideViewService, type Caller } from "../guides/guide-view.service.js";
 import { GuidesService } from "../guides/guides.service.js";
+import { draftSnapshot } from "../guides/snapshot-hash.js";
 import { VAULT } from "../integrations/integrations.module.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
@@ -164,6 +165,24 @@ export class LockedFieldsService {
     body: CreateLockedFieldBody,
   ): Promise<LockedFieldView> {
     await this.views.load(workspaceId, propertyId);
+    const sectionKind = (body.sectionKind ??
+      defaultLockedFieldSection(body.kind)) as DefaultSectionKind;
+    if (body.placeInDraft && body.kind !== "other") {
+      // Spec 044 FR-B08: one block per code. A door or alarm code saved again from the interview
+      // changes the field its section's draft already names; it never adds a second block. The
+      // house row is locked first, so of two saves at once the second sees the first's block.
+      await this.tx
+        .select({ id: property.id })
+        .from(property)
+        .where(and(eq(property.id, propertyId), eq(property.workspaceId, workspaceId)))
+        .for("update");
+      const named = await this.namedInDraft(workspaceId, propertyId, body.kind, sectionKind);
+      if (named) {
+        return body.value
+          ? this.update(caller, workspaceId, propertyId, named, { value: body.value })
+          : this.viewOf(caller, workspaceId, propertyId, named);
+      }
+    }
     const id = randomUUID();
     const label =
       body.label ?? LOCKED_FIELD_LABELS[body.kind]![await this.mainLanguage(propertyId)];
@@ -177,7 +196,7 @@ export class LockedFieldsService {
       valueCiphertext: encrypted?.ciphertext ?? null,
       dataKeyId: encrypted?.dataKeyId ?? null,
       source: "host",
-      sectionKind: (body.sectionKind ?? defaultLockedFieldSection(body.kind)) as DefaultSectionKind,
+      sectionKind,
       valueSetAt: encrypted ? new Date() : null,
       updatedBy: caller.userId,
     });
@@ -187,6 +206,24 @@ export class LockedFieldsService {
     });
     if (body.placeInDraft) await this.placeInDraft(caller, workspaceId, propertyId, id, label);
     return this.viewOf(caller, workspaceId, propertyId, id);
+  }
+
+  /** The field of this kind that a block in the section's draft names (spec 044 FR-B08), if any. */
+  private async namedInDraft(
+    workspaceId: string,
+    propertyId: string,
+    kind: string,
+    sectionKind: DefaultSectionKind,
+  ): Promise<string | null> {
+    const ctx = await this.views.load(workspaceId, propertyId);
+    const snapshot = draftSnapshot(ctx);
+    const ids = new Set(
+      snapshotLockedFieldIds({
+        ...snapshot,
+        sections: snapshot.sections.filter((section) => section.kind === sectionKind),
+      }),
+    );
+    return ctx.lockedFields.find((field) => field.kind === kind && ids.has(field.id))?.id ?? null;
   }
 
   /**

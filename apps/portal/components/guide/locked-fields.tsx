@@ -9,7 +9,13 @@ import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
 import { formatMoment } from "@/lib/plan";
 import { useConfirm } from "@/components/confirm-dialog";
-import { ALL_CODE_KINDS, CodeKindChoice, SecretInput, type CodeKind } from "./code-kind";
+import {
+  ALL_CODE_KINDS,
+  CodeKindChoice,
+  SecretInput,
+  SLOT_KINDS,
+  type CodeKind,
+} from "./code-kind";
 
 type ManagedField = Extract<LockedFieldView, { isSet: boolean }>;
 
@@ -204,7 +210,19 @@ export function LockedFields({ locale, propertyId }: { locale: string; propertyI
                 </p>
                 {field.isSet && !field.guestsSee ? (
                   <p>
-                    <span className="badge badge-waiting">{t("guestsDontSee")}</span>
+                    <span className="badge badge-waiting">{t("guestsDontSee")}</span>{" "}
+                    <span className="muted">
+                      {field.draftNames
+                        ? t("guestsAfterPublish")
+                        : SLOT_KINDS.has(field.kind as CodeKind)
+                          ? t.rich("guestsUseInArrival", {
+                              // A full page load: the house page's pin picker has its own policy.
+                              link: (chunks) => (
+                                <a href={`/${locale}/properties/${propertyId}/details`}>{chunks}</a>
+                              ),
+                            })
+                          : t("guestsAddToGuide")}
+                    </span>
                   </p>
                 ) : null}
                 {revealed?.id === field.id ? (
