@@ -45,5 +45,5 @@ auditor's conditions.
 ## Phase 6: Polish
 
 - [x] T025 Docs: `docs/architecture/security.md` (SEC-01, SEC-02, change log), the threat model («a group member forwards the link»), the `stay-link-secrets.ts` header, the maps and house contract notes
-- [ ] T026 Full checks: API suite, lint, knip, `lint:rls`, portal and guide tests, the guide size check, e2e
-- [ ] T027 Screenshots to the coordinator (`shots-044/`), then one PR
+- [x] T026 Full checks: API suite, lint, knip, `lint:rls`, portal and guide tests, the guide size check, e2e
+- [x] T027 Screenshots to the coordinator (`shots-044/`), then one PR
