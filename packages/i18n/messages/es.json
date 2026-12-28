@@ -2894,7 +2894,9 @@
         "actions": {
           "business": {
             "created": "Creó el comercio",
-            "updated": "Editó el comercio"
+            "updated": "Editó el comercio",
+            "status_changed": "Cambió el estado del comercio",
+            "pause_lifted": "Levantó la pausa"
           },
           "image": {
             "added": "Agregó una foto",
@@ -2912,6 +2914,57 @@
           "souvenir": {
             "created": "Agregó un souvenir",
             "updated": "Editó un souvenir"
+          },
+          "account": {
+            "plan_changed": "Cambió los planes de una cuenta",
+            "top_up_added": "Le regaló respuestas a una cuenta",
+            "top_up_corrected": "Corrigió una recarga de respuestas",
+            "demo_created": "Creó una cuenta de demostración"
+          },
+          "setting": {
+            "ai_help_cap_changed": "Cambió la ayuda con IA por propiedad",
+            "billing_start_changed": "Cambió cuándo empiezan los cobros"
+          },
+          "statement": {
+            "paid": "Registró un pago",
+            "payment_undone": "Deshizo un pago",
+            "called": "Registró una llamada de cobro"
+          },
+          "collections": {
+            "exported": "Exportó los cobros"
+          },
+          "payout": {
+            "details_requested": "Pidió los datos para pagarle",
+            "exported": "Descargó la lista del banco",
+            "paid": "Marcó pagos como pagados"
+          },
+          "warning": {
+            "reviewed": "Marcó un aviso como revisado"
+          },
+          "purchase": {
+            "invoice_correct": "Marcó una factura como correcta",
+            "clarification_requested": "Pidió una aclaración de una compra",
+            "corrected": "Corrigió el monto de una compra",
+            "cancelled": "Anuló una compra"
+          },
+          "missing_report": {
+            "reviewed": "Revisó un reporte de compra faltante"
+          },
+          "redemption": {
+            "reversed": "Revirtió un canje"
+          },
+          "charge": {
+            "retried": "Reintentó un cobro",
+            "waived": "Condonó un cobro"
+          },
+          "staff": {
+            "invited": "Invitó a un administrador",
+            "invitation_removed": "Quitó una invitación de administrador",
+            "added": "Agregó un administrador",
+            "removed": "Le quitó el acceso a un administrador"
+          },
+          "purchases": {
+            "exported": "Exportó las compras"
           }
         }
       },
