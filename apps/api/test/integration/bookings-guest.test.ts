@@ -306,18 +306,34 @@ describe("POST /api/v1/guest/bookings (FR-004 to FR-010)", () => {
     const unknown = randomUUID();
     expect(codeOf(await book(undefined, { businessId: unknown }))).toBe("no_session");
     const { stayId, cookie } = await stayCookie();
-    // An unknown business wins over an ended code.
-    await db.query(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
-      crDate(-6),
-      crDate(-2),
-      stayId,
-    ]);
+    // An unknown business wins over a code that no longer works. Since a code lasts as long as the
+    // session's Benefits (ADR-0017), a revoked code on a working stay is that case here.
+    await db.query(`UPDATE benefit_code SET revoked_at = now() WHERE stay_id = $1`, [stayId]);
     const notFound = await book(cookie, { businessId: unknown });
     expect(notFound.statusCode).toBe(404);
-    // An ended code wins over a date outside it.
+    // A code that no longer works wins over a date outside it.
     const ended = await book(cookie, { date: jmDate(-1) });
     expect(ended.statusCode).toBe(409);
     expect(codeOf(ended)).toBe("code_not_valid");
+    // Past the 30th day after checkout the session's Benefits end first.
+    await db.query(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
+      crDate(-35),
+      crDate(-31),
+      stayId,
+    ]);
+    expect(codeOf(await book(cookie, { businessId: unknown }))).toBe("not_stay_link");
+  });
+
+  it("books from today before arrival too, up to 30 days after checkout (ADR-0017)", async () => {
+    const stayId = await addStay(ctx, team, house.propertyId, 6, 3);
+    const { token } = await copyStayLink(ctx, team, house.propertyId, stayId);
+    const cookie = (await exchange(ctx, token)).cookie!;
+    // Tomorrow is before the check-in day, and the code already works.
+    const early = await book(cookie, { date: jmDate(1) });
+    expect(early.statusCode, early.body).toBe(201);
+    const outside = await book(cookie, { date: addDays(crDate(39), 1) });
+    expect(outside.statusCode).toBe(409);
+    expect(outside.json()).toMatchObject({ code: "date_outside_code", lastDay: crDate(39) });
   });
 
   it("answers 404 for a business the guest can't book", async () => {
@@ -333,7 +349,7 @@ describe("POST /api/v1/guest/bookings (FR-004 to FR-010)", () => {
     const { cookie } = await stayCookie();
     const cases: [Record<string, unknown>, string][] = [
       [{ date: jmDate(-1) }, "date_outside_code"],
-      [{ date: addDays(crDate(3), 1) }, "date_outside_code"],
+      [{ date: addDays(crDate(33), 1) }, "date_outside_code"],
       [{ time: "12:07" }, "closed_then"],
       [{ businessId: dateOnly, date: jmDate(1), time: undefined, party: undefined }, "closed_then"],
       [{ date: jmDate(0), time: "00:00" }, "too_soon"],
@@ -345,7 +361,8 @@ describe("POST /api/v1/guest/bookings (FR-004 to FR-010)", () => {
       expect(codeOf(response), JSON.stringify(body)).toBe(code);
     }
     const outside = await book(cookie, { date: jmDate(-1) });
-    expect((outside.json() as { lastDay: string }).lastDay).toBe(crDate(3));
+    // ADR-0017: from today to the code's last day, 30 days after checkout.
+    expect((outside.json() as { lastDay: string }).lastDay).toBe(crDate(33));
   });
 
   it("names each body error with 422", async () => {
@@ -437,7 +454,7 @@ describe("the page without script (research D3)", () => {
     const refused = await formPost(cookie, { ...fields, date: jmDate(-1) });
     expect(refused.statusCode).toBe(303);
     expect(refused.headers.location).toBe(
-      `/g/${house.publicId}/es/benefits/${withTime}/book?error=date_outside_code&until=${crDate(3)}`,
+      `/g/${house.publicId}/es/benefits/${withTime}/book?error=date_outside_code&until=${crDate(33)}`,
     );
     const english = await formPost(cookie, { ...fields, time: "12:07" }, `${URL}?lang=en`);
     expect(english.headers.location).toBe(

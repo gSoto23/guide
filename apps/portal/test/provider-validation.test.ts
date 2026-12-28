@@ -28,7 +28,6 @@ const VALID: ProviderValidationView = {
   code: "LF-7K3Q-M9P2",
   validUntil: "2026-12-16",
   lastDay: null,
-  firstDay: null,
   place: { zoneName: "La Fortuna", country: "CR" },
   offer: {
     guestDiscountBp: 1000,
@@ -101,13 +100,12 @@ describe("the validation result (spec 029 FR-011, FR-012)", () => {
     expect(registered).not.toContain("/redeem");
   });
 
-  it("explains expired, not yet valid, another country, revoked and unknown", () => {
+  it("explains expired, another country, revoked and unknown", () => {
     expect(result(invalid({ result: "expired", lastDay: "2026-12-12" }))).toContain(
       "Venció el 12 dic: sin descuento",
     );
-    expect(result(invalid({ result: "not_yet_valid", firstDay: "2026-12-20" }))).toContain(
-      "Vale desde el 20 dic",
-    );
+    // A code works from its creation (amended 2026-12-27): only a past validation says «not yet».
+    expect(result(invalid({ result: "not_yet_valid" }))).not.toContain("Vale desde");
     expect(result(invalid({ result: "other_country" }))).toContain("otro país");
     expect(result(invalid({ result: "revoked" }))).toContain("ya no vale");
     const unknown = result(invalid({ result: "unknown", code: null }));
@@ -119,7 +117,7 @@ describe("the validation result (spec 029 FR-011, FR-012)", () => {
   });
 
   it("names the refusal in a status pill: not yet valid waits, the rest are danger (UI plan §5.3)", () => {
-    const early = result(invalid({ result: "not_yet_valid", firstDay: "2026-12-20" }));
+    const early = result(invalid({ result: "not_yet_valid" }));
     expect(early).toContain("provider-result is-waiting");
     expect(early).toContain('<span class="badge badge-waiting">No válido aún</span>');
     const expired = result(invalid({ result: "expired", lastDay: "2026-12-12" }));

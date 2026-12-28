@@ -30,9 +30,9 @@ export interface QrData {
   path: string;
 }
 
+/** A stay's code for its guest: active from its creation to 30 days after checkout (FR-003). */
 export type CodeState =
   | { state: "active"; code: string; validUntil: string; qr: QrData }
-  | { state: "upcoming"; validFrom: string }
   | { state: "expired"; validUntil: string }
   | { state: "none" };
 
@@ -173,21 +173,13 @@ export const missingPurchaseInputSchema = z
   .strict();
 export type MissingPurchaseInput = z.infer<typeof missingPurchaseInputSchema>;
 
-/** The code on the host's stay page (`StayOverview.benefitCode`). */
+/**
+ * The code on the host's stay page (`StayOverview.benefitCode`): active from its creation to 30 days
+ * after checkout, for every stay (FR-003 as amended 2026-12-27; the extension is gone).
+ */
 export type StayBenefitCode =
-  | {
-      code: string;
-      state: "upcoming" | "active" | "expired" | "revoked";
-      validUntil: string;
-      extendedUntil: string | null;
-      maxExtension: string;
-      canExtend: boolean;
-    }
+  | { code: string; state: "active" | "expired" | "revoked"; validUntil: string }
   | { missing: "no_pin" | "no_country" | "not_a_stay" | "past_stay" };
-
-/** `PUT v1/workspaces/:ws/stays/:stayId/benefit-code`. */
-export const stayBenefitCodePutSchema = z.object({ extendedUntil: isoDate.nullable() }).strict();
-export type StayBenefitCodePut = z.infer<typeof stayBenefitCodePutSchema>;
 
 /** `GET v1/workspaces/:ws/properties/:propertyId/benefits`. */
 export interface PropertyBenefits {

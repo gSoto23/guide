@@ -7,6 +7,7 @@
  */
 import type { GuestBenefitsMe } from "@guidesk/contracts";
 import { bookingDays, bookingTimes, type BookingWindow } from "@guidesk/domain/booking-slots";
+import { todayIn } from "./benefits.js";
 
 type Text = (key: string, values?: Record<string, string | number>) => string;
 type Hours = Parameters<typeof bookingDays>[0];
@@ -195,14 +196,11 @@ export function createBookings({
   /**
    * After the session check. The property link gets the stay-link note instead of the button and
    * the form (SEC-01); the stay link gets them only while its code is valid, with the form narrowed
-   * to the code's days. With no answer (offline), or without `benefits/me`, the page stays as the
-   * server drew it and the API decides on submit.
+   * to the code's days: from today in the business's zone, before arrival too, to the code's last
+   * day (amended 2026-12-27). With no answer (offline), or without `benefits/me`, the page stays as
+   * the server drew it and the API decides on submit.
    */
-  return function start(
-    stayLink: boolean | null,
-    me: GuestBenefitsMe | null,
-    checkInDate?: string,
-  ): void {
+  return function start(stayLink: boolean | null, me: GuestBenefitsMe | null): void {
     const opens = all<HTMLElement>("[data-booking-open]");
     if (opens.length === 0 || stayLink === null) return;
     const show = (selector: string) =>
@@ -219,11 +217,11 @@ export function createBookings({
       show("[data-booking-inactive]");
       return;
     }
-    if (!checkInDate || !DAY.test(checkInDate)) return;
-    const span: BookingWindow = { firstDay: checkInDate, lastDay: code.validUntil };
     for (const form of all<HTMLFormElement>("form[data-booking-form]")) {
       const data = readFormData(form.dataset.bookingForm);
-      if (data) wireForm(form, data, span);
+      if (!data) continue;
+      const span: BookingWindow = { firstDay: todayIn(data.timeZone), lastDay: code.validUntil };
+      wireForm(form, data, span);
     }
   };
 }

@@ -20,6 +20,7 @@ import {
   BOOKING_RATE_LIMITS,
   businessTimeZone,
   movableFrom,
+  todayIn,
   visitOpen,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
@@ -45,15 +46,12 @@ interface CodeRow extends Record<string, unknown> {
   booking_id: string;
   code: string;
   revoked_at: string | Date | null;
-  check_in_date: string;
   checkout_date: string;
-  extended_until: string | null;
   time_zone: string;
 }
 
 /** The code facts and the code's window, for the view and for a proposal. */
 interface CodeWindow extends BookingCodeFacts {
-  firstDay: string;
   active: boolean;
 }
 
@@ -195,10 +193,12 @@ export class ProviderBookingsService {
     checkAskedFields({ time: shop.bookingAsksTime }, { time: body.time !== undefined });
     const code = await this.codeOf(row, now);
     const time = body.time ?? null;
+    // Any day from today to the code's last day, before the guest arrives too (amended 2026-12-27).
+    const timeZone = businessTimeZone(shop.country);
     const deadlines = bookingSlot({
       hours: shop.hours,
-      timeZone: businessTimeZone(shop.country),
-      window: { firstDay: code.firstDay, lastDay: code.validUntil },
+      timeZone,
+      window: { firstDay: todayIn(timeZone, now), lastDay: code.validUntil },
       date: body.date,
       time,
       now,
@@ -341,23 +341,15 @@ export class ProviderBookingsService {
     );
     const facts = rows[0];
     if (!facts) throw new ApiProblem(404, "not_found");
-    const checkInDate = String(facts.check_in_date).slice(0, 10);
     const validity = benefitCodeValidity(
       {
-        checkInDate,
         checkoutDate: String(facts.checkout_date).slice(0, 10),
-        extendedUntil: facts.extended_until ? String(facts.extended_until).slice(0, 10) : null,
         revokedAt: facts.revoked_at ? new Date(facts.revoked_at) : null,
         timeZone: facts.time_zone,
       },
       now,
     );
-    return {
-      code: facts.code,
-      validUntil: validity.lastDay,
-      firstDay: checkInDate,
-      active: validity.state === "active" || validity.state === "upcoming",
-    };
+    return { code: facts.code, validUntil: validity.lastDay, active: validity.state === "active" };
   }
 
   private async view(

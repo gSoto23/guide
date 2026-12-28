@@ -284,7 +284,9 @@ guest guide opened with its stay link and the push notification for a new reques
   spec 002 FR-053, and no refresh MUST restore it.
 - **FR-017**: When reading an Airbnb calendar feed entry that has a reservation link, Guidesk MUST keep
   the reservation code from that link as the stay's booking reference. It MUST NOT keep the link, the
-  phone digits, or any other text from the entry (amends spec 002 FR-022 for the code only).
+  phone digits, or any other text from the entry (amends spec 002 FR-022 for the code only). When
+  Airbnb sends the reservation under another iCal UID, the code lets the refresh keep the same stay
+  (spec 002 FR-023).
 - **FR-018**: In a conversation tied to a stay, owners and admins MUST be able to select a name the
   guest wrote and save it as the stay's guest name after confirming it. Guidesk MUST NOT ask guests for
   their name and MUST NOT extract names from messages automatically.

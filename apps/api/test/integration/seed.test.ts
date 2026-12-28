@@ -1228,7 +1228,7 @@ describe("Casa Prueba Completa, the test house (spec 031b US4, spec 037)", () =>
     ]);
   });
 
-  it("opens its current stay link with the keybox code, and its ended one as ended", async () => {
+  it("opens its current stay link with the keybox code, and its ended one for Benefits only", async () => {
     const { id } = await completa();
     const { rows } = await db.query<{
       stay_id: string;
@@ -1266,10 +1266,25 @@ describe("Casa Prueba Completa, the test house (spec 031b US4, spec 037)", () =>
     const token = await ctx.app
       .get(StayLinkSecrets)
       .token(result.workspaceId, ended.link_id, ended.data_key_id, ended.token_ciphertext);
+    // ADR-0017: the last ended stay left less than 30 days ago, so its link opens a session for
+    // Benefits only, and the guide answers the house and the stay's code, never the keybox.
     const over = await exchange(ctx, token);
     expect(over.response.statusCode, over.response.body).toBe(200);
-    expect(over.body.notice).toBe("ended");
-    expect(over.setCookie).toBeNull();
+    expect(over.body.notice).toBeNull();
+    const after = await guest(
+      ctx,
+      "GET",
+      `/api/v1/guest/guides/${lockbox.rows[0]!.public_id}?lang=es`,
+      {
+        cookie: over.cookie!,
+      },
+    );
+    expect(after.json()).toMatchObject({ access: "benefits", lockedFields: [], blocks: [] });
+    const refused = await guest(ctx, "POST", "/api/v1/guest/reveals", {
+      payload: { publicId: lockbox.rows[0]!.public_id, fieldId: lockbox.rows[0]!.id },
+      cookie: over.cookie!,
+    });
+    expect(refused.statusCode).toBe(409);
   });
 
   it("covers every guide topic with every kind of item, in two published versions", async () => {

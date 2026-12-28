@@ -33,6 +33,14 @@
 - Q: How many AI extractions per day may a workspace run during the pilot? → A: 2 for each
   property the workspace's plan allows, with a minimum of 10 per day.
 
+### Session 2026-12-27
+
+- Q: When Airbnb sends a reservation with another iCal UID, should the refresh keep the stay by
+  its reservation code instead of creating a new stay and cancelling the old one? → A: Yes (the
+  founder's account, 2026-12-27). The UID match stays first; the code is a fallback only when
+  exactly one entry and exactly one stay of the same feed share it (FR-023). Merging stays that
+  were already split, and matching across feeds or houses, are out of scope.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Create a property and confirm its core facts (Priority: P1)
@@ -399,7 +407,14 @@ and content and none of the excluded data; an owner removes a property and resto
   partial phone number) MUST NOT be kept.
 - **FR-023**: Feeds MUST be refreshed at least every 3 hours, and on demand with "Refresh now"
   (limited to once every 5 minutes per property). A reservation that disappears from the feed
-  MUST be marked cancelled.
+  MUST be marked cancelled. A feed entry MUST match its stay by the entry's iCal UID. When no stay
+  of the feed has the entry's UID and the entry carries an Airbnb reservation code (feature 018
+  FR-017), the entry MUST match the feed's stay with that code if exactly one entry of the read
+  and exactly one stay of the feed have it, that stay's own UID is not in the read, and its
+  checkout has not passed; the stay keeps its ID and takes the new UID and dates, so its stay
+  link, conversations, extras and Benefits code stay with it. A cancelled stay matched this way
+  becomes active again, and a hidden one stays hidden with the new UID. In any other case the
+  entry becomes a new stay, as when the code is missing (Booking.com, Vrbo).
 - **FR-024**: A feed that has failed for 24 hours MUST trigger an alert to owners and admins; the
   last known stays MUST stay visible, marked as possibly out of date.
 - **FR-025**: Feed links MUST be treated as restricted data: shown masked after saving, never

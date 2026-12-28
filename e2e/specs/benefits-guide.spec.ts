@@ -20,7 +20,8 @@ import { expectWholeWords } from "../helpers/text";
  * Spec 028 US2 and US3 (T031, T038): Guidesk Benefits in the guest guide. A house in the e2e zone
  * «Prueba Antigua» with a food business and a souvenir shop nearby and a tour 30 km away: the
  * house link alone has no Benefits (spec 040 FR-H09), the stay link shows its stay's code on every
- * phone, an upcoming stay's link says the code comes with the stay; the distance and category chips work without scripts, and the guide
+ * phone, an upcoming stay's link shows its own code from the booking; the distance and category
+ * chips work without scripts, and the guide
  * keeps the distance for the session; a business shows its code in a sheet, or on a page without
  * scripts; a house in a country with no business has no Benefits. All data is fictional.
  */
@@ -216,13 +217,15 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await expect(stayGuest.getByText("Tienes 0 puntos").first()).toBeVisible();
   await stayGuest.context().close();
 
-  // An upcoming stay's link: the code comes with the stay, even though the house has one today.
+  // An upcoming stay's link: its own code works from the booking (amended 2026-12-27).
   const early = await guestPage(browser);
   await early.goto(await stayLink(page, guide, later.id));
   await tabs(early).getByRole("link", { name: "Beneficios" }).click();
   const earlyCard = early.locator("section.benefit-card");
-  await expect(earlyCard).toContainText("Tu código aparece durante tu estadía");
-  await expect(earlyCard.locator(".benefit-code")).toHaveCount(0);
+  const earlyCode = earlyCard.locator(".benefit-code [translate=no]");
+  await expect(earlyCode).toHaveText(/^[A-Z]{2,3}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+  await expect(earlyCode).not.toHaveText(code);
+  await expect(earlyCard).not.toContainText("durante tu estadía");
   await early.context().close();
 
   // Spec 036b decision 3: the slider and the chips filter in the page. 25 km has no tour yet, so

@@ -9,9 +9,7 @@ export interface CodeFacts {
   workspaceId: string;
   code: string;
   revokedAt: Date | null;
-  checkInDate: string;
   checkoutDate: string;
-  extendedUntil: string | null;
   timeZone: string;
   country: string;
   zoneName: string | null;
@@ -23,9 +21,7 @@ interface LookupRow extends Record<string, unknown> {
   workspace_id: string;
   code: string;
   revoked_at: string | Date | null;
-  check_in_date: string;
   checkout_date: string;
-  extended_until: string | null;
   time_zone: string;
   country: string;
   zone_name: string | null;
@@ -33,10 +29,13 @@ interface LookupRow extends Record<string, unknown> {
 }
 
 export interface CodeOutcome {
-  result: Exclude<ValidationResult, "unknown" | "booking">;
-  /** The last valid day (valid and expired) and the first (not yet valid). */
+  /**
+   * `not_yet_valid` stays readable on recorded validations, but no new one gets it: a code works
+   * from its creation (FR-003 as amended 2026-12-27).
+   */
+  result: Exclude<ValidationResult, "unknown" | "booking" | "not_yet_valid">;
+  /** The last valid day: 30 days after checkout. */
   lastDay: string;
-  firstDay: string;
 }
 
 /**
@@ -58,9 +57,7 @@ export class ProviderCodesService {
       workspaceId: row.workspace_id,
       code: row.code,
       revokedAt: row.revoked_at ? new Date(row.revoked_at) : null,
-      checkInDate: String(row.check_in_date).slice(0, 10),
       checkoutDate: String(row.checkout_date).slice(0, 10),
-      extendedUntil: row.extended_until ? String(row.extended_until).slice(0, 10) : null,
       timeZone: row.time_zone,
       country: row.country,
       zoneName: row.zone_name,
@@ -68,23 +65,16 @@ export class ProviderCodesService {
     };
   }
 
-  /** Valid, expired, not yet valid, revoked, or a house in another country (FR-011). */
+  /** Valid (before arrival too), expired, revoked, or a house in another country (FR-011). */
   outcome(facts: CodeFacts, businessCountry: string, now: Date): CodeOutcome {
     const validity = benefitCodeValidity(
-      {
-        checkInDate: facts.checkInDate,
-        checkoutDate: facts.checkoutDate,
-        extendedUntil: facts.extendedUntil,
-        revokedAt: facts.revokedAt,
-        timeZone: facts.timeZone,
-      },
+      { checkoutDate: facts.checkoutDate, revokedAt: facts.revokedAt, timeZone: facts.timeZone },
       now,
     );
-    const days = { lastDay: validity.lastDay, firstDay: facts.checkInDate };
-    if (validity.state === "revoked") return { result: "revoked", ...days };
-    if (facts.country !== businessCountry) return { result: "other_country", ...days };
-    if (validity.state === "upcoming") return { result: "not_yet_valid", ...days };
-    if (validity.state === "expired") return { result: "expired", ...days };
-    return { result: "valid", ...days };
+    const { lastDay } = validity;
+    if (validity.state === "revoked") return { result: "revoked", lastDay };
+    if (facts.country !== businessCountry) return { result: "other_country", lastDay };
+    if (validity.state === "expired") return { result: "expired", lastDay };
+    return { result: "valid", lastDay };
   }
 }

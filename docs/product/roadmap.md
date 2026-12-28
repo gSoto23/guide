@@ -88,7 +88,7 @@ are gone; staging runs without the removed features.
 | Spec | Scope |
 |---|---|
 | **027 Admin base** | Staff role and admin portal frame; A2 businesses and versioned offers; A3 souvenirs; A7 accounts, top-ups, demo accounts and the AI-help cap; zones |
-| **028 Benefits: code and points** | One code per stay with «Extender»; the code in G4, H5 and H8; G4 and G5 directory; G6 points with «¿Falta una compra?»; Benefits hidden in zones with no businesses |
+| **028 Benefits: code and points** | One code per stay with «Extender» (removed 2026-12-27: every code is valid from the booking to 30 days after check-out); the code in G4, H5 and H8; G4 and G5 directory; G6 points with «¿Falta una compra?»; Benefits hidden in zones with no businesses |
 | **029 Provider panel** | P1–P5: validation by the phone's camera or typed code, purchases with invoice photo and required location, the offline queue, redemption, the monthly statement |
 | **030 WhatsApp bookings** | G9, the booking rows of G7, P6, the A2 booking fields and the A4 audit line |
 

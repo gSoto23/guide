@@ -134,8 +134,6 @@ export interface ProviderValidationView {
   validUntil: string | null;
   /** Expired or booking: the last valid day. */
   lastDay: string | null;
-  /** Not yet valid: the first valid day. */
-  firstDay: string | null;
   /** Valid or booking: where the house is (its zone, or its country outside zones). */
   place: { zoneName: string | null; country: string } | null;
   offer: ProviderOffer | null;

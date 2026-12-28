@@ -195,9 +195,8 @@ export class CalendarService {
       requests: page.items,
       totals: totalsOf(page.items),
       canManage,
-      // Spec 028 (FR-025): the stay's Benefits code; «Extender» for those who manage stays, never
-      // on the public example stay (spec 039), which is not changed from the portal.
-      benefitCode: await this.benefits.stayCode(raw, canManage && !raw.publicExample),
+      // Spec 028: the stay's Benefits code, active from its creation to 30 days after checkout.
+      benefitCode: await this.benefits.stayCode(raw),
     };
   }
 

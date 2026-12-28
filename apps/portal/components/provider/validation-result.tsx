@@ -138,9 +138,8 @@ export function ValidationResult({ view, locale, timeZone, out, now }: ResultPro
       ? t("bookingEnded", { date: formatShortDay(locale, view.lastDay) })
       : null,
     expired: view.lastDay ? t("expired", { date: formatShortDay(locale, view.lastDay) }) : null,
-    not_yet_valid: view.firstDay
-      ? t("notYet", { date: formatShortDay(locale, view.firstDay) })
-      : null,
+    // Only a validation recorded before 2026-12-27 can say this: codes now work from their creation.
+    not_yet_valid: null,
     other_country: t("otherCountry"),
     revoked: t("revoked"),
     unknown: t("unknown"),

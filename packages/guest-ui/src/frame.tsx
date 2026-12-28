@@ -41,6 +41,8 @@ export interface GuideChrome {
   benefitsHref: string | null;
   /** Spec 040 FR-H05: the chat only for a stay session; the house link alone has none. */
   chat: boolean;
+  /** ADR-0017: after the stay window there is no Inicio tab, only Beneficios. */
+  homeTab: boolean;
   /** Feature 016 FR-006: the cover, as an absolute URL, replaces the branded preview image. */
   previewImage?: string | null;
 }
@@ -65,6 +67,7 @@ export function guideChrome(
     extrasHref: guide.extras.visible ? `${base}/${locale}/extras` : null,
     benefitsHref: guide.benefits ? `${base}/${locale}/benefits` : null,
     chat: guide.access === "stay",
+    homeTab: guide.access !== "benefits",
     previewImage: coverPreview(guide.cover, input.guideUrl),
   };
 }
@@ -97,10 +100,12 @@ function Destinations({
   const current = (name: GuestTab) => (tab === name ? "page" : undefined);
   return (
     <>
-      <a className={className} href={guide.homeHref} aria-current={current("home")}>
-        <Icon data={house} size={size} />
-        <span data-label={t("tabs.home")}>{t("tabs.home")}</span>
-      </a>
+      {guide.homeTab ? (
+        <a className={className} href={guide.homeHref} aria-current={current("home")}>
+          <Icon data={house} size={size} />
+          <span data-label={t("tabs.home")}>{t("tabs.home")}</span>
+        </a>
+      ) : null}
       {guide.benefitsHref ? (
         <a className={className} href={guide.benefitsHref} aria-current={current("benefits")}>
           <Icon data={qr} size={size} />

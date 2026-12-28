@@ -48,13 +48,16 @@ afterAll(async () => {
   await ctx.app.close();
 });
 
-const chatOf = (publicId: string, cookie?: string, after?: number) =>
-  guest(
+/** Reads with the house's stay session too: the chat closes with the stay window (ADR-0017). */
+const chatOf = (publicId: string, cookie?: string, after?: number) => {
+  const both = [stays[publicId]?.cookie, cookie].filter(Boolean).join("; ");
+  return guest(
     ctx,
     "GET",
     `/api/v1/guest/chat?publicId=${publicId}${after !== undefined ? `&after=${after}` : ""}`,
-    cookie ? { cookie } : {},
+    both ? { cookie: both } : {},
   );
+};
 
 /** Posts with the house's stay session unless `stay` names another one (or null for none). */
 const send = (

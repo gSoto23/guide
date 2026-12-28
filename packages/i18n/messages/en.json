@@ -2894,7 +2894,9 @@
         "actions": {
           "business": {
             "created": "Created the business",
-            "updated": "Edited the business"
+            "updated": "Edited the business",
+            "status_changed": "Changed the business's status",
+            "pause_lifted": "Lifted the pause"
           },
           "image": {
             "added": "Added a photo",
@@ -2912,6 +2914,57 @@
           "souvenir": {
             "created": "Added a souvenir",
             "updated": "Edited a souvenir"
+          },
+          "account": {
+            "plan_changed": "Changed an account's plans",
+            "top_up_added": "Gave replies to an account",
+            "top_up_corrected": "Corrected a top-up of replies",
+            "demo_created": "Created a demo account"
+          },
+          "setting": {
+            "ai_help_cap_changed": "Changed the AI help per property",
+            "billing_start_changed": "Changed when charging starts"
+          },
+          "statement": {
+            "paid": "Recorded a payment",
+            "payment_undone": "Undid a payment",
+            "called": "Logged a collection call"
+          },
+          "collections": {
+            "exported": "Exported the collections"
+          },
+          "payout": {
+            "details_requested": "Asked for the payout details",
+            "exported": "Downloaded the bank list",
+            "paid": "Marked payouts as paid"
+          },
+          "warning": {
+            "reviewed": "Marked a warning as reviewed"
+          },
+          "purchase": {
+            "invoice_correct": "Marked an invoice as correct",
+            "clarification_requested": "Asked for clarification on a purchase",
+            "corrected": "Corrected a purchase's amount",
+            "cancelled": "Cancelled a purchase"
+          },
+          "missing_report": {
+            "reviewed": "Reviewed a missing purchase report"
+          },
+          "redemption": {
+            "reversed": "Reversed a redemption"
+          },
+          "charge": {
+            "retried": "Retried a charge",
+            "waived": "Waived a charge"
+          },
+          "staff": {
+            "invited": "Invited an administrator",
+            "invitation_removed": "Removed an administrator invitation",
+            "added": "Added an administrator",
+            "removed": "Removed an administrator's access"
+          },
+          "purchases": {
+            "exported": "Exported the purchases"
           }
         }
       },
@@ -3877,9 +3930,7 @@
     "codeTitle": "Guidesk Benefits code",
     "codeSpelled": "Code: {characters}",
     "validUntil": "Valid until {date}",
-    "extendedUntil": "Extended until {date}",
     "state": {
-      "upcoming": "Not started",
       "active": "Valid",
       "expired": "Expired",
       "revoked": "Cancelled"
@@ -3891,16 +3942,6 @@
       "past_stay": "This stay ended before Guidesk Benefits and has no code."
     },
     "editHouse": "Edit house details",
-    "extend": "Extend",
-    "extendLabel": "Valid until",
-    "extendHelp": "Choose a day from {min} to {max}.",
-    "save": "Save",
-    "saving": "Saving…",
-    "removeExtension": "Remove the extension",
-    "cancel": "Cancel",
-    "saved": "Done: the code is valid until {date}.",
-    "outOfRange": "Choose a day between {min} and {max}.",
-    "saveFailed": "We couldn't save. Try again.",
     "card": {
       "zone": "Zone: {name}",
       "noZone": "No zone: this house's codes start with the country code.",
@@ -3993,7 +4034,6 @@
       "valid": "Valid code",
       "invalid": "Not valid",
       "expired": "Expired on {date}: no discount",
-      "notYet": "Valid from {date}: no discount yet",
       "otherCountry": "It belongs to a house in another country: no discount here",
       "revoked": "This code no longer works: no discount",
       "unknown": "We couldn't find that code: no discount",

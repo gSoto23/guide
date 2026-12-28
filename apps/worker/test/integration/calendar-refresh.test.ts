@@ -4,6 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import {
   benefitCode,
   calendarFeed,
+  conversation,
   createDb,
   membership,
   property,
@@ -313,6 +314,81 @@ describe("Benefits codes follow the refresh (spec 028 T015, FR-001)", () => {
     const pinless = await feedFixture();
     await refreshFeed(deps(oneBooking(), []), { feedId: pinless.feedId, workspaceId });
     expect(await liveCodes(pinless.feedId)).toEqual({ a: null });
+  });
+});
+
+describe("a booking Airbnb sends under a new UID (founder 2026-12-27)", () => {
+  it("keeps the stay, its conversation and its Benefits code, matched by the reservation code", async () => {
+    // 3 km from La Fortuna's central park, inside its zone, so the stay gets a Benefits code.
+    const { feedId, propertyId } = await feedFixture({
+      pin: { latitude: 10.4755, longitude: -84.6185 },
+    });
+    // A synthetic code, shaped like Airbnb's.
+    const booking = {
+      start: day(3),
+      end: day(5),
+      kind: "reservation" as const,
+      reference: "HMTEST0001",
+    };
+    const { sandbox } = fakeSandbox([
+      { entries: [{ uid: "old-uid", ...booking }], etag: '"v1"', lastModified: null },
+      {
+        entries: [{ uid: "new-uid", ...booking, start: day(4), end: day(6) }],
+        etag: '"v2"',
+        lastModified: null,
+      },
+    ]);
+    await refreshFeed(deps(sandbox, []), { feedId, workspaceId });
+    const [before] = await handle.db
+      .select({ id: stay.id })
+      .from(stay)
+      .where(eq(stay.calendarFeedId, feedId));
+    const liveCode = async () =>
+      handle.db
+        .select({ code: benefitCode.code })
+        .from(benefitCode)
+        .where(and(eq(benefitCode.stayId, before!.id), isNull(benefitCode.revokedAt)));
+    const [code] = await liveCode();
+    expect(code?.code).toMatch(/^LF-/);
+    const [chat] = await handle.db
+      .insert(conversation)
+      .values({
+        workspaceId,
+        propertyId,
+        stayId: before!.id,
+        cookieHash: "a".repeat(64),
+        language: "es",
+      })
+      .returning({ id: conversation.id });
+
+    expect(await refreshFeed(deps(sandbox, []), { feedId, workspaceId })).toBe("refreshed");
+    const after = await handle.db
+      .select({
+        id: stay.id,
+        uid: stay.externalUid,
+        status: stay.status,
+        checkInDate: stay.checkInDate,
+        checkoutDate: stay.checkoutDate,
+        bookingReference: stay.bookingReference,
+      })
+      .from(stay)
+      .where(eq(stay.calendarFeedId, feedId));
+    expect(after).toEqual([
+      {
+        id: before!.id,
+        uid: "new-uid",
+        status: "active",
+        checkInDate: day(4),
+        checkoutDate: day(6),
+        bookingReference: "HMTEST0001",
+      },
+    ]);
+    const [kept] = await handle.db
+      .select({ stayId: conversation.stayId })
+      .from(conversation)
+      .where(eq(conversation.id, chat!.id));
+    expect(kept?.stayId).toBe(before!.id);
+    expect(await liveCode()).toEqual([{ code: code!.code }]);
   });
 });
 

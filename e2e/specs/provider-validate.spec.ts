@@ -1,6 +1,7 @@
 import { expect, test, type Browser } from "@playwright/test";
 import { readyPlace, seedBusiness } from "../helpers/benefits";
-import { querySql } from "../helpers/db";
+import { querySql, runSql } from "../helpers/db";
+import { costaRicaDay } from "../helpers/extras";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import {
@@ -17,8 +18,9 @@ import { expectNoViolationsAtBothSizes, openAdmin, signInAsStaff } from "../help
 /**
  * Spec 029 US1 and US2 (T025, T031): a business access signs in on the provider page with an
  * emailed code, sees the welcome once and becomes «Activa» in A2; an email without access sees
- * the no-access page. The guest's QR link opens the result after sign-in; a typed short code, an
- * expired and an unknown code answer; five unknown codes lock the access. All data is fictional.
+ * the no-access page. The guest's QR link opens the result after sign-in; a typed short code of a
+ * future stay is valid, an expired and an unknown code answer; five unknown codes lock the access.
+ * All data is fictional.
  */
 
 async function phone(browser: Browser) {
@@ -138,7 +140,14 @@ test("the QR link, a typed short code, expired and unknown codes, and the lock (
   const guide = await publishGuide(page, { name: "Casa Granada", place: PROVIDER_PLACE });
   const code = liveCodeOf((await addStay(page, guide, 0)).id);
   const other = liveCodeOf((await addStay(page, guide, 4)).id);
-  const expired = endedCodeOf((await addStay(page, guide, -5, 3)).id, PROVIDER_PLACE);
+  // A code lasts to checkout + 30 (amended 2026-12-27): the ended stay left 31 days ago.
+  const endedStay = (await addStay(page, guide, -5, 3)).id;
+  runSql(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
+    costaRicaDay(-34),
+    costaRicaDay(-31),
+    endedStay,
+  ]);
+  const expired = endedCodeOf(endedStay, PROVIDER_PLACE);
 
   // The guest's QR opens /v/{code} on the cashier's phone camera, signed out. Pages with a code
   // in the URL send no referrer (B-06).
@@ -171,7 +180,7 @@ test("the QR link, a typed short code, expired and unknown codes, and the lock (
   await expect(caja.getByText("Código válido")).toBeVisible();
   expect(caja.url()).toBe(url);
 
-  // The 8 symbols after the zone, typed with a space (a future stay: not valid yet).
+  // The 8 symbols after the zone, typed with a space (a future stay: valid from the booking).
   // The first visit to the panel's home shows the welcome once (the QR link went straight to its
   // result), then the code entry.
   await caja.getByRole("link", { name: "Validar otro" }).click();
@@ -181,8 +190,7 @@ test("the QR link, a typed short code, expired and unknown codes, and the lock (
   await expectNoViolationsAtBothSizes(caja, "provider validate");
   await caja.getByLabel("¿No se puede leer? Escribe el código").fill(`${other.slice(4, 8)} ${other.slice(9)}`);
   await caja.getByRole("button", { name: "Validar", exact: true }).click();
-  await expect(caja.getByRole("heading", { name: "No es válido", level: 1 })).toBeVisible();
-  await expect(caja.getByText(/Vale desde el/)).toBeVisible();
+  await expect(caja.getByText("Código válido")).toBeVisible();
   await expect(caja.getByText(other)).toBeVisible();
 
   await caja.goto("/es/provider");

@@ -15,7 +15,8 @@ Spanish screen labels are quoted in «guillemets» as the product shows them.
 | **Agent run** | One execution of the chat pipeline for one guest message: context, generation, checks and trace. |
 | **AI help** | The AI tools for building a guide: the interview, drafts and «Leer el anuncio». In every plan, with its own monthly cap per property (proposed: 30); it does not count against chat replies. |
 | **Basis points** | Hundredths of a percent, used to store percentages as integers (5 % = 500 basis points). |
-| **Benefits code** | One code per stay, the same at every network business, shown as a short code with a zone prefix (for example «LF-7K3Q») and a QR. Valid on the stay's dates; the host can extend it up to 30 days. Unlimited uses while valid. It never opens access codes. |
+| **Benefits code** | One code per stay, the same at every network business, shown as a short code with a zone prefix (for example «LF-7K3Q») and a QR. Valid from its creation (the booking) to the end of the day 30 days after check-out, in the property's time zone, with no host action (since 2026-12-27; before, the stay's dates and an optional host extension). Unlimited uses while valid. It never opens access codes. |
+| **Benefits window** | The second window of a stay session (ADR-0017): from the session's start, before arrival too, to the end of the day 30 days after check-out. Benefits (the discounts, the code, points, missing-purchase reports and bookings) work in it; once the stay window has closed, the stay link opens nothing else of the guide. |
 | **Block** | A unit of the guide: a name, a background photo, text, and optional videos, steps, photos and documents. The fixed «Bienvenida y check-in» block holds the check-in steps. |
 | **Business** | A local business in the network («comercio»): a restaurant, souvenir shop or tour operator added by Guidesk admins. Also called a provider. |
 | **Business days (Costa Rica)** | Weekdays that are not Costa Rica national holidays. Host shares become payable 45 business days after the purchase. |
@@ -67,7 +68,7 @@ Spanish screen labels are quoted in «guillemets» as the product shows them.
 | **Plan per property** | Free (USD 0, up to 2 properties per account, 50 replies a month per account), Pro (USD 5 a property, 100 replies) or Business (USD 10 a property, 200 replies). Plans can be mixed; replies are pooled across the account. |
 | **PMS** | Property management system, e.g. Hostaway or Guesty. Guidesk does not integrate with any. |
 | **Prompt caching** | A Claude API feature that reuses an unchanged prompt prefix (such as the guide) across requests at a lower cost. |
-| **Property link** | The guide link for a property, also behind its printed QR. It shows the guide without access codes, and the active stay's benefits code during that stay. |
+| **Property link** | The guide link for a property, also behind its printed QR. Since spec 040 (2026-12-21) it shows only the house's name, photo, area and Emergencias, and with the booking's Airbnb code (`?r=`) it opens that stay's session; it shows no benefits code on its own. |
 | **Provider panel** | The businesses' page on the phone's browser (P1–P6), with nothing to install. Tabs: Validar, Reservas, Compras, Estado. |
 | **Purchase (registered purchase)** | A sale a business records after validating a code: the total before the discount, an invoice photo and the location (required). One per validation; correctable for 30 minutes. |
 | **PWA** | Progressive web app. A website that installs like an app and can work offline. |
@@ -85,8 +86,8 @@ Spanish screen labels are quoted in «guillemets» as the product shows them.
 | **SSRF** | Server-side request forgery: tricking a server into fetching an internal or unintended URL. |
 | **Statement** | «Estado de cuenta»: a business's monthly total of commissions, minus souvenir redemption costs for shops. Paid before the 10th; a negative total means Guidesk pays the shop. |
 | **Stay** | A reservation Guidesk knows: a property, dates and minimal guest data, from an iCal import or created by hand. Each stay has a benefits code. |
-| **Stay link** | A guide link for one stay, with an unguessable token. The only link that shows access codes, from the check-in day until 2 hours after check-out. Never shown to a business. |
-| **Stay window** | The period, from the check-in day until 2 hours after check-out, when locked fields are shown through the stay link. |
+| **Stay link** | A guide link for one stay, with an unguessable token. The only link that shows access codes, from the check-in day until 2 hours after check-out. After that it opens Benefits only, until 30 days after check-out (the Benefits window). Never shown to a business. |
+| **Stay window** | The period, from the check-in day until 2 hours after check-out, when locked fields are shown through the stay link. The guide, the chat and extras close with it; also called the guide window (ADR-0017). |
 | **Step-up authentication** | Asking a signed-in user to authenticate again before a sensitive action, such as changing payout details or marking a payout paid. |
 | **STRIDE** | A threat-modeling checklist: spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege. |
 | **Tenant / Account** | A host or management company («cuenta», also called workspace) that owns properties, members and data. A business is a tenant of its own in the provider panel. |
@@ -128,3 +129,5 @@ These terms appear in specs 001–024 and earlier documents. They no longer desc
 *Change log:*
 - 2026-11-13: first version.
 - 2026-12-08: rewritten for the commission network (Guidesk Benefits).
+- 2026-12-27: benefits code valid from creation to 30 days after check-out; Benefits window added;
+  property link as changed by spec 040.

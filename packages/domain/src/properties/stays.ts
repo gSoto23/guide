@@ -33,37 +33,48 @@ export interface FeedRefreshPlan {
     mayBeBlock: boolean;
     bookingReference: string | null;
   }[];
+  /**
+   * Stays brought in line with their entry. `externalUid` is the entry's UID: the stay's own when
+   * the UID matched, a new one when the reservation code matched (`matchByReservationCode`).
+   */
   update: {
     id: string;
+    externalUid: string;
     checkInDate: string;
     checkoutDate: string;
     mayBeBlock: boolean;
     bookingReference: string | null;
     status: "active";
   }[];
+  /** Hidden stays whose entry now has another UID: they take it and stay hidden (FR-022). */
+  relink: { id: string; externalUid: string }[];
   /** IDs of stays that disappeared from the feed (FR-023). */
   cancel: string[];
 }
 
 /**
- * What a successful read changes in this feed's stays. Past entries are ignored; blocks never
- * become stays; entries missing from the read are cancelled; hidden stays stay hidden (FR-022).
- * Manual stays are never part of `existing`, so a refresh cannot touch them (FR-053).
+ * What a successful read changes in this feed's stays. An entry matches its stay by UID, or by the
+ * reservation code when Airbnb sends the booking under a new UID (`matchByReservationCode`). Past
+ * entries are ignored; blocks never become stays; stays missing from the read are cancelled;
+ * hidden stays stay hidden (FR-022). Manual stays are never part of `existing`, so a refresh
+ * cannot touch them (FR-053).
  */
 export function planFeedRefresh(input: {
   today: string;
   existing: FeedStay[];
   entries: FeedEntry[];
 }): FeedRefreshPlan {
-  const plan: FeedRefreshPlan = { create: [], update: [], cancel: [] };
+  const plan: FeedRefreshPlan = { create: [], update: [], relink: [], cancel: [] };
   const byUid = new Map(input.existing.map((stay) => [stay.externalUid, stay]));
-  const seen = new Set<string>();
-  for (const entry of input.entries) {
-    if (entry.kind === "block" || entry.end < input.today || entry.end <= entry.start) continue;
-    seen.add(entry.uid);
+  const entries = input.entries.filter(
+    (entry) => entry.kind !== "block" && entry.end >= input.today && entry.end > entry.start,
+  );
+  const byCode = matchByReservationCode({ ...input, candidates: entries, byUid });
+  const kept = new Set<string>();
+  for (const entry of entries) {
     const mayBeBlock = entry.kind === "unlabeled";
     const bookingReference = entry.reference ?? null;
-    const current = byUid.get(entry.uid);
+    const current = byUid.get(entry.uid) ?? byCode.get(entry);
     if (!current) {
       plan.create.push({
         externalUid: entry.uid,
@@ -74,8 +85,14 @@ export function planFeedRefresh(input: {
       });
       continue;
     }
-    if (current.status === "hidden") continue;
+    kept.add(current.id);
+    const newUid = current.externalUid !== entry.uid;
+    if (current.status === "hidden") {
+      if (newUid) plan.relink.push({ id: current.id, externalUid: entry.uid });
+      continue;
+    }
     const changed =
+      newUid ||
       current.status === "cancelled" ||
       current.checkInDate !== entry.start ||
       current.checkoutDate !== entry.end ||
@@ -84,6 +101,7 @@ export function planFeedRefresh(input: {
     if (changed) {
       plan.update.push({
         id: current.id,
+        externalUid: entry.uid,
         checkInDate: entry.start,
         checkoutDate: entry.end,
         mayBeBlock,
@@ -93,12 +111,58 @@ export function planFeedRefresh(input: {
     }
   }
   for (const stay of input.existing) {
-    if (seen.has(stay.externalUid) || stay.status === "cancelled") continue;
+    if (kept.has(stay.id) || stay.status === "cancelled") continue;
     // Past stays are no longer in the feed; leave them as they were.
     if (stay.checkoutDate < input.today) continue;
     plan.cancel.push(stay.id);
   }
   return plan;
+}
+
+/**
+ * Entries whose UID no stay of this feed has, matched to a stay by the Airbnb reservation code
+ * (founder 2026-12-27), so a booking Airbnb sends under a new UID keeps its stay, and with it the
+ * guest's link, chat, extras and Benefits code. A match needs exactly one entry of the read with
+ * that code, and exactly one stay of the feed with it whose own UID is not in the read and whose
+ * checkout has not passed, whatever its status; anything else creates a stay as before, never a
+ * guess. Entries without a code (Booking.com, Vrbo) match only by UID.
+ */
+function matchByReservationCode(input: {
+  today: string;
+  existing: FeedStay[];
+  /** Every entry of the read, blocks and past ones too. */
+  entries: FeedEntry[];
+  /** The entries that can be stays. */
+  candidates: FeedEntry[];
+  byUid: Map<string, FeedStay>;
+}): Map<FeedEntry, FeedStay> {
+  const inRead = new Set(input.entries.map((entry) => entry.uid));
+  const entriesByCode = groupBy(input.candidates, (entry) => entry.reference);
+  const staysByCode = groupBy(
+    input.existing.filter(
+      (stay) => !inRead.has(stay.externalUid) && stay.checkoutDate >= input.today,
+    ),
+    (stay) => stay.bookingReference,
+  );
+  const matches = new Map<FeedEntry, FeedStay>();
+  for (const [code, withCode] of entriesByCode) {
+    const stays = staysByCode.get(code) ?? [];
+    const [entry] = withCode;
+    if (withCode.length !== 1 || stays.length !== 1 || !entry || input.byUid.has(entry.uid))
+      continue;
+    matches.set(entry, stays[0]!);
+  }
+  return matches;
+}
+
+/** Items by a key; items without one are left out. */
+function groupBy<T>(items: T[], keyOf: (item: T) => string | null | undefined): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    if (key) groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  return groups;
 }
 
 export interface VisibleStay {

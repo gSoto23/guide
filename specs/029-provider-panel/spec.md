@@ -63,6 +63,18 @@ carry. The staff audit screens (A4) come in spec 033; this spec stores everythin
   or on a purchase, and nothing owed for a Caja. Spec 039 FR-081 holds the details. FR-035's and
   AC-SEC-002's «no rate, no commission per purchase» for Estado read with this change.
 
+### Session 2026-12-27
+
+- Founder decision (2026-12-27, through the coordinator; spec 028 FR-003 as amended): a code is
+  valid from its creation, the moment the booking is in the system, to the end of the day 30 days
+  after checkout in the house's time zone, with no host extension. So a code is «Código válido»
+  from the booking: purchases, souvenir redemptions, the offline purchase queue and the guest's
+  missing-purchase report all work before the guest arrives. No new validation is `not_yet_valid`,
+  and the result no longer shows «Vale desde el {date}: todavía sin descuento». Validations recorded
+  before then keep `not_yet_valid` (the database check still allows it) and read back as «No es
+  válido» with «No válido aún» and no date. This replaces the earlier wording of US2 scenario 3,
+  FR-011 and the validation view's `firstDay`.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A business access signs in and sees its welcome (Priority: P1)
@@ -123,10 +135,11 @@ valid result; type an expired code and see «No es válido · Venció el …».
 2. **Given** the camera link opens in a browser that is not signed in, **When** the cashier signs
    in, **Then** the panel returns to the same result, and nothing about the code was shown before
    sign-in.
-3. **Given** an expired code, a code before its first valid day, a revoked code or an unknown code,
-   **When** it is validated, **Then** the result says «No es válido» with the reason (expired with
-   its date, not yet valid with its first day, or no detail for revoked and unknown) and offers no
-   purchase.
+3. **Given** an expired code, a revoked code or an unknown code, **When** it is validated, **Then**
+   the result says «No es válido» with the reason (expired with its date, or no detail for revoked
+   and unknown) and offers no purchase. *(Amended 2026-12-27: a code before its stay is valid, so
+   «not yet valid with its first day» is gone; a validation recorded before then reads back as «No
+   válido aún» with no date.)*
 4. **Given** a code from a house in another country than the business, **When** it is validated,
    **Then** the result says it is not valid at this business.
 5. **Given** a souvenir shop, **When** a valid code is validated, **Then** the result also offers
@@ -381,9 +394,11 @@ its purchases still name it.
 - **FR-010**: Validar MUST accept a typed code: the whole code, or the symbols after the prefix (the
   business's zone prefix, or the country prefix outside zones, is then assumed), case-insensitive,
   ignoring spaces and dashes.
-- **FR-011**: A result MUST be one of: valid, expired (with its last valid day), not yet valid (with
-  its first valid day), not valid at this business (house in another country), or not valid
-  (revoked or unknown, with no detail). A failed request MUST say a connection is needed and offer
+- **FR-011** (amended 2026-12-27): A result MUST be one of: valid, expired (with its last valid
+  day), not valid at this business (house in another country), or not valid (revoked or unknown,
+  with no detail). A code is valid from its creation, before the stay too, so no new validation is
+  «not yet valid»; one recorded before 2026-12-27 stays readable as «No válido aún», without its
+  first day. A failed request MUST say a connection is needed and offer
   «Reintentar»; validation MUST NOT work offline.
 - **FR-012**: A valid result MUST show the code, the valid-until date, where the house is (the zone
   name, or the country), the business's current offer, «Registrar la compra», «Validar otro

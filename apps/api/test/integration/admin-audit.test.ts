@@ -284,7 +284,9 @@ describe("invoices (US3)", () => {
       ),
     );
     expect(response.body).not.toMatch(/latitude|longitude|-16\.4|-71\.5/);
-    expect(await adminRecords("purchases.exported", "por-revisar")).toEqual([
+    // Only this staff member's records: admin-access exports the same tab at the same time.
+    const exported = await adminRecords("purchases.exported", "por-revisar");
+    expect(exported.filter((record) => record.staff_user_id === staff.userId)).toEqual([
       expect.objectContaining({
         staff_user_id: staff.userId,
         after: expect.objectContaining({ tab: "invoices", purchases: listed.items.length }),

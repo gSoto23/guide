@@ -7,9 +7,10 @@ import { PORTAL_URL } from "../helpers/urls";
 
 /**
  * Spec 028 US6 and US7 (T043, T027): the host's side of Benefits codes. The property page shows the
- * zone and today's stay with its code; the stay page shows the code and its last day; an owner
- * extends it and the guest's guide shows the new day; an agent sees the code but no «Extender»; a
- * house saved before the pin was required asks for its location. All data is fictional.
+ * zone and today's stay with its code; the stay page shows the code and its last day, checkout + 30
+ * (FR-003 as amended 2026-12-27, with no «Extender»), and the guest's guide shows the same day; an
+ * agent sees the same; a house saved before the pin was required asks for its location. All data is
+ * fictional.
  */
 const CODE = /^ECP-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
 
@@ -26,7 +27,7 @@ const guideDay = (date: string) =>
     new Date(`${date}T12:00:00Z`),
   );
 
-test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 028 T043)", async ({
+test("Benefits for hosts: today's stay, the code to checkout + 30, and agents (spec 028 T043)", async ({
   page,
   browser,
 }) => {
@@ -51,31 +52,21 @@ test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 
   expect(code).toMatch(CODE);
   await expectNoViolations(page, "property page with Benefits");
 
-  // The stay page: the code, its state and «Extender» for the owner (FR-025).
+  // The stay page: the code, its state and its last day, checkout + 30, with nothing to extend.
   await card.getByRole("link", { name: "Ver la estadía" }).click();
   await expect(page).toHaveURL(new RegExp(`/es/calendar/stays/${stay.id}$`));
   const block = page.locator("section.benefit-code-block");
   await expect(block.locator(".benefit-code-value")).toHaveText(code);
   await expect(block.getByText("Vigente")).toBeVisible();
-  await expectNoViolationsAtBothSizes(page, "stay page with the code");
-  // Opening moves focus to the date, whose description gives the range; saving gives it back.
-  await block.getByRole("button", { name: "Extender" }).click();
-  const until = block.getByLabel("Vale hasta");
-  await expect(until).toBeFocused();
-  await expect(until).toHaveAccessibleDescription(/^Elige un día del /);
-  const extended = day(8);
-  await until.fill(extended);
-  await expectNoViolationsAtBothSizes(page, "extend form");
-  await block.getByRole("button", { name: "Guardar" }).click();
-  await expect(block.getByRole("status")).toHaveText(/^Listo: el código vale hasta el /);
-  await expect(block.getByRole("button", { name: "Extender" })).toBeFocused();
-  await expect(block.getByText(/^Extendido hasta el /)).toBeVisible();
+  const lastDay = day(33);
   const saved = (await (
     await page.request.get(`/api/v1/workspaces/${guide.workspaceId}/stays/${stay.id}`)
-  ).json()) as { benefitCode: { validUntil?: string; extendedUntil?: string | null } };
-  expect(saved.benefitCode).toMatchObject({ validUntil: extended, extendedUntil: extended });
+  ).json()) as { benefitCode: { validUntil?: string } };
+  expect(saved.benefitCode).toMatchObject({ validUntil: lastDay });
+  await expect(block.getByRole("button")).toHaveCount(0);
+  await expectNoViolationsAtBothSizes(page, "stay page with the code");
 
-  // The guest's guide shows the new last day.
+  // The guest's guide shows the same last day.
   const guestContext = await browser.newContext({
     locale: "es-CR",
     viewport: { width: 375, height: 812 },
@@ -87,11 +78,11 @@ test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 
     .getByRole("link", { name: "Beneficios" })
     .click();
   await expect(guest.locator("section.benefit-card .benefit-valid")).toHaveText(
-    `Válido hasta el ${guideDay(extended)}`,
+    `Válido hasta el ${guideDay(lastDay)}`,
   );
   await guestContext.close();
 
-  // An agent of the workspace sees the code but cannot extend it.
+  // An agent of the workspace sees the same code and last day.
   const agentEmail = uniqueEmail("benefits-agent");
   const agentContext = await browser.newContext({ baseURL: PORTAL_URL, locale: "es-CR" });
   const agent = await agentContext.newPage();
@@ -101,7 +92,7 @@ test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 
   const agentBlock = agent.locator("section.benefit-code-block");
   await expect(agentBlock.locator(".benefit-code-value")).toHaveText(code);
   await expect(agentBlock.getByText(/^Vale hasta el /)).toBeVisible();
-  await expect(agentBlock.getByRole("button", { name: "Extender" })).toHaveCount(0);
+  await expect(agentBlock.getByRole("button")).toHaveCount(0);
   await expectNoViolations(agent, "stay page for an agent");
   await agentContext.close();
 

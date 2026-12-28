@@ -384,6 +384,10 @@ export function createHandler({ config, assets }: HandlerDeps) {
     const home = `/g/${publicId}/${lang}`;
     // Spec 040 FR-H05: the house link alone opens the home and Emergencias, nothing else.
     if (guide.access === "house" && rest && rest !== "emergency") return redirect(home);
+    // ADR-0017: after the stay window, Benefits and Emergencias only; the link lands on Benefits.
+    if (guide.access === "benefits" && rest !== "benefits" && rest !== "emergency") {
+      return redirect(`${home}/benefits`);
+    }
     const input = { ...chrome(lang), guide, mapsKey: config.mapsKey };
     const page = (element: ReactElement, headers: Record<string, string> = {}) =>
       html(element, 200, CACHE.private, { ...offlineOf(guide), ...headers });
@@ -427,8 +431,9 @@ export function createHandler({ config, assets }: HandlerDeps) {
     const caller = callerOf(request);
     const held = await fetchGuide(config, publicId, lang, caller);
     if (held.kind !== "ok") return failed(lang, held.kind);
+    // A stay session, or one past its window that still has Benefits (ADR-0017), goes back there.
     const stayGuide =
-      held.guide.access === "stay" ? `/g/${publicId}/${held.guide.language}` : undefined;
+      held.guide.access !== "house" ? `/g/${publicId}/${held.guide.language}` : undefined;
     const result = stayGuide
       ? await fetchGuide(config, publicId, lang, { forwardedFor: caller.forwardedFor })
       : held;

@@ -79,11 +79,14 @@ async function stayCode(propertyId: string, checkIn: string, checkout: string): 
   return code!;
 }
 
-/** A code for a stay that already ended: inserted by hand, since none is issued for it. */
+/**
+ * A code whose 30 days after checkout are over (FR-003 as amended 2026-12-27): inserted by hand,
+ * since none is issued for a past stay.
+ */
 async function endedCode(): Promise<string> {
   const stayId = await insertStay(db, team.workspaceId, houseTulum, {
-    checkInDate: dayIn(CANCUN, -6),
-    checkoutDate: dayIn(CANCUN, -2),
+    checkInDate: dayIn(CANCUN, -35),
+    checkoutDate: dayIn(CANCUN, -31),
     guestName: GUEST_NAME,
   });
   const code = `TUL-${randomPart()}-${randomPart()}`;
@@ -167,9 +170,8 @@ describe("POST …/validations", () => {
       createdAt: expect.any(String),
       result: "valid",
       code,
-      validUntil: dayIn(CANCUN, 3),
+      validUntil: dayIn(CANCUN, 33),
       lastDay: null,
-      firstDay: null,
       place: { zoneName: "Tulum", country: "MX" },
       offer: {
         guestDiscountBp: 1000,
@@ -216,20 +218,20 @@ describe("POST …/validations", () => {
     const expired = await validate(cookie, taqueria, await endedCode());
     expect(expired.json<ProviderValidationView>()).toMatchObject({
       result: "expired",
-      lastDay: dayIn(CANCUN, -2),
+      lastDay: dayIn(CANCUN, -1),
       validUntil: null,
       place: null,
       offer: null,
       registrableUntil: null,
     });
 
+    // A code works from the booking (amended 2026-12-27): before arrival it is valid at the till.
     const upcoming = await stayCode(houseTulum, dayIn(CANCUN, 2), dayIn(CANCUN, 5));
     expect(
       (await validate(cookie, taqueria, upcoming)).json<ProviderValidationView>(),
     ).toMatchObject({
-      result: "not_yet_valid",
-      firstDay: dayIn(CANCUN, 2),
-      offer: null,
+      result: "valid",
+      validUntil: dayIn(CANCUN, 35),
     });
 
     const revoked = await stayCode(houseTulum, dayIn(CANCUN, -1), dayIn(CANCUN, 1));

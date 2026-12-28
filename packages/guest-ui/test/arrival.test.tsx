@@ -194,7 +194,6 @@ describe("the code card shared by the home and «Beneficios» (spec 036b FR-037)
 
   it("hides the QR link when there is no active code", () => {
     for (const code of [
-      { state: "upcoming", validFrom: "2026-12-20" } as CodeState,
       { state: "expired", validUntil: "2026-12-01" } as CodeState,
       { state: "none" } as CodeState,
     ]) {

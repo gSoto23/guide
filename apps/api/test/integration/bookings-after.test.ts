@@ -78,11 +78,12 @@ async function liveCodeRow(): Promise<{ id: string; code: string }> {
   return { id: rows[0]!.id, code };
 }
 
-/** A code whose stay ended two days ago. */
+/** A code whose last day was yesterday: its stay left 31 days ago. */
 async function endedCodeRow(): Promise<{ id: string; code: string }> {
+  // A code lasts to checkout + 30 (ADR-0017): this one's last day was yesterday.
   const stayId = await insertStay(db, team.workspaceId, house, {
-    checkInDate: dayIn(-6),
-    checkoutDate: dayIn(-2),
+    checkInDate: dayIn(-35),
+    checkoutDate: dayIn(-31),
   });
   const code = `POS-${randomPart()}-${randomPart()}`;
   const { rows } = await db.query<{ id: string }>(
@@ -348,7 +349,7 @@ describe("«Vinieron: registrar» (FR-021, FR-022)", () => {
     expect(view).toMatchObject({
       result: "booking",
       code: ended.code,
-      lastDay: dayIn(-2),
+      lastDay: dayIn(-1),
       offer: { guestDiscountBp: 1000 },
       registrableUntil: expect.any(String),
       booking: { bookingId: id },

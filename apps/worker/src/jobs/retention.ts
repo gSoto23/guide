@@ -473,9 +473,10 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     return rows.length;
   });
 
-  // Feature 004 (data model §7): stay links and their device sessions 30 days after the stay
-  // window closed (checkout plus 2 hours, so one more day covers every time zone) or after the
-  // link was revoked or replaced, and replaced property links after 30 days.
+  // Feature 004 (data model §7): stay links and their device sessions once their Benefits ended
+  // (ADR-0017: the end of checkout + 30 in the house's zone; the UTC date must pass checkout + 31,
+  // so no zone is cut short), or 30 days after the link was revoked or replaced, and replaced
+  // property links after 30 days.
   const monthAgo = daysBefore(now, 30);
   await step("stayLinks", async () => {
     const stayLinks = await db.execute<{ id: string }>(sql`

@@ -270,7 +270,8 @@ export class GuestExtrasService {
     const target = await this.context.byPublicId(publicId);
     const device = await this.sessions.device(target, cookieHeader);
     const reason = this.allowed(target, device);
-    if (!device) return { canRequest: false, reason, requests: [] };
+    // Extras close with the stay window, even while the cookie still opens Benefits (ADR-0017).
+    if (!device || reason === "ended") return { canRequest: false, reason, requests: [] };
     const rows = await this.context.db
       .select()
       .from(serviceRequest)

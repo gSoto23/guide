@@ -40,7 +40,10 @@ export const benefitCode = pgTable(
      */
     zoneId: uuid("zone_id").references(() => zone.id, { onDelete: "restrict" }),
     code: text("code").notNull(),
-    /** Up to 30 days after checkout when written (trigger); clamped on read. */
+    /**
+     * The old host extension (spec 028 FR-025), kept with its data but no longer read: since
+     * 2026-12-27 every code works to 30 days after checkout (FR-003 as amended).
+     */
     extendedUntil: date("extended_until"),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     createdAt: createdAt(),

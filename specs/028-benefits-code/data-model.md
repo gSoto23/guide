@@ -53,15 +53,16 @@ follow-ups (`0048`); see plan.md for the numbers at merge time. Applied migratio
 | `stay_id` | uuid not null | FK `stay` ON DELETE CASCADE |
 | `zone_id` | uuid null | FK `zone` ON DELETE RESTRICT; partial index `benefit_code_zone_idx`; the zone the code was made in, null for a code made outside every zone (country prefix) |
 | `code` | text not null | unique (`benefit_code_code_uq`); check `^[A-Z]{2,3}-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$` |
-| `extended_until` | date null | checkout + 1 … checkout + 30 days when written (trigger); clamped on read |
+| `extended_until` | date null | checkout + 1 … checkout + 30 days when written (trigger); clamped on read. *Since 2026-12-27 no longer read or written by the API: the column and its data stay (no destructive migration)* |
 | `revoked_at` | timestamptz null | set once, never cleared (trigger) |
 | `created_at` | timestamptz not null | default `now()` |
 
 - Partial unique index `benefit_code_stay_live_uq (stay_id) WHERE revoked_at IS NULL`: one live code
   per stay. Index `benefit_code_workspace_idx (workspace_id)`.
-- Validity (computed, research R3): from 00:00 on the check-in day to the end of
-  `max(checkout_date, least(extended_until, checkout_date + 30))`, in the property's time zone; never
-  valid once `revoked_at` is set.
+- Validity (computed, research R3; amended 2026-12-27): from `created_at` to the end of
+  `checkout_date + 30`, in the property's time zone, for every stay; never valid once `revoked_at`
+  is set. Until 2026-12-27 it ran from 00:00 on the check-in day to the end of
+  `max(checkout_date, least(extended_until, checkout_date + 30))`.
 - RLS enabled and forced:
   - `benefit_code_system` (`TO CURRENT_USER USING (true)`);
   - `benefit_code_member_read`: `TO guidesk_app USING (workspace_id = app_current_workspace_id())`
@@ -69,7 +70,9 @@ follow-ups (`0048`); see plan.md for the numbers at merge time. Applied migratio
   - `benefit_code_manage_update`: `TO guidesk_app USING/WITH CHECK (workspace_id =
     app_current_workspace_id() AND app_current_workspace_role() IN ('owner','admin'))`;
   - `benefit_code_staff_read`: `TO guidesk_app USING (app_is_staff())`.
-- Grants to `guidesk_app`: `SELECT`; `UPDATE (extended_until)`. No `INSERT` or `DELETE`.
+- Grants to `guidesk_app`: `SELECT`; `UPDATE (extended_until)`. No `INSERT` or `DELETE`. Since
+  2026-12-27 no route writes `extended_until`; the grant, the policy and the trigger below stay in
+  the database.
 - Trigger `benefit_code_guard` (BEFORE UPDATE): refuses changes to any column except
   `extended_until` and a first `revoked_at`; checks `extended_until` against the stay's checkout
   (`extension_out_of_range`). The `revoked_at` change is only allowed from `benefit_code_revoke`
@@ -102,7 +105,7 @@ follow-ups (`0048`); see plan.md for the numbers at merge time. Applied migratio
 | `workspace_id` | uuid not null | FK `workspace` ON DELETE CASCADE |
 | `benefit_code_id` | uuid not null | FK `benefit_code` ON DELETE CASCADE; index with `created_at` |
 | `business_id` | uuid not null | FK `business` ON DELETE RESTRICT |
-| `purchase_date` | date not null | checked in the API against the code's dates and today |
+| `purchase_date` | date not null | checked in the API: from the day the code was created (amended 2026-12-27; the check-in day before) to today, and not after the code's last day |
 | `approx_amount_crc` | integer not null | 1 … 5,000,000 |
 | `note` | text null | ≤ 500 characters |
 | `status` | text not null | `pending` (default) or `reviewed` (spec 033) |
@@ -131,7 +134,7 @@ Every function pins `search_path = pg_catalog, public`, qualifies its names and 
 | `property_benefit_codes` | trigger AFTER UPDATE OF latitude, longitude, country ON `property` | ensures for the property's current and future stays; a move revokes nothing |
 
 - A stay whose checkout passes simply stops qualifying for new codes; its code is not revoked (it
-  expires by validity, and an extension may keep it valid).
+  expires by validity, at the end of checkout + 30; amended 2026-12-27).
 - Backfill at the end of the custom migration: zones from existing pins (a 027 business's chosen
   zone is replaced by its pin's), then `SELECT benefit_code_ensure(id) FROM stay WHERE status =
   'active'` (the function filters the rest).
@@ -141,12 +144,12 @@ Every function pins `search_path = pg_catalog, public`, qualifies its names and 
 | Module | Exports |
 |---|---|
 | `code.ts` | `BENEFIT_CODE_ALPHABET`, `parseBenefitCode(input, knownPrefixes)` → `{ code } \| { error: "format" \| "unknown_prefix" }`, `formatBenefitCodeForSpeech(code)` |
-| `validity.ts` | `benefitCodeValidity({ checkInDate, checkoutDate, extendedUntil, revokedAt, timeZone })` → `{ validFrom, endsAt, lastDay, state: "upcoming" \| "active" \| "expired" \| "revoked" }` (`endsAt` is the instant after `lastDay`; built as `validFrom, validUntil, validUntilDate` in the first draft); `maxExtensionDate(checkoutDate)` |
+| `validity.ts` | `benefitCodeValidity({ checkoutDate, revokedAt, timeZone }, now)` → `{ endsAt, lastDay, state: "active" \| "expired" \| "revoked" }` (`endsAt` is the instant after `lastDay`); `codeLastDay(checkoutDate)` (checkout + 30) and `codeEndsAt(checkoutDate, timeZone)`. *Amended 2026-12-27: no `upcoming` state, no `checkInDate` or `extendedUntil` input, and `maxExtensionDate` is gone* |
 | `property-link.ts` | `stayForPropertyLink(stays, property, now)` (research R9) |
 | `points.ts` | `pointsForPurchase(totalCrc)`, `POINTS_PER_COLONES = 1000` |
 | `distance.ts` | `formatDistance(meters, locale)`, `BENEFITS_RADII_KM` (10, 25, 50, 100), `nextBenefitsRadius(km)`, `boundingBox(pin, km)`; the distance is `distanceMeters` in `maps/links.ts` (shared with spec 026) |
 | `hours.ts` | `isOpenNow(hours, timeZone, now)` |
-| `limits.ts` | `MISSING_REPORTS_PER_DAY = 5`, `MISSING_REPORTS_PER_CODE = 20`, `MISSING_REPORT_MAX_CRC = 5_000_000`, `CODE_EXTENSION_DAYS = 30` |
+| `limits.ts` | `MISSING_REPORTS_PER_DAY = 5`, `MISSING_REPORTS_PER_CODE = 20`, `MISSING_REPORT_MAX_CRC = 5_000_000`, `CODE_DAYS_AFTER_CHECKOUT = 30` (was `CODE_EXTENSION_DAYS` until 2026-12-27) |
 
 ## Retention and data classes
 

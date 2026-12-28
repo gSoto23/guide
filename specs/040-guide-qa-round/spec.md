@@ -223,6 +223,19 @@ The founder approved the drawings `3-codigo-reserva` (without its code form) and
 (without «Si te pide un código…») on 2026-12-21, and option A of design D2. The auditor approved
 D2 with conditions (`design-batch-3-review.md`), and C4 (30 devices per stay link) in its addendum.
 
+**Amended 2026-12-27** (founder decision, through the coordinator;
+[ADR-0017](../../docs/architecture/adr/0017-two-access-windows-on-a-stay-link.md)): one stay link
+now has two access windows. The guide window is unchanged: the guide, its locked fields (revealed
+only inside the stay window, 00:00 on the check-in day to 2 hours after checkout), «Llegada», the
+blocks, the chat, extras and the stay's dates close 2 hours after checkout. The Benefits window is
+new: the discounts list and a business page, the code and its QR, points and purchases, «Avisar de
+una compra que falta» and bookings at businesses work from the session's start (before arrival
+too) to the end of the day 30 days after checkout in the house's time zone, with the link and the
+stay active. After the guide window, the stay link, the house link with `?r=`, and a device that
+already had the session get a Benefits-only view. The public example stay keeps its own 24-hour
+limits, and its Benefits close with its guide window. This changes US5 scenario 1, FR-H02, FR-H05
+and FR-H09.
+
 ### User Story 4: An Airbnb guest opens the guide from the automatic message (Priority: P1)
 
 The host programs one message in Airbnb with the house link and Airbnb's «Código de confirmación»
@@ -247,9 +260,15 @@ detail after `?r=`. The guest taps it and the guide opens, with nothing to type.
 **Acceptance Scenarios**:
 
 1. **Given** a browser without a working session of this house (none, another house's, or an ended
-   stay's), **When** it opens the house link or any guide page, **Then** it sees «Abre el enlace que
-   te envió tu anfitrión» with the house's name, photo, area, the language menu and Emergencias, and
-   nothing else of the guide; every other page sends it there.
+   stay's past its Benefits window), **When** it opens the house link or any guide page, **Then** it
+   sees «Abre el enlace que te envió tu anfitrión» with the house's name, photo, area, the language
+   menu and Emergencias, and nothing else of the guide; every other page sends it there.
+1a. *(2026-12-27, ADR-0017.)* **Given** a browser whose stay session is past the stay's window but
+   not past the end of checkout + 30, **When** it opens the house link or any guide page, **Then**
+   every page except Benefits and Emergencias sends it to Benefits, only the Beneficios tab remains
+   (no Inicio, Extras or Chat), and a banner says «Tu estadía ya terminó. Tus descuentos siguen
+   activos hasta el {fecha}.» (en: "Your stay has ended. Your discounts stay active until
+   {date}.").
 2. **Given** the same browser, **When** it asks the API for the guide, its extras or its Benefits,
    or posts a chat message, **Then** it gets none of the guide's content.
 
@@ -277,13 +296,15 @@ detail after `?r=`. The guest taps it and the guide opens, with nothing to type.
   a security event, the admin log or the guide's logs.
 - **FR-H02**: The API MUST uppercase the code and check `^HM[A-Z0-9]{8}$` before any lookup, then
   look only in that house for an active stay that isn't a duplicate or a possible block, with that
-  reference and a window not yet closed; with several, the earliest check-in. A found stay opens a
-  session exactly as its stay link would (same cookie, device limit, window, «ended» notice,
-  confirmation-code switch, revoke and retention), creating the stay's link without an actor if it
-  has none. A stay whose link was revoked or replaced gets «Abre el enlace…». A found stay replaces
-  any session the device already holds, of this house or another (the last link the guest opens
-  wins, as with a personal link); a code not found, or not a code, leaves that session alone, and
-  the page then takes the device back to its guide.
+  reference and a window not yet closed (amended 2026-12-27: whose Benefits have not ended, to the
+  end of checkout + 30; the public example stay keeps its guide window); with several, the earliest
+  check-in. Past the stay's window, the session it opens is for Benefits only (FR-H05). A found
+  stay opens a session exactly as its stay link would (same cookie, device limit, window, «ended»
+  notice, confirmation-code switch, revoke and retention), creating the stay's link without an
+  actor if it has none. A stay whose link was revoked or replaced gets «Abre el enlace…». A found
+  stay replaces any session the device already holds, of this house or another (the last link the
+  guest opens wins, as with a personal link); a code not found, or not a code, leaves that session
+  alone, and the page then takes the device back to its guide.
 - **FR-H03**: A well-formed code not found MUST answer `waiting` with the same status, shape and
   work for every case in User Story 4 scenario 3. It queues a refresh of the house's Airbnb
   calendars through the host's «Actualizar» path (priority 10, the same 5-minute gate per house,
@@ -299,6 +320,18 @@ detail after `?r=`. The guest taps it and the guide opens, with nothing to type.
   why: «Esta estadía ya terminó…» once the stay's window closed, «Este enlace ya no está activo.
   Pídele uno nuevo a tu anfitrión.» when the host revoked or replaced the link, or the stay was
   cancelled, before that. The stay link's exchange answers the same two notices.
+  *Amended 2026-12-27 (ADR-0017):* this gate (`GuestSessions.access`) stays the default for every
+  guest route: the guide data, reveals, verification, the chat (read and post) and extras (list and
+  requests). Only the Benefits routes (the list, a business, `benefits/me`, missing-purchase
+  reports and bookings) use a second gate, `GuestSessions.benefitsAccess`: this house, the link and
+  the stay active, and not past the end of checkout + 30 in the house's time zone. So a new route
+  fails closed. Past the stay's window and inside the Benefits window, the guide data answers
+  `access: "benefits"` (the house view plus the stay's Benefits code, nothing else of the guide),
+  `GET session` gives `benefitsUntil` and no stay dates, and «Esta estadía ya terminó…» waits until
+  the Benefits end. A stay link opened then, on a new device too, still opens a session; its cookie
+  lasts until the Benefits end. A revoked or replaced link, or a cancelled or hidden stay, closes
+  Benefits at once too. The 30 devices, the rate limits and the TV's QR (the current stay only) do
+  not change.
 - **FR-H06**: Every guide page and sub-page, the guide data, extras and Benefits routes, the opening
   page and the «Abre el enlace…» page MUST send `private, no-store`, with or without a session. A
   test lists each route and checks both ways.
@@ -309,7 +342,9 @@ detail after `?r=`. The guest taps it and the guide opens, with nothing to type.
   answers with «Abre el enlace…» (an ended stay included).
 - **FR-H09**: The house link MUST no longer show a Benefits code without a session. The guide's and
   Benefits' code is the session stay's own. The rule that picked the house's current stay stays only
-  for the host's «Hoy» card.
+  for the host's «Hoy» card. *Amended 2026-12-27:* the session stay's code shows from the booking,
+  and after the stay's window until the end of checkout + 30 (FR-H05). A newer stay's link opened in
+  the same browser replaces the older session (one cookie), so the newer stay's code wins.
 - **FR-H09a**: The host's «Vista previa» MUST open on «Huésped durante su estadía» when its address
   names no view, so a host checking the guide sees all of it. «Cualquiera con el QR de la casa»
   stays one choice away (`view=property`), and every choice writes its view in the address.

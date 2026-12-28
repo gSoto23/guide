@@ -31,7 +31,7 @@ const CHAT_SUGGESTIONS = [
 const BENEFITS_KEYS = [
   "benefits.validUntil",
   "benefits.expired",
-  "benefits.duringStay",
+  "benefits.codeLater",
   "benefits.codeSpelled",
   "benefits.qrLabel",
   "benefits.redeemBefore",
@@ -102,6 +102,7 @@ export function clientTexts(
     "stay.outBy",
     "stay.deviceTime",
     "notice.ended",
+    "notice.benefitsOnly",
     "notice.inactive",
     "notice.deviceLimit",
     "offline.banner",

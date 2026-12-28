@@ -33,13 +33,7 @@ export class MissingReportsService {
     const code = await this.reads.latestCodeOf(stayRow.id);
     if (!code || code.revokedAt) throw new ApiProblem(409, "code_not_valid");
     const validity = benefitCodeValidity(
-      {
-        checkInDate: stayRow.checkInDate,
-        checkoutDate: stayRow.checkoutDate,
-        extendedUntil: code.extendedUntil,
-        revokedAt: null,
-        timeZone: place.timeZone,
-      },
+      { checkoutDate: stayRow.checkoutDate, revokedAt: null, timeZone: place.timeZone },
       now,
     );
     if (validity.state !== "active") throw new ApiProblem(409, "code_not_valid");
@@ -48,9 +42,12 @@ export class MissingReportsService {
     if (!(await this.reads.isReportable(place, body.businessId))) {
       fields.businessId = ["business_not_in_network"];
     }
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: place.timeZone }).format(now);
+    const dayOf = (instant: Date) =>
+      new Intl.DateTimeFormat("en-CA", { timeZone: place.timeZone }).format(instant);
+    const today = dayOf(now);
+    // The code works from the day it was made (FR-003 as amended 2026-12-27), before arrival too.
     if (body.purchaseDate > today) fields.purchaseDate = ["date_in_future"];
-    else if (body.purchaseDate < stayRow.checkInDate || body.purchaseDate > validity.lastDay) {
+    else if (body.purchaseDate < dayOf(code.createdAt) || body.purchaseDate > validity.lastDay) {
       fields.purchaseDate = ["date_outside_code"];
     }
     if (Object.keys(fields).length > 0) {

@@ -127,7 +127,7 @@ export function GuestHome({ guide, locale, t, mapsKey, opening }: GuestPageProps
           {zone}
         </hgroup>
       )}
-      {guide.access === "house" ? (
+      {guide.access === "house" || guide.access === "benefits" ? (
         <HouseNotice guide={guide} locale={locale} t={t} hidden={Boolean(opening)} />
       ) : (
         <GuestHomeBody guide={guide} locale={locale} t={t} mapsKey={mapsKey} />

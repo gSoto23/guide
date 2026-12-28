@@ -182,21 +182,20 @@ describe("host routes", () => {
     }
   });
 
-  it("lets owners and admins extend the code, and nobody else", async () => {
-    const expected = {
-      signedOut: 401,
-      agent: 403,
-      owner: 200,
-      admin: 200,
-      otherWorkspace: 404,
-      staff: 404,
-    };
-    for (const [key, status] of Object.entries(expected)) {
-      const caller = callers[key as keyof typeof callers];
+  it("has no code extension route any more (FR-003 as amended 2026-12-27)", async () => {
+    for (const key of [
+      "signedOut",
+      "agent",
+      "owner",
+      "admin",
+      "otherWorkspace",
+      "staff",
+    ] as const) {
+      const caller = callers[key];
       const response = await asHost(caller, "PUT", `/stays/${stayId}/benefit-code`, {
         extendedUntil: crDate(5),
       });
-      expect(response.statusCode, caller.name).toBe(status);
+      expect(response.statusCode, caller.name).toBe(404);
     }
   });
 

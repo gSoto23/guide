@@ -39,9 +39,10 @@ const guestBenefitsListQuerySchema = guestBenefitsQuerySchema.extend(
 );
 
 /**
- * Guidesk Benefits for guests (spec 028 contracts/api.md). Since spec 040 (FR-H05) the list and a
- * business need a stay session that may see the guide, and are never cached; `me` and
- * missing-purchase reports need the stay link's session; the network photos stay public.
+ * Guidesk Benefits for guests (spec 028 contracts/api.md). Every route but the network photos needs
+ * a stay session inside the Benefits window, to 30 days after checkout (ADR-0017): the list and a
+ * business answer 404 outside it and are never cached; `me` and missing-purchase reports answer 401
+ * or 403. The network photos stay public.
  */
 @Public()
 @UseInterceptors(GuestInterceptor)
@@ -62,7 +63,7 @@ export class GuestBenefitsController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestBenefits> {
     void reply.header("cache-control", SESSION_CACHE);
-    const { target, stayRow } = await this.stays.accessOf(publicId, request.headers.cookie);
+    const { target, stayRow } = await this.stays.benefitsOf(publicId, request.headers.cookie);
     const { lang, ...chips } = query;
     return this.reads.list(
       target.workspaceId,
@@ -83,7 +84,7 @@ export class GuestBenefitsController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestBenefitsBusiness> {
     void reply.header("cache-control", SESSION_CACHE);
-    const { target, stayRow } = await this.stays.accessOf(publicId, request.headers.cookie);
+    const { target, stayRow } = await this.stays.benefitsOf(publicId, request.headers.cookie);
     try {
       assertUuid(businessId);
     } catch {

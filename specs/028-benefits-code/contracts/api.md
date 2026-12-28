@@ -10,10 +10,14 @@ property's time zone; instants are ISO 8601 UTC. Money is whole colones.
 type QrData = { size: number; path: string };          // SVG path, ^[MhvVHz0-9 ]+$ (research R8)
 type CodeState =
   | { state: "active"; code: string; validUntil: string; qr: QrData }
-  | { state: "upcoming"; validFrom: string }            // «Tu código aparece durante tu estadía»
   | { state: "expired"; validUntil: string }            // «Venció el …» (stay link only)
-  | { state: "none" };                                  // property link with no stay now
+  | { state: "none" };                                  // no code yet: «Tu código aparecerá aquí…»
 ```
+
+*Amended 2026-12-27 (FR-003):* a code is active from its creation to the end of checkout + 30
+(`validUntil`), so the `upcoming` state («Tu código aparece durante tu estadía», with `validFrom`)
+is gone. A copy the guide kept offline before then may still say `upcoming`; the guide draws
+nothing for it until the API answers.
 
 The QR encodes `{PANEL_ORIGIN}/v/{code}`; `PANEL_ORIGIN` is the portal origin until spec 029.
 
@@ -26,6 +30,13 @@ The QR encodes `{PANEL_ORIGIN}/v/{code}`; `PANEL_ORIGIN` is the portal origin un
 ```ts
 benefits: { propertyLinkCode: CodeState } | null
 ```
+
+*Since spec 040 the field is `benefits: { code: CodeState } | null`, the session stay's own code,
+and the guide carries `access: "stay" | "house"`. Amended 2026-12-27
+([ADR-0017](../../../docs/architecture/adr/0017-two-access-windows-on-a-stay-link.md)):*
+`access` gains `"benefits"`, for a stay session whose stay window closed while its Benefits still
+work (to the end of checkout + 30). The answer is then the house view (`access: "house"`'s fields)
+plus `benefits` with the stay's own code, and nothing else of the guide.
 
 `null` when the property has no pin or no country, or no business in its country is in the network
 (`active` or `warned`) with a current offer (FR-009, Q12). `propertyLinkCode` is never `expired`
@@ -90,6 +101,21 @@ type Card = {
 `302` to a signed media URL for a `ready` image of a business in the network or of an active
 souvenir; `404` otherwise. `variant`: `small` | `large`.
 
+### `GET /api/v1/guest/session?publicId=` (changed 2026-12-27, ADR-0017)
+
+`GuestSession` (spec 004) gains `benefitsUntil?: string`: the last day this stay's Benefits work
+(checkout + 30), present while they do. After the stay window closes, `state` is `ended`, the
+answer carries `benefitsUntil` and the property's `timeZone` but no `stay` dates, and the guide
+shows Benefits only with «Tu estadía ya terminó. Tus descuentos siguen activos hasta el {fecha}.»
+
+### Benefits routes and the Benefits window (2026-12-27, ADR-0017)
+
+The list, a business, `benefits/me`, `missing-purchases` and the booking routes (spec 030) accept a
+stay session from its start (before arrival too) to the end of checkout + 30 in the property's time
+zone, with the link and the stay active (`GuestSessions.benefitsAccess`). Every other guest route
+keeps the stay-window gate (`GuestSessions.access`). The public example stay's Benefits close with
+its guide window.
+
 ### `GET /api/v1/guest/benefits/me?publicId=` (stay-link session)
 
 ```ts
@@ -119,7 +145,9 @@ Request (strict):
 
 - `201 { id }`.
 - `422 validation_failed` with `fields`: `business_not_in_network` (out of the network or in
-  another country), `date_outside_code`, `date_in_future`, `amount_out_of_range`, `note_too_long`.
+  another country), `date_outside_code` (before the day the code was created, or after its last
+  day; amended 2026-12-27, the check-in day before), `date_in_future`, `amount_out_of_range`,
+  `note_too_long`.
 - `409 code_not_valid` when the code is not valid now.
 - `429 rate_limited` (5 per code per 24 h; `retryAfterSeconds`) or `429 report_limit` (20 per code).
 - `401` / `403` as above. Same-origin check as the existing guest POSTs.
@@ -132,26 +160,25 @@ Gains:
 
 ```ts
 benefitCode:
-  | { code: string; state: "upcoming" | "active" | "expired" | "revoked"; validUntil: string;
-      extendedUntil: string | null; maxExtension: string; canExtend: boolean }
+  | { code: string; state: "active" | "expired" | "revoked"; validUntil: string } // checkout + 30
   | { missing: "no_pin" | "no_country" | "not_a_stay" | "past_stay" };
 // no_pin: «Marca la ubicación de la casa»; no_country: outside every zone and the address has no
 // country; not_a_stay: a block or duplicate; past_stay: checked out before Benefits started
 ```
 
-`canExtend` is true for owners and admins.
+*Amended 2026-12-27:* `upcoming`, `extendedUntil`, `maxExtension` and `canExtend` are gone; an
+upcoming stay's code is `active`. Every member gets the same answer.
 
-### `PUT /api/v1/workspaces/:ws/stays/:stayId/benefit-code`
+### ~~`PUT /api/v1/workspaces/:ws/stays/:stayId/benefit-code`~~ (removed 2026-12-27)
 
-- Capability `properties.manage`. Body (strict): `{ extendedUntil: string | null }`.
-- `200` with the new `benefitCode`.
-- `422 validation_failed` (`extension_out_of_range`: before checkout + 1 or after checkout + 30).
-- `404 not_found` for another workspace's stay or a stay without a live code; `403 forbidden` for
-  agents.
+The route that set or removed the extension (`{ extendedUntil: string | null }`, owners and admins,
+`extension_out_of_range` outside checkout + 1 … checkout + 30) is removed with «Extender». The
+`extended_until` column keeps its data but no longer counts.
 
 ### `GET /api/v1/workspaces/:ws/properties/:propertyId/benefits`
 
-Served by `apps/api/src/benefits/benefits-host.controller.ts` with the extension route. Any member:
+Served by `apps/api/src/benefits/benefits-host.controller.ts` (with the extension route until
+2026-12-27). Any member:
 
 ```ts
 {
@@ -189,7 +216,9 @@ Served by `apps/api/src/benefits/benefits-host.controller.ts` with the extension
 | `benefits/me` | 401 | 403 | 200 (own stay) | 401 | 401 | 401 | 401 |
 | `missing-purchases` | 401 | 403 | 201 | 401 | 401 | 401 | 401 |
 | `GET stays/:id` | 401 | — | — | 200 | 200 | 404 | 404 |
-| `PUT stays/:id/benefit-code` | 401 | — | — | 403 | 200 | 404 | 404 |
 | `GET properties/:id/benefits` | 401 | — | — | 200 | 200 | 404 | 404 |
+
+The `PUT stays/:id/benefit-code` row is gone with the route (2026-12-27). Since 2026-12-27 the stay
+link column holds from the session's start to the end of checkout + 30 (ADR-0017).
 
 Guest sessions and host sessions use different cookies; a host cookie never opens `benefits/me`.

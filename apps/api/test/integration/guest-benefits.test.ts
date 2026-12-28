@@ -167,9 +167,10 @@ describe("the guide's Benefits entry (FR-009, Q12)", () => {
     expect((await getGuide(emptyCountry.publicId)).benefits).toBeNull();
   });
 
-  it("shows the session stay's own code, upcoming before the stay (spec 040 FR-H09)", async () => {
-    expect((await getGuide(house.publicId)).benefits).toEqual({
-      code: { state: "upcoming", validFrom: crDate(FUTURE) },
+  it("shows the session stay's own code, active before the stay (FR-003 amended 2026-12-27)", async () => {
+    // The stay checks in in 20 days and out 3 days later; the code works 30 days after that.
+    expect((await getGuide(house.publicId)).benefits).toMatchObject({
+      code: { state: "active", validUntil: crDate(FUTURE + 33) },
     });
   });
 
@@ -369,7 +370,7 @@ describe("one business (G5, FR-014 to FR-016)", () => {
     // Spec 040 FR-B01: the map links are in `map` only.
     expect(body.links).toEqual({ instagram: "https://instagram.com/prueba", tiktok: null });
     expect(body.souvenirs).toBeNull();
-    expect(body.code).toEqual({ state: "upcoming", validFrom: crDate(FUTURE) });
+    expect(body.code).toMatchObject({ state: "active", validUntil: crDate(FUTURE + 33) });
   });
 
   it("prints a Costa Rica address on its lines (spec 036b FR-017)", async () => {
@@ -449,7 +450,7 @@ describe("codes on the stay link (research R9, FR-017, spec 040 FR-H09)", () => 
     cookie = (await exchange(ctx, token)).cookie!;
     const guide = await getGuide(house.publicId, cookie);
     const shown = guide.benefits?.code;
-    expect(shown).toMatchObject({ state: "active", code, validUntil: crDate(3) });
+    expect(shown).toMatchObject({ state: "active", code, validUntil: crDate(33) });
     if (shown?.state !== "active") throw new Error("expected an active code");
     expect(shown.qr.path).toMatch(QR_PATH_PATTERN);
     expect(shown.qr).toEqual(qrData(`${PORTAL_URL}/v/${code}`));
@@ -603,7 +604,7 @@ describe("codes on the stay link (research R9, FR-017, spec 040 FR-H09)", () => 
     ]);
   });
 
-  it("still shows an expired code to its stay link, with no way to report", async () => {
+  it("keeps the code, points and reports 30 days after checkout, then closes (ADR-0017)", async () => {
     await db.query(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
       crDate(-6),
       crDate(-2),
@@ -612,9 +613,25 @@ describe("codes on the stay link (research R9, FR-017, spec 040 FR-H09)", () => 
     const me = (
       await guest(ctx, "GET", `/api/v1/guest/benefits/me?publicId=${house.publicId}`, { cookie })
     ).json() as GuestBenefitsMe;
-    expect(me.code).toEqual({ state: "expired", validUntil: crDate(-2) });
-    expect(me.canReport).toBe(false);
-    // The stay ended: its session sees the house only (spec 040 FR-H05).
+    expect(me.code).toMatchObject({ state: "active", validUntil: crDate(28) });
+    expect(me.canReport).toBe(true);
+    // The stay window closed: the house and its Benefits, nothing else of the guide.
+    const after = await getGuide(house.publicId, cookie);
+    expect(after.access).toBe("benefits");
+    expect(after.benefits).toMatchObject({ code: { state: "active", validUntil: crDate(28) } });
+    expect(after.blocks).toEqual([]);
+    expect(after.lockedFields).toEqual([]);
+
+    // Day 31 after checkout: Benefits close too, and the session sees the house only.
+    await db.query(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
+      crDate(-35),
+      crDate(-31),
+      stayId,
+    ]);
+    const closed = await guest(ctx, "GET", `/api/v1/guest/benefits/me?publicId=${house.publicId}`, {
+      cookie,
+    });
+    expect(closed.statusCode).toBe(403);
     expect((await getGuide(house.publicId, cookie)).access).toBe("house");
   });
 

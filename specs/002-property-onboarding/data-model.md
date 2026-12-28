@@ -205,7 +205,7 @@ and `app_current_workspace_role() IS NOT NULL`, and returns nothing without a wo
 | `guest_count` | smallint, nullable | PMS or manual only |
 | `guest_name` | text, ≤ 120, nullable | Confidential. PMS or manual only (FR-030, FR-052) |
 | `guest_name_removed_at` | timestamptz, nullable | Set when an owner or admin removes the guest name on request; refreshes never write `guest_name` again while it is set (FR-053) |
-| `booking_reference` | text, ≤ 80, nullable | PMS only |
+| `booking_reference` | text, ≤ 80, nullable | PMS, or the Airbnb reservation code of a feed entry (feature 018 FR-017) |
 | `duplicate_of_id` | uuid, nullable, FK → stay | Set when the same reservation arrives from another source; hidden from lists (edge cases) |
 | `overlaps` | boolean | Overlap with another visible stay (iCal edge case, FR-054) |
 | `last_seen_at` | timestamptz, nullable | Last refresh that returned it; used to mark `cancelled` (FR-023, FR-035) |
@@ -219,6 +219,12 @@ and `app_current_workspace_role() IS NOT NULL`, and returns nothing without a wo
   to null, `guest_name_removed_at` set). A hidden row keeps its `external_uid`, so later
   refreshes leave it hidden.
 - Refreshes never touch `manual` stays (FR-053), and never restore a removed guest name.
+- **Matching** (FR-023): a feed entry matches the stay with its `calendar_feed_id` and
+  `external_uid`. An entry whose UID no stay of the feed has, and that carries a reservation code,
+  matches the feed's stay with that `booking_reference` when exactly one entry of the read and
+  exactly one such stay have the code, the stay's `external_uid` is not in the read, and its
+  `checkout_date` is today or later. The stay keeps its `id` and takes the entry's UID; a hidden
+  stay takes only the UID. Otherwise the entry becomes a new stay.
 - **Deduplication** (edge cases): a PMS stay wins over a feed stay with the same property and
   dates; an unlabeled feed entry whose dates match a labeled reservation from another feed is
   marked `duplicate_of_id`.

@@ -95,6 +95,7 @@
   },
   "notice": {
     "ended": "This stay has ended. The full guide opens only during the stay.",
+    "benefitsOnly": "Your stay has ended. Your discounts stay active until {date}.",
     "inactive": "This link is no longer active. Ask your host for a new one.",
     "deviceLimit": "This stay link has been opened on too many devices. Ask your host for a new one."
   },
@@ -367,7 +368,7 @@
     "qrLabel": "QR code of your Benefits code",
     "validUntil": "Valid until {date}",
     "expired": "Expired on {date}",
-    "duringStay": "Your code appears during your stay",
+    "codeLater": "Your code will appear here once it's ready",
     "oneCode": "One code for every business",
     "showAtTill": "Show it at the till before you pay",
     "howTitle": "How it works",

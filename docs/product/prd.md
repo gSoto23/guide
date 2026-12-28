@@ -75,8 +75,8 @@ Everyone except the guest signs in without a password: with Google, a passkey or
 
 | Role | Signs in to | Sees | Does |
 |---|---|---|---|
-| **Guest, stay link** | The guide, with no account | Their stay's guide with the access codes, the benefits code, points, requests and bookings | Asks the chat, requests extras, books at businesses, reports a missing purchase |
-| **Guest, property link** | The guide, with no account | The guide without access codes; the benefits code only during an active stay | Reads the guide and asks the chat |
+| **Guest, stay link** | The guide, with no account | Their stay's guide with the access codes, the benefits code, points, requests and bookings; after the stay, Benefits only until 30 days after check-out (changed 2026-12-27, [ADR-0017](../architecture/adr/0017-two-access-windows-on-a-stay-link.md)) | Asks the chat, requests extras, books at businesses, reports a missing purchase |
+| **Guest, property link** | The guide, with no account | The guide without access codes; the benefits code only during an active stay (changed 2026-12-21, spec 040: the house's name, photo, area and Emergencias only, and no benefits code without a stay session) | Reads the guide and asks the chat |
 | **«Administrador»** (today's `owner` and `admin`, with the same access) | Host portal | Their account: properties, guides, stays, questions, extras, analytics, earnings, payout details, plans | All of it |
 | **«Invitado»** (today's `agent`) | Host portal | The account without access codes, earnings or payout details | Edits guides, loads stays, approves extras |
 | **Provider «Dueño»** | Provider panel | Their business: validations, purchases, bookings, every month's statement | Validates codes, registers and corrects purchases, redeems points, answers bookings |
@@ -158,7 +158,7 @@ scope; the card billing of F31 waits for the legal entity and a gateway account.
 | H5 | Propiedad | F02, F23, F10 | 026 (house data), 028 (code), 032 (tabs) |
 | H6 | Constructor de la guía | F03 | 032 |
 | H7 | Vista previa | F03, F05 | 032 |
-| H8 | Estadías y calendario | F22, F23, F30 | 028 (code and «Extender»), iCal export (dialog) |
+| H8 | Estadías y calendario | F22, F23, F30 | 028 (code; «Extender» removed 2026-12-27), iCal export (dialog) |
 | H9 | Preguntas sin respuesta | F05 | 032 |
 | H10 | Extras y pedidos | F08 | 026 (approve or reject), 032 |
 | H11 | Compartir y material impreso | F32 | Printed material (parallel) |
@@ -298,7 +298,9 @@ keeps its number.
   address to dictate, the nearest health center and the host's urgent contact.
 - **FR-04.10** Outside a stay, the property link MUST show placeholders: the access method without
   the code, «Tu código aparece durante tu estadía», and extras that can be requested only during a
-  stay.
+  stay. (Changed 2026-12-27: the Benefits code needs no placeholder before arrival, since it is
+  valid from the booking (FR-23.2); a stay with no code yet says «Tu código aparecerá aquí cuando
+  esté listo».)
 - **FR-04.11** The map MUST be a lazy Google Maps Embed iframe that receives only the guide's origin
   and the place's coordinates. The guide MUST NOT ask for the guest's location. «Pedir Uber» opens
   Uber with the house as the destination.
@@ -364,8 +366,8 @@ keeps its number.
 - **FR-22.1** Hosts MUST see a read-only calendar of the stays Guidesk knows (iCal imports and stays
   created by hand), as a calendar and as a list. It MUST NOT change anything on any platform.
 - **FR-22.2** Each stay MUST open a panel with its dates, guests, times, channel and source, the
-  stay link (Copiar, WhatsApp, Correo), the benefits code with its end date and «Extender», the last
-  sync, and its extras requests with their status.
+  stay link (Copiar, WhatsApp, Correo), the benefits code with its state and end date, the last
+  sync, and its extras requests with their status (changed 2026-12-27: «Extender» is removed).
 - **FR-22.3** «Administrador» users MUST be able to type the guest's name and number of guests on any
   stay; refreshes MUST NOT overwrite them. For Airbnb feeds, Guidesk keeps the reservation code as
   the booking reference.
@@ -380,11 +382,19 @@ keeps its number.
 - **FR-23.1** Each stay MUST get one benefits code, the same at every network business: a short code
   with a zone prefix (such as «LF-7K3Q») and a QR that opens the validation link. The format and
   entropy follow [ADR-0014](../architecture/adr/0014-benefits-code-format-and-rate-limits.md).
-- **FR-23.2** The code MUST be valid on the stay's dates. The host can extend it up to 30 days after
-  check-out (H8 «Extender»). It has no limit of uses while it is valid.
-- **FR-23.3** The code MUST show on the stay link, on the property link and the printed QR during the
-  active stay's dates only, in H5 «Estadía de hoy» and in the H8 stay panel. Outside a stay the guide
-  says the code appears during the stay.
+- **FR-23.2** The code MUST be valid from its creation (the moment the booking is in the system) to
+  the end of the day 30 days after check-out, in the property's time zone, for every stay, with no
+  host action; it follows later date changes. It has no limit of uses while it is valid. (Changed
+  2026-12-27: it was valid on the stay's dates, and the host could extend it up to 30 days after
+  check-out with H8 «Extender», which is removed.)
+- **FR-23.3** The code MUST show to a guest with a stay session (the stay link, or the house link
+  with the booking's Airbnb code) from the booking until its last day, in H5 «Estadía de hoy» and in
+  the H8 stay panel, where an upcoming stay shows it as active. After the stay window the guide
+  shows Benefits only until the code's last day
+  ([ADR-0017](../architecture/adr/0017-two-access-windows-on-a-stay-link.md)). A stay with no code
+  yet says «Tu código aparecerá aquí cuando esté listo». (Changed 2026-12-27: it showed during the
+  active stay's dates only, also on the property link and the printed QR until spec 040, and
+  outside a stay the guide said the code appears during the stay.)
 - **FR-23.4** The benefits code MUST NOT open access codes. The stay link MUST never be shown to a
   business.
 - **FR-23.5** G4 MUST show the code card (QR, code, valid until, «Un solo código para todos los
@@ -431,8 +441,9 @@ keeps its number.
   and removed the second time.
 - **FR-25.4** Validation (P2): the phone's camera opens the guest's QR link on the result, signing in
   first if needed; or the cashier types the short code. The result MUST show whether the code is
-  valid (or why not: expired, unknown, not yet valid), its end date, the house's zone and the offer,
-  and MUST NOT show the guest's name. Validation needs a connection, is rate-limited and is logged.
+  valid (or why not: expired, unknown; «not yet valid» is gone since 2026-12-27, FR-23.2), its end
+  date, the house's zone and the offer, and MUST NOT show the guest's name. Validation needs a
+  connection, is rate-limited and is logged.
 - **FR-25.5** Registration (P3) MUST require the total before the discount, an invoice photo and the
   location. Without a location, the purchase cannot be registered. The panel shows what the guest
   pays and the points earned. Each validation allows at most one purchase.
@@ -455,9 +466,10 @@ keeps its number.
 - **FR-26.1** Guidesk admins MUST be able to enable bookings per business, with its WhatsApp number
   and the fields it asks for.
 - **FR-26.2** A business that takes bookings MUST show «Reservar por WhatsApp» (G5). The booking form
-  (G9) asks for the date (only dates while the code is valid), the time, the number of people and a
-  note. It saves a pending booking and opens WhatsApp with a prefilled message: the booking data,
-  the code and a link to answer, and no guest name. The guest sends it.
+  (G9) asks for the date (only dates from today to the code's last day, before arrival too, changed
+  2026-12-27), the time, the number of people and a note. It saves a pending booking and opens
+  WhatsApp with a prefilled message: the booking data, the code and a link to answer, and no guest
+  name. The guest sends it.
 - **FR-26.3** The business MUST be able to confirm, propose another time or decline («No hay
   espacio») from its panel (P6). The link needs the business's signed-in access.
 - **FR-26.4** G7 «Mis pedidos y reservas» MUST show each booking's status. A booking with no answer

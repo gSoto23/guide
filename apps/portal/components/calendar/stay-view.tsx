@@ -231,12 +231,9 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
 
         <BenefitCodeBlock
           locale={locale}
-          stayId={stay.id}
           propertyId={property.id}
-          checkoutDate={stay.checkoutDate}
           code={view.benefitCode}
           formatDay={(date) => day(locale, date)}
-          onChange={(benefitCode) => setView({ ...view, benefitCode })}
         />
 
         <section className="card stay-services" aria-labelledby="stay-services">

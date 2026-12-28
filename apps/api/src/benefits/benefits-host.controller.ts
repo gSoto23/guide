@@ -1,30 +1,16 @@
-import { Body, Controller, Get, Param, Put } from "@nestjs/common";
-import {
-  stayBenefitCodePutSchema,
-  type PropertyBenefits,
-  type StayBenefitCode,
-  type StayBenefitCodePut,
-} from "@guidesk/contracts";
+import { Controller, Get, Param } from "@nestjs/common";
+import type { PropertyBenefits } from "@guidesk/contracts";
 import { assertUuid } from "../common/ids.js";
-import { ZodValidationPipe } from "../common/zod.pipe.js";
 import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 import { BenefitsHostService } from "./benefits-host.service.js";
 
-/** Benefits codes in the host portal (spec 028 contracts/api.md, US6). */
+/**
+ * Benefits in the host portal (spec 028 contracts/api.md, US6). The code extension route is gone:
+ * every code works to 30 days after checkout (FR-003 as amended 2026-12-27).
+ */
 @Controller("v1/workspaces/:workspaceId")
 export class BenefitsHostController {
   constructor(private readonly host: BenefitsHostService) {}
-
-  @Put("stays/:stayId/benefit-code")
-  @WorkspaceAction({ capability: "properties.manage" })
-  extend(
-    @Param("workspaceId") workspaceId: string,
-    @Param("stayId") stayId: string,
-    @Body(new ZodValidationPipe(stayBenefitCodePutSchema)) body: StayBenefitCodePut,
-  ): Promise<StayBenefitCode> {
-    assertUuid(stayId);
-    return this.host.extend(workspaceId, stayId, body.extendedUntil);
-  }
 
   @Get("properties/:propertyId/benefits")
   @WorkspaceAction()

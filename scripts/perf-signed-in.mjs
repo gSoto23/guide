@@ -183,13 +183,13 @@ const asHtml = (text) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#x27;");
 
-/** The four pages the portal draws on the server with the host's data (spec 042 FR-006). */
-const PAGES = [
-  "/es/home",
-  "/es/properties",
-  "/es/properties/new",
-  `/es/properties/${house.id}/guide`,
-];
+/**
+ * The four pages the portal draws on the server with the host's data (spec 042 FR-006), as the
+ * report prints them: fixed words, never a path read from the API, since the report goes to the
+ * step summary file. PAGES holds the same pages, in the same order, with the house's id.
+ */
+const LABELS = ["/es/home", "/es/properties", "/es/properties/new", "/es/properties/{id}/guide"];
+const PAGES = LABELS.map((label) => label.replace("{id}", house.id));
 
 /**
  * Spec 042 FR-015, blocking: each page's heading as the server draws it with the host's data. A
@@ -235,24 +235,29 @@ function htmlReport() {
     "no answer": "no answer within 30 s",
   };
   let passed = true;
-  const pathOf = (page) => page.replace(/[0-9a-f-]{36}/, "{id}");
+  // Each line names its page by its label and its reason from `reasons`, both fixed words.
+  const reasonOf = (note) => reasons[note.result] ?? "an unknown result";
   const noteOf = (page) => notes.find((candidate) => candidate.page === page);
-  const headings = Object.keys(HEADINGS).map((page) => {
-    const path = pathOf(page);
-    const note = noteOf(page);
+  const headings = LABELS.flatMap((label, index) => {
+    if (!(PAGES[index] in HEADINGS)) return [];
+    const note = noteOf(PAGES[index]);
     if (note?.result !== "heading") passed = false;
-    if (!note) return `${path}: not checked`;
-    if (note.result === "heading") return `${path}: heading in the HTML`;
-    return `${path}: no heading in the HTML (${reasons[note.result] ?? note.result})`;
+    if (!note) return [`${label}: not checked`];
+    if (note.result === "heading") return [`${label}: heading in the HTML`];
+    return [`${label}: no heading in the HTML (${reasonOf(note)})`];
   });
-  const styles = PAGES.map((page) => {
-    const path = pathOf(page);
-    const note = noteOf(page);
+  // The cookie script checks only the pages of PAGES, so a heading for any other is never checked.
+  if (Object.keys(HEADINGS).some((page) => !PAGES.includes(page))) {
+    passed = false;
+    headings.push("A heading is set for a page that isn't checked");
+  }
+  const styles = LABELS.map((label, index) => {
+    const note = noteOf(PAGES[index]);
     if (note?.styles !== "no style") passed = false;
-    if (!note) return `${path}: not checked`;
-    if (note.styles === "no style") return `${path}: no style attribute`;
-    if (note.styles === "style") return `${path}: a style attribute, which the CSP refuses`;
-    return `${path}: not read (${reasons[note.result] ?? note.result})`;
+    if (!note) return `${label}: not checked`;
+    if (note.styles === "no style") return `${label}: no style attribute`;
+    if (note.styles === "style") return `${label}: a style attribute, which the CSP refuses`;
+    return `${label}: not read (${reasonOf(note)})`;
   });
   const text =
     `The server's HTML, signed in (spec 042 FR-015):\n${headings.join("\n")}\n` +

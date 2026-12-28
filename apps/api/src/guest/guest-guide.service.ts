@@ -1,6 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, sql } from "drizzle-orm";
-import { houseView, type GuestGuide, type GuestMedia, type MediaView } from "@guidesk/contracts";
+import {
+  benefitsView,
+  houseView,
+  type GuestGuide,
+  type GuestMedia,
+  type MediaView,
+} from "@guidesk/contracts";
 import { extra, guide, guideVersion, mediaObject } from "@guidesk/db";
 import type { GuideLanguage } from "@guidesk/domain";
 import type { MediaStoragePort } from "@guidesk/integrations";
@@ -35,8 +41,9 @@ export class GuestGuideService {
   ) {}
 
   /**
-   * The whole guide for a stay session that may see it, else the house alone (spec 040 FR-H05).
-   * Decided from the session row only.
+   * The whole guide for a stay session that may see it; past the stay window, the house and the
+   * stay's Benefits while they work (ADR-0017); else the house alone (spec 040 FR-H05). Decided
+   * from the session row only.
    */
   async guide(
     publicId: string,
@@ -45,6 +52,8 @@ export class GuestGuideService {
   ): Promise<GuestGuide> {
     const target = await this.context.byPublicId(publicId);
     const device = await this.sessions.access(target, cookieHeader);
+    // ADR-0017: past the stay window, a session whose Benefits still work sees the house and them.
+    const benefitsOnly = device ? null : await this.sessions.benefitsAccess(target, cookieHeader);
     return this.context.run(async () => {
       const content = await this.publish.content(target.workspaceId, target.propertyId, {
         source: "published",
@@ -54,6 +63,20 @@ export class GuestGuideService {
         media: (media: MediaView) => this.guestMedia(target.publicId, media),
         cover: await this.coverOf(target),
       };
+      if (benefitsOnly) {
+        const { stay } = benefitsOnly.context;
+        return benefitsView(
+          await buildGuestGuide(this.context.db, target, content, {
+            ...parts,
+            extrasVisible: false,
+            benefits: await this.benefits.guideSummary(target.workspaceId, target.propertyId, {
+              id: benefitsOnly.stayId,
+              checkInDate: stay.checkInDate,
+              checkoutDate: stay.checkoutDate,
+            }),
+          }),
+        );
+      }
       if (!device) {
         return houseView(
           await buildGuestGuide(this.context.db, target, content, {

@@ -2859,9 +2859,22 @@ dialog.sheet::backdrop {
     padding-bottom: 3rem;
   }
 
+  /* A notice lines up with the page's column (`.main` less its padding), as the title and cards do. */
+  .banner {
+    max-width: 69rem;
+    margin-right: max(1.5rem, env(safe-area-inset-right), calc((100% - 69rem) / 2));
+    margin-left: max(1.5rem, env(safe-area-inset-left), calc((100% - 69rem) / 2));
+  }
+
   /* The chat panel takes the right 24rem under the bar; the page stays usable beside it (FR-011). */
   html.chat-open .main {
     margin-right: 24rem;
+  }
+
+  /* Beside the chat panel `.main` sits against the panel: the notice follows its column. */
+  html.chat-open .banner {
+    margin-right: calc(24rem + max(1.5rem, env(safe-area-inset-right)));
+    margin-left: max(1.5rem, env(safe-area-inset-left), calc(100% - 94.5rem));
   }
 
   .distance {

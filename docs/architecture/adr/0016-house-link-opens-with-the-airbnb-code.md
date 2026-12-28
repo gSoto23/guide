@@ -3,6 +3,9 @@
 - **Status:** Accepted. The founder accepted the door-code risk in writing on 2026-12-21, with at
   most 30 devices per stay.
 - **Date:** 2026-12-21
+- **Amended:** 2026-12-27. The reservation lookup finds a stay until its Benefits end (the end of
+  checkout + 30) instead of until its window closes; past the window, the session it opens is for
+  Benefits only ([ADR-0017](0017-two-access-windows-on-a-stay-link.md)).
 - **Deciders:** Founder
 - **Related:** [Spec 040 Part H](../../../specs/040-guide-qa-round/spec.md) ·
   [Security SEC-01, SEC-22 and §6](../security.md#6-accepted-risks) ·

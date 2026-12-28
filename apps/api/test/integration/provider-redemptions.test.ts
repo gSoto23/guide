@@ -145,7 +145,7 @@ describe("GET …/souvenirs (FR-030)", () => {
     expect(response.headers["cache-control"]).toBe("no-store");
     const body = response.json<ProviderSouvenirs>();
     expect(body.balance).toBe(120);
-    expect(body.validUntil).toBe(dayIn(MONTEVIDEO, 3));
+    expect(body.validUntil).toBe(dayIn(MONTEVIDEO, 33));
     expect(body.souvenirs).toEqual([
       { souvenirId: taza, name: "Taza", points: 40, imageUrl: null },
       { souvenirId: mate, name: "Mate", points: 60, imageUrl: null },

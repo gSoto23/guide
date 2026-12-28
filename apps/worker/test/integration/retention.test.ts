@@ -865,6 +865,20 @@ describe("retention.daily for the guest guide (feature 004 T066)", () => {
     expect(sessions).toHaveLength(0);
   });
 
+  it("keeps a stay link through the 30 days its Benefits work (ADR-0017, founder 2026-12-27)", async () => {
+    // Benefits end at 00:00 on checkout + 31 in the house's zone; no zone is past that while the
+    // UTC date is checkout + 31, so the link and its sessions stay that day and go the next.
+    const lastDay = await stayWithLink(30);
+    const dayAfter = await stayWithLink(31);
+    const gone = await stayWithLink(32);
+    await run();
+    const left = await handle.db
+      .select({ id: stayLink.id })
+      .from(stayLink)
+      .where(inArray(stayLink.id, [lastDay, dayAfter, gone]));
+    expect(left.map((row) => row.id).sort()).toEqual([lastDay, dayAfter].sort());
+  });
+
   it("deletes replaced property links after 30 days and keeps the active one", async () => {
     const id = () =>
       Array.from(randomBytes(26), (byte) => "abcdefghijklmnopqrstuvwxyz234567"[byte % 32]).join("");

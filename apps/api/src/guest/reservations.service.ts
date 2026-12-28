@@ -4,6 +4,7 @@ import type { ReservationExchangeResponse } from "@guidesk/contracts";
 import { calendarFeed, stay } from "@guidesk/db";
 import {
   airbnbReference,
+  codeEndsAt,
   JOB_QUEUES,
   REFRESH_NOW_INTERVAL_MS,
   REFRESH_NOW_PRIORITY,
@@ -89,8 +90,9 @@ export class GuestReservations {
   }
 
   /**
-   * This house's stay with that reference whose window hasn't closed: active, not a duplicate and
-   * not a possible block; with several, the earliest check-in (FR-H02).
+   * This house's stay with that reference whose Benefits haven't ended: active, not a duplicate and
+   * not a possible block; with several, the earliest check-in (FR-H02). After the stay window
+   * closes, the session it opens is for Benefits only (`GuestSessions.open`).
    */
   private async stayOf(target: GuestTarget, code: string) {
     const rows = await this.context.db
@@ -112,9 +114,15 @@ export class GuestReservations {
       checkInTime: target.checkInTime,
       checkoutTime: target.checkoutTime,
     };
+    // The link opens until Benefits end, 30 days after checkout (ADR-0017); the public example
+    // stay keeps its own window.
+    const closesAt = (row: typeof stay.$inferSelect) =>
+      row.publicExample
+        ? stayWindow(row, property).closesAt
+        : codeEndsAt(row.checkoutDate, property.timeZone);
     return (
       rows
-        .filter((row) => stayWindow(row, property).closesAt.getTime() > now)
+        .filter((row) => closesAt(row).getTime() > now)
         .sort(
           (a, b) => a.checkInDate.localeCompare(b.checkInDate) || a.id.localeCompare(b.id),
         )[0] ?? null

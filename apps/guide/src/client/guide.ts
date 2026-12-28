@@ -17,6 +17,8 @@ type Texts = Record<string, string>;
 interface Session {
   state: "public" | "before" | "inside" | "ended";
   inactive?: true;
+  /** ADR-0017: the last day Benefits work, while they do. */
+  benefitsUntil?: string;
   stay?: {
     checkInDate: string;
     checkoutDate: string;
@@ -741,7 +743,17 @@ function showNotice(): void {
 function endedNotice(): void {
   const box = document.getElementById("notice");
   if (!box || !box.hidden || session?.state !== "ended") return;
-  box.textContent = text(session.inactive ? "notice.inactive" : "notice.ended");
+  // ADR-0017: past the stay, Benefits work until 30 days after checkout; the notice says until when.
+  const until = session.benefitsUntil;
+  box.textContent = until
+    ? text("notice.benefitsOnly", {
+        date: new Intl.DateTimeFormat(lang, {
+          day: "numeric",
+          month: "long",
+          timeZone: "UTC",
+        }).format(new Date(`${until}T12:00:00Z`)),
+      })
+    : text(session.inactive ? "notice.inactive" : "notice.ended");
   box.hidden = false;
 }
 
@@ -1107,9 +1119,9 @@ function start(): void {
     extraDates();
     // Spec 028: the stay link's own code and points; the property link keeps the page's view.
     const stayLink = Boolean(session && session.state !== "public");
-    const me = await benefits(stayLink, session?.stay?.checkInDate, session?.timeZone);
+    const me = await benefits(stayLink, session?.timeZone);
     // Spec 030: the booking button and form follow the same code; no session answer, no change.
-    bookings(session ? stayLink : null, me, session?.stay?.checkInDate);
+    bookings(session ? stayLink : null, me);
     wireMyBookings(stayLink);
   });
   let hiddenAt = 0;

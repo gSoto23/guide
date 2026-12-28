@@ -1,12 +1,16 @@
 # 0014. Benefits code: format, entropy and rate limits
 
-- **Status:** Accepted, amended 2026-12-09 and 2026-12-21
+- **Status:** Accepted, amended 2026-12-09, 2026-12-21 and 2026-12-27
 - **Date:** 2026-12-08
 - **Amended:** 2026-12-09. Zones are circles around a center, and a house outside every zone uses
   its country code as the prefix. The format does not change. See
   [Amendment (2026-12-09)](#amendment-2026-12-09) at the end.
 - **Amended:** 2026-12-21. The house link alone no longer shows a code; the guide shows the code of
   the guest's session stay ([ADR-0016](0016-house-link-opens-with-the-airbnb-code.md)).
+- **Amended:** 2026-12-27. A code is valid from its creation to the end of the day 30 days after
+  checkout, for every stay; the host's extension is removed, and no code is «not yet valid». See
+  [Amendment (2026-12-27)](#amendment-2026-12-27) and
+  [ADR-0017](0017-two-access-windows-on-a-stay-link.md).
 - **Deciders:** Founder
 - **Related:** [Security SEC-01, SEC-22, SEC-23](../security.md#4-controls) ·
   [ADR-0012](0012-commission-ledger-and-statements.md) · [ADR-0013](0013-provider-panel-browser-page-with-offline-queue.md) ·
@@ -15,9 +19,10 @@
 ## Context and problem statement
 
 Every stay gets one Guidesk Benefits code, valid at every network business during the stay
-(the founder, 2026-12-08). The guest shows it as a QR or reads it out; the merchant scans the QR
-with the phone's camera, which opens `/v/{code}`, or types it (C17). A valid code gives the guest
-the business's discount, earns points and creates commission.
+(the founder, 2026-12-08; since 2026-12-27, from the booking to 30 days after checkout). The guest
+shows it as a QR or reads it out; the merchant scans the QR with the phone's camera, which opens
+`/v/{code}`, or types it (C17). A valid code gives the guest the business's discount, earns points
+and creates commission.
 
 A code is worth something:
 
@@ -70,13 +75,16 @@ Chosen option: **(3)**. The mockups' `LF-7K3Q` is only an example.
 ### Lifecycle
 
 - One code per stay (unique `stay_id`), created when the stay is created or imported.
-- Valid on the stay's dates in the property's time zone. The host can extend it up to 30 days
-  after check-out.
+- Valid from its creation (the moment the booking is in the system) to the end of the day 30 days
+  after check-out, in the property's time zone, for every stay, with no host action (amended
+  2026-12-27). It follows later date changes. Until 2026-12-27 it was valid on the stay's dates and
+  the host could extend it up to 30 days after check-out.
 - A cancelled or hidden stay revokes its code.
-- The guide shows the code during the stay to a guest with a stay session: the stay link, or the
-  house link with the booking's Airbnb confirmation code. Until 2026-12-21 the house link and the
-  printed QR showed the code of the stay that was on; the founder replaced that with the TV screen
-  ([ADR-0016](0016-house-link-opens-with-the-airbnb-code.md)).
+- The guide shows the code to a guest with a stay session: the stay link, or the house link with
+  the booking's Airbnb confirmation code, from the booking and, after the stay, in a Benefits-only
+  view until the code's last day ([ADR-0017](0017-two-access-windows-on-a-stay-link.md)). Until
+  2026-12-21 the house link and the printed QR showed the code of the stay that was on; the founder
+  replaced that with the TV screen ([ADR-0016](0016-house-link-opens-with-the-airbnb-code.md)).
 
 ### Validation
 
@@ -86,7 +94,8 @@ Chosen option: **(3)**. The mockups' `LF-7K3Q` is only an example.
   aquí» when a booking exists. Never the guest's name, the guide link or any access code.
 - **Every attempt is recorded** as a `code_validation` (code, business, access, time, result:
   `valid`, `expired`, `not_yet_valid` or `unknown`). It feeds the limits, «Validados sin
-  registrar» and the audit.
+  registrar» and the audit. Since 2026-12-27 no new attempt is `not_yet_valid`; older records keep
+  it.
 - The validation lookup is the one place where a business reads data that belongs to a host
   workspace. It is a single narrow query that returns only the fields above, with tests for it.
 
@@ -98,7 +107,8 @@ Chosen option: **(3)**. The mockups' `LF-7K3Q` is only an example.
 | Unknown codes | Per access | 5 unknown codes in 15 minutes | Validation locked for that access for 15 minutes; an audit warning in A4 |
 | Unknown codes | Per business, all its accesses | 20 unknown codes in 24 hours | Validation paused for the business for 24 hours; an audit warning. A second pause within 7 days lasts until staff clear it |
 
-- Results `expired` and `not_yet_valid` are real codes, so they do not count as unknown.
+- Results `expired` and `not_yet_valid` (the latter only on attempts recorded before 2026-12-27)
+  are real codes, so they do not count as unknown.
 - Input refused by the format check counts toward the request limit, not as an unknown code.
 - Counters live in PostgreSQL (`rate_limit_bucket`), like the other limits; no Redis.
 
@@ -177,9 +187,31 @@ the math. The space per prefix is the same, and country prefixes hold codes from
 the 50,000 a zone is designed for until the network is far larger; revisit then, as the
 Confirmation section says.
 
+## Amendment (2026-12-27)
+
+The founder made every code valid from its creation, the moment the booking is in the system, to
+the end of the day 30 days after checkout in the property's time zone, for every stay and with no
+host action. It replaces «valid on the stay's dates» and the host's extension («Extender»), which
+is removed with its route; the `extended_until` column keeps its data but no longer counts.
+
+What changes for the code:
+
+- Before arrival a code is active everywhere: the guide, the till and the host portal. A
+  validation is never `not_yet_valid` any more; the value stays allowed for older records.
+- The end follows checkout: a calendar refresh that moves checkout moves the last day.
+- After the guide closes (2 hours after checkout), the stay session keeps only Benefits, until the
+  code's last day ([ADR-0017](0017-two-access-windows-on-a-stay-link.md)).
+
+What does not change: the format, generation, the limits, the heavy-use warnings and the math. The
+design bound of 50,000 unexpired codes per prefix already counted future stays; a code now stays
+unexpired about 30 days longer, which a zone at that bound must allow for when the Confirmation
+section's numbers are revisited.
+
 ---
 
 *Change log:*
 - 2026-12-08: first version, for the commission network.
 - 2026-12-09: country-code prefix outside every zone; zone prefixes never country codes (spec 028).
 - 2026-12-21: the house link alone shows no code (spec 040, ADR-0016).
+- 2026-12-27: valid from creation to checkout + 30 for every stay; no extension and no
+  `not_yet_valid` (spec 028 FR-003 as amended, ADR-0017).

@@ -60,9 +60,10 @@ describe("guest sessions (feature 004 US2)", () => {
     );
     expect(rows).toHaveLength(1);
     expect(rows[0]?.cookie_hash).not.toBe(device.cookie?.split("=")[1]);
-    // The same device opening the link again reuses its session.
+    // The same device opening the link again reuses its session: the same cookie, set again with
+    // its age to the end of the Benefits window (ADR-0017).
     const again = await exchange(ctx, token, device.cookie!);
-    expect(again.setCookie).toBeNull();
+    expect(again.cookie).toBe(device.cookie);
     expect(
       (
         await db.query(
@@ -153,6 +154,15 @@ describe("guest sessions (feature 004 US2)", () => {
     expect(ended.inactive).toBeUndefined();
     expect(ended.stay).toBeUndefined();
     expect(ended.channel).toBeUndefined();
+    // ADR-0017: Benefits work to 30 days after checkout, so the link still opens, for them only.
+    expect(ended.benefitsUntil).toBe(crDate(28));
+    expect((await exchange(ctx, futureLink.token)).body.notice).toBeNull();
+    await db.query(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
+      crDate(-34),
+      crDate(-31),
+      future,
+    ]);
+    expect((await sessionOf(early.cookie)).benefitsUntil).toBeUndefined();
     expect((await exchange(ctx, futureLink.token)).body.notice).toBe("ended");
   });
 

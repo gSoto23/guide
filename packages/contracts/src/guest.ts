@@ -85,9 +85,11 @@ export interface GuestGuide {
   /**
    * Spec 040 FR-H05: `stay` for a working session of this house; `house` otherwise, with only the
    * house's name, cover, zone, languages and Emergencias (the emergency section, number, health
-   * center and urgent phone), every other part empty.
+   * center and urgent phone), every other part empty. `benefits` (ADR-0017): a session whose stay
+   * window closed but whose Benefits still work, to 30 days after checkout; the house view plus the
+   * stay's own Benefits code.
    */
-  access: "stay" | "house";
+  access: "stay" | "benefits" | "house";
   publicId: string;
   language: GuestLanguage;
   languages: GuestLanguage[];
@@ -186,6 +188,14 @@ export interface GuestGuide {
  * center and the host's urgent phone and WhatsApp). Every other part is empty. A whitelist: a field
  * added to the guide later stays out until it is named here.
  */
+/**
+ * After the stay window closes and until 30 days after checkout (ADR-0017): the house view and the
+ * stay's own Benefits card, nothing else of the guide.
+ */
+export function benefitsView(full: GuestGuide): GuestGuide {
+  return { ...houseView(full), access: "benefits", benefits: full.benefits };
+}
+
 export function houseView(full: GuestGuide): GuestGuide {
   return {
     access: "house",
@@ -288,6 +298,11 @@ export interface GuestSession {
   state: "public" | "before" | "inside" | "ended";
   /** In `ended` only: the link was turned off before the stay's end (spec 040 FR-H05). */
   inactive?: true;
+  /**
+   * The last day this stay's Benefits work, while they do (founder 2026-12-27, ADR-0017): 30 days
+   * after checkout. With `ended`, the guide shows Benefits only.
+   */
+  benefitsUntil?: string;
   stay?: {
     checkInDate: string;
     checkoutDate: string;

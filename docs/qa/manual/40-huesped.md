@@ -8,7 +8,7 @@ Es lo que ve la persona que se hospeda. No pide cuenta: se abre con un enlace. L
 - **Enlace de estadía.** Hay uno por reserva. El anfitrión lo copia en Compartir › «Reservas». Sirve para Booking.com, Vrbo y las reservas directas. Abre la guía completa de esa reserva.
 - **QR del televisor.** Abre la guía completa de la reserva que está en la casa en ese momento.
 
-Una vez que un teléfono abrió la guía de una reserva, la guarda hasta que la estadía termina. En ese teléfono, el enlace de la casa solo ya muestra la guía completa.
+Una vez que un teléfono abrió la guía de una reserva, la guarda hasta 30 días después de la salida. En ese teléfono, el enlace de la casa solo ya muestra la guía completa durante la estadía, y después de la salida solo Beneficios.
 
 > **Ojo:** al abrir un enlace de estadía, la dirección cambia sola y queda igual a la del enlace de la casa. Para ver la casa como una persona cualquiera, abre el enlace de la casa en una ventana de incógnito.
 
@@ -20,20 +20,22 @@ Las fotos de este capítulo son de la guía de ejemplo, «Casa de ejemplo». La 
 
 ## Qué se ve con cada enlace
 
-«Durante» empieza a las 00:00 del día de entrada y termina 2 horas después de la hora de salida.
+«Durante» empieza a las 00:00 del día de entrada y termina 2 horas después de la hora de salida. «Después de la salida» va desde ahí hasta el final del día 30 después de la salida, en la hora de la casa. Pasado ese día, el enlace de la estadía muestra la casa sola con «Esta estadía ya terminó. La guía completa se abre solo durante la estadía.»
 
-| Qué se ve | Enlace de la casa, solo | Estadía: antes de llegar | Estadía: durante | Estadía: después de la salida |
+El código de Beneficios vale desde que la reserva está en Guidesk hasta el final del día 30 después de la salida. No hay que hacer nada para que dure.
+
+| Qué se ve | Enlace de la casa, solo | Estadía: antes de llegar | Estadía: durante | Estadía: después de la salida (hasta el día 30) |
 |---| --- |---| --- |---|
 | Nombre, foto, zona, idioma y Emergencias | Sí | Sí | Sí | Sí |
-| «Llegada», bloques de la guía y chat | No. Dice «Abre el enlace que te envió tu anfitrión» | Sí | Sí | No. Vuelve a la casa sola, con «Esta estadía ya terminó. La guía completa se abre solo durante la estadía.» |
+| «Llegada», bloques de la guía y chat | No. Dice «Abre el enlace que te envió tu anfitrión» | Sí | Sí | No. Solo quedan Beneficios y Emergencias, con «Tu estadía ya terminó. Tus descuentos siguen activos hasta el ….» |
 | Fechas de la estadía en «Check-in» | No | Sí | Sí | No |
 | Códigos de caja o portón | No | «Disponible desde el ….» | Botón «Mostrar código» | No |
 | Contraseña del Wi-Fi | No | Igual que los códigos, salvo que sea pública | «Mostrar código», o visible si es pública | No |
-| Código de Beneficios | No | «Tu código aparece durante tu estadía» | Sí | No |
-| Puntos y compras | No | Sí (normalmente en cero) | Sí | No |
+| Código de Beneficios | No | **Sí**, ya activo | Sí | Sí |
+| Puntos y compras | No | Sí (normalmente en cero) | Sí | Sí |
 | Pedir extras | No | **Sí** | Sí | No |
-| Reservar en comercios | No | No (el código aún no está activo) | Sí | No |
-| Avisar de una compra que falta | No | No | Sí | No |
+| Reservar en comercios | No | **Sí** | Sí | Sí |
+| Avisar de una compra que falta | No | **Sí** | Sí | Sí |
 
 ## En computadora
 
@@ -48,7 +50,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### La casa sola («Abre el enlace que te envió tu anfitrión»)
 - URL: `/g/<link>/es`, abierta sin una estadía en ese navegador.
 - Para qué sirve: muestra solo lo básico de la casa a quien no tiene una reserva en curso. Así nadie ve la guía ni los códigos sin una reserva.
-- Cómo se llega: con el enlace de la casa, en un navegador que nunca abrió una reserva de esa casa, o cuya estadía ya terminó.
+- Cómo se llega: con el enlace de la casa, en un navegador que nunca abrió una reserva de esa casa, o cuya estadía terminó hace más de 30 días.
 - Cómo funciona:
   - Arriba están la foto, el nombre de la casa y la zona.
   - Debajo dice «Abre el enlace que te envió tu anfitrión» y «Tu guía se abre desde el mensaje de tu reserva. Mientras tanto, aquí tienes Emergencias.»
@@ -64,7 +66,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Abre el enlace de la casa en una ventana de incógnito → ves solo la casa y Emergencias.
   - En esa ventana, agrega `/extras`, `/benefits` o `/arrival` al final de la dirección → vuelves a la casa sola.
   - Abre la guía con un enlace de estadía actual y luego, en el mismo navegador, el enlace de la casa → ves la guía completa.
-  - En otro navegador, abre el enlace de una estadía que ya terminó → ves la casa sola con «Esta estadía ya terminó. La guía completa se abre solo durante la estadía.»
+  - En otro navegador, abre el enlace de una estadía que terminó hace más de 30 días → ves la casa sola con «Esta estadía ya terminó. La guía completa se abre solo durante la estadía.»
   - En el portal, revoca el enlace de una estadía que abriste en ese navegador y recarga → ves la casa sola con «Este enlace ya no está activo. Pídele uno nuevo a tu anfitrión.»
 - Cuidado: revocar o cambiar un enlace de estadía corta la guía en todos los teléfonos que lo abrieron. Hazlo solo con estadías de las casas de prueba.
 
@@ -76,7 +78,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Cómo se llega: con el enlace del mensaje automático de Airbnb. Para probar, arma el enlace a mano: el enlace de la casa, `?r=` y el «Código de reserva» de una estadía de Airbnb. Ese código sale en el portal al abrir la estadía desde el calendario.
 - Cómo funciona:
   - Verás «Abriendo tu guía…» un momento. El código desaparece de la dirección enseguida.
-  - Si el código es de una reserva de esa casa que no ha terminado, se abre su guía, igual que con su enlace de estadía.
+  - Si el código es de una reserva de esa casa que no ha terminado, se abre su guía, igual que con su enlace de estadía. Si la estadía terminó hace 30 días o menos, se abre solo Beneficios (ver «Después de la salida: solo Beneficios»).
   - Si el código tiene la forma de un código de Airbnb pero el calendario todavía no tiene esa reserva, dice «Estamos buscando tu reserva…». Guidesk le pide a Airbnb el calendario de la casa y vuelve a buscar después de 30 segundos, 1, 2 y 4 minutos.
   - Si no la encuentra, dice «Todavía no encontramos tu reserva. Vuelve a abrir el enlace más tarde o pídele a tu anfitrión tu enlace personal.» y debajo muestra la casa sola.
   - Si lo que va después de `?r=` no es un código de Airbnb, muestra la casa sola.
@@ -114,11 +116,34 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Solo lectura: todo.
 - Qué probar:
   - Abre un enlace de una estadía actual → llegas al inicio y ves las fechas en la fila «Check-in».
-  - Abre un enlace de una estadía que ya terminó → ves la casa sola con «Esta estadía ya terminó. La guía completa se abre solo durante la estadía.»
+  - Abre un enlace de una estadía que terminó hace 30 días o menos → llegas a Beneficios con «Tu estadía ya terminó. Tus descuentos siguen activos hasta el ….»
+  - Abre un enlace de una estadía que terminó hace más de 30 días → ves la casa sola con «Esta estadía ya terminó. La guía completa se abre solo durante la estadía.»
   - Abre un enlace revocado o reemplazado de una estadía que aún no termina → ves la casa sola con «Este enlace ya no está activo. Pídele uno nuevo a tu anfitrión.»
   - Cambia una letra del enlace → ves «Esta guía no está disponible».
   - Abre el mismo enlace dos veces en el mismo navegador → funciona igual las dos veces.
 - Cuidado: cada enlace sirve para 30 dispositivos. Cada navegador y cada ventana de incógnito nueva cuenta como otro. Después sale la casa sola con «Este enlace ya se abrió en demasiados dispositivos. Pídele uno nuevo a tu anfitrión.» También hay un máximo de 60 aperturas por hora desde la misma conexión a internet.
+
+### Después de la salida: solo Beneficios
+- URL: `/g/<link>/es/benefits`. Cualquier otra página de la guía, menos Emergencias, te trae aquí.
+- Para qué sirve: deja usar los descuentos hasta 30 días después de la salida, sin el resto de la guía.
+- Cómo se llega: con el enlace de estadía, con el enlace de la casa con `?r=` o en un teléfono que ya tenía la guía, desde 2 horas después de la hora de salida hasta el final del día 30 después de la salida. Un teléfono nuevo también entra.
+- Cómo funciona:
+  - Arriba dice «Tu estadía ya terminó. Tus descuentos siguen activos hasta el ….», con el día 30 después de la salida.
+  - Solo queda la pestaña «Beneficios». No hay «Inicio», «Extras» ni «Chat».
+  - Funcionan el código y su QR, los comercios, «Mis puntos», «¿Falta una compra?» y «Reservar por WhatsApp».
+  - No se ven las fechas de la estadía, los códigos de acceso, el Wi-Fi ni los bloques de la guía.
+  - Si en el mismo navegador abres el enlace de una estadía más nueva, gana la nueva: se abre su guía con su código.
+- Datos que muestra y de dónde vienen:
+  - Fecha del aviso → calculado por Guidesk: 30 días después de la salida
+  - Código, puntos y comercios → igual que en Beneficios
+- Solo lectura: lo mismo que en Beneficios.
+- Qué probar:
+  - En el calendario de una casa de prueba, busca una estadía de Airbnb que terminó hace menos de 30 días y arma el enlace de la casa con `?r=` y su «Código de reserva» (o usa su enlace de estadía, si lo guardaste antes de la salida: «Reservas» en Compartir solo lista estadías próximas) → llegas a Beneficios con el aviso y la fecha del día 30 después de la salida.
+  - Agrega `/arrival` o `/extras` a la dirección → vuelves a Beneficios.
+  - Abre Emergencias → se abre.
+  - Muestra el QR del código y valídalo desde el panel de un comercio de prueba → «Código válido».
+  - Abre el mismo enlace en una ventana de incógnito → también llegas a Beneficios.
+- Cuidado: revocar o cambiar el enlace, o cancelar la estadía, corta también los descuentos en todos los teléfonos. Hazlo solo con estadías de las casas de prueba.
 
 ### Inicio de la guía
 - URL: `/g/<link>/es` (`/g/<link>` te lleva aquí)
@@ -335,8 +360,9 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Toca una tarjeta para ver el comercio.
   - Toca «Ver los … de … ›» si hay más de 6.
   - Abre «Cómo funciona» para leer los pasos.
+  - Si la estadía todavía no tiene código, en su lugar dice «Tu código aparecerá aquí cuando esté listo».
 - Datos que muestra y de dónde vienen:
-  - Código y «Válido hasta el …» → calculado por Guidesk con las fechas de la estadía
+  - Código y «Válido hasta el …» → calculado por Guidesk con las fechas de la estadía: vale hasta el día 30 después de la salida
   - Comercios, fotos y descuentos → red de comercios. Son los mismos que la administración lista en «Comercios» para esa zona <!-- complete -->
   - Comercios, fotos y descuentos → red de comercios <!-- partners -->
   - Distancia y cantidad de comercios → calculado por Guidesk, en línea recta desde la casa
@@ -349,6 +375,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Mira una categoría → el más cercano va primero.
   - Entra a un comercio y vuelve → sigue la distancia que elegiste.
   - Con la cuenta del equipo Guidesk, compara la lista con «Comercios» en la administración → salen los mismos comercios de la zona. <!-- complete -->
+  - Con una estadía futura → el código ya está activo, con «Mostrar el QR en caja» y «Válido hasta el …» 30 días después de la salida.
   - Abre una casa sin punto en el mapa → no existe la pestaña «Beneficios» y la dirección te lleva al inicio.
   - Con el enlace de la casa solo, agrega `/benefits` a la dirección → vuelves a la casa sola.
 
@@ -361,12 +388,12 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - El comercio lo escanea y ve si es válido.
 - Datos que muestra y de dónde vienen:
   - Código y QR → calculado por Guidesk, uno por estadía, igual para todos los comercios
-  - Fecha de validez → calendario o estadía
+  - Fecha de validez → calendario o estadía: el día 30 después de la salida
 - Solo lectura: todo.
 - Qué probar:
   - Escanea el QR con la cámara de otro teléfono → abre la página de validación del portal para ese código.
   - Compara el código en dos comercios → es el mismo.
-  - Abre una estadía futura → dice «Tu código aparece durante tu estadía».
+  - Abre una estadía futura → el código y el QR ya salen: vale desde la reserva.
   - Ábrelo con internet, apaga los datos y vuelve a abrirlo → el código sigue ahí.
 
 ### Página de un comercio
@@ -397,9 +424,9 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### Reservar en un comercio
 - URL: Se abre como ventana; también existe `/g/<link>/es/benefits/<id del comercio>/book`
 - Para qué sirve: pide una reserva y deja listo el mensaje de WhatsApp para el comercio.
-- Cómo se llega: página del comercio › «Reservar por WhatsApp», durante la estadía.
+- Cómo se llega: página del comercio › «Reservar por WhatsApp», desde la reserva hasta el día 30 después de la salida.
 - Cómo funciona:
-  - Elige «Fecha», y «Hora» y «Personas» si el comercio las pide.
+  - Elige «Fecha», y «Hora» y «Personas» si el comercio las pide. Las fechas van desde hoy hasta el día 30 después de la salida, también antes de llegar.
   - Escribe una «Nota para el comercio (opcional)».
   - Toca «Abrir WhatsApp». La reserva se guarda y se abre el mensaje listo.
 - Datos que muestra y de dónde vienen:
@@ -409,7 +436,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Qué probar:
   - Solo si el equipo Guidesk activó las reservas de un comercio de prueba: desde una estadía actual de una casa cercana, reserva ahí → se abre WhatsApp con el mensaje. No lo envíes. Los comercios no activan las reservas desde su panel.
   - Abre un comercio que no activó las reservas → no hay botón para reservar.
-  - Con una estadía futura → no se puede reservar: el código aún no está activo.
+  - Con una estadía futura → sí se puede reservar: la primera fecha es hoy, no el día de llegada.
 - Cuidado: todos los comercios de prueba empiezan con las reservas apagadas. Para ver reservas ya hechas, usa las que traen las estadías actuales de las casas de prueba. No reserves en comercios reales: **el mensaje le llega a una persona de verdad**.
 
 ### Mis puntos
@@ -432,9 +459,9 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### ¿Falta una compra?
 - URL: Es un formulario dentro de `/g/<link>/es/benefits/points`
 - Para qué sirve: avisa a Guidesk que un comercio no registró una compra.
-- Cómo se llega: Mis puntos › «¿Falta una compra? Avísanos y la revisamos», durante la estadía.
+- Cómo se llega: Mis puntos › «¿Falta una compra? Avísanos y la revisamos», desde la reserva hasta el día 30 después de la salida.
 - Cómo funciona:
-  - Elige el «Comercio» y la «Fecha de la compra».
+  - Elige el «Comercio» y la «Fecha de la compra». La fecha puede ir desde el día en que se creó el código (cuando la reserva entró a Guidesk) hasta hoy.
   - Escribe el «Monto aproximado (₡)» y una «Nota (opcional)».
   - Toca «Enviar».
 - Datos que muestra y de dónde vienen:
@@ -444,6 +471,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Envía un aviso completo → «Lo revisamos. Gracias por avisar.»
   - Revisa el total de puntos → no cambia hasta que Guidesk revise.
   - Envía un sexto aviso el mismo día → «Ya enviaste varios avisos hoy. Inténtalo mañana.»
+  - Con una estadía futura → también se puede avisar.
 - Cuidado: el aviso llega a la revisión del equipo de Guidesk en el panel de administración. Pon «PRUEBA» en la nota. Máximo 5 por día y 20 en total por estadía.
 
 ### Canjear puntos

@@ -90,7 +90,7 @@ export function chrome(
 function inactiveLine(code: CodeState, t: Translate, locale: GuestLocale): string {
   return code.state === "expired"
     ? t("benefits.expired", { date: benefitsDay(locale, code.validUntil) })
-    : t("benefits.duringStay");
+    : t("benefits.codeLater");
 }
 
 /**

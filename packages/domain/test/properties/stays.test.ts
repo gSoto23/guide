@@ -70,6 +70,7 @@ describe("applying a successful feed read (FR-022, FR-023)", () => {
     expect(plan.update).toEqual([
       {
         id: "stay-a",
+        externalUid: "a",
         checkInDate: "2027-01-21",
         checkoutDate: "2027-01-23",
         mayBeBlock: false,
@@ -87,6 +88,7 @@ describe("applying a successful feed read (FR-022, FR-023)", () => {
       entries: [{ uid: "d", start: "2027-01-20", end: "2027-01-22", kind: "unlabeled" }],
     });
     expect(plan.update).toEqual([]);
+    expect(plan.relink).toEqual([]);
     expect(plan.cancel).toEqual([]);
     expect(plan.create).toEqual([]);
   });
@@ -103,6 +105,7 @@ describe("applying a successful feed read (FR-022, FR-023)", () => {
     expect(plan.update).toEqual([
       {
         id: "stay-back",
+        externalUid: "back",
         checkInDate: "2027-01-20",
         checkoutDate: "2027-01-22",
         mayBeBlock: false,
@@ -120,6 +123,218 @@ describe("applying a successful feed read (FR-022, FR-023)", () => {
       entries: [{ uid: "x", start: "2027-01-20", end: "2027-01-22", kind: "block" }],
     });
     expect(plan.cancel).toEqual(["stay-x"]);
+  });
+});
+
+describe("a booking Airbnb sends under a new UID keeps its stay (founder 2026-12-27)", () => {
+  // Synthetic reservation codes, shaped like Airbnb's (HM + 8).
+  const CODE = "HMTEST0001";
+  const OTHER = "HMTEST0002";
+  const moved = {
+    uid: "new",
+    start: "2027-01-21",
+    end: "2027-01-23",
+    kind: "reservation" as const,
+    reference: CODE,
+  };
+
+  it("matches the stay by its reservation code and gives it the new UID and dates", () => {
+    const plan = planFeedRefresh({
+      today,
+      existing: [existing({ externalUid: "old", bookingReference: CODE })],
+      entries: [moved],
+    });
+    expect(plan.update).toEqual([
+      {
+        id: "stay-old",
+        externalUid: "new",
+        checkInDate: "2027-01-21",
+        checkoutDate: "2027-01-23",
+        mayBeBlock: false,
+        bookingReference: CODE,
+        status: "active",
+      },
+    ]);
+    expect(plan.create).toEqual([]);
+    expect(plan.cancel).toEqual([]);
+    expect(plan.relink).toEqual([]);
+  });
+
+  it("updates the UID even when nothing else changed", () => {
+    const plan = planFeedRefresh({
+      today,
+      existing: [
+        existing({
+          externalUid: "old",
+          checkInDate: "2027-01-21",
+          checkoutDate: "2027-01-23",
+          bookingReference: CODE,
+        }),
+      ],
+      entries: [moved],
+    });
+    expect(plan.update.map((change) => [change.id, change.externalUid])).toEqual([
+      ["stay-old", "new"],
+    ]);
+  });
+
+  it("matches by UID first, and never gives a stay matched by UID to another entry", () => {
+    const plan = planFeedRefresh({
+      today,
+      existing: [
+        existing({ externalUid: "a", bookingReference: CODE }),
+        existing({ externalUid: "b", bookingReference: OTHER }),
+      ],
+      // The entry with UID "a" now carries the other stay's code: it is still stay "a".
+      entries: [
+        { uid: "a", start: "2027-01-20", end: "2027-01-22", kind: "reservation", reference: OTHER },
+      ],
+    });
+    expect(plan.update).toEqual([
+      expect.objectContaining({ id: "stay-a", externalUid: "a", bookingReference: OTHER }),
+    ]);
+    expect(plan.cancel).toEqual(["stay-b"]);
+    expect(plan.create).toEqual([]);
+  });
+
+  it("brings back a stay an earlier refresh cancelled", () => {
+    const plan = planFeedRefresh({
+      today,
+      existing: [existing({ externalUid: "old", status: "cancelled", bookingReference: CODE })],
+      entries: [moved],
+    });
+    expect(plan.update).toEqual([
+      expect.objectContaining({ id: "stay-old", externalUid: "new", status: "active" }),
+    ]);
+    expect(plan.create).toEqual([]);
+  });
+
+  it("keeps a hidden stay hidden, with the new UID so it isn't created again", () => {
+    const plan = planFeedRefresh({
+      today,
+      existing: [
+        existing({
+          externalUid: "old",
+          status: "hidden",
+          mayBeBlock: true,
+          bookingReference: CODE,
+        }),
+      ],
+      entries: [moved],
+    });
+    expect(plan.relink).toEqual([{ id: "stay-old", externalUid: "new" }]);
+    expect(plan.update).toEqual([]);
+    expect(plan.create).toEqual([]);
+    expect(plan.cancel).toEqual([]);
+  });
+
+  it("creates a stay when two stays of the feed have the code", () => {
+    const plan = planFeedRefresh({
+      today,
+      existing: [
+        existing({ externalUid: "first", bookingReference: CODE }),
+        existing({ externalUid: "second", status: "cancelled", bookingReference: CODE }),
+      ],
+      entries: [moved],
+    });
+    expect(plan.create.map((entry) => entry.externalUid)).toEqual(["new"]);
+    expect(plan.update).toEqual([]);
+    expect(plan.cancel).toEqual(["stay-first"]);
+  });
+
+  it("creates the stays when two new entries have the code", () => {
+    const plan = planFeedRefresh({
+      today,
+      existing: [existing({ externalUid: "old", bookingReference: CODE })],
+      entries: [moved, { ...moved, uid: "newer", start: "2027-02-01", end: "2027-02-03" }],
+    });
+    expect(plan.create.map((entry) => entry.externalUid)).toEqual(["new", "newer"]);
+    expect(plan.update).toEqual([]);
+    expect(plan.cancel).toEqual(["stay-old"]);
+  });
+
+  it("creates a stay when an entry matched by UID also has the code", () => {
+    const plan = planFeedRefresh({
+      today,
+      existing: [
+        existing({ externalUid: "a", bookingReference: CODE }),
+        existing({ externalUid: "old", bookingReference: CODE }),
+      ],
+      entries: [{ ...moved, uid: "a", start: "2027-01-20", end: "2027-01-22" }, moved],
+    });
+    expect(plan.create.map((entry) => entry.externalUid)).toEqual(["new"]);
+    expect(plan.update).toEqual([]);
+    expect(plan.cancel).toEqual(["stay-old"]);
+  });
+
+  it("leaves alone a stay whose UID is still in the read, even as a block", () => {
+    const plan = planFeedRefresh({
+      today,
+      existing: [existing({ externalUid: "old", bookingReference: CODE })],
+      entries: [{ uid: "old", start: "2027-01-20", end: "2027-01-22", kind: "block" }, moved],
+    });
+    expect(plan.create.map((entry) => entry.externalUid)).toEqual(["new"]);
+    expect(plan.update).toEqual([]);
+    expect(plan.cancel).toEqual(["stay-old"]);
+  });
+
+  it("never matches a stay whose checkout has passed", () => {
+    const plan = planFeedRefresh({
+      today,
+      existing: [
+        existing({
+          externalUid: "old",
+          checkInDate: "2027-01-03",
+          checkoutDate: "2027-01-05",
+          bookingReference: CODE,
+        }),
+      ],
+      entries: [moved],
+    });
+    expect(plan.create.map((entry) => entry.externalUid)).toEqual(["new"]);
+    expect(plan.update).toEqual([]);
+    expect(plan.cancel).toEqual([]);
+  });
+
+  it("matches entries without a code only by UID, as for Booking.com and Vrbo", () => {
+    const plan = planFeedRefresh({
+      today,
+      existing: [
+        existing({ externalUid: "booking-old" }),
+        existing({
+          externalUid: "airbnb-old",
+          checkInDate: "2027-02-01",
+          checkoutDate: "2027-02-03",
+          bookingReference: CODE,
+        }),
+      ],
+      entries: [
+        { uid: "booking-new", start: "2027-01-20", end: "2027-01-22", kind: "reservation" },
+        {
+          uid: "airbnb-new",
+          start: "2027-02-01",
+          end: "2027-02-03",
+          kind: "reservation",
+          reference: null,
+        },
+      ],
+    });
+    expect(plan.create.map((entry) => entry.externalUid)).toEqual(["booking-new", "airbnb-new"]);
+    expect(plan.update).toEqual([]);
+    expect(plan.cancel).toEqual(["stay-booking-old", "stay-airbnb-old"]);
+  });
+
+  it("never matches a stay with another code, or a stay without one", () => {
+    const plan = planFeedRefresh({
+      today,
+      existing: [
+        existing({ externalUid: "other", bookingReference: OTHER }),
+        existing({ externalUid: "none" }),
+      ],
+      entries: [moved],
+    });
+    expect(plan.create.map((entry) => entry.externalUid)).toEqual(["new"]);
+    expect(plan.cancel).toEqual(["stay-other", "stay-none"]);
   });
 });
 

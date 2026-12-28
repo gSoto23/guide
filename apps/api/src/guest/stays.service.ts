@@ -11,8 +11,9 @@ export interface GuestStayRow {
 }
 
 /**
- * The stay of this device's stay-link session for a guide (AC-SEC-003), for the routes that need
- * the stay link: Benefits `me`, missing-purchase reports and bookings (spec 030).
+ * The stay of this device's stay-link session for a guide (AC-SEC-003), for the Benefits routes
+ * only: the list, a business, `me`, missing-purchase reports and bookings (spec 030). They use the
+ * Benefits window (ADR-0017); every other guest route uses `GuestSessions.access`.
  */
 @Injectable()
 export class GuestStays {
@@ -22,15 +23,16 @@ export class GuestStays {
   ) {}
 
   /**
-   * A stay session that may see the guide now (spec 040 FR-H05): this house, its link active and
-   * its window not closed. Anything else gets the same 404 as an unknown house.
+   * A stay session that may use Benefits now (founder 2026-12-27, ADR-0017): this house, its link
+   * and stay active, and not past 30 days after checkout. Anything else gets the same 404 as an
+   * unknown house.
    */
-  async accessOf(
+  async benefitsOf(
     publicId: string,
     cookieHeader: string | undefined,
   ): Promise<{ target: GuestTarget; stayRow: GuestStayRow }> {
     const target = await this.context.byPublicId(publicId);
-    const device = await this.sessions.access(target, cookieHeader);
+    const device = await this.sessions.benefitsAccess(target, cookieHeader);
     if (!device) throw unavailable();
     const { stay } = device.context;
     return {
@@ -43,17 +45,19 @@ export class GuestStays {
     };
   }
 
-  /** 401 `no_session` without a guest cookie, 403 `not_stay_link` when it isn't a working stay link. */
+  /**
+   * The same Benefits gate as `benefitsOf`, with the answers `me`, missing-purchase reports and
+   * bookings give: 401 `no_session` without a guest cookie, 403 `not_stay_link` when the session
+   * may not use Benefits (link off, stay cancelled or hidden, or past 30 days after checkout).
+   */
   async stayOf(
     publicId: string,
     cookieHeader: string | undefined,
   ): Promise<{ target: GuestTarget; stayRow: GuestStayRow }> {
     const target = await this.context.byPublicId(publicId);
     if (!this.sessions.cookieValue(cookieHeader)) throw new ApiProblem(401, "no_session");
-    const device = await this.sessions.device(target, cookieHeader);
-    if (!device || device.context.link.status !== "active") {
-      throw new ApiProblem(403, "not_stay_link");
-    }
+    const device = await this.sessions.benefitsAccess(target, cookieHeader);
+    if (!device) throw new ApiProblem(403, "not_stay_link");
     const { stay } = device.context;
     return {
       target,

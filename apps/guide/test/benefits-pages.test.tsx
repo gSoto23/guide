@@ -77,17 +77,15 @@ describe("Benefits on the guide home (FR-010, FR-011)", () => {
 });
 
 describe("the code card (FR-012, FR-020)", () => {
-  it("draws the four states", () => {
+  it("draws the three states", () => {
     const active = code(ACTIVE);
     expect(active).toContain('class="qr"');
     expect(active).toContain("benefit-code-large");
     expect(active).toContain("Válido hasta el 14 de diciembre");
     // Compact (the home card and G4): no QR.
     expect(code(ACTIVE, "compact")).not.toContain('class="qr"');
-    expect(code({ state: "upcoming", validFrom: "2026-12-20" })).toContain(
-      "Tu código aparece durante tu estadía",
-    );
-    expect(code({ state: "none" })).toContain("Tu código aparece durante tu estadía");
+    expect(code({ state: "none" })).toContain("Tu código aparecerá aquí cuando esté listo");
+    expect(code({ state: "none" })).not.toContain("durante tu estadía");
     const expired = code({ state: "expired", validUntil: "2026-12-01" });
     expect(expired).toContain("Venció el 1 de diciembre");
     expect(expired).not.toContain("SA-");
