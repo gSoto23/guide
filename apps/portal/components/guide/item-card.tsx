@@ -20,6 +20,7 @@ import {
 } from "@/lib/guide/autosave";
 import { paragraphs, paragraphTexts } from "@/lib/guide/docs";
 import { sourceLabel } from "@/lib/guide/labels";
+import { formButtonClass } from "@/lib/guide/publish";
 import { useOnline } from "@/lib/use-online";
 import type { SortableHandleProps } from "@/lib/use-sortable";
 import type { TextItemEditorProps } from "./text-item-editor";
@@ -307,6 +308,7 @@ export function ItemCard({
       {item.kind === "step" &&
         (editingStep ? (
           <StepForm
+            saveClass={formButtonClass(view)}
             initial={{
               title: paragraphTexts(text?.doc)[0] ?? "",
               line: paragraphTexts(text?.doc)[1] ?? "",
@@ -400,6 +402,7 @@ export function ItemCard({
         item.recommendation &&
         (editingRecommendation ? (
           <RecommendationForm
+            saveClass={formButtonClass(view)}
             initial={item.recommendation}
             initialTip={plainOf(text?.doc)}
             onCancel={() => setEditingRecommendation(false)}

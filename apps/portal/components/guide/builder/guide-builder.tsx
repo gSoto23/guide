@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import type { GuideView, SectionWriteResult } from "@guidesk/contracts";
 import { useServerRead, type ServerRead } from "@/lib/use-server-read";
 import { useWorkspace } from "@/lib/use-workspace";
+import { publishFilled } from "@/lib/guide/publish";
 import { BlockEditor } from "./block-editor";
 import { BlockList, FIXED_KIND } from "./block-list";
 import { MoreMenu } from "./more-menu";
@@ -139,11 +140,7 @@ export function GuideBuilder({
             // Spec 035 R1: filled only while there is something to publish.
             <button
               type="button"
-              className={
-                view.status !== "published" || view.hasUnpublishedChanges
-                  ? "button button-primary"
-                  : "button button-secondary"
-              }
+              className={publishFilled(view) ? "button button-primary" : "button button-secondary"}
               onClick={() => {
                 setNotice(null);
                 setPublishing(true);

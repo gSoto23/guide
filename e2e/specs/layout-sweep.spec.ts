@@ -16,6 +16,8 @@ import { expectWholeWords } from "../helpers/text";
  * keep every word whole and never scroll sideways.
  */
 const WIDTHS = [390, 1280, 1440] as const;
+/** The step form's save button in the guide editor. */
+const SAVE_STEP = "Guardar paso";
 
 async function settle(page: Page, route: string): Promise<void> {
   await page.goto(route);
@@ -104,6 +106,38 @@ test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async (
       await expectSharedRules(page, `${route} at ${width} px`);
       if (width !== 1440) await expectNoViolations(page, `${route} at ${width} px`);
     }
+  }
+
+  // Follow-up 6 after #155 (spec 044 FR-D05): a guide with something to publish opens «Bienvenida y
+  // check-in» on desktop with its step form ready (spec 032b FR-006); «Publicar» stays the screen's
+  // one filled button (spec 035 FR-001, FR-005). A house that was never published is that state at
+  // once; on main's CI the guide above reached it when a background job changed its draft after the
+  // publish (run 52212476872).
+  const me = (await (await page.request.get("/api/v1/me")).json()) as { lastWorkspaceId: string };
+  const created = await page.request.post(`/api/v1/workspaces/${me.lastWorkspaceId}/properties`, {
+    data: {
+      name: "Casa Sin Publicar",
+      addressLine1: "Calle Ficticia 123",
+      city: "Sámara",
+      country: "CR",
+      timeZone: "America/Costa_Rica",
+      pin: { latitude: 9.8818, longitude: -85.5302 },
+      checkInTime: "15:00",
+      checkoutTime: "11:00",
+      maxGuests: 4,
+      guideLanguages: ["es", "en"],
+    },
+  });
+  expect(created.ok(), await created.text()).toBe(true);
+  const draftHouse = ((await created.json()) as { id: string }).id;
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await settle(page, `/es/properties/${draftHouse}/guide`);
+    await expect(page.getByRole("button", { name: "Publicar", exact: true })).toHaveClass(
+      /button-primary/,
+    );
+    await expect(page.getByRole("button", { name: SAVE_STEP })).toBeVisible();
+    await expectSharedRules(page, `an unpublished guide at ${width} px`);
   }
 
   // D-04: the month fits a 1280 px window, about 1224 px of viewport, with no sideways scroll in

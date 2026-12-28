@@ -17,6 +17,7 @@ import type {
 import { aiHelpLimit } from "@/lib/guide/ai-help";
 import { createWriteQueue } from "@/lib/guide/autosave";
 import { paragraphs } from "@/lib/guide/docs";
+import { formButtonClass } from "@/lib/guide/publish";
 import { sectionTitle, topicName } from "@/lib/guide/labels";
 import { problemOf } from "@/lib/properties-api";
 import { formatPercent } from "@/lib/provider/format";
@@ -519,9 +520,16 @@ export function BlockEditor({
       {/* V1 FD 19 (founder, 2026-12-15): what the host can do comes before what the block holds. */}
       {canEdit && (
         <>
-          {addingStep && <StepForm onSave={addStep} onCancel={() => setAddingStep(false)} />}
+          {addingStep && (
+            <StepForm
+              onSave={addStep}
+              onCancel={() => setAddingStep(false)}
+              saveClass={formButtonClass(view)}
+            />
+          )}
           {addingRecommendation && (
             <RecommendationForm
+              saveClass={formButtonClass(view)}
               onSave={addRecommendation}
               onCancel={() => setAddingRecommendation(false)}
             />
