@@ -156,7 +156,8 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   }
   // Spec 044 (image 5, option A): «Compartir con tu grupo» shares the title's line, so it adds no
   // height above the businesses. Its target is 44 px and the title keeps one line in both languages:
-  // the phone's font decides the widths, so the button drops its word first, then the title a size.
+  // the device's font decides the widths, so the button drops its word first, then the title a size,
+  // then down to 24 px (CI's Linux font is about a fifth wider than a phone's).
   const benefits = guest.url();
   for (const [locale, title, name] of [
     ["es", "Beneficios", "Compartir con tu grupo"],

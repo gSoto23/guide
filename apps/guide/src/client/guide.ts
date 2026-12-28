@@ -997,25 +997,30 @@ function wireSheet(sheet: HTMLDialogElement): void {
 // Share with the group (spec 044 Part C) -------------------------------------------------------------
 
 /**
+ * Beneficios' «Compartir» shares the title's line (spec 044, image 5, option A), and the title never
+ * takes two lines for it. The device's own font decides the widths, so the page measures: the button
+ * first drops its word (its name stays «Compartir con tu grupo»), then the title one size, then 2 px
+ * at a time down to 24 px for wider fonts (CI's Linux font is about a fifth wider than a phone's).
+ */
+function fitHead(line: HTMLElement): void {
+  const title = line.querySelector<HTMLElement>(".title");
+  if (!title) return;
+  title.style.fontSize = "";
+  const fits = () => title.offsetHeight <= parseFloat(getComputedStyle(title).lineHeight) * 1.5;
+  for (const fit of ["", "icon", "tight"]) {
+    if (fit) line.dataset.fit = fit;
+    else delete line.dataset.fit;
+    if (fits()) return;
+  }
+  for (let rem = 1.75; rem >= 1.5 && !fits(); rem -= 0.125) title.style.fontSize = `${rem}rem`;
+}
+
+/**
  * The row shows while the phone is online and the page isn't a saved copy (FR-C06). The sheet asks
  * for the session's own stay link as it opens, so a tap on «Compartir» is still the guest's gesture
  * for the share dialog (FR-C02). The link stays in this closure while the sheet is open: never in
  * storage, the page or the worker's copies.
  */
-/**
- * Beneficios' «Compartir» shares the title's line (spec 044, image 5, option A), and the title never
- * takes two lines for it. The phone's own font decides the widths, so the page measures: the button
- * first drops its word (its name stays «Compartir con tu grupo»), then the title one size.
- */
-function fitHead(line: HTMLElement): void {
-  const title = line.querySelector<HTMLElement>(".title");
-  if (!title) return;
-  for (const fit of ["", "icon", "tight"]) {
-    if (fit) line.dataset.fit = fit;
-    else delete line.dataset.fit;
-    if (title.offsetHeight <= parseFloat(getComputedStyle(title).lineHeight) * 1.5) return;
-  }
-}
 
 function wireShare(): void {
   const open = document.querySelector<HTMLButtonElement>("button[data-share-open]");

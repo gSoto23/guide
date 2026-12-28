@@ -49,6 +49,9 @@ the iPhone map in the «Cómo llegar» sheet.
 - Q: On Beneficios the share row pushed the first business below the first screen at 390 px
   (V1-09). → A: Option A: a compact «Compartir» beside the title opens the same sheet, so the
   businesses stay on the first screen; Inicio keeps the full row (founder, 2026-12-28).
+- Q: CI's Linux font is about a fifth wider than a phone's, and «Guidesk Benefits» took two lines
+  at 320 px even at the smaller size. → A: The title then goes down 2 px at a time to 24 px
+  (1.5rem), so it keeps one line there too; the check keeps 320 px and English (coordinator).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -201,7 +204,8 @@ referrer when the sheet opens and when the page comes back online (Google stubbe
   (image 5, option A), so the businesses keep the first screen above the tab bar (V1-09); its name
   for screen readers is «Compartir con tu grupo», its target at least 44 px, and the title never
   takes two lines for it: where the phone's font leaves no room, the button keeps only its icon,
-  then the title drops one size. It shows in the same cases as the row. In Benefits-only mode
+  then the title drops one size, then 2 px at a time down to 24 px for wider fonts. It shows in the
+  same cases as the row. In Benefits-only mode
   (ADR-0017) its texts speak of the discounts: the sheet's title is «Comparte tus descuentos con tu
   grupo» and the shared text «{house}: los descuentos de nuestra estadía.», since the link no longer
   opens the guide.
