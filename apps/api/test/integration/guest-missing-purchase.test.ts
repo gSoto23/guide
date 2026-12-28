@@ -117,16 +117,29 @@ describe("missing-purchase reports (FR-023 to FR-025)", () => {
     expect(extra.statusCode).toBe(422);
   });
 
-  it("refuses an expired code with 409", async () => {
+  it("takes a report 30 days after checkout, refuses one after, and refuses a revoked code", async () => {
+    // ADR-0017: a code works to the end of the 30th day after checkout, and so does its session.
     const { stayId, cookie } = await stayCookie(-1);
     await db.query(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
-      crDate(-6),
-      crDate(-2),
+      crDate(-34),
+      crDate(-30),
       stayId,
     ]);
-    const response = await report(cookie, { purchaseDate: crDate(-3) });
-    expect(response.statusCode).toBe(409);
-    expect((response.json() as { code: string }).code).toBe("code_not_valid");
+    expect((await report(cookie, { purchaseDate: crDate(-3) })).statusCode).not.toBe(403);
+    await db.query(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
+      crDate(-35),
+      crDate(-31),
+      stayId,
+    ]);
+    const after = await report(cookie, { purchaseDate: crDate(-3) });
+    expect(after.statusCode).toBe(403);
+    expect((after.json() as { code: string }).code).toBe("not_stay_link");
+    // A code revoked while the stay still works answers 409.
+    const other = await stayCookie(-1);
+    await db.query(`UPDATE benefit_code SET revoked_at = now() WHERE stay_id = $1`, [other.stayId]);
+    const revoked = await report(other.cookie, { purchaseDate: crDate(0) });
+    expect(revoked.statusCode).toBe(409);
+    expect((revoked.json() as { code: string }).code).toBe("code_not_valid");
   });
 
   it("allows five a day per code, then twenty in all", async () => {

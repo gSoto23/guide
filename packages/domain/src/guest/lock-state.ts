@@ -1,3 +1,4 @@
+import { codeEndsAt, codeLastDay } from "../benefits/validity.js";
 import { stayWindow, type StayWindow, type WindowProperty, type WindowStay } from "./window.js";
 
 /**
@@ -38,4 +39,18 @@ export function lockState(context: LockContext | null, now: Date): LockState {
   if (!stayLinkWorking(context, now)) return { state: "ended", window };
   if (now.getTime() < window.opensAt.getTime()) return { state: "before", window };
   return { state: "inside", window };
+}
+
+/**
+ * The second window of a stay-link device (founder 2026-12-27, ADR-0017): Benefits only (the
+ * discounts, the code and its QR, points, purchases, missing-purchase reports and bookings at
+ * businesses), from the session's start to the end of the day 30 days after checkout in the
+ * property's time zone, with an active link and an active stay. Everything else follows
+ * `lockState`, which closes 2 hours after checkout. Returns the last day Benefits works, or null.
+ */
+export function benefitsUntil(context: LockContext, now: Date): string | null {
+  if (context.link.status !== "active" || context.stay.status !== "active") return null;
+  const { checkoutDate } = context.stay;
+  if (now.getTime() >= codeEndsAt(checkoutDate, context.property.timeZone).getTime()) return null;
+  return codeLastDay(checkoutDate);
 }

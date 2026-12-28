@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { PropertyBenefits, StayBenefitCode } from "@guidesk/contracts";
-import { benefitCode, property, stay } from "@guidesk/db";
-import { benefitCodeValidity, maxExtensionDate } from "@guidesk/domain";
+import { benefitCode, property, type stay } from "@guidesk/db";
+import { benefitCodeValidity } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
@@ -10,19 +10,18 @@ import { BENEFITS_TIME_ZONE, BenefitsReadService } from "./benefits-read.service
 
 type StayRow = Pick<
   typeof stay.$inferSelect,
-  "id" | "propertyId" | "checkInDate" | "checkoutDate" | "mayBeBlock" | "duplicateOfId"
+  "id" | "propertyId" | "checkoutDate" | "mayBeBlock" | "duplicateOfId"
 >;
 
 interface CodeRow {
   code: string;
-  extendedUntil: string | null;
   revokedAt: Date | null;
 }
 
 /**
- * The host's view of Benefits codes (spec 028 US6, FR-025 to FR-027), in the member's RLS
- * transaction: members read their own workspace's codes, and owners and admins change only the
- * extension (the database guard keeps everything else fixed).
+ * The host's view of Benefits codes (spec 028 US6, FR-026, FR-027), in the member's RLS
+ * transaction: members read their own workspace's codes. Every code works from its creation to 30
+ * days after checkout (FR-003 as amended 2026-12-27), so there is nothing to change.
  */
 @Injectable()
 export class BenefitsHostService {
@@ -37,70 +36,21 @@ export class BenefitsHostService {
   }
 
   /** `StayOverview.benefitCode`: the code, or why the stay has none. */
-  async stayCode(row: StayRow, canExtend: boolean, now = new Date()): Promise<StayBenefitCode> {
+  async stayCode(row: StayRow, now = new Date()): Promise<StayBenefitCode> {
     if (row.mayBeBlock || row.duplicateOfId) return { missing: "not_a_stay" };
     const place = await this.placeOf(row.propertyId);
     if (!place) throw new ApiProblem(404, "not_found");
     const [code] = await this.tx
-      .select({
-        code: benefitCode.code,
-        extendedUntil: benefitCode.extendedUntil,
-        revokedAt: benefitCode.revokedAt,
-      })
+      .select({ code: benefitCode.code, revokedAt: benefitCode.revokedAt })
       .from(benefitCode)
       .where(eq(benefitCode.stayId, row.id))
       .orderBy(desc(benefitCode.createdAt))
       .limit(1);
     // A code keeps working after the pin moves or the zone changes (FR-004); without one, say why.
-    if (code) return this.view(code, row, place.timeZone, canExtend, now);
+    if (code) return this.view(code, row, place.timeZone, now);
     if (!place.hasPin) return { missing: "no_pin" };
     if (!place.zoneId && !place.hasCountry) return { missing: "no_country" };
     return { missing: "past_stay" };
-  }
-
-  /** `PUT stays/:stayId/benefit-code` (owners and admins): sets or removes the extension. */
-  async extend(
-    workspaceId: string,
-    stayId: string,
-    extendedUntil: string | null,
-    now = new Date(),
-  ): Promise<StayBenefitCode> {
-    const [row] = await this.tx
-      .select({
-        id: stay.id,
-        propertyId: stay.propertyId,
-        checkInDate: stay.checkInDate,
-        checkoutDate: stay.checkoutDate,
-        mayBeBlock: stay.mayBeBlock,
-        duplicateOfId: stay.duplicateOfId,
-        publicExample: stay.publicExample,
-      })
-      .from(stay)
-      .where(and(eq(stay.id, stayId), eq(stay.workspaceId, workspaceId)))
-      .limit(1);
-    if (!row) throw await this.crossTenant.notFoundInRequest(this.tx, workspaceId, "stay", stayId);
-    // Spec 039: the public example stay is not changed from the portal.
-    if (row.publicExample) throw new ApiProblem(409, "example_stay");
-    if (
-      extendedUntil !== null &&
-      (extendedUntil <= row.checkoutDate || extendedUntil > maxExtensionDate(row.checkoutDate))
-    ) {
-      throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
-        fields: { extendedUntil: ["extension_out_of_range"] },
-      });
-    }
-    const [code] = await this.tx
-      .update(benefitCode)
-      .set({ extendedUntil })
-      .where(and(eq(benefitCode.stayId, row.id), isNull(benefitCode.revokedAt)))
-      .returning({
-        code: benefitCode.code,
-        extendedUntil: benefitCode.extendedUntil,
-        revokedAt: benefitCode.revokedAt,
-      });
-    if (!code) throw new ApiProblem(404, "not_found");
-    const place = await this.placeOf(row.propertyId);
-    return this.view(code, row, place?.timeZone ?? BENEFITS_TIME_ZONE, true, now);
   }
 
   /** `GET properties/:propertyId/benefits` (FR-026, FR-027): the zone, the pin and today's code. */
@@ -153,30 +103,17 @@ export class BenefitsHostService {
     };
   }
 
+  /** Active from its creation, before arrival too, to 30 days after checkout (FR-003). */
   private view(
     code: CodeRow,
-    row: Pick<StayRow, "checkInDate" | "checkoutDate">,
+    row: Pick<StayRow, "checkoutDate">,
     timeZone: string,
-    canExtend: boolean,
     now: Date,
   ): StayBenefitCode {
     const validity = benefitCodeValidity(
-      {
-        checkInDate: row.checkInDate,
-        checkoutDate: row.checkoutDate,
-        extendedUntil: code.extendedUntil,
-        revokedAt: code.revokedAt,
-        timeZone,
-      },
+      { checkoutDate: row.checkoutDate, revokedAt: code.revokedAt, timeZone },
       now,
     );
-    return {
-      code: code.code,
-      state: validity.state,
-      validUntil: validity.lastDay,
-      extendedUntil: code.extendedUntil,
-      maxExtension: maxExtensionDate(row.checkoutDate),
-      canExtend: canExtend && validity.state !== "revoked",
-    };
+    return { code: code.code, state: validity.state, validUntil: validity.lastDay };
   }
 }

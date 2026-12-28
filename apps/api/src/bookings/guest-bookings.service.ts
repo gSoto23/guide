@@ -14,6 +14,7 @@ import {
   bookingMessage,
   bookingWhatsAppUrl,
   businessTimeZone,
+  todayIn,
 } from "@guidesk/domain";
 import { BenefitsReadService } from "../benefits/benefits-read.service.js";
 import { ApiProblem } from "../common/problem.js";
@@ -75,7 +76,7 @@ export class GuestBookingsService {
     const code = await this.reads.latestCodeOf(stayRow.id);
     if (!code || code.revokedAt) throw new ApiProblem(409, "code_not_valid");
     const validity = benefitCodeValidity(
-      { ...stayRow, extendedUntil: code.extendedUntil, revokedAt: null, timeZone: place.timeZone },
+      { checkoutDate: stayRow.checkoutDate, revokedAt: null, timeZone: place.timeZone },
       now,
     );
     if (validity.state !== "active") throw new ApiProblem(409, "code_not_valid");
@@ -85,10 +86,12 @@ export class GuestBookingsService {
       { time: body.time !== undefined, party: body.party !== undefined },
     );
     const time = body.time ?? null;
+    // Any day from today to the code's last day, before arrival too (spec 030, amended 2026-12-27).
+    const timeZone = businessTimeZone(shop.country);
     const deadlines = bookingSlot({
       hours: shop.hours,
-      timeZone: businessTimeZone(shop.country),
-      window: { firstDay: stayRow.checkInDate, lastDay: validity.lastDay },
+      timeZone,
+      window: { firstDay: todayIn(timeZone, now), lastDay: validity.lastDay },
       date: body.date,
       time,
       now,

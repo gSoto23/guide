@@ -147,7 +147,7 @@ describe("the house link without a stay session (FR-H05, FR-H06)", () => {
     expect(chat.json()).toMatchObject({ code: "no_session" });
   });
 
-  it("gives the whole guide to a stay session of the house, and the house again once it ends", async () => {
+  it("gives the whole guide to a stay session of the house, Benefits after it, then the house", async () => {
     const { stayId, cookie } = await staySession(ctx, team, house.propertyId, 0);
     const guide = await guideFor(house.publicId, cookie);
     expect(guide.access).toBe("stay");
@@ -157,6 +157,16 @@ describe("the house link without a stay session (FR-H05, FR-H06)", () => {
     await db.query(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
       crDate(-6),
       crDate(-3),
+      stayId,
+    ]);
+    // ADR-0017: past the stay window, the house and the stay's Benefits, to 30 days after checkout.
+    const after = await guideFor(house.publicId, cookie);
+    expect(after.access).toBe("benefits");
+    expect(after.blocks).toEqual([]);
+    expect(after.lockedFields).toEqual([]);
+    await db.query(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
+      crDate(-34),
+      crDate(-31),
       stayId,
     ]);
     expect((await guideFor(house.publicId, cookie)).access).toBe("house");
@@ -207,9 +217,9 @@ describe("the house link with Airbnb's confirmation code (FR-H01 to FR-H04)", ()
     expect(
       (await db.query(`SELECT 1 FROM stay_link WHERE stay_id = $1`, [stayId])).rows,
     ).toHaveLength(1);
-    // The same device again reuses its session.
+    // The same device again reuses its session: the same cookie, set again (ADR-0017).
     const again = await lookup(house.publicId, CODE, { cookie: cookie! });
-    expect(cookieOf(again)).toBeNull();
+    expect(cookieOf(again)).toBe(cookie);
   });
 
   it("gives a device that held another stay of the house the code's stay, and keeps it for a code not found", async () => {
@@ -273,10 +283,11 @@ describe("the house link with Airbnb's confirmation code (FR-H01 to FR-H04)", ()
     expect((await lookup(house.publicId, "HMREVOKE01")).json()).toEqual({ result: "invalid" });
   });
 
-  it("skips cancelled stays, possible blocks and stays that ended, and takes the earliest of several", async () => {
+  it("skips cancelled stays, possible blocks and stays whose Benefits ended, and takes the earliest of several", async () => {
     await airbnbStay(house, "HMSKIPPED1", 0, { status: "cancelled" });
     await airbnbStay(house, "HMSKIPPED2", 0, { mayBeBlock: true });
-    await airbnbStay(house, "HMSKIPPED3", -8);
+    // Checkout 31 days ago: past the Benefits window too (ADR-0017).
+    await airbnbStay(house, "HMSKIPPED3", -34);
     for (const code of ["HMSKIPPED1", "HMSKIPPED2", "HMSKIPPED3"]) {
       expect((await lookup(house.publicId, code)).json(), code).toEqual({ result: "waiting" });
     }

@@ -152,7 +152,7 @@ function CodeText({ code, t, large }: { code: string; t: Translate; large?: bool
   );
 }
 
-/** The code card in its four states (FR-017): active, upcoming or none, expired. */
+/** The code card in its states (FR-017): active (from the booking), none, expired. */
 export function BenefitsCode({
   code,
   t,
@@ -183,7 +183,7 @@ export function BenefitsCode({
       </p>
     );
   } else {
-    body = <p className="muted">{t("benefits.duringStay")}</p>;
+    body = <p className="muted">{t("benefits.codeLater")}</p>;
   }
   return (
     <div className="benefit-code-card" data-benefits-code={variant} aria-live="polite">

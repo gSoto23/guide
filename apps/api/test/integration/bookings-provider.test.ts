@@ -353,7 +353,8 @@ describe("answering (FR-013 to FR-015)", () => {
     const id = await aBooking();
     const propose = (payload: Record<string, unknown>) =>
       call(who.owner, "POST", bookingUrl(id, "propose"), payload);
-    const outside = await propose({ date: bbDate(9), time: "20:00" });
+    // The code lasts to 30 days after checkout (ADR-0017): checkout is in 3 days.
+    const outside = await propose({ date: bbDate(35), time: "20:00" });
     expect(outside.statusCode).toBe(409);
     expect(outside.json()).toMatchObject({
       code: "date_outside_code",
@@ -401,9 +402,9 @@ describe("answering (FR-013 to FR-015)", () => {
     expect(refused.json()).toMatchObject({ code: "already_answered", current: "confirmed" });
     const declined = await call(who.owner, "POST", bookingUrl(id, "decline"));
     expect(declined.json()).toMatchObject({ code: "already_answered", current: "confirmed" });
-    // A proposal on the answered booking says so before checking its date.
+    // A proposal on the answered booking says so before checking its date (past the code's).
     const proposed = await call(who.owner, "POST", bookingUrl(id, "propose"), {
-      date: bbDate(9),
+      date: bbDate(35),
       time: "20:00",
     });
     expect(proposed.json()).toMatchObject({ code: "already_answered", current: "confirmed" });

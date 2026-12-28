@@ -1,0 +1,58 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { benefitsView } from "@guidesk/contracts";
+import { fixtureBenefits, fixtureGuide } from "../src/fixtures/guide.js";
+import { FIXTURE_PUBLIC_ID, fixtureHandler, get } from "./helpers.js";
+
+/**
+ * ADR-0017 (founder 2026-12-27): past the stay window, while the stay's Benefits still work, the
+ * API answers the guide with `access: "benefits"`. The guide sends every page but Benefits and
+ * Emergencias to Benefits, and its tab bar keeps Beneficios alone: no Inicio, Extras or chat.
+ */
+const stay = `/g/${FIXTURE_PUBLIC_ID}`;
+const SECTION = "00000000-0000-4000-8000-000000000001";
+const cookie = `guidesk_guest=${"A".repeat(42)}b`;
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function benefitsOnly() {
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url.includes(`/guides/${FIXTURE_PUBLIC_ID}/benefits`)) {
+      return Response.json(
+        fixtureBenefits(FIXTURE_PUBLIC_ID, "es", { scope: 10, category: null, page: 1 }),
+      );
+    }
+    return Response.json(benefitsView(fixtureGuide(FIXTURE_PUBLIC_ID, "es")!));
+  });
+  return fixtureHandler({ fixtures: false });
+}
+
+describe("a stay link after the stay window (ADR-0017)", () => {
+  it.each([`${stay}/es`, `${stay}/es/arrival`, `${stay}/es/${SECTION}`, `${stay}/es/extras`])(
+    "sends %s to Benefits",
+    async (path) => {
+      const response = await benefitsOnly()(get(path, { cookie }));
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe(`${stay}/es/benefits`);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    },
+  );
+
+  it("shows Benefits with Beneficios as the only tab, and nothing of the guide", async () => {
+    const response = await benefitsOnly()(get(`${stay}/es/benefits`, { cookie }));
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('data-label="Beneficios"');
+    expect(html).not.toContain('data-label="Inicio"');
+    expect(html).not.toContain('data-label="Extras"');
+    expect(html).not.toContain("data-ask");
+    expect(html).not.toContain(`${stay}/es/extras`);
+    expect(html).not.toContain("Wi-Fi");
+  });
+
+  it("keeps Emergencias", async () => {
+    const response = await benefitsOnly()(get(`${stay}/es/emergency`, { cookie }));
+    expect(response.status).toBe(200);
+  });
+});

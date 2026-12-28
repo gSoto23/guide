@@ -13,6 +13,8 @@ import {
   workspace,
 } from "@guidesk/db";
 import {
+  benefitsUntil,
+  codeEndsAt,
   EXAMPLE_STAY,
   handoffChannelOf,
   endedBy,
@@ -44,6 +46,18 @@ const EXCHANGE_BUCKETS = { token: "guest-exchange", tv: "guest-tv-ticket" } as c
 const LAST_SEEN_EVERY_MS = 5 * 60 * 1000;
 /** Spec 039: how long a device session on the public example stay lasts, cookie and row. */
 const EXAMPLE_SESSION_MS = EXAMPLE_STAY.sessionHours * 3_600_000;
+
+/**
+ * The last day this device's Benefits work, or null (founder 2026-12-27, ADR-0017): to 30 days
+ * after checkout. The public example stay keeps its own limits: its Benefits close with its guide.
+ */
+function benefitsUntilOf(context: LockContext, publicExample: boolean, now: Date): string | null {
+  if (publicExample) {
+    const state = lockState(context, now).state;
+    if (state !== "before" && state !== "inside") return null;
+  }
+  return benefitsUntil(context, now);
+}
 
 /** Whether a device session on this stay is too old to use (the public example stay's 24 hours). */
 function expiredExample(stayRow: Pick<typeof stay.$inferSelect, "publicExample">, createdAt: Date) {
@@ -227,9 +241,10 @@ export class GuestSessions {
   /**
    * Starts a device session on a stay link, or reuses this device's (research R5): the same cookie,
    * device limit, window and «ended» notice for a stay link, a reservation (spec 040 FR-H02) and the
-   * TV's QR (FR-I05). The public example stay (spec 039, the auditor's condition 1) has no device
-   * limit: each new session costs one of its network address's hourly allowance instead, and lasts
-   * 24 hours.
+   * TV's QR (FR-I05). After the stay window closes, the link still opens a session for Benefits only
+   * until 30 days after checkout (founder 2026-12-27), and the cookie lasts that long. The public
+   * example stay (spec 039, the auditor's condition 1) has no device limit: each new session costs
+   * one of its network address's hourly allowance instead, and lasts 24 hours.
    */
   async open(
     row: SessionLink,
@@ -247,12 +262,19 @@ export class GuestSessions {
         checkoutTime: row.checkoutTime,
       },
     };
-    const state = lockState(context, new Date());
-    if (state.state === "ended") {
-      const notice = endedBy(context, new Date()) === "stay" ? "ended" : "inactive";
+    const now = new Date();
+    const state = lockState(context, now);
+    const example = row.stay.publicExample;
+    if (state.state === "ended" && benefitsUntilOf(context, example, now) === null) {
+      const notice = endedBy(context, now) === "stay" ? "ended" : "inactive";
       return { body: { guideUrl, notice } };
     }
-    const example = row.stay.publicExample;
+    // Non-example cookies last until Benefits end; the guide's own routes check the stay window.
+    const closesAt = example
+      ? state.window!.closesAt
+      : codeEndsAt(row.stay.checkoutDate, context.property.timeZone);
+    const untilClose = closesAt.getTime() - now.getTime();
+    const maxAge = (example ? Math.min(untilClose, EXAMPLE_SESSION_MS) : untilClose) / 1000;
     const existing = this.cookieValue(cookieHeader);
     if (existing) {
       const [reused] = await db
@@ -268,7 +290,13 @@ export class GuestSessions {
           ),
         )
         .limit(1);
-      if (reused) return { body: { guideUrl, notice: null } };
+      // The same cookie again, with this window's age: a cookie set before 2026-12-27 ended with
+      // the stay window. The example stay's cookie keeps its first 24 hours.
+      if (reused) {
+        return example
+          ? { body: { guideUrl, notice: null } }
+          : { body: { guideUrl, notice: null }, setCookie: this.cookie(existing, maxAge) };
+      }
     }
     if (example) {
       await this.countExampleDevice(ipKey);
@@ -293,8 +321,6 @@ export class GuestSessions {
       .update(stay)
       .set({ guideOpenedAt: new Date() })
       .where(and(eq(stay.id, row.stay.id), isNull(stay.guideOpenedAt)));
-    const untilClose = state.window!.closesAt.getTime() - Date.now();
-    const maxAge = (example ? Math.min(untilClose, EXAMPLE_SESSION_MS) : untilClose) / 1000;
     return { body: { guideUrl, notice: null }, setCookie: this.cookie(value, maxAge) };
   }
 
@@ -334,13 +360,29 @@ export class GuestSessions {
 
   /**
    * The device's session when it may see the guide (spec 040 FR-H05): this house, its stay link
-   * active and the stay's window not closed. Decided from the session row alone.
+   * active and the stay's window not closed (2 hours after checkout). Decided from the session row
+   * alone. This is the default gate: only the Benefits routes use `benefitsAccess` (ADR-0017).
    */
   async access(target: GuestTarget, cookieHeader: string | undefined): Promise<GuestDevice | null> {
     const device = await this.device(target, cookieHeader);
     if (!device) return null;
     const state = lockState(device.context, new Date()).state;
     return state === "before" || state === "inside" ? device : null;
+  }
+
+  /**
+   * The device's session when it may use Benefits (founder 2026-12-27, ADR-0017): this house, its
+   * stay link active, its stay active, and not past the end of the day 30 days after checkout. Only
+   * the discounts, the code and its QR, points, purchases, missing-purchase reports and bookings at
+   * businesses use it; every other guest route uses `access`.
+   */
+  async benefitsAccess(
+    target: GuestTarget,
+    cookieHeader: string | undefined,
+  ): Promise<GuestDevice | null> {
+    const device = await this.device(target, cookieHeader);
+    if (!device) return null;
+    return benefitsUntilOf(device.context, device.publicExample, new Date()) ? device : null;
   }
 
   /** The device's session for this guide, or null (a session of another property counts as none). */
@@ -404,9 +446,11 @@ export class GuestSessions {
     const state = lockState(device?.context ?? null, now);
     const inactive =
       state.state === "ended" && device !== null && endedBy(device.context, now) === "link";
+    const benefits = device ? benefitsUntilOf(device.context, device.publicExample, now) : null;
     const base: GuestSession = {
       state: state.state,
       ...(inactive ? { inactive: true as const } : {}),
+      ...(benefits ? { benefitsUntil: benefits } : {}),
       codeRequired: target.requireConfirmationCode,
       verified: device?.verified ?? false,
       lockedUntil:
@@ -415,7 +459,8 @@ export class GuestSessions {
           : null,
     };
     if (!device || !state.window || (state.state !== "before" && state.state !== "inside")) {
-      return base;
+      // After the stay, Benefits only (ADR-0017): the house's zone for its days, no stay dates.
+      return benefits ? { ...base, timeZone: target.timeZone } : base;
     }
     return {
       ...base,

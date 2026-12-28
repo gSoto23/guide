@@ -35,8 +35,6 @@ export function offlineCopy(code: CodeState): string {
         validUntil: code.validUntil,
         qr: { size: code.qr.size, path: code.qr.path },
       });
-    case "upcoming":
-      return JSON.stringify({ state: "upcoming", validFrom: code.validFrom });
     case "expired":
       return JSON.stringify({ state: "expired", validUntil: code.validUntil });
     default:
@@ -64,8 +62,8 @@ export function colones(crc: number, lang: string): string {
 
 /**
  * The kept copy, or null when it is missing or not a code state this script would draw. A code
- * whose last day is before `today` reads as expired, so a phone offline after the stay never shows
- * it as active (FR-012).
+ * whose last day (30 days after checkout, ADR-0017) is before `today` reads as expired, so a phone
+ * offline after it never shows it as active (FR-012).
  */
 export function readCopy(raw: string | null, today: string): CodeState | null {
   try {
@@ -89,6 +87,7 @@ export function readCopy(raw: string | null, today: string): CodeState | null {
     if (value.state === "expired" && typeof value.validUntil === "string") {
       return DAY.test(value.validUntil) ? { state: "expired", validUntil: value.validUntil } : null;
     }
+    // A copy kept before 2026-12-27 may say «upcoming»: it draws nothing until the API answers.
     return value.state === "upcoming" || value.state === "none" ? { state: "none" } : null;
   } catch {
     return null;
@@ -250,7 +249,7 @@ export function createBenefits({
         node("p", "benefit-valid", text("benefits.expired", { date: day(code.validUntil) })),
       );
     } else {
-      parts.push(node("p", "muted", text("benefits.duringStay")));
+      parts.push(node("p", "muted", text("benefits.codeLater")));
     }
     card.replaceChildren(...parts);
   }
@@ -264,7 +263,7 @@ export function createBenefits({
       item.textContent =
         code.state === "expired"
           ? text("benefits.expired", { date: day(code.validUntil) })
-          : text("benefits.duringStay");
+          : text("benefits.codeLater");
     });
     all<HTMLElement>("[data-benefits-redeem]").forEach((item) => {
       if (active) item.textContent = text("benefits.redeemBefore", { date: day(code.validUntil) });
@@ -331,7 +330,7 @@ export function createBenefits({
    * from its template only here, on the stay link (AC-SEC-001). Each field shows its own error
    * (WCAG 3.3.1); the alert at the bottom is for errors that belong to no field.
    */
-  function wireReport(me: GuestBenefitsMe, checkInDate: string | undefined): void {
+  function wireReport(me: GuestBenefitsMe): void {
     const button = document.querySelector<HTMLButtonElement>("[data-benefits-report]");
     const template = document.getElementById("report-sheet-template");
     if (!button || !(template instanceof HTMLTemplateElement)) return;
@@ -352,9 +351,9 @@ export function createBenefits({
         return option;
       }),
     );
-    // The house's today, so the picker never offers a day the API would call future.
+    // The house's today, so the picker never offers a day the API would call future. The first
+    // day is the code's own (it works from the booking, amended 2026-12-27): the API checks it.
     const today = todayIn(timeZone);
-    if (checkInDate && DAY.test(checkInDate)) date.min = checkInDate;
     date.max =
       me.code.state === "active" && me.code.validUntil < today ? me.code.validUntil : today;
 
@@ -448,7 +447,6 @@ export function createBenefits({
    */
   return async function start(
     stayLink: boolean,
-    checkInDate: string | undefined,
     houseTimeZone?: string,
   ): Promise<GuestBenefitsMe | null> {
     timeZone = houseTimeZone;
@@ -492,7 +490,7 @@ export function createBenefits({
     }
     showCode(me.code);
     showPoints(me);
-    wireReport(me, checkInDate);
+    wireReport(me);
     return me;
   };
 }

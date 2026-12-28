@@ -100,7 +100,10 @@ export class GuestChatService {
   ): Promise<GuestChat> {
     const target = await this.context.byPublicId(publicId);
     const intro = await this.intro(target);
-    const value = this.cookieValue(cookieHeader);
+    // The chat closes with the stay window, like posting (ADR-0017): a guest cookie that still
+    // opens Benefits after the stay reads no conversation.
+    const device = await this.sessions.access(target, cookieHeader);
+    const value = device ? this.cookieValue(cookieHeader) : undefined;
     const conv = value ? await this.conversationOf(target, sha256Hex(value)) : null;
     if (!conv) return { intro, conversation: null, messages: [] };
     const rows = await this.messages(conv.id, after);

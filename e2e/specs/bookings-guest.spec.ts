@@ -10,6 +10,7 @@ import {
 } from "../helpers/bookings";
 import { costaRicaDay } from "../helpers/extras";
 import { addStay, propertyLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { runSql } from "../helpers/db";
 import { expectNoViolationsAtBothSizes } from "../helpers/staff";
 
 /**
@@ -159,6 +160,13 @@ test("booking through WhatsApp with the stay link, with and without the script (
     [later, "20:00"],
   ]);
   // The cached page lists days past the code; such a day comes back to the page with its text.
+  // A code now lasts to checkout + 30 (amended 2026-12-27): the stay moves back so its code ends in
+  // 8 days, inside the 14 days the cached form lists, and its Benefits still work.
+  runSql(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
+    costaRicaDay(-26),
+    costaRicaDay(-22),
+    stay.id,
+  ]);
   await noScript.goto(`${businessPage}/book`);
   await noScript.getByLabel("Fecha").selectOption(costaRicaDay(10));
   await noScript.getByRole("button", { name: "Abrir WhatsApp" }).click();

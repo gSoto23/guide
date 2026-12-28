@@ -1,23 +1,21 @@
 import { zonedTimeToInstant } from "../guest/window.js";
-import { CODE_EXTENSION_DAYS } from "./limits.js";
+import { CODE_DAYS_AFTER_CHECKOUT } from "./limits.js";
 
 /**
- * When a Benefits code is valid (spec 028 FR-003, FR-004; research R3): from 00:00 on the stay's
- * check-in day to the end of its checkout day, or of the extension day, in the property's time
- * zone. Computed on every read, so date changes from a calendar refresh apply at once.
+ * When a Benefits code is valid (spec 028 FR-003 and FR-004, amended 2026-12-27; research R3): from
+ * the moment it is created to the end of the day 30 days after checkout, in the property's time
+ * zone, for every stay and with no host action. A revoked code (a cancelled or hidden stay) never
+ * works again. Computed on every read, so date changes from a calendar refresh apply at once.
  */
 export interface CodeValidityInput {
-  checkInDate: string;
   checkoutDate: string;
-  extendedUntil: string | null;
   revokedAt: Date | null;
   timeZone: string;
 }
 
-export type CodeValidityState = "upcoming" | "active" | "expired" | "revoked";
+export type CodeValidityState = "active" | "expired" | "revoked";
 
 export interface CodeValidity {
-  validFrom: Date;
   /** The first instant after the last valid day (exclusive). */
   endsAt: Date;
   /** The last valid day, `YYYY-MM-DD` in the property's time zone. */
@@ -32,29 +30,23 @@ export function addDays(date: string, days: number): string {
   return next.toISOString().slice(0, 10);
 }
 
-/** The latest day a host may extend a code to: checkout plus 30 days. */
-export function maxExtensionDate(checkoutDate: string): string {
-  return addDays(checkoutDate, CODE_EXTENSION_DAYS);
+/** The last valid day: 30 days after checkout. */
+export function codeLastDay(checkoutDate: string): string {
+  return addDays(checkoutDate, CODE_DAYS_AFTER_CHECKOUT);
 }
 
-/** The last valid day: the checkout, or the extension clamped to checkout + 30 days. */
-export function codeLastDay(checkoutDate: string, extendedUntil: string | null): string {
-  if (!extendedUntil || extendedUntil <= checkoutDate) return checkoutDate;
-  const max = maxExtensionDate(checkoutDate);
-  return extendedUntil < max ? extendedUntil : max;
+/** The end of the last valid day: 00:00 the day after, in the property's time zone. */
+export function codeEndsAt(checkoutDate: string, timeZone: string): Date {
+  return zonedTimeToInstant(addDays(codeLastDay(checkoutDate), 1), "00:00", timeZone);
 }
 
 export function benefitCodeValidity(input: CodeValidityInput, now: Date): CodeValidity {
-  const lastDay = codeLastDay(input.checkoutDate, input.extendedUntil);
-  const validFrom = zonedTimeToInstant(input.checkInDate, "00:00", input.timeZone);
-  const endsAt = zonedTimeToInstant(addDays(lastDay, 1), "00:00", input.timeZone);
-  const time = now.getTime();
+  const lastDay = codeLastDay(input.checkoutDate);
+  const endsAt = codeEndsAt(input.checkoutDate, input.timeZone);
   const state: CodeValidityState = input.revokedAt
     ? "revoked"
-    : time < validFrom.getTime()
-      ? "upcoming"
-      : time >= endsAt.getTime()
-        ? "expired"
-        : "active";
-  return { validFrom, endsAt, lastDay, state };
+    : now.getTime() >= endsAt.getTime()
+      ? "expired"
+      : "active";
+  return { endsAt, lastDay, state };
 }

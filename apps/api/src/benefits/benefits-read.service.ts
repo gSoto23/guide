@@ -105,9 +105,7 @@ type NetworkBusinessRow = {
 
 export interface StayCodeRow {
   code: string;
-  checkInDate: string;
   checkoutDate: string;
-  extendedUntil: string | null;
   revokedAt: Date | null;
 }
 
@@ -378,33 +376,26 @@ export class BenefitsReadService {
   async liveCodeOf(
     stayId: string,
     reader: Reader = this.db,
-  ): Promise<{ id: string; code: string; extendedUntil: string | null } | undefined> {
+  ): Promise<{ id: string; code: string } | undefined> {
     const [row] = await reader
-      .select({
-        id: benefitCode.id,
-        code: benefitCode.code,
-        extendedUntil: benefitCode.extendedUntil,
-      })
+      .select({ id: benefitCode.id, code: benefitCode.code })
       .from(benefitCode)
       .where(and(eq(benefitCode.stayId, stayId), isNull(benefitCode.revokedAt)))
       .limit(1);
     return row;
   }
 
-  /** A code's state for a guest (FR-003, FR-017): revoked codes are not shown. */
+  /**
+   * A code's state for a guest (FR-003 as amended 2026-12-27, FR-017): active from its creation to
+   * 30 days after checkout, before arrival too; revoked codes are not shown.
+   */
   codeState(
     row: Omit<StayCodeRow, "revokedAt"> & { revokedAt?: Date | null },
     timeZone: string,
     now: Date,
   ): CodeState {
     const validity = benefitCodeValidity(
-      {
-        checkInDate: row.checkInDate,
-        checkoutDate: row.checkoutDate,
-        extendedUntil: row.extendedUntil,
-        revokedAt: row.revokedAt ?? null,
-        timeZone,
-      },
+      { checkoutDate: row.checkoutDate, revokedAt: row.revokedAt ?? null, timeZone },
       now,
     );
     switch (validity.state) {
@@ -415,8 +406,6 @@ export class BenefitsReadService {
           validUntil: validity.lastDay,
           qr: qrData(this.verifyUrl(row.code)),
         };
-      case "upcoming":
-        return { state: "upcoming", validFrom: row.checkInDate };
       case "expired":
         return { state: "expired", validUntil: validity.lastDay };
       default:
@@ -695,7 +684,7 @@ export class BenefitsReadService {
       .select({
         id: benefitCode.id,
         code: benefitCode.code,
-        extendedUntil: benefitCode.extendedUntil,
+        createdAt: benefitCode.createdAt,
         revokedAt: benefitCode.revokedAt,
       })
       .from(benefitCode)

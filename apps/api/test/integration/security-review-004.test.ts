@@ -116,6 +116,17 @@ describe("feature 004 security review (T065)", () => {
       stayId,
     ]);
     expect((await reveal(cookie)).statusCode).toBe(409);
+    // ADR-0017: the link still opens, for Benefits only, until 30 days after checkout; the locked
+    // fields stay refused all that time, and after it the link reads as ended.
+    const benefitsOnly = await exchange(ctx, token);
+    expect(benefitsOnly.body.notice).toBeNull();
+    expect((await reveal(benefitsOnly.cookie!)).statusCode).toBe(409);
+    await db.query(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
+      crDate(-34),
+      crDate(-31),
+      stayId,
+    ]);
+    expect((await reveal(cookie)).statusCode).toBe(409);
     expect((await exchange(ctx, token)).body.notice).toBe("ended");
     await db.query(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
       crDate(0),

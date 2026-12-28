@@ -95,6 +95,7 @@
   },
   "notice": {
     "ended": "Esta estadía ya terminó. La guía completa se abre solo durante la estadía.",
+    "benefitsOnly": "Tu estadía ya terminó. Tus descuentos siguen activos hasta el {date}.",
     "inactive": "Este enlace ya no está activo. Pídele uno nuevo a tu anfitrión.",
     "deviceLimit": "Este enlace ya se abrió en demasiados dispositivos. Pídele uno nuevo a tu anfitrión."
   },
@@ -367,7 +368,7 @@
     "qrLabel": "Código QR de tu código de Beneficios",
     "validUntil": "Válido hasta el {date}",
     "expired": "Venció el {date}",
-    "duringStay": "Tu código aparece durante tu estadía",
+    "codeLater": "Tu código aparecerá aquí cuando esté listo",
     "oneCode": "Un solo código para todos los comercios",
     "showAtTill": "Muéstralo en caja antes de pagar",
     "howTitle": "Cómo funciona",

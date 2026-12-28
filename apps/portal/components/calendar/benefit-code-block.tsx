@@ -6,28 +6,22 @@ import { useTranslations } from "next-intl";
 import type { StayBenefitCode } from "@guidesk/contracts";
 import { formatBenefitCodeForSpeech } from "@guidesk/domain";
 import { missingNotice } from "@/lib/benefits";
-import { ExtendCodeControl } from "./extend-code-control";
 
 /**
- * The stay's Guidesk Benefits code (spec 028 US6, FR-025, FR-027): the code, its state and last
- * day for every member, «Extender» for owners and admins, or why the stay has none.
+ * The stay's Guidesk Benefits code (spec 028 US6, FR-027): the code, its state and last day for
+ * every member, or why the stay has none. A code is active from its creation, so an upcoming
+ * stay's panel shows it as active too, to 30 days after checkout (FR-003 as amended 2026-12-27).
  */
 export function BenefitCodeBlock({
   locale,
-  stayId,
   propertyId,
-  checkoutDate,
   code,
   formatDay,
-  onChange,
 }: {
   locale: string;
-  stayId: string;
   propertyId: string;
-  checkoutDate: string;
   code: StayBenefitCode;
   formatDay: (date: string) => string;
-  onChange: (next: StayBenefitCode) => void;
 }) {
   const t = useTranslations("benefits");
   const id = useId();
@@ -43,18 +37,6 @@ export function BenefitCodeBlock({
             <span className="badge">{t(`state.${code.state}`)}</span>
           </p>
           <p>{t("validUntil", { date: formatDay(code.validUntil) })}</p>
-          {code.extendedUntil ? (
-            <p className="muted">{t("extendedUntil", { date: formatDay(code.extendedUntil) })}</p>
-          ) : null}
-          {code.canExtend ? (
-            <ExtendCodeControl
-              stayId={stayId}
-              checkoutDate={checkoutDate}
-              code={code}
-              formatDay={formatDay}
-              onSaved={onChange}
-            />
-          ) : null}
         </>
       )}
     </section>

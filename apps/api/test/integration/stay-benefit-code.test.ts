@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type { PropertyBenefits, StayBenefitCode, StayOverview } from "@guidesk/contracts";
+import type { PropertyBenefits, StayOverview } from "@guidesk/contracts";
 import { insertZone, liveCode } from "./benefits-helpers.js";
 import { systemQuery } from "./helpers.js";
 import { addStay, crDate, publishedGuide, type PublishedGuide } from "./guest-helpers.js";
@@ -8,8 +8,9 @@ import { createTestApp } from "./test-app.js";
 
 /**
  * The host's Benefits codes (spec 028 US1, US6, US7; T016, T022, T041): codes follow stays written
- * through the endpoints, the stay page shows the code or why there is none, owners and admins
- * extend it, and the property page shows today's stay.
+ * through the endpoints, the stay page shows the code or why there is none (active from its
+ * creation to 30 days after checkout, with nothing to extend since 2026-12-27), and the property
+ * page shows today's stay.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -31,9 +32,6 @@ const overview = async (member: TeamWorkspace["owner"], stayId: string, t = team
 
 const codeOf = async (stayId: string, member = team.owner) =>
   ((await overview(member, stayId)).json() as StayOverview).benefitCode;
-
-const extend = (member: TeamWorkspace["owner"], stayId: string, extendedUntil: string | null) =>
-  wsApi(ctx, member, "PUT", team.workspaceId, `/stays/${stayId}/benefit-code`, { extendedUntil });
 
 beforeAll(async () => {
   // Three properties: a fixed count keeps the second-factor threshold out of the way.
@@ -67,7 +65,7 @@ describe("codes follow stays written through the endpoints (T016)", () => {
     );
     expect(cancelled.statusCode, cancelled.body).toBeLessThan(300);
     expect(await liveCode(db, stayId)).toBeUndefined();
-    expect(await codeOf(stayId)).toMatchObject({ state: "revoked", canExtend: false });
+    expect(await codeOf(stayId)).toMatchObject({ state: "revoked" });
   });
 
   it("uses the country code for a property outside every zone", async () => {
@@ -76,20 +74,23 @@ describe("codes follow stays written through the endpoints (T016)", () => {
   });
 });
 
-describe("the stay page's code (FR-025, FR-027)", () => {
-  it("shows the code, its last day and «Extender» to owners and admins only", async () => {
+describe("the stay page's code (FR-003 as amended 2026-12-27, FR-027)", () => {
+  it("shows the code and its last day, checkout + 30, the same to every member", async () => {
     const stayId = await addStay(ctx, team, zoned.propertyId, 0, 2);
     const code = await liveCode(db, stayId);
-    const expected = {
-      code,
+    const expected = { code, state: "active", validUntil: crDate(32) };
+    for (const member of [team.owner, team.admin, team.agent]) {
+      expect(await codeOf(stayId, member)).toEqual(expected);
+    }
+  });
+
+  it("shows an upcoming stay's code as active, from the booking", async () => {
+    const stayId = await addStay(ctx, team, zoned.propertyId, 15, 2);
+    expect(await codeOf(stayId)).toEqual({
+      code: await liveCode(db, stayId),
       state: "active",
-      validUntil: crDate(2),
-      extendedUntil: null,
-      maxExtension: crDate(32),
-    };
-    expect(await codeOf(stayId, team.owner)).toEqual({ ...expected, canExtend: true });
-    expect(await codeOf(stayId, team.admin)).toEqual({ ...expected, canExtend: true });
-    expect(await codeOf(stayId, team.agent)).toEqual({ ...expected, canExtend: false });
+      validUntil: crDate(47),
+    });
   });
 
   it("says why a stay has no code", async () => {
@@ -107,7 +108,7 @@ describe("the stay page's code (FR-025, FR-027)", () => {
     // The country completes the place, and the stay gets its code at once (FR-001).
     await db.query(`UPDATE property SET country = 'CR' WHERE id = $1`, [unzoned.propertyId]);
     expect(await codeOf(pinless)).toMatchObject({
-      state: "upcoming",
+      state: "active",
       code: expect.stringMatching(/^CR-/) as unknown as string,
     });
 
@@ -127,61 +128,32 @@ describe("the stay page's code (FR-025, FR-027)", () => {
   });
 });
 
-describe("extending a code (US6)", () => {
+describe("no code extension (FR-025 removed 2026-12-27)", () => {
   let stayId: string;
 
   beforeAll(async () => {
     stayId = await addStay(ctx, team, zoned.propertyId, 4, 2);
   });
 
-  it("lets the owner extend to checkout + 30 and the admin remove it", async () => {
-    const extended = await extend(team.owner, stayId, crDate(36));
-    expect(extended.statusCode, extended.body).toBe(200);
-    expect(extended.json()).toMatchObject({
-      validUntil: crDate(36),
-      extendedUntil: crDate(36),
-      canExtend: true,
-    });
-    expect(await codeOf(stayId)).toMatchObject({ validUntil: crDate(36) });
-    const removed = await extend(team.admin, stayId, null);
-    expect(removed.statusCode, removed.body).toBe(200);
-    expect(removed.json() as StayBenefitCode).toMatchObject({
-      validUntil: crDate(6),
-      extendedUntil: null,
-    });
-  });
-
-  it("refuses checkout + 31, the checkout day and earlier with 422", async () => {
-    for (const day of [crDate(37), crDate(6), crDate(5)]) {
-      const response = await extend(team.owner, stayId, day);
-      expect(response.statusCode).toBe(422);
-      expect((response.json() as { fields: Record<string, string[]> }).fields).toEqual({
-        extendedUntil: ["extension_out_of_range"],
-      });
-    }
-  });
-
-  it("forbids agents and hides the stay from other workspaces", async () => {
-    expect((await extend(team.agent, stayId, crDate(10))).statusCode).toBe(403);
-    const elsewhere = await wsApi(
+  it("has no route to extend, and an old extension no longer counts", async () => {
+    const response = await wsApi(
       ctx,
-      other.owner,
+      team.owner,
       "PUT",
-      other.workspaceId,
+      team.workspaceId,
       `/stays/${stayId}/benefit-code`,
-      { extendedUntil: crDate(10) },
+      {
+        extendedUntil: crDate(10),
+      },
     );
-    expect(elsewhere.statusCode).toBe(404);
+    expect(response.statusCode).toBe(404);
+    // A value written before the change stays in its column, and the code still ends at checkout + 30.
+    await db.query(`UPDATE benefit_code SET extended_until = $1 WHERE stay_id = $2`, [
+      crDate(8),
+      stayId,
+    ]);
+    expect(await codeOf(stayId)).toMatchObject({ state: "active", validUntil: crDate(36) });
     expect((await overview(other.owner, stayId, other)).statusCode).toBe(404);
-  });
-
-  it("is not found for a stay without a live code", async () => {
-    const block = await insertStay(db, team.workspaceId, zoned.propertyId, {
-      checkInDate: crDate(3),
-      checkoutDate: crDate(5),
-      mayBeBlock: true,
-    });
-    expect((await extend(team.owner, block, crDate(8))).statusCode).toBe(404);
   });
 
   it("keeps the code itself out of reach of the app role (RLS and the guard)", async () => {

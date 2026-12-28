@@ -140,7 +140,7 @@ export const stay = pgTable(
     /**
      * Feature 010 (research R4): the first time a stay link of this stay started a guest session.
      * Not personal data; kept as long as the stay, because stay links and sessions are deleted 30
-     * days after checkout.
+     * days after checkout, once the stay's Benefits ended (ADR-0017).
      */
     guideOpenedAt: timestamp("guide_opened_at", { withTimezone: true }),
     /**

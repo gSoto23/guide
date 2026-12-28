@@ -38,9 +38,10 @@ describe("the offline copy (FR-018, SEC-04)", () => {
       validUntil: "2026-12-01",
     });
     expect(readCopy(offlineCopy({ state: "none" }), TODAY)).toEqual({ state: "none" });
-    expect(readCopy(offlineCopy({ state: "upcoming", validFrom: "2026-12-20" }), TODAY)).toEqual({
-      state: "none",
-    });
+    // A copy kept before 2026-12-27 may say «upcoming»: it draws nothing until the API answers.
+    expect(readCopy(JSON.stringify({ state: "upcoming", validFrom: "2026-12-20" }), TODAY)).toEqual(
+      { state: "none" },
+    );
   });
 
   it("reads a kept code as expired once its last day has passed (FR-012)", () => {

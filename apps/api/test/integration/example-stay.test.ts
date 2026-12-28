@@ -411,7 +411,6 @@ describe("the example stay in the portal (design D5 §7)", () => {
         "revoke",
         call("POST", `/properties/${published.propertyId}/share/stays/${exampleId}/link/revoke`),
       ],
-      ["extend code", call("PUT", `/stays/${exampleId}/benefit-code`, { extendedUntil: null })],
     ];
     for (const [name, pending] of refusals) {
       const response = await pending;
@@ -442,15 +441,12 @@ describe("the example stay in the portal (design D5 §7)", () => {
     exampleToken = token;
   });
 
-  it("is marked on the stay sheet and the share list, without a device limit or «Extender»", async () => {
+  it("is marked on the stay sheet and the share list, without a device limit", async () => {
     const sheet = await call("GET", `/stays/${exampleId}`);
     expect(sheet.statusCode, sheet.body).toBe(200);
     const view = sheet.json() as StayOverview;
     expect(view.stay.publicExample).toBe(true);
     expect(view.link.status).toBe("active");
-    if (view.benefitCode && "canExtend" in view.benefitCode) {
-      expect(view.benefitCode.canExtend).toBe(false);
-    }
     const share = (
       await call("GET", `/properties/${published.propertyId}/share`)
     ).json() as ShareOverview;

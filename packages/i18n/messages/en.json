@@ -3930,9 +3930,7 @@
     "codeTitle": "Guidesk Benefits code",
     "codeSpelled": "Code: {characters}",
     "validUntil": "Valid until {date}",
-    "extendedUntil": "Extended until {date}",
     "state": {
-      "upcoming": "Not started",
       "active": "Valid",
       "expired": "Expired",
       "revoked": "Cancelled"
@@ -3944,16 +3942,6 @@
       "past_stay": "This stay ended before Guidesk Benefits and has no code."
     },
     "editHouse": "Edit house details",
-    "extend": "Extend",
-    "extendLabel": "Valid until",
-    "extendHelp": "Choose a day from {min} to {max}.",
-    "save": "Save",
-    "saving": "Saving…",
-    "removeExtension": "Remove the extension",
-    "cancel": "Cancel",
-    "saved": "Done: the code is valid until {date}.",
-    "outOfRange": "Choose a day between {min} and {max}.",
-    "saveFailed": "We couldn't save. Try again.",
     "card": {
       "zone": "Zone: {name}",
       "noZone": "No zone: this house's codes start with the country code.",
@@ -4046,7 +4034,6 @@
       "valid": "Valid code",
       "invalid": "Not valid",
       "expired": "Expired on {date}: no discount",
-      "notYet": "Valid from {date}: no discount yet",
       "otherCountry": "It belongs to a house in another country: no discount here",
       "revoked": "This code no longer works: no discount",
       "unknown": "We couldn't find that code: no discount",

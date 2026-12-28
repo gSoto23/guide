@@ -333,7 +333,6 @@ export class ProviderValidationsService {
       code: row.code,
       validUntil: day("valid")?.lastDay ?? null,
       lastDay: (day("expired") ?? day("booking"))?.lastDay ?? null,
-      firstDay: day("not_yet_valid")?.firstDay ?? null,
       place: registrable && facts ? { zoneName: facts.zoneName, country: facts.country } : null,
       offer: registrable ? plainOffer : null,
       balance: valid && context.isShop && facts ? facts.balance : null,

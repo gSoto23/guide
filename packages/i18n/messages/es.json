@@ -3930,9 +3930,7 @@
     "codeTitle": "Código de Beneficios",
     "codeSpelled": "Código: {characters}",
     "validUntil": "Vale hasta el {date}",
-    "extendedUntil": "Extendido hasta el {date}",
     "state": {
-      "upcoming": "Aún no empieza",
       "active": "Vigente",
       "expired": "Venció",
       "revoked": "Anulado"
@@ -3944,16 +3942,6 @@
       "past_stay": "Esta estadía terminó antes de que existieran los Beneficios y no tiene código."
     },
     "editHouse": "Editar datos de la casa",
-    "extend": "Extender",
-    "extendLabel": "Vale hasta",
-    "extendHelp": "Elige un día del {min} al {max}.",
-    "save": "Guardar",
-    "saving": "Guardando…",
-    "removeExtension": "Quitar la extensión",
-    "cancel": "Cancelar",
-    "saved": "Listo: el código vale hasta el {date}.",
-    "outOfRange": "Elige un día entre el {min} y el {max}.",
-    "saveFailed": "No pudimos guardar. Intenta de nuevo.",
     "card": {
       "zone": "Zona: {name}",
       "noZone": "Sin zona: los códigos de esta casa empiezan con el código del país.",
@@ -4046,7 +4034,6 @@
       "valid": "Código válido",
       "invalid": "No es válido",
       "expired": "Venció el {date}: sin descuento",
-      "notYet": "Vale desde el {date}: todavía sin descuento",
       "otherCountry": "Es de una casa en otro país: sin descuento aquí",
       "revoked": "Este código ya no vale: sin descuento",
       "unknown": "No encontramos ese código: sin descuento",
