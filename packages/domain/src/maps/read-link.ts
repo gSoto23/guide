@@ -68,6 +68,19 @@ function safeDecode(text: string): string | null {
   }
 }
 
+/**
+ * Spec 044 FR-B05: a Google Maps link that names a place but carries no point (a place name, a
+ * search, or only a `ftid`), so it can't be read without a billed lookup. The host is told to tap
+ * the map instead. Call it on a link `readMapLink` could not read.
+ */
+export function isGoogleLinkWithoutPoint(text: string): boolean {
+  const url = parseUrl(text);
+  if (!url || !isGoogleMapsHost(url.hostname)) return false;
+  // A malformed link is not understood at all.
+  if (safeDecode(url.pathname + url.search) === null) return false;
+  return url.pathname.startsWith("/maps") || url.hostname.startsWith("maps.");
+}
+
 /** The pin in the pasted text, or null when it is not understood. */
 export function readMapLink(text: string): ReadPin | null {
   const plain = pair(text, "coordinates");

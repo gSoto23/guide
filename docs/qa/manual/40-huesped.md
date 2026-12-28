@@ -157,6 +157,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - En «Cómo llegar», copia la dirección, o toca uno de los tres botones bajo el mapa: «Google Maps», «Waze» o «Uber».
   - Cierra cada ventana con la ✕ o con la tecla Esc.
   - En el bloque verde está tu código de Beneficios, con «Mostrar el QR en caja». Debajo, «Ver comercios con descuento».
+  - Debajo del código, «Compartir con tu grupo» («Todos suman a los mismos puntos») abre una ventana para mandar el enlace de la estadía a quienes viajan contigo: «Compartir» (donde el teléfono puede) y «Copiar enlace». Ver «Compartir con tu grupo».
   - En «Tu guía» toca un cuadro para abrir ese bloque.
   - Ya no existe la tarjeta «Tu estadía»: las fechas están en «Check-in».
 - Datos que muestra y de dónde vienen:
@@ -181,6 +182,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Con una estadía futura → dice «Disponible desde el ….» y no hay botón.
   - Toca el botón de copiar del Wi-Fi → el ícono cambia a un visto por 2 segundos.
   - Toca «Google Maps» o «Waze» → se abre en el punto de la casa.
+  - En un iPhone (Safari), toca «Cómo llegar» → el mapa carga dentro de la ventana, sin un cuadro gris de Google. Apaga y prende el internet con la ventana abierta → el mapa vuelve a cargar.
   - Copia la dirección y pégala en otro lugar → sale el mismo texto.
   - Compara el código del bloque verde con el de «Beneficios» → es el mismo.
 - Cuidado:
@@ -200,6 +202,29 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Qué probar:
   - Compárala con las ventanas del inicio → dicen lo mismo.
   - Ábrela con una conexión muy lenta, hasta que salga «Sin conexión. Copia guardada de las ….» → con internet, el mapa carga igual bajo la dirección.
+
+### Compartir con tu grupo
+- URL: no tiene: es una ventana del inicio y de «Beneficios».
+- Para qué sirve: que todos los que viajan juntos abran la misma estadía en su teléfono y sumen a los mismos puntos.
+- Cómo se llega: en el inicio de la guía, debajo del bloque verde del código; en «Beneficios», el botón «Compartir» junto al título (en teléfonos angostos, solo el ícono). Solo con una estadía abierta por su enlace o por el código de reserva de Airbnb, y con internet.
+- Cómo funciona:
+  - Toca «Compartir con tu grupo». Se abre «Comparte la guía con tu grupo».
+  - Toca «Compartir» para mandarlo por WhatsApp u otra app (no sale en navegadores que no pueden compartir), o «Copiar enlace».
+  - El aviso «Envíalo solo a quienes viajan contigo: también abre el Wi-Fi y los códigos de la casa.» está siempre a la vista.
+  - Si la casa pide el código de confirmación, la ventana dice que a los demás se lo pedirán para ver los códigos.
+  - Lo que se manda es el nombre de la casa, una línea y el enlace. Nunca el código de confirmación, el de Airbnb ni un código de la casa.
+  - Después de la salida (solo Beneficios) habla de los descuentos: el título es «Comparte tus descuentos con tu grupo», el aviso «Envíalo solo a quienes viajaron contigo: con él usan tu código de Beneficios.» y el texto compartido «{casa}: los descuentos de nuestra estadía.».
+- Datos que muestra y de dónde vienen:
+  - El enlace → el mismo enlace de estadía que copió el anfitrión, pedido al abrir la ventana
+- Solo lectura: todo.
+- Qué probar:
+  - Con una estadía de una casa de prueba, «Copiar enlace» → «Enlace copiado». Ábrelo en otro teléfono → se abre la misma estadía, con el mismo código de Beneficios y los mismos puntos.
+  - Con el enlace de la casa solo, o en la pantalla del televisor → no hay fila «Compartir con tu grupo».
+  - En «Beneficios» a 320 px, en español y en inglés → el título queda en una línea y el botón de compartir a su lado; los comercios se ven sin bajar.
+  - Sin internet → la fila no sale; vuelve al reconectar.
+  - En la vista previa del anfitrión → la fila sale gris y no abre nada.
+  - En inglés → «Share with your group».
+- Cuidado: el enlace abre la guía completa, con los códigos en sus horas. Si llega a quien no debía, el anfitrión lo corta con «Cambiar enlace» o «Desactivar» en Compartir (corta a todos los teléfonos). Máximo 30 dispositivos por enlace.
 
 ### Confirma tu reserva
 - URL: Sin dirección propia: es una ventana sobre la página.
@@ -354,6 +379,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Para qué sirve: muestra el código de descuento y los comercios cercanos que lo aceptan.
 - Cómo se llega: pestaña «Beneficios» o «Ver comercios con descuento» en el inicio.
 - Cómo funciona:
+  - Toca «Compartir», junto al título, para mandar el enlace a quienes viajan contigo. Ver «Compartir con tu grupo».
   - Toca «Mostrar el QR en caja» para ver el QR.
   - Mueve la barra de distancia: «10 km», «25 km», «50 km», «100 km» o «Todo el país». La lista cambia sin recargar la página.
   - Elige «Todos», «Comida», «Tours» o «Souvenirs».

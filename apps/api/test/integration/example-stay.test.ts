@@ -210,7 +210,7 @@ function send(route: Route, cookie: string) {
 }
 
 describe("guest writes on the example stay (the auditor's answer (b))", () => {
-  it("allows only the session exchanges, opens, reveals, verification and chat messages", () => {
+  it("allows only the session exchanges, opens, reveals, the shared link, verification and chat messages", () => {
     expect(
       guestWrites()
         .filter((route) => route.allowed)
@@ -219,6 +219,7 @@ describe("guest writes on the example stay (the auditor's answer (b))", () => {
       "POST /api/v1/guest/chat/messages",
       "POST /api/v1/guest/opens",
       "POST /api/v1/guest/reveals",
+      "POST /api/v1/guest/share-link",
       "POST /api/v1/guest/stay-sessions",
       "POST /api/v1/guest/stay-sessions/reservation",
       "POST /api/v1/guest/tv-tickets",
@@ -252,6 +253,13 @@ describe("guest writes on the example stay (the auditor's answer (b))", () => {
       cookie,
     });
     expect(reveal.statusCode, reveal.body).toBe(200);
+    // Spec 044 (coordinator, item 10): its link is public already, so the group row works there.
+    const shared = await guest(ctx, "POST", "/api/v1/guest/share-link", {
+      payload: { publicId: published.publicId },
+      cookie,
+    });
+    expect(shared.statusCode, shared.body).toBe(200);
+    expect((shared.json() as { url: string }).url.split("/s/")[1]).toBe(exampleToken);
   });
 
   it("leaves a normal stay's writes alone", async () => {

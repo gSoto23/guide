@@ -78,6 +78,8 @@ export type ProblemCode =
   | "version_conflict"
   | "unknown_district"
   | "link_not_understood"
+  // Spec 044 FR-B05: a Google Maps link that names a place but carries no point.
+  | "link_without_point"
   | "channel_unavailable"
   // Spec 027 (contracts/api.md).
   | "passkey_required"

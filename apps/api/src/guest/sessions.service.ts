@@ -11,6 +11,7 @@ import {
   stay,
   stayLink,
   workspace,
+  type GuideSessionOrigin,
 } from "@guidesk/db";
 import {
   benefitsUntil,
@@ -81,6 +82,8 @@ export interface GuestDevice {
   sessionId: string;
   stayLinkId: string;
   stayId: string;
+  /** Spec 044 FR-C05: the route that opened the session; null when unknown (opened before 044). */
+  openedBy: GuideSessionOrigin | null;
   /** Spec 039: the session is on the stage's public example stay. */
   publicExample: boolean;
   verified: boolean;
@@ -167,7 +170,7 @@ export class GuestSessions {
       .where(eq(stayLink.tokenHash, hashToken(token)))
       .limit(1);
     if (!row) throw unavailable();
-    return this.open(row, cookieHeader, ipKey);
+    return this.open(row, cookieHeader, ipKey, "stay_link");
   }
 
   /** One exchange of this address: a stay link's token, or a TV QR's ticket (spec 040 FR-I05). */
@@ -250,6 +253,7 @@ export class GuestSessions {
     row: SessionLink,
     cookieHeader: string | undefined,
     ipKey: string,
+    openedBy: GuideSessionOrigin,
   ): Promise<{ body: StayExchangeResponse; setCookie?: string }> {
     const db = this.context.db;
     const guideUrl = `/g/${row.publicId}`;
@@ -278,7 +282,7 @@ export class GuestSessions {
     const existing = this.cookieValue(cookieHeader);
     if (existing) {
       const [reused] = await db
-        .select({ id: guideSession.id })
+        .select({ id: guideSession.id, openedBy: guideSession.openedBy })
         .from(guideSession)
         .where(
           and(
@@ -293,6 +297,12 @@ export class GuestSessions {
       // The same cookie again, with this window's age: a cookie set before 2026-12-27 ended with
       // the stay window. The example stay's cookie keeps its first 24 hours.
       if (reused) {
+        // Spec 044 FR-C05: the stay link or `?r=` raises an unknown or TV origin to its own; the TV
+        // never lowers one, so a session that came from the screen can share only after the
+        // guest's link or code opened it on this device.
+        if (openedBy !== "tv" && (reused.openedBy === null || reused.openedBy === "tv")) {
+          await db.update(guideSession).set({ openedBy }).where(eq(guideSession.id, reused.id));
+        }
         return example
           ? { body: { guideUrl, notice: null } }
           : { body: { guideUrl, notice: null }, setCookie: this.cookie(existing, maxAge) };
@@ -315,12 +325,16 @@ export class GuestSessions {
       propertyId: row.propertyId,
       stayLinkId: row.linkId,
       cookieHash: sha256Hex(value),
+      openedBy,
     });
     // Feature 010 (research R4): the stay's first guide open, kept after links and sessions go.
-    await db
-      .update(stay)
-      .set({ guideOpenedAt: new Date() })
-      .where(and(eq(stay.id, row.stay.id), isNull(stay.guideOpenedAt)));
+    // Spec 044 FR-D03: a session that shows Benefits only (past the stay window) is not a guide open.
+    if (state.state !== "ended") {
+      await db
+        .update(stay)
+        .set({ guideOpenedAt: new Date() })
+        .where(and(eq(stay.id, row.stay.id), isNull(stay.guideOpenedAt)));
+    }
     return { body: { guideUrl, notice: null }, setCookie: this.cookie(value, maxAge) };
   }
 
@@ -364,7 +378,7 @@ export class GuestSessions {
    * alone. This is the default gate: only the Benefits routes use `benefitsAccess` (ADR-0017).
    */
   async access(target: GuestTarget, cookieHeader: string | undefined): Promise<GuestDevice | null> {
-    const device = await this.device(target, cookieHeader);
+    const device = await this.ungatedDevice(target, cookieHeader);
     if (!device) return null;
     const state = lockState(device.context, new Date()).state;
     return state === "before" || state === "inside" ? device : null;
@@ -380,13 +394,21 @@ export class GuestSessions {
     target: GuestTarget,
     cookieHeader: string | undefined,
   ): Promise<GuestDevice | null> {
-    const device = await this.device(target, cookieHeader);
+    const device = await this.ungatedDevice(target, cookieHeader);
     if (!device) return null;
     return benefitsUntilOf(device.context, device.publicExample, new Date()) ? device : null;
   }
 
-  /** The device's session for this guide, or null (a session of another property counts as none). */
-  async device(target: GuestTarget, cookieHeader: string | undefined): Promise<GuestDevice | null> {
+  /**
+   * The device's session for this guide, or null (a session of another property counts as none),
+   * whatever its windows. A route that names no gate takes `access` (ADR-0017); only callers that
+   * check the window themselves use this one: reveals and verify (inside the stay), extras requests
+   * (their own «ended»), and the session read. `guest-routes.test.ts` lists every route's gate.
+   */
+  async ungatedDevice(
+    target: GuestTarget,
+    cookieHeader: string | undefined,
+  ): Promise<GuestDevice | null> {
     const value = this.cookieValue(cookieHeader);
     if (!value) return null;
     const [row] = await this.context.db
@@ -395,6 +417,7 @@ export class GuestSessions {
         createdAt: guideSession.createdAt,
         lastSeenAt: guideSession.lastSeenAt,
         verifiedAt: guideSession.verifiedAt,
+        openedBy: guideSession.openedBy,
         stayLinkId: stayLink.id,
         linkStatus: stayLink.status,
         lockedUntil: stayLink.lockedUntil,
@@ -423,6 +446,7 @@ export class GuestSessions {
       sessionId: row.sessionId,
       stayLinkId: row.stayLinkId,
       stayId: row.stay.id,
+      openedBy: row.openedBy,
       publicExample: row.stay.publicExample,
       verified: row.verifiedAt !== null,
       lockedUntil: row.lockedUntil,
@@ -441,7 +465,7 @@ export class GuestSessions {
   /** What the page script needs (contracts/http-api.md `GuestSession`); never guest data. */
   async session(publicId: string, cookieHeader: string | undefined): Promise<GuestSession> {
     const target = await this.context.byPublicId(publicId);
-    const device = await this.device(target, cookieHeader);
+    const device = await this.ungatedDevice(target, cookieHeader);
     const now = new Date();
     const state = lockState(device?.context ?? null, now);
     const inactive =

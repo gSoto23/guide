@@ -33,9 +33,11 @@ import {
   inheritedBlocks,
   mainLanguage,
   sectionStatus,
+  snapshotLockedFieldIds,
   type CompletenessResult,
   type CoverageSection,
   type GuideLanguage,
+  type GuideSnapshot,
   type Role,
   type SegDocument,
   type SharedBlockSnapshot,
@@ -45,6 +47,7 @@ import type { MediaStoragePort } from "@guidesk/integrations";
 import { RequestDb } from "../database/request-db.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
 import { MEDIA_STORAGE } from "../uploads/media.provider.js";
+import { draftSnapshot } from "./snapshot-hash.js";
 
 export interface Caller {
   userId: string;
@@ -69,7 +72,14 @@ export interface GuideContext {
     checkoutTime: string | null;
     maxGuests: number | null;
     address: string | null;
+    /** Spec 044 FR-B01: the house's Wi-Fi network, which covers the network topic. */
+    wifiNetwork: string | null;
   };
+  /**
+   * Spec 044 FR-B08: the protected fields a guest with a stay link can reach: the ones the
+   * published guide names and the ones the house's slots hold.
+   */
+  guestFieldIds: ReadonlySet<string>;
   guide: GuideRow;
   sections: SectionRow[];
   items: ItemRow[];
@@ -166,6 +176,10 @@ export class GuideViewService {
         region: property.region,
         postalCode: property.postalCode,
         districtCode: property.districtCode,
+        wifiNetwork: property.wifiNetwork,
+        gateCodeFieldId: property.gateCodeFieldId,
+        lockboxCodeFieldId: property.lockboxCodeFieldId,
+        wifiPasswordFieldId: property.wifiPasswordFieldId,
       })
       .from(property)
       .where(
@@ -198,6 +212,10 @@ export class GuideViewService {
       addressLine1: string | null;
       addressUnit: string | null;
       city: string | null;
+      wifiNetwork: string | null;
+      gateCodeFieldId: string | null;
+      lockboxCodeFieldId: string | null;
+      wifiPasswordFieldId: string | null;
     },
     row: GuideRow,
   ): Promise<GuideContext> {
@@ -269,13 +287,23 @@ export class GuideViewService {
       .from(guideSharedLink)
       .where(eq(guideSharedLink.guideId, row.id));
     let publishedVersion: number | null = null;
+    const guestFieldIds = new Set<string>(
+      [prop.gateCodeFieldId, prop.lockboxCodeFieldId, prop.wifiPasswordFieldId].filter(
+        (id): id is string => id !== null,
+      ),
+    );
     if (row.publishedVersionId) {
       const [version] = await tx
-        .select({ number: guideVersion.number })
+        .select({ number: guideVersion.number, snapshot: guideVersion.snapshot })
         .from(guideVersion)
         .where(eq(guideVersion.id, row.publishedVersionId))
         .limit(1);
       publishedVersion = version?.number ?? null;
+      if (version) {
+        for (const id of snapshotLockedFieldIds(version.snapshot as GuideSnapshot)) {
+          guestFieldIds.add(id);
+        }
+      }
     }
     const address = printHouseAddress(prop)?.copyLine;
     return {
@@ -289,7 +317,9 @@ export class GuideViewService {
         checkoutTime: hhmm(prop.checkoutTime),
         maxGuests: prop.maxGuests,
         address: address || null,
+        wifiNetwork: prop.wifiNetwork,
       },
+      guestFieldIds,
       guide: row,
       sections,
       items,
@@ -363,6 +393,7 @@ export class GuideViewService {
         max_guests: ctx.property.maxGuests !== null,
         address: ctx.property.address !== null,
       },
+      house: { wifi_network: Boolean(ctx.property.wifiNetwork) },
       marks: ctx.marks,
     });
   }
@@ -519,6 +550,7 @@ export class GuideViewService {
 
   private lockedFieldViews(ctx: GuideContext, caller: Caller): LockedFieldView[] {
     const manager = caller.role === "owner" || caller.role === "admin";
+    const drafted = manager ? new Set(snapshotLockedFieldIds(draftSnapshot(ctx))) : new Set();
     return ctx.lockedFields.map((field) =>
       manager
         ? {
@@ -531,6 +563,8 @@ export class GuideViewService {
             source: field.source,
             valueSetAt: field.valueSetAt?.toISOString() ?? null,
             updatedBy: field.updatedBy,
+            guestsSee: ctx.guestFieldIds.has(field.id),
+            draftNames: drafted.has(field.id),
           }
         : { id: field.id, kind: field.kind, label: field.label, locked: true as const },
     );

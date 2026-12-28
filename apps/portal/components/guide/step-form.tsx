@@ -10,11 +10,18 @@ const LINE_LIMIT = 160;
 export interface StepFormProps {
   initial?: { title: string; line: string };
   onSave: (title: string, line: string) => Promise<void>;
+  /** The save button's style: secondary while the guide editor's «Publicar» is filled (spec 035 FR-001). */
+  saveClass?: string;
   onCancel: () => void;
 }
 
 /** Adds or edits one step of a block; loaded only when opened (Performance Budget). */
-export function StepForm({ initial, onSave, onCancel }: StepFormProps) {
+export function StepForm({
+  initial,
+  onSave,
+  onCancel,
+  saveClass = "button button-primary",
+}: StepFormProps) {
   const t = useTranslations("guide.editor");
   const [title, setTitle] = useState(initial?.title ?? "");
   const [line, setLine] = useState(initial?.line ?? "");
@@ -59,7 +66,7 @@ export function StepForm({ initial, onSave, onCancel }: StepFormProps) {
         {t("charactersLeft", { count: LINE_LIMIT - line.length, limit: LINE_LIMIT })}
       </span>
       <div className="actions">
-        <button type="submit" className="button button-primary" disabled={saving}>
+        <button type="submit" className={saveClass} disabled={saving}>
           {t("saveStep")}
         </button>
         <button type="button" className="button button-secondary" onClick={onCancel}>

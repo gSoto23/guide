@@ -661,6 +661,46 @@ body:has(.banner:not([hidden])) .main-hero {
   margin-bottom: 0.125rem;
 }
 
+/* Spec 044 (image 5, option A): Beneficios' «Compartir» on the title's line, so the businesses keep
+   the first screen above the tab bar (V1-09). The title never takes two lines for it: the guide's
+   script measures, then the button drops its word (`data-fit="icon"`, a 44 px circle named
+   «Compartir con tu grupo»), then the title one size (`tight`), then 2 px at a time down to 24 px.
+   Where each step starts depends on the device's font, never on a fixed width. */
+.page-head-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.page-head-line .title {
+  min-width: 0;
+  margin-bottom: 0.125rem;
+}
+
+.share-button {
+  flex: none;
+  padding-inline: 1rem;
+}
+
+.page-head-line[data-fit] .share-button {
+  width: 2.75rem;
+  padding: 0;
+}
+
+.page-head-line[data-fit] .share-button-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page-head-line[data-fit="tight"] .title {
+  font-size: 1.875rem;
+}
+
 .zone {
   margin: 0 0 0.75rem;
   color: var(--label-2);
@@ -1748,6 +1788,56 @@ dialog.sheet::backdrop {
 
 .sheet-body .group {
   margin-bottom: 0;
+}
+
+/* Spec 044 Part C: «Compartir con tu grupo» under the code card, and its sheet (image 4). */
+.share-group .row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.share-group .row[aria-disabled="true"] {
+  cursor: default;
+}
+
+.share-group .row-title {
+  font-weight: 600;
+}
+
+.share-body {
+  margin: 0 0 0.75rem;
+  color: var(--label-2);
+}
+
+/* The waiting tone's amber pair (5.76:1). */
+.share-warning {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--waiting-tint);
+  color: var(--waiting);
+  font-weight: 600;
+}
+
+.share-actions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.share-actions > button {
+  width: 100%;
+  min-height: 3.125rem;
+}
+
+.share-status {
+  min-height: 1.25rem;
+  margin: 0.75rem 0 0;
+  color: var(--label-2);
+  text-align: center;
 }
 
 /* The confirmation code sheet the page script builds (G-04). */
@@ -2994,7 +3084,7 @@ dialog.sheet::backdrop {
     align-items: start;
   }
 
-  .home-top > .code-card {
+  .home-top > .home-benefits {
     margin-top: 3.5rem;
   }
 

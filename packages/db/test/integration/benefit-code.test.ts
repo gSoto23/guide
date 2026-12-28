@@ -17,7 +17,7 @@ import {
 
 /**
  * Spec 028 US1 (T013, research R3, R4): codes are created and revoked by the database for every
- * stay write, and only the extension may change afterwards. Fictional data.
+ * stay write; no member may change one afterwards (spec 044 FR-D04). Fictional data.
  */
 let handle: DbHandle;
 const owner = `owner-${randomUUID()}`;
@@ -321,7 +321,7 @@ describe("pins and zones (FR-008)", () => {
 });
 
 describe("benefit_code_guard (research R3)", () => {
-  it("refuses identity changes and a second revocation, and bounds the extension", async () => {
+  it("refuses identity changes and a second revocation", async () => {
     const stayId = await aStay(await aProperty({}), { checkoutDate: day(3) });
     const code = (await liveCode(stayId))!;
     await expectDbError(
@@ -338,21 +338,6 @@ describe("benefit_code_guard (research R3)", () => {
         .where(eq(benefitCode.id, code.id)),
       /identity is immutable|foreign key/,
     );
-    for (const bad of [day(3), day(2), day(34)]) {
-      await expectDbError(
-        handle.db
-          .update(benefitCode)
-          .set({ extendedUntil: bad })
-          .where(eq(benefitCode.id, code.id)),
-        /extension_out_of_range/,
-      );
-    }
-    for (const good of [day(4), day(33), null]) {
-      await handle.db
-        .update(benefitCode)
-        .set({ extendedUntil: good })
-        .where(eq(benefitCode.id, code.id));
-    }
     await handle.db.update(stay).set({ status: "cancelled" }).where(eq(stay.id, stayId));
     await expectDbError(
       handle.db
@@ -361,18 +346,11 @@ describe("benefit_code_guard (research R3)", () => {
         .where(eq(benefitCode.id, code.id)),
       /revocation is final/,
     );
-    await expectDbError(
-      handle.db
-        .update(benefitCode)
-        .set({ extendedUntil: day(5) })
-        .where(eq(benefitCode.id, code.id)),
-      /code_revoked/,
-    );
   });
 });
 
 describe("benefit_code RLS (AC-SEC-002)", () => {
-  it("lets members read, owners extend, and nobody else write", async () => {
+  it("lets members read, and no member write (spec 044 FR-D04: «Extender» is gone)", async () => {
     const stayId = await aStay(await aProperty({}), { checkoutDate: day(3) });
     const code = (await liveCode(stayId))!;
 
@@ -380,23 +358,17 @@ describe("benefit_code RLS (AC-SEC-002)", () => {
       tx.select().from(benefitCode).where(eq(benefitCode.id, code.id)),
     );
     expect(seen).toHaveLength(1);
-    const agentUpdate = await withRlsContext(handle.db, { userId: agent, workspaceId: ws }, (tx) =>
-      tx
-        .update(benefitCode)
-        .set({ extendedUntil: day(10) })
-        .where(eq(benefitCode.id, code.id))
-        .returning({ id: benefitCode.id }),
-    );
-    expect(agentUpdate).toHaveLength(0);
-
-    const ownerUpdate = await withRlsContext(handle.db, { userId: owner, workspaceId: ws }, (tx) =>
-      tx
-        .update(benefitCode)
-        .set({ extendedUntil: day(10) })
-        .where(eq(benefitCode.id, code.id))
-        .returning({ id: benefitCode.id }),
-    );
-    expect(ownerUpdate).toHaveLength(1);
+    for (const userId of [agent, owner]) {
+      await expectDbError(
+        withRlsContext(handle.db, { userId, workspaceId: ws }, (tx) =>
+          tx
+            .update(benefitCode)
+            .set({ extendedUntil: day(10) })
+            .where(eq(benefitCode.id, code.id)),
+        ),
+        /permission denied/,
+      );
+    }
 
     await expectDbError(
       withRlsContext(handle.db, { userId: owner, workspaceId: ws }, (tx) =>

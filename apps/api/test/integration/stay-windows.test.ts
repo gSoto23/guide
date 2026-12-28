@@ -4,11 +4,13 @@ import type { GuestBenefitsMe, GuestGuide, GuestSession } from "@guidesk/contrac
 import { insertBusiness, liveCode } from "./benefits-helpers.js";
 import { systemQuery } from "./helpers.js";
 import {
+  addItem,
   addStay,
   copyStayLink,
   crDate,
   exchange,
   guest,
+  publish,
   publishedGuide,
   type PublishedGuide,
 } from "./guest-helpers.js";
@@ -29,6 +31,8 @@ let team: TeamWorkspace;
 let house: PublishedGuide;
 let businessId: string;
 let otherCountryBusiness: string;
+/** A step photo in the published arrival block: guests see it with the guide, not on the house link. */
+let stepPhoto: string;
 
 /**
  * Canada, a country no other test file uses (the files share one database); Regina keeps UTC−6 all
@@ -77,6 +81,26 @@ beforeAll(async () => {
     longitude: -58.16,
   });
   house = await publishedGuide(ctx, team, { name: "Casa Regina", place: PLACE });
+  const { rows } = await db.query<{ id: string }>(
+    `WITH prefix AS (SELECT 'media/' || $1::text || '/' || gen_random_uuid() || '/' AS p)
+     INSERT INTO media_object (workspace_id, kind, status, object_prefix, bytes, variants)
+     SELECT $1::uuid, 'image', 'ready', p, 1000,
+            jsonb_build_object('large', jsonb_build_object('key', p || 'large.webp'),
+                               'small', jsonb_build_object('key', p || 'small.webp'))
+     FROM prefix RETURNING id`,
+    [team.workspaceId],
+  );
+  stepPhoto = rows[0]!.id;
+  await addItem(ctx, team, house.propertyId, "arrival", {
+    kind: "step",
+    language: "es",
+    mediaId: stepPhoto,
+    doc: {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Paso" }] }],
+    },
+  });
+  await publish(ctx, team, house.propertyId);
   // Each stay starts upcoming, so its link opens a session; then its dates move to the point.
   let offset = 40;
   for (const point of POINTS) {
@@ -167,6 +191,29 @@ describe.each(VARIANTS)("a %s stay link", (variant) => {
       const problem = response.json() as { code: string; state?: string };
       expect(problem.code).toBe("not_in_window");
       expect(problem.state).toBe(variant === "working" && point === "before" ? "before" : "ended");
+    });
+
+    it("serves the guide's photos only inside the stay window (follow-up 2 after #155)", async () => {
+      const response = await get(
+        `/api/v1/guest/media/${house.publicId}/${stepPhoto}/large`,
+        scenario().cookie,
+      );
+      expect(response.statusCode, response.body).toBe(guideOpen() ? 302 : 404);
+    });
+
+    it("verifies the booking's code only inside the stay (follow-up 2 after #155)", async () => {
+      const response = await post(
+        "/api/v1/guest/verify",
+        { publicId: house.publicId, code: "HMTEST0441" },
+        scenario().cookie,
+      );
+      // The house asks for no code, so inside the stay the gate passes and nothing is to check.
+      if (variant === "working" && point === "during") {
+        expect(response.statusCode, response.body).toBe(204);
+        return;
+      }
+      expect(response.statusCode, response.body).toBe(409);
+      expect((response.json() as { code: string }).code).toBe("not_in_window");
     });
 
     it("lists extras and takes requests only inside the stay window", async () => {

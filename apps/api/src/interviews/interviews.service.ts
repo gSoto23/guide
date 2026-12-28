@@ -314,12 +314,35 @@ export class InterviewsService {
     if (session.status !== "active") return [];
     const missing = this.views.completeness(ctx).missing;
     const skipped = new Set(session.skippedTopics);
+    const missingIds = new Set(missing.map((entry) => entry.topicId));
     const questions: InterviewQuestion[] = [];
     for (const entry of missing) {
       if (session.scopeSectionKind && entry.sectionKind !== session.scopeSectionKind) continue;
       if (skipped.has(entry.topicId)) continue;
       const topic = guideTopic(entry.topicId);
       if (!topic) continue;
+      // Spec 044 FR-B01: one Wi-Fi question, «Nombre de la red» and «Contraseña». While the
+      // password is missing it asks both (skipping it skips both); once a password is saved, the
+      // same form asks the network alone.
+      if (topic.id === "wifi.password") {
+        questions.push({
+          topicId: topic.id,
+          sectionKind: topic.section,
+          opensLockedField: "wifi_password",
+          wifi: { network: ctx.property.wifiNetwork, passwordSet: false },
+        });
+        continue;
+      }
+      if (topic.id === "wifi.network") {
+        if (!missingIds.has("wifi.password")) {
+          questions.push({
+            topicId: topic.id,
+            sectionKind: topic.section,
+            wifi: { network: ctx.property.wifiNetwork, passwordSet: true },
+          });
+        }
+        continue;
+      }
       const own = turns.filter((turn) => turn.topicId === topic.id);
       if (own.some((turn) => IN_FLIGHT.has(turn.status))) continue;
       const done = own.filter((turn) => turn.status === "done");

@@ -3,6 +3,7 @@ import type { GuestGuide, GuestItem } from "@guidesk/contracts";
 import { bag, chevron, gift, Icon, sectionIcon, type IconData } from "@guidesk/ui";
 import { ArrivalBlock, ArrivalSheets, WifiDetails } from "./components/arrival.js";
 import { BenefitsCodeCard } from "./components/benefits.js";
+import { ShareGroup } from "./components/share.js";
 import {
   AskCard,
   BlockGroup,
@@ -149,13 +150,17 @@ function GuestHomeBody({ guide, locale, t, mapsKey }: GuestPageProps) {
       <div className="home-top">
         <ArrivalBlock guide={guide} pageHref={`${base}/arrival`} t={t} />
         {guide.benefits ? (
-          <BenefitsCodeCard
-            code={guide.benefits.code}
-            base={`${base}/benefits`}
-            t={t}
-            locale={locale}
-            seeBusinesses
-          />
+          <div className="home-benefits">
+            <BenefitsCodeCard
+              code={guide.benefits.code}
+              base={`${base}/benefits`}
+              t={t}
+              locale={locale}
+              seeBusinesses
+            />
+            {/* Spec 044 FR-C01: «Compartir con tu grupo» under the code card. */}
+            <ShareGroup guide={guide} t={t} />
+          </div>
         ) : null}
       </div>
       <ArrivalSheets guide={guide} stepsHref={stepsHref} mapsKey={mapsKey ?? null} t={t} />

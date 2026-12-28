@@ -130,6 +130,13 @@ export interface GuestGuide {
    * the session stay's own; the house view gets null.
    */
   benefits: { code: CodeState } | null;
+  /**
+   * Spec 044 FR-C06: «Compartir con tu grupo», for a session the stay link or the booking's code
+   * opened, while the stay's Benefits work; null otherwise (the house view, a TV session, a session
+   * of unknown origin). `codeRequired`: the others will need the confirmation code. The link itself
+   * is fetched when the sheet opens, never here.
+   */
+  share: { codeRequired: boolean } | null;
   /** Spec 026: «Cómo llegar» (FR-004, FR-005); null when the house has no address and no pin. */
   address: { printed: string; copyLine: string } | null;
   map:
@@ -193,7 +200,7 @@ export interface GuestGuide {
  * stay's own Benefits card, nothing else of the guide.
  */
 export function benefitsView(full: GuestGuide): GuestGuide {
-  return { ...houseView(full), access: "benefits", benefits: full.benefits };
+  return { ...houseView(full), access: "benefits", benefits: full.benefits, share: full.share };
 }
 
 export function houseView(full: GuestGuide): GuestGuide {
@@ -228,6 +235,7 @@ export function houseView(full: GuestGuide): GuestGuide {
     credit: full.credit,
     cover: full.cover,
     benefits: null,
+    share: null,
   };
 }
 
@@ -332,6 +340,14 @@ export type GuestRevealBody = z.infer<typeof guestRevealSchema>;
 
 export interface RevealResponse {
   value: string;
+}
+
+/** Spec 044 FR-C04: the session's own stay link, to share with the group. The URL only. */
+export const guestShareLinkSchema = z.object({ publicId: publicIdSchema }).strict();
+export type GuestShareLinkBody = z.infer<typeof guestShareLinkSchema>;
+
+export interface GuestShareLinkResponse {
+  url: string;
 }
 
 export const guestOpenSchema = z

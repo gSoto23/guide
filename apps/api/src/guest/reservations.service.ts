@@ -82,6 +82,7 @@ export class GuestReservations {
       },
       cookieHeader,
       ipKey,
+      "reservation",
     );
     return {
       body: { result: "open", ...opened.body },

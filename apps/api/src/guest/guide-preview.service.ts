@@ -61,6 +61,8 @@ export class GuidePreviewService {
       benefits: (await this.benefits.showsCard(workspaceId, propertyId))
         ? sampleBenefits(target.timeZone)
         : null,
+      // Spec 044 FR-C06: the preview draws the row as a stay session sees it; it opens nothing.
+      share: { codeRequired: target.requireConfirmationCode },
     });
     const view = query.view ?? "property";
     return {
@@ -80,7 +82,12 @@ export class GuidePreviewService {
     workspaceId: string,
     propertyId: string,
   ): Promise<
-    GuestPageTarget & { coverMediaId: string | null; coverAlt: string | null; propertyName: string }
+    GuestPageTarget & {
+      coverMediaId: string | null;
+      coverAlt: string | null;
+      propertyName: string;
+      requireConfirmationCode: boolean;
+    }
   > {
     const [row] = await this.context.db
       .select({
@@ -93,6 +100,7 @@ export class GuidePreviewService {
         plan: property.plan,
         coverMediaId: property.coverMediaId,
         coverAlt: property.coverAlt,
+        requireConfirmationCode: guide.requireConfirmationCode,
       })
       .from(property)
       .innerJoin(guide, eq(guide.propertyId, property.id))

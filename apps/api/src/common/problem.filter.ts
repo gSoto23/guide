@@ -79,6 +79,7 @@ const TITLES: Record<ProblemCode, string> = {
   version_conflict: "Someone else saved this first",
   unknown_district: "That distrito isn't on the list",
   link_not_understood: "That link has no location we can read",
+  link_without_point: "That link names a place but carries no exact point",
   channel_unavailable: "The host doesn't take requests that way",
   passkey_required: "The admin portal needs a passkey",
   invalid_transition: "That status change is not allowed",

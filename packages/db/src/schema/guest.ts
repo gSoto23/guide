@@ -30,6 +30,12 @@ import { workspace } from "./tenancy.js";
 
 export const GUIDE_LINK_STATUSES = ["active", "replaced"] as const;
 export const STAY_LINK_STATUSES = ["active", "revoked", "replaced"] as const;
+/**
+ * Spec 044 FR-C05: the route that opened a device session. Null for sessions opened before the
+ * column existed (unknown). Only the stay link and the reservation code may share the link.
+ */
+export const GUIDE_SESSION_ORIGINS = ["stay_link", "reservation", "tv"] as const;
+export type GuideSessionOrigin = (typeof GUIDE_SESSION_ORIGINS)[number];
 export const GUIDE_OPEN_KINDS = ["property", "stay"] as const;
 export const TV_SCREEN_STATUSES = ["active", "replaced"] as const;
 /** A TV's browser shows the page; a screen that only loads images shows the picture (FR-I07). */
@@ -135,6 +141,8 @@ export const guideSession = pgTable(
       .references(() => stayLink.id, { onDelete: "cascade" }),
     cookieHash: text("cookie_hash").notNull(),
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    /** Set by the server from the opening route, raised (tv or unknown → link) and never lowered. */
+    openedBy: text("opened_by", { enum: GUIDE_SESSION_ORIGINS }),
     createdAt: createdAt(),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -143,6 +151,10 @@ export const guideSession = pgTable(
     index("guide_session_link_idx").on(t.stayLinkId),
     index("guide_session_workspace_idx").on(t.workspaceId),
     check("guide_session_cookie_hash_format", sql`${t.cookieHash} ~ '^[0-9a-f]{64}$'`),
+    check(
+      "guide_session_opened_by_valid",
+      sql`${t.openedBy} IS NULL OR ${inList(t.openedBy, GUIDE_SESSION_ORIGINS)}`,
+    ),
   ],
 );
 

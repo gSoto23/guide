@@ -56,6 +56,7 @@ export interface GuestPageParts {
   cover: GuestGuide["cover"];
   extrasVisible: boolean;
   benefits: GuestGuide["benefits"];
+  share: GuestGuide["share"];
 }
 
 /**
@@ -279,6 +280,8 @@ export async function buildGuestGuide(
     cover: parts.cover,
     // Spec 028 (FR-009, Q12): the Benefits entry, only where the zone has an offer.
     benefits: parts.benefits,
+    // Spec 044 FR-C06: the group-share row goes with the Benefits card.
+    share: parts.benefits ? parts.share : null,
   };
 }
 

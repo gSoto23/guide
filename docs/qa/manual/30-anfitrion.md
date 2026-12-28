@@ -296,7 +296,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Escribe la red y la contraseña del Wi-Fi. Decide si marcas «Mostrar la contraseña desde que el huésped abre su enlace».
   - Elige el método: «Caja de llaves», «Código de portón», «Portón y caja», «Llaves en persona» o «Recepción». Escribe los códigos que pida.
   - Escribe una «Nota de check-in» (hasta 200 letras, sin códigos).
-  - Marca el «Pin en el mapa» (obligatorio).
+  - Marca el «Pin en el mapa» (obligatorio): toca el mapa, o usa «Usar mi ubicación actual» o «Usar enlace» (pega un enlace de Google Maps o Waze).
+  - Si la casa tiene un código guardado en «Campos protegidos» que tus huéspedes no ven (por ejemplo, el de la caja de llaves sin ponerlo en la llegada), sale un aviso con «Usarlo en la llegada» («Usarla en el Wi-Fi» para la contraseña). Si hay varios, el aviso lleva a «Revisar en Campos protegidos».
   - Toca «Guardar».
 - Datos que muestra y de dónde vienen:
   - todo → lo escribe el anfitrión
@@ -307,6 +308,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Quitar el pin y guardar → «Marca la ubicación de la casa…».
   - Escribir el código del portón en la nota → «La nota tiene un código guardado de esta casa…».
   - Llenar solo el teléfono del centro de salud → «Escribe el nombre del centro de salud, o borra su teléfono, horario y ubicación.».
+  - «Usar enlace» con un enlace compartido de Google Maps que solo nombra el lugar → «Ese enlace no trae el punto exacto. Abre el mapa y toca dónde está la casa.».
+  - En una casa tuya con un código de la caja de llaves guardado solo en «Campos protegidos», tocar «Usarlo en la llegada» → pide «Confirma que eres tú» y luego «Listo: tus huéspedes lo ven con el enlace de la reserva.». El método pasa a «Caja de llaves» si estaba vacío.
 - Cuidado: la contraseña marcada y la nota de check-in se ven desde que el huésped abre el enlace de su reserva, también antes de llegar. El enlace de la casa solo no las muestra. Usa una casa que creaste tú para cambiar códigos.
 
 ### Guía (editor)
@@ -368,6 +371,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Lee la pregunta, escribe la respuesta (hasta 2000 letras) y toca «Guardar y seguir».
   - O toca «Grabar nota de voz» (hasta 2 minutos).
   - Toca «Saltar» si no aplica.
+  - El Wi-Fi es una sola pregunta, «¿Cuál es el Wi-Fi de la casa?», con «Nombre de la red» y «Contraseña».
+  - El código de entrada, «¿Con qué código entran?»: elige «Caja de llaves», «Puerta» o «Portón» y el campo se llama según eso (por ejemplo, «Código de la caja de llaves»).
   - Toca «Terminar» cuando quieras.
   - Al final, «Revisar la guía».
 - Datos que muestra y de dónde vienen:
@@ -378,7 +383,11 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Qué probar:
   - Contestar una pregunta → en «Tus respuestas» pasa de «Redactando…» a «En la guía».
   - Ir a la guía → el texto nuevo dice «Por revisar» y no está publicado.
-  - Escribir una clave en la respuesta → «Encontramos una clave en tu respuesta», con «Guardar la clave» o «Seguir sin guardarla».
+  - Escribir una clave en la respuesta → «Encontramos una clave en tu respuesta», con «Guardar la clave» o «Seguir sin guardarla». Al guardarla eliges qué es; con «Otro» pregunta «¿Para qué es?».
+  - Contestar el Wi-Fi en una casa tuya → en «Datos de la casa» la contraseña sale «guardada», y el huésped la ve en su bloque Wi-Fi.
+  - Guardar el código de la caja de llaves o del portón en una casa tuya → en «Datos de la casa» sale «guardado» y el método se llena si estaba vacío; el huésped lo ve en «Llegada». «Llaves en persona» o «Recepción» no cambian.
+  - Guardar el código de la puerta → queda un bloque en el borrador de «Bienvenida y check-in» que lo nombra; el huésped lo ve después de publicar.
+  - Guardar otra vez el código de la puerta → cambia el mismo campo; el borrador sigue con un solo bloque.
   - Saltar todas → «¡Listo! No quedan preguntas por ahora.».
 - Cuidado: empezar gasta una ayuda de IA de la casa. Guardar un código pide confirmar. La voz usa el micrófono: hay que dar permiso.
 
@@ -400,6 +409,10 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Después de verla → aparece tu nombre en «Quién los vio».
   - En una casa tuya, eliminar un campo que la guía publicada usa → avisa que los huéspedes verán un espacio vacío.
   - Entrar como «Invitado» → «Los campos protegidos solo los ven dueños y administradores.», sin «Ver».
+  - Un campo con valor que ni la guía publicada ni «Datos de la casa» usan → dice «Tus huéspedes no lo ven todavía» y qué hacer:
+    - si el borrador ya lo nombra → «Lo verán cuando publiques la guía.»;
+    - si es un código de portón, de caja de llaves o la clave del Wi-Fi → «Usarlo en la llegada» en «Datos de la casa» (el enlace abre esa página) o agregarlo a la guía;
+    - cualquier otro → agregarlo a un bloque de la guía y publicarla.
 - Cuidado: agregar, ver, cambiar y eliminar piden «Confirma que eres tú». Máximo 20 veces «Ver» por hora por persona; al pasarse, se bloquea y llega un correo al dueño. Para eliminar o cambiar campos, usa una casa que creaste tú.
 
 ### Vista previa
@@ -601,13 +614,15 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 
 ### Estadía
 - URL: `/es/calendar/stays/<estadía>`
-- Para qué sirve: ver todo sobre una reserva: fechas, huésped, enlace, código de Beneficios y extras.
+- Para qué sirve: ver dónde está una reserva y actuar: fechas, huésped, enlace, código de Beneficios y extras.
 - Cómo se llega: «Calendario» → toca una estadía. También desde «Inicio».
 - Cómo funciona:
-  - Toca «Editar huésped» para escribir nombre (hasta 120 letras) y cantidad, y «Guardar».
-  - Toca «Copiar enlace o mensaje en Compartir» para ir a la página de enlaces.
+  - Arriba, el nombre del huésped, y debajo casa · huéspedes · canal, con una etiqueta: «Llega en N días», «Llega hoy», «En la casa · sale en N días», «Sale hoy», «Terminó el …» o «Cancelada». Sin nombre dice «Reserva de …» y «Agregar nombre».
+  - Una tarjeta con llegada → noches → salida y sus horas, y el «Código de reserva» con «Copiar» cuando lo hay.
+  - Toca «Editar huésped» (o «Agregar nombre») para escribir nombre (hasta 120 letras) y cantidad, y «Guardar».
+  - En «Guía del huésped» ves en palabras si la abrió, con «Copiar enlace» y «Mensaje» ahí mismo (piden «Confirma que eres tú» como en Compartir). Para cambiar o desactivar el enlace, «Ir a Compartir».
   - En «Código de Beneficios» ves el código, su estado («Vigente», «Venció» o «Anulado») y «Vale hasta el …»: el día 30 después de la salida. Ya no existe «Extender»: todos los códigos duran eso sin hacer nada.
-  - En «Servicios», aprueba un pedido con «Aprobar», o toca «Abrir en Extras» para rechazarlo.
+  - En «Extras», los pedidos por aprobar van primero: «Aprobar», o «Ver en Extras» para rechazarlo. Sin pedidos, una línea gris.
 - Datos que muestra y de dónde vienen:
   - fechas, canal y código de reserva → calendario (iCal) o lo escribe el anfitrión
   - nombre y cantidad → calendario (iCal) o lo escribe el anfitrión
@@ -617,6 +632,9 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Solo lectura: fechas, canal, código de reserva y código de Beneficios. El invitado no edita al huésped, pero sí aprueba extras.
 - Qué probar:
   - Escribir un nombre y guardar → «Huésped guardado.» y «Escrito por … el …».
+  - En el teléfono, el nombre ocupa una sola columna y la etiqueta va debajo.
+  - Una estadía que llega mañana → «Llega en 1 día»; una que sale hoy → «Sale hoy» (días en la zona horaria de la casa).
+  - «Copiar enlace» en «Guía del huésped» → pide confirmar y luego «Enlace copiado».
   - Abrir una estadía actual → el código dice «Vale hasta el …» con el día 30 después de la salida, y no hay botón «Extender».
   - Abrir una estadía futura → su código ya sale «Vigente», no «Aún no empieza».
   - Entrar como «Invitado» y abrir una estadía → ve el mismo código y la misma fecha.

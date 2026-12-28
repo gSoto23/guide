@@ -560,8 +560,26 @@
     "pairBody": "Este navegador mostrará el QR de la guía de cada reserva. Úsalo solo en el televisor de la casa.",
     "pair": "Usar este televisor",
     "closedTitle": "Conecta este televisor desde Compartir",
-    "closedBody": "En Guidesk, abre Compartir › Pantalla del televisor y toca «Conectar otro televisor». Luego recarga esta página.",
+    "closedBody": "En Guidesk, abre Compartir\u00a0› Pantalla del televisor y toca «Conectar otro televisor». Luego recarga esta página.",
     "fullTitle": "Esta casa ya tiene 5 pantallas",
-    "fullBody": "Quita una en Compartir › Pantalla del televisor y recarga esta página."
+    "fullBody": "Quita una en Compartir\u00a0› Pantalla del televisor y recarga esta página."
+  },
+  "share": {
+    "row": "Compartir con tu grupo",
+    "rowSub": "Todos suman a los mismos puntos",
+    "title": "Comparte la guía con tu grupo",
+    "titleBenefits": "Comparte tus descuentos con tu grupo",
+    "body": "Este enlace ya incluye la reserva. Cada persona ve la guía en su celular y las compras de todos suman a los mismos puntos.",
+    "bodyBenefits": "Este enlace ya incluye la reserva. Cada persona ve los descuentos en su celular y las compras de todos suman a los mismos puntos.",
+    "codeRequired": "Para ver los códigos de la casa les pedirán el código de confirmación de la reserva.",
+    "warning": "Envíalo solo a quienes viajan contigo: también abre el Wi-Fi y los códigos de la casa.",
+    "warningBenefits": "Envíalo solo a quienes viajaron contigo: con él usan tu código de Beneficios.",
+    "send": "Compartir",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "text": "{property}: la guía de nuestra estadía. Ábrela en tu celular.",
+    "textBenefits": "{property}: los descuentos de nuestra estadía.",
+    "error": "No pudimos traer el enlace. Intenta de nuevo.",
+    "gone": "Este enlace ya no se puede compartir."
   }
 }

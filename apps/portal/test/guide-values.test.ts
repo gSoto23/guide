@@ -4,7 +4,8 @@ import type {
   RECOMMENDATION_CATEGORY_VALUES,
 } from "@guidesk/contracts/values";
 import { describe, expectTypeOf, it } from "vitest";
-import { BENEFITS, LOCKED_FIELD_KINDS, RECOMMENDATION_CATEGORIES } from "../lib/guide/values";
+import type { ALL_CODE_KINDS, CodeKind } from "../components/guide/code-kind";
+import { BENEFITS, RECOMMENDATION_CATEGORIES } from "../lib/guide/values";
 
 /**
  * The portal keeps its own copies of these lists so client routes don't download the contracts
@@ -17,7 +18,8 @@ describe("guide editor lists", () => {
       (typeof RECOMMENDATION_CATEGORY_VALUES)[number]
     >();
     expectTypeOf<(typeof BENEFITS)[number]>().toEqualTypeOf<(typeof BENEFIT_VALUES)[number]>();
-    expectTypeOf<(typeof LOCKED_FIELD_KINDS)[number]>().toEqualTypeOf<
+    expectTypeOf<CodeKind>().toEqualTypeOf<(typeof LOCKED_FIELD_KIND_VALUES)[number]>();
+    expectTypeOf<(typeof ALL_CODE_KINDS)[number]>().toEqualTypeOf<
       (typeof LOCKED_FIELD_KIND_VALUES)[number]
     >();
   });

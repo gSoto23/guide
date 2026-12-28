@@ -16,7 +16,16 @@ import { MEDIA_STORAGE } from "../uploads/media.provider.js";
 import { GuestExtrasService } from "./extras.service.js";
 import { buildGuestGuide, toGuestMedia, type GuestMediaVariant } from "./guest-guide.builder.js";
 import { GuestContext, unavailable, type GuestTarget } from "./guest-context.js";
-import { GuestSessions } from "./sessions.service.js";
+import { GuestSessions, type GuestDevice } from "./sessions.service.js";
+import { MAY_SHARE } from "./share-link.service.js";
+
+/**
+ * Spec 044 FR-C06: the group-share row for a session that may get its stay link, with whether the
+ * others will need the confirmation code; null for a TV session or one of unknown origin.
+ */
+function shareOf(target: GuestTarget, device: GuestDevice): GuestGuide["share"] {
+  return MAY_SHARE.has(device.openedBy) ? { codeRequired: target.requireConfirmationCode } : null;
+}
 
 const MEDIA_TYPES: Record<string, string> = {
   image: "image/webp",
@@ -74,6 +83,7 @@ export class GuestGuideService {
               checkInDate: stay.checkInDate,
               checkoutDate: stay.checkoutDate,
             }),
+            share: shareOf(target, benefitsOnly),
           }),
         );
       }
@@ -83,6 +93,7 @@ export class GuestGuideService {
             ...parts,
             extrasVisible: false,
             benefits: null,
+            share: null,
           }),
         );
       }
@@ -96,6 +107,7 @@ export class GuestGuideService {
           checkInDate: stay.checkInDate,
           checkoutDate: stay.checkoutDate,
         }),
+        share: shareOf(target, device),
       });
     });
   }

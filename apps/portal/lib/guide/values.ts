@@ -15,11 +15,3 @@ export const RECOMMENDATION_CATEGORIES = [
   "other",
 ] as const;
 export const BENEFITS = ["none", "commission", "discount", "other"] as const;
-export const LOCKED_FIELD_KINDS = [
-  "door_code",
-  "gate_code",
-  "lockbox_code",
-  "alarm_code",
-  "wifi_password",
-  "other",
-] as const;

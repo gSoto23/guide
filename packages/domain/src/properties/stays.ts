@@ -235,6 +235,38 @@ export function todayIn(timeZone: string, now: Date = new Date()): string {
   }).format(now);
 }
 
+/**
+ * Spec 044 FR-A01: where a stay stands today, for the stay page's pill. Days are counted between
+ * dates in the property's zone (`today` from `todayIn`), so the pill turns at the house's midnight,
+ * not the viewer's. `days`: until check-in for `arrives`, until checkout for `inHouse`.
+ */
+export type StayPhase =
+  | { kind: "arrives"; days: number }
+  | { kind: "arrivesToday" }
+  | { kind: "inHouse"; days: number }
+  | { kind: "leavesToday" }
+  | { kind: "ended"; on: string }
+  | { kind: "cancelled" };
+
+export function stayPhase(
+  stay: { status: string; checkInDate: string; checkoutDate: string },
+  today: string,
+): StayPhase {
+  if (stay.status === "cancelled") return { kind: "cancelled" };
+  if (today < stay.checkInDate) return { kind: "arrives", days: dayCount(today, stay.checkInDate) };
+  if (today === stay.checkInDate) return { kind: "arrivesToday" };
+  if (today < stay.checkoutDate) {
+    return { kind: "inHouse", days: dayCount(today, stay.checkoutDate) };
+  }
+  if (today === stay.checkoutDate) return { kind: "leavesToday" };
+  return { kind: "ended", on: stay.checkoutDate };
+}
+
+/** Whole days from one YYYY-MM-DD date to a later one (also the number of nights of a stay). */
+export function dayCount(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
 /** "Upcoming" in the spec: active, with checkout today or later in the property's zone. */
 export function isUpcoming(stay: { status: string; checkoutDate: string }, today: string): boolean {
   return stay.status === "active" && stay.checkoutDate >= today;

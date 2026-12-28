@@ -218,6 +218,17 @@ export type LockedFieldView =
       source: "host" | "copy";
       valueSetAt: string | null;
       updatedBy: string | null;
+      /**
+       * Spec 044 FR-B08: a guest with a stay link can reach it (the published guide names it or a
+       * house slot holds it); otherwise «Tus huéspedes no lo ven todavía».
+       */
+      guestsSee: boolean;
+      /**
+       * Spec 044 FR-B08: the guide's draft names it, so guests reach it after the next publish.
+       * With `guestsSee` false, «Campos protegidos» says what to do: publish, use it in the arrival
+       * (a gate or keybox code, the Wi-Fi password) or add it to the guide.
+       */
+      draftNames: boolean;
     }
   | { id: string; kind: (typeof LOCKED_FIELD_KIND_VALUES)[number]; label: string; locked: true };
 
@@ -316,6 +327,11 @@ export const createLockedFieldSchema = z
     label: lockedLabel.optional(),
     value: lockedValue.optional(),
     sectionKind: z.enum(DEFAULT_SECTION_KIND_VALUES).optional(),
+    /**
+     * Spec 044 FR-B08: from the interview, a code with no slot (a door, an alarm, «Otro») also
+     * leaves a block naming it in its section's draft, so guests see it after the next publish.
+     */
+    placeInDraft: z.literal(true).optional(),
   })
   .strict();
 export type CreateLockedFieldBody = z.infer<typeof createLockedFieldSchema>;
@@ -481,6 +497,11 @@ export interface InterviewQuestion {
   opensLockedField?: (typeof LOCKED_FIELD_KIND_VALUES)[number];
   /** Feature 020 FR-006: a photo or video question; the portal shows an attach button. */
   asksMedia?: ("image" | "video")[];
+  /**
+   * Spec 044 FR-B01: the one Wi-Fi question, «Nombre de la red» and «Contraseña». The network is
+   * the house's, to fill the field; whether a password is saved, never the password.
+   */
+  wifi?: { network: string | null; passwordSet: boolean };
 }
 
 export interface InterviewTurnView {

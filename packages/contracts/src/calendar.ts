@@ -85,4 +85,22 @@ export interface StayOverview {
   canManage: boolean;
   /** Spec 028 FR-025, FR-027: the stay's Benefits code, or why it has none. */
   benefitCode: StayBenefitCode;
+  /** Spec 044 FR-A06: the «Guía del huésped» card. Dates and flags only, never the link. */
+  guide: StayGuide;
+}
+
+export interface StayGuide {
+  /** The house's guide is published, so its link can be copied or sent. */
+  published: boolean;
+  /**
+   * The stay window has closed (2 hours after checkout, in the house's zone): the guest's link no
+   * longer opens the guide (ADR-0017).
+   */
+  windowClosed: boolean;
+  /** While the link opens Benefits only, or before that: their last day (checkout + 30). */
+  benefitsUntil: string | null;
+  /** Spec 040 FR-H11: the Airbnb automated message opens this stay's guide. */
+  opensWithReservation: boolean;
+  /** Feature 010: when a guest first opened the guide, kept after links change. */
+  openedAt: string | null;
 }

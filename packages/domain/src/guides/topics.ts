@@ -25,7 +25,12 @@ export type TopicRule =
   /** A core fact that is set. */
   | { kind: "fact"; factKey: FactKey }
   /** Any text item with text. */
-  | { kind: "anyText" };
+  | { kind: "anyText" }
+  /** Spec 044 FR-B01: house data the guest's blocks show, such as the Wi-Fi network's name. */
+  | { kind: "house"; key: HouseKey };
+
+/** House data that covers a topic (spec 044 FR-B01). */
+export type HouseKey = "wifi_network";
 
 export interface GuideTopic {
   id: string;
@@ -134,7 +139,10 @@ export const GUIDE_TOPICS: readonly GuideTopic[] = [
     id: "wifi.network",
     section: "wifi",
     weight: 4,
-    rules: [keywords("red", "wifi", "wi-fi", "ssid", "network")],
+    rules: [
+      keywords("red", "wifi", "wi-fi", "ssid", "network"),
+      { kind: "house", key: "wifi_network" },
+    ],
   },
   {
     id: "wifi.password",

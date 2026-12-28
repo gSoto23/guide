@@ -16,6 +16,7 @@ export { drawsMap, mapEmbedUrl } from "./components/home.js";
 export { GuestFrame, guideChrome, type GuestTab, type GuideChrome } from "./frame.js";
 export { createGuestTranslator, type GuestLocale, type Translate } from "./i18n.js";
 export { GuestHome, GuestSection, type GuestPageProps } from "./pages.js";
+export { ShareGroup } from "./components/share.js";
 export { Sheet } from "./components/sheet.js";
 export { GuestViewContext, type GuestViewState } from "./view-state.js";
 export { imageSources, SIZES, type ImageVariants } from "./components/image.js";

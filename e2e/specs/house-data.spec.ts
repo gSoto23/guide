@@ -90,8 +90,8 @@ test("house data: access and codes, note warning, address, pin, overview, Invita
   await expect(
     page.getByText("200 m norte de la iglesia; Zapote, San José, San José, 10105"),
   ).toBeVisible();
-  await page.getByLabel("Enlace de Google Maps o Waze, o coordenadas").first().fill("9.9355, -84.0567");
-  await page.getByRole("button", { name: "Pegar enlace" }).first().click();
+  await page.getByLabel("O pega un enlace de Google Maps o Waze").first().fill("9.9355, -84.0567");
+  await page.getByRole("button", { name: "Usar enlace" }).first().click();
   await expect(page.getByText("Pin en 9.935500, -84.056700")).toBeVisible();
   await expectNoViolations(page, "house data form");
 

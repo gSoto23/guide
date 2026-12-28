@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import type { GuideView, SectionView, SectionWriteResult } from "@guidesk/contracts";
 import { Icon, sectionIconData } from "@guidesk/ui";
 import { sectionTitle } from "@/lib/guide/labels";
+import { formButtonClass } from "@/lib/guide/publish";
 import { problemOf } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { inOrder, useSortable } from "@/lib/use-sortable";
@@ -218,7 +219,7 @@ export function BlockList({
               required
             />
             <div className="actions">
-              <button type="submit" className="button button-primary" disabled={!online}>
+              <button type="submit" className={formButtonClass(view)} disabled={!online}>
                 {t("builder.create")}
               </button>
               <button

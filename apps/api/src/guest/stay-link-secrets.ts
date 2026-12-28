@@ -16,8 +16,10 @@ import { KEY_MANAGEMENT, VAULT } from "../integrations/integrations.module.js";
 /**
  * Stay tokens and confirmation codes (feature 004 research R4, SEC-01 to SEC-03): generated here,
  * stored as vault ciphertext bound to the stay link row (the token also as a SHA-256 hash for
- * lookup), and decrypted only here, for the host's copy and the guest's code check. It never
- * touches locked-field values, never logs, and never returns a value to a guest.
+ * lookup), and decrypted only here, for the host's copy, the guest's code check, and one guest
+ * route: `POST /v1/guest/share-link` (spec 044 FR-C04) gives a device the token of its own active
+ * stay link so the group can open it, under SEC-01's conditions. It never touches locked-field
+ * values, never logs, and never returns a confirmation code to a guest.
  */
 export interface StaySecrets {
   token: string;

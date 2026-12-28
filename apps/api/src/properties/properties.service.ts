@@ -498,7 +498,7 @@ export class PropertiesService {
    * house grid and «Guía sin terminar» read follows a fact change. Facts are read live by guests
    * and are not in the snapshot, so «Cambios sin publicar» stays as it was.
    */
-  private async refreshGuideScore(workspaceId: string, propertyId: string): Promise<void> {
+  async refreshGuideScore(workspaceId: string, propertyId: string): Promise<void> {
     const [row] = await this.requestDb
       .current()
       .select({ id: guide.id })

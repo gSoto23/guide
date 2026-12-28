@@ -14,11 +14,14 @@ export function RecommendationForm({
   initialTip,
   onSave,
   onCancel,
+  saveClass = "button button-primary",
 }: {
   initial?: Recommendation | null;
   initialTip?: string;
   onSave: (recommendation: Recommendation, tip: string) => Promise<void>;
   onCancel: () => void;
+  /** The save button's style: secondary while the guide editor's «Publicar» is filled (spec 035 FR-001). */
+  saveClass?: string;
 }) {
   const t = useTranslations("guide.recommendation");
   const review = useTranslations("guide.review");
@@ -138,11 +141,7 @@ export function RecommendationForm({
         {t("personalTip")}
       </label>
       <div className="actions">
-        <button
-          type="submit"
-          className="button button-primary"
-          disabled={!benefit || !name.trim() || saving}
-        >
+        <button type="submit" className={saveClass} disabled={!benefit || !name.trim() || saving}>
           {t("save")}
         </button>
         <button type="button" className="button button-secondary" onClick={onCancel}>

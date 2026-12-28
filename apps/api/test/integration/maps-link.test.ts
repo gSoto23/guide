@@ -104,6 +104,26 @@ describe("POST /maps/link", () => {
     expect(resolve).not.toHaveBeenCalled();
   });
 
+  it("answers link_without_point for a Google link that names a place but no point, with one request at most (spec 044 FR-B05)", async () => {
+    resolve.mockClear();
+    for (const target of [
+      "https://www.google.com/maps/place/Casa+Brisa/data=!4m2!3m1!1s0x8f9e:0x1a2b",
+      "https://maps.google.com/?q=Casa+Brisa&ftid=0x8f9e:0x1a2b",
+    ]) {
+      resolve.mockResolvedValueOnce(target);
+      const shared = await read("https://maps.app.goo.gl/PlaceOnly1");
+      expect(shared.statusCode, target).toBe(422);
+      expect(shared.json()).toMatchObject({ code: "link_without_point" });
+    }
+    // One manual redirect per paste, never a second one.
+    expect(resolve).toHaveBeenCalledTimes(2);
+    resolve.mockClear();
+    const direct = await read("https://www.google.com/maps/place/Casa+Brisa");
+    expect(direct.statusCode).toBe(422);
+    expect(direct.json()).toMatchObject({ code: "link_without_point" });
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
   it("needs a signed-in member", async () => {
     const response = await read("9.9, -84.1", "");
     expect(response.statusCode).toBe(401);

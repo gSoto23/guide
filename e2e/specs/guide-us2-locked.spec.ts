@@ -59,10 +59,11 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   await owner.getByRole("menuitem", { name: /^Datos protegidos/ }).click();
   await expect(owner.getByRole("heading", { name: "Campos protegidos" })).toBeVisible();
   await owner.getByRole("button", { name: "Agregar campo protegido" }).click();
-  await owner.getByLabel("Tipo").selectOption("lockbox_code");
-  await owner.getByLabel("Nombre").fill("Caja de llaves");
-  await expect(owner.getByLabel("Clave", { exact: true })).toHaveAttribute("type", "password");
-  await owner.getByLabel("Clave", { exact: true }).fill(LOCKBOX);
+  // Spec 044 FR-B02: the kind is one choice and the value's label follows it; no name field.
+  await owner.getByRole("radio", { name: "Caja de llaves" }).check();
+  const lockboxValue = owner.getByLabel("Código de la caja de llaves", { exact: true });
+  await expect(lockboxValue).toHaveAttribute("type", "password");
+  await lockboxValue.fill(LOCKBOX);
   await owner.getByRole("button", { name: "Guardar" }).click();
   const lockbox = owner.getByRole("listitem").filter({ hasText: "Caja de llaves" });
   await expect(lockbox.getByText(/Configurado el/)).toBeVisible();
@@ -74,12 +75,12 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   await expect(lockbox.getByText(/Se oculta en \d+ s/)).toBeVisible();
   await lockbox.getByRole("button", { name: "Ocultar" }).click();
   await expect(owner.getByText(LOCKBOX)).toHaveCount(0);
-  await expect(owner.getByText(/vio «Caja de llaves»/)).toBeVisible();
+  await expect(owner.getByText(/vio «Código de caja de llaves»/)).toBeVisible();
 
   // The Wi-Fi password: public, then locked again (FR-021).
   await owner.getByRole("button", { name: "Agregar campo protegido" }).click();
-  await owner.getByLabel("Tipo").selectOption("wifi_password");
-  await owner.getByLabel("Clave", { exact: true }).fill("palmera-azul");
+  await owner.getByRole("radio", { name: "Wi-Fi" }).check();
+  await owner.getByLabel("Contraseña", { exact: true }).fill("palmera-azul");
   await owner.getByRole("button", { name: "Guardar" }).click();
   const wifi = owner.getByRole("listitem").filter({ hasText: "Contraseña de Wi-Fi" });
   await expect(wifi.getByText(/^Protegido ·/)).toBeVisible();
@@ -100,11 +101,13 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   const editor = owner.getByRole("textbox", { name: "Escribe para tus huéspedes…" });
   await editor.click();
   await editor.pressSequentially("La llave está en la caja: ");
-  await owner.getByLabel("Insertar campo protegido").selectOption({ label: "Caja de llaves" });
-  await expect(editor.locator(".locked-field-chip")).toHaveText("🔒 Caja de llaves");
+  await owner
+    .getByLabel("Insertar campo protegido")
+    .selectOption({ label: "Código de caja de llaves" });
+  await expect(editor.locator(".locked-field-chip")).toHaveText("🔒 Código de caja de llaves");
   await expect(owner.getByText("Guardando…")).toHaveCount(0, { timeout: 10_000 });
   await owner.reload();
-  await expect(owner.locator(".locked-field-chip")).toHaveText("🔒 Caja de llaves");
+  await expect(owner.locator(".locked-field-chip")).toHaveText("🔒 Código de caja de llaves");
 
   // A code typed as text is caught and moved into a new locked field (FR-023).
   await owner.goto(guideUrl);

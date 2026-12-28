@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  dayCount,
   flagOverlaps,
   isUpcoming,
   markDuplicates,
   planFeedRefresh,
+  stayPhase,
   todayIn,
   type FeedStay,
   type VisibleStay,
@@ -438,5 +440,45 @@ describe("feed references (feature 018 FR-017)", () => {
     expect(updated.update).toEqual([
       expect.objectContaining({ id: "s1", bookingReference: "HMAAAA1111" }),
     ]);
+  });
+});
+
+describe("stayPhase (spec 044 FR-A01)", () => {
+  const stay = { status: "active", checkInDate: "2027-01-12", checkoutDate: "2027-01-15" };
+
+  it("names each day of a stay, counting days between the house's dates", () => {
+    expect(stayPhase(stay, "2027-01-05")).toEqual({ kind: "arrives", days: 7 });
+    expect(stayPhase(stay, "2027-01-11")).toEqual({ kind: "arrives", days: 1 });
+    expect(stayPhase(stay, "2027-01-12")).toEqual({ kind: "arrivesToday" });
+    expect(stayPhase(stay, "2027-01-13")).toEqual({ kind: "inHouse", days: 2 });
+    expect(stayPhase(stay, "2027-01-14")).toEqual({ kind: "inHouse", days: 1 });
+    expect(stayPhase(stay, "2027-01-15")).toEqual({ kind: "leavesToday" });
+    expect(stayPhase(stay, "2027-01-16")).toEqual({ kind: "ended", on: "2027-01-15" });
+    expect(stayPhase({ ...stay, status: "cancelled" }, "2027-01-13")).toEqual({
+      kind: "cancelled",
+    });
+  });
+
+  it("turns at the house's midnight, not the viewer's", () => {
+    // 05:30 UTC on the 12th is still the 11th in Costa Rica (UTC−6) and already the 12th in Madrid.
+    const now = new Date("2027-01-12T05:30:00Z");
+    expect(stayPhase(stay, todayIn("America/Costa_Rica", now))).toEqual({
+      kind: "arrives",
+      days: 1,
+    });
+    expect(stayPhase(stay, todayIn("Europe/Madrid", now))).toEqual({ kind: "arrivesToday" });
+    // 23:59 in Costa Rica on checkout day is still «Sale hoy»; a minute later it ended.
+    expect(
+      stayPhase(stay, todayIn("America/Costa_Rica", new Date("2027-01-16T05:59:00Z"))),
+    ).toEqual({ kind: "leavesToday" });
+    expect(
+      stayPhase(stay, todayIn("America/Costa_Rica", new Date("2027-01-16T06:00:00Z"))),
+    ).toEqual({ kind: "ended", on: "2027-01-15" });
+  });
+
+  it("counts nights across a month and a year", () => {
+    expect(dayCount("2026-12-21", "2026-12-31")).toBe(10);
+    expect(dayCount("2026-12-30", "2027-01-02")).toBe(3);
+    expect(dayCount("2028-02-28", "2028-03-01")).toBe(2);
   });
 });

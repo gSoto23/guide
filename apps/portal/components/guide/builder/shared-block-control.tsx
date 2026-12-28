@@ -10,6 +10,7 @@ import type {
   SectionWriteResult,
   SharedBlockProperties,
 } from "@guidesk/contracts";
+import { formButtonClass } from "@/lib/guide/publish";
 import { problemNumber, problemOf, problemString } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { FIXED_KIND } from "./block-list";
@@ -231,7 +232,7 @@ export function SharedBlockControl({
             </label>
           </fieldset>
           <p className="actions">
-            <button type="submit" className="button button-primary" disabled={busy || !houses}>
+            <button type="submit" className={formButtonClass(view)} disabled={busy || !houses}>
               {shared ? t("saveHouses") : t("share")}
             </button>
             <button

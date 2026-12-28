@@ -389,6 +389,7 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
         <MapPicker
           id="facts-pin"
           legend={t("pin")}
+          place="house"
           required
           value={value.pin}
           // The latest values: a link or a location arrives after a wait, and spreading the values

@@ -1,15 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { LockedFieldView, RevealedValue, RevealHistory } from "@guidesk/contracts";
-import { LOCKED_FIELD_KINDS } from "@/lib/guide/values";
 import { problemOf } from "@/lib/properties-api";
 import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
 import { formatMoment } from "@/lib/plan";
 import { useConfirm } from "@/components/confirm-dialog";
+import {
+  ALL_CODE_KINDS,
+  CodeKindChoice,
+  SecretInput,
+  SLOT_KINDS,
+  type CodeKind,
+} from "./code-kind";
 
 type ManagedField = Extract<LockedFieldView, { isSet: boolean }>;
 
@@ -23,55 +29,6 @@ function isManaged(field: LockedFieldView): field is ManagedField {
  * published guide uses the field (FR-024), and the reveal history. Agents see only that fields
  * exist (FR-063).
  */
-/**
- * A code or password typed hidden, with a button to check what was typed (feature 021 FR-009).
- * It never reveals a saved value: that still needs the identity check.
- */
-function SecretInput({
-  id,
-  name,
-  value,
-  onChange,
-  required = false,
-}: {
-  id: string;
-  name?: string;
-  value?: string;
-  onChange?: (value: string) => void;
-  required?: boolean;
-}) {
-  const t = useTranslations("guide.locked");
-  const [visible, setVisible] = useState(false);
-  return (
-    <span className="code-input">
-      <input
-        id={id}
-        name={name}
-        type={visible ? "text" : "password"}
-        autoComplete="off"
-        spellCheck={false}
-        maxLength={200}
-        required={required}
-        {...(onChange
-          ? {
-              value: value ?? "",
-              onChange: (event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value),
-            }
-          : {})}
-      />
-      <button
-        type="button"
-        className="button button-secondary"
-        aria-pressed={visible}
-        aria-controls={id}
-        onClick={() => setVisible(!visible)}
-      >
-        {visible ? t("hide") : t("show")}
-      </button>
-    </span>
-  );
-}
-
 export function LockedFields({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("guide.locked");
   const guide = useTranslations("guide");
@@ -86,7 +43,8 @@ export function LockedFields({ locale, propertyId }: { locale: string; propertyI
   );
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [kind, setKind] = useState<(typeof LOCKED_FIELD_KINDS)[number]>("door_code");
+  const [kind, setKind] = useState<CodeKind>("lockbox_code");
+  /** «¿Para qué es?»: the label of an «Otro» code; other kinds take the guide's own name. */
   const [label, setLabel] = useState("");
   const [value, setValue] = useState("");
   const [changing, setChanging] = useState<string | null>(null);
@@ -137,7 +95,11 @@ export function LockedFields({ locale, propertyId }: { locale: string; propertyI
       const created = await run(() =>
         workspace.api.post<LockedFieldView>(
           base,
-          { kind, ...(label.trim() ? { label: label.trim() } : {}), ...(value ? { value } : {}) },
+          {
+            kind,
+            ...(kind === "other" && label.trim() ? { label: label.trim() } : {}),
+            ...(value ? { value } : {}),
+          },
           { idempotent: true },
         ),
       );
@@ -246,6 +208,23 @@ export function LockedFields({ locale, propertyId }: { locale: string; propertyI
                     ? t("set", { date: dateOf(field.valueSetAt) })
                     : t("notSet")}
                 </p>
+                {field.isSet && !field.guestsSee ? (
+                  <p>
+                    <span className="badge badge-waiting">{t("guestsDontSee")}</span>{" "}
+                    <span className="muted">
+                      {field.draftNames
+                        ? t("guestsAfterPublish")
+                        : SLOT_KINDS.has(field.kind as CodeKind)
+                          ? t.rich("guestsUseInArrival", {
+                              // A full page load: the house page's pin picker has its own policy.
+                              link: (chunks) => (
+                                <a href={`/${locale}/properties/${propertyId}/details`}>{chunks}</a>
+                              ),
+                            })
+                          : t("guestsAddToGuide")}
+                    </span>
+                  </p>
+                ) : null}
                 {revealed?.id === field.id ? (
                   <p>
                     <code aria-live="polite">{revealed.value}</code>{" "}
@@ -267,7 +246,7 @@ export function LockedFields({ locale, propertyId }: { locale: string; propertyI
                       void change(field, input.value);
                     }}
                   >
-                    <label htmlFor={`value-${field.id}`}>{t("value")}</label>
+                    <label htmlFor={`value-${field.id}`}>{guide(`codeField.${field.kind}`)}</label>
                     <SecretInput id={`value-${field.id}`} name="value" required />
                     <button type="submit" className="button button-primary">
                       {t("save")}
@@ -320,26 +299,25 @@ export function LockedFields({ locale, propertyId }: { locale: string; propertyI
       {workspace.canManage &&
         (adding ? (
           <form className="card" onSubmit={add}>
-            <label htmlFor="locked-kind">{t("kind")}</label>
-            <select
-              id="locked-kind"
+            <CodeKindChoice
+              name="locked-kind"
+              kinds={ALL_CODE_KINDS}
               value={kind}
-              onChange={(event) => setKind(event.target.value as typeof kind)}
-            >
-              {LOCKED_FIELD_KINDS.map((option) => (
-                <option key={option} value={option}>
-                  {guide(`lockedKinds.${option}`)}
-                </option>
-              ))}
-            </select>
-            <label htmlFor="locked-label">{t("label")}</label>
-            <input
-              id="locked-label"
-              value={label}
-              maxLength={80}
-              onChange={(event) => setLabel(event.target.value)}
+              onChange={setKind}
             />
-            <label htmlFor="locked-value">{t("value")}</label>
+            {kind === "other" ? (
+              <>
+                <label htmlFor="locked-label">{guide("codeOtherWhat")}</label>
+                <input
+                  id="locked-label"
+                  value={label}
+                  maxLength={80}
+                  required
+                  onChange={(event) => setLabel(event.target.value)}
+                />
+              </>
+            ) : null}
+            <label htmlFor="locked-value">{guide(`codeField.${kind}`)}</label>
             <SecretInput id="locked-value" value={value} onChange={setValue} />
             <div className="actions">
               <button type="submit" className="button button-primary">

@@ -921,11 +921,21 @@ function wireSheets(): void {
 function openSheet(sheet: HTMLDialogElement): void {
   sheet.dataset.opened = "";
   if (navigator.onLine) {
-    sheet.querySelectorAll<HTMLIFrameElement>("iframe[data-src]:not([src])").forEach((frame) => {
-      frame.setAttribute("src", frame.dataset.src ?? "");
-    });
+    sheet.querySelectorAll<HTMLIFrameElement>("iframe[data-src]:not([src])").forEach(loadFrame);
   }
   showSheet(sheet);
+}
+
+/**
+ * Spec 044 FR-E01: Safari loads an address set on a frame already in the page with the page's
+ * referrer policy (`no-referrer`), not the frame's own, and Google's embed refuses a request with
+ * no referrer. A copy that has its address and `referrerpolicy` before it enters the page is
+ * loaded with its own policy, so the frame is replaced, never given an address in place.
+ */
+function loadFrame(frame: HTMLIFrameElement): void {
+  const copy = frame.cloneNode(false) as HTMLIFrameElement;
+  copy.setAttribute("src", frame.dataset.src ?? "");
+  frame.replaceWith(copy);
 }
 
 /**
@@ -984,24 +994,104 @@ function wireSheet(sheet: HTMLDialogElement): void {
   });
 }
 
+// Share with the group (spec 044 Part C) -------------------------------------------------------------
+
+/**
+ * Beneficios' «Compartir» shares the title's line (spec 044, image 5, option A), and the title never
+ * takes two lines for it. The device's own font decides the widths, so the page measures: the button
+ * first drops its word (its name stays «Compartir con tu grupo»), then the title one size, then 2 px
+ * at a time down to 24 px for wider fonts (CI's Linux font is about a fifth wider than a phone's).
+ */
+function fitHead(line: HTMLElement): void {
+  const title = line.querySelector<HTMLElement>(".title");
+  if (!title) return;
+  title.style.fontSize = "";
+  const fits = () => title.offsetHeight <= parseFloat(getComputedStyle(title).lineHeight) * 1.5;
+  for (const fit of ["", "icon", "tight"]) {
+    if (fit) line.dataset.fit = fit;
+    else delete line.dataset.fit;
+    if (fits()) return;
+  }
+  for (let rem = 1.75; rem >= 1.5 && !fits(); rem -= 0.125) title.style.fontSize = `${rem}rem`;
+}
+
+/**
+ * The row shows while the phone is online and the page isn't a saved copy (FR-C06). The sheet asks
+ * for the session's own stay link as it opens, so a tap on «Compartir» is still the guest's gesture
+ * for the share dialog (FR-C02). The link stays in this closure while the sheet is open: never in
+ * storage, the page or the worker's copies.
+ */
+
+function wireShare(): void {
+  const open = document.querySelector<HTMLButtonElement>("button[data-share-open]");
+  const sheet = document.getElementById("share-sheet");
+  if (!open || !(sheet instanceof HTMLDialogElement) || typeof sheet.showModal !== "function")
+    return;
+  const send = sheet.querySelector<HTMLButtonElement>("[data-share-send]");
+  const copyLink = sheet.querySelector<HTMLButtonElement>("[data-share-copy]");
+  const status = sheet.querySelector<HTMLElement>("[data-share-status]");
+  const words = sheet.querySelector<HTMLElement>("[data-share-title]");
+  if (!send || !copyLink || !status || !words) return;
+  const line = open.closest<HTMLElement>(".page-head-line");
+  const show = () => {
+    open.hidden = !navigator.onLine || Boolean(root.dataset.offlineAt);
+    if (line) fitHead(line);
+  };
+  show();
+  window.addEventListener("online", show);
+  window.addEventListener("offline", show);
+  if (line) window.addEventListener("resize", () => fitHead(line));
+  send.hidden = typeof navigator.share !== "function";
+  copyLink.hidden = !navigator.clipboard;
+  let url = "";
+  const ready = (on: boolean) => (send.disabled = copyLink.disabled = !on);
+  open.addEventListener("click", () => {
+    url = "";
+    ready(false);
+    status.textContent = "";
+    showSheet(sheet);
+    void api("share-link", { publicId })
+      .then(async (response) => {
+        if (!response.ok) {
+          status.textContent = text(response.status === 404 ? "share.gone" : "share.error");
+          return;
+        }
+        url = ((await response.json()) as { url: string }).url;
+        ready(sheet.open);
+      })
+      .catch(() => (status.textContent = text("share.error")));
+  });
+  sheet.addEventListener("close", () => {
+    url = "";
+    ready(false);
+  });
+  send.addEventListener("click", () => {
+    const { shareTitle: title, shareText } = words.dataset;
+    void navigator.share({ title, text: shareText, url }).catch(() => undefined);
+  });
+  copyLink.addEventListener("click", () => {
+    void navigator.clipboard.writeText(url).then(() => (status.textContent = text("share.copied")));
+  });
+}
+
 // Map frame (spec 026 FR-006) ------------------------------------------------------------------------
 
 /**
  * Offline, the frame keeps its address as `data-src`, so the placeholder under it shows the address
  * instead of the browser's error page; a saved copy already comes that way (sw-rules). Back online,
- * the frame loads.
+ * the frame loads, as a fresh copy (FR-E01), so the frames are looked up again each time.
  */
 function wireMap(): void {
-  const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>(".map-box iframe"));
-  if (frames.length === 0) return;
+  const frames = () => document.querySelectorAll<HTMLIFrameElement>(".map-box iframe");
+  if (frames().length === 0) return;
   const set = (online: boolean) => {
-    for (const frame of frames) {
+    for (const frame of frames()) {
       if (frame.closest("dialog.sheet:not([data-opened])")) continue;
       const src = frame.getAttribute("src") ?? frame.dataset.src;
       if (!src) continue;
       frame.dataset.src = src;
       if (!online) frame.removeAttribute("src");
-      else if (!frame.hasAttribute("src")) frame.setAttribute("src", src);
+      else if (!frame.hasAttribute("src")) loadFrame(frame);
     }
   };
   // A saved copy the worker serves while the phone is online (the network took over 4 s) comes
@@ -1079,6 +1169,7 @@ function start(): void {
   };
   const opening = openReservation({ publicId, lang, text, api, onHouse: settled });
   wireSheets();
+  wireShare();
   wireAsk();
   wireGallery();
   wireLanguageMenu();
