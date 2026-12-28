@@ -39,7 +39,7 @@ describe("the business access email", () => {
       role: "cashier",
       signInUrl: "https://portal.example.test/en/provider/sign-in",
     });
-    expect(english.subject).toBe("You can now sign in to the Soda La Ceiba panel");
+    expect(english.subject).toBe("You can now sign in to Soda La Ceiba's panel");
     expect(english.text).toContain("You were added with the Cashier role.");
     expect(english.text).toContain("Open the panel");
   });

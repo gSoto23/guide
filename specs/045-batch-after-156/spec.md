@@ -32,6 +32,13 @@ access email's design («Sí, así») and three technical follow-ups left after 
   the Check-in row and sheet, the code's «Disponible desde», an extra's requested day, the Benefits
   code's last day in every line that names it, the ended-stay notice, and the booking form and the
   guest's bookings. A date in the current year reads as before (founder, 2026-12-28).
+- Q: The texts the design doesn't give? → A: After «Reenviar correo», «Le enviamos el correo de
+  nuevo a {email}.» ("We emailed {email} again."); an access that stopped being pending, «Este
+  acceso ya no está pendiente.» ("This access is no longer pending."), and too many resends use the
+  existing rate-limit text; the Dueño line, «Te agregaron con el rol de **Dueño**. Puedes ver todo
+  el panel del comercio.»; English translated from the design, with the subject "You can now sign
+  in to {business}'s panel" (one rule for every name) and the card's help line "We email them a way
+  in, with Google or a code. No password." (coordinator, 2026-12-28, within the approved design).
 
 ## User Scenarios & Testing *(mandatory)*
 

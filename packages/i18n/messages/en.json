@@ -3211,7 +3211,7 @@
     },
     "accesses": {
       "title": "Who signs in to the panel",
-      "help": "We email them the way in, with Google or a code. No password.",
+      "help": "We email them a way in, with Google or a code. No password.",
       "none": "No accesses yet.",
       "pending": "Pending",
       "blocked": "Blocked",

@@ -23,7 +23,7 @@ const copy = {
     ignore: "Si no esperabas este correo, puedes ignorarlo.",
   },
   en: {
-    heading: (business: string) => `You can now sign in to the ${business} panel`,
+    heading: (business: string) => `You can now sign in to ${business}'s panel`,
     role: { owner: "Owner", cashier: "Cashier" },
     before: "You were added with the ",
     after: " role.",

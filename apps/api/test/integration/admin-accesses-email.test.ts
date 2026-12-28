@@ -78,7 +78,7 @@ describe("the business access email (spec 045)", () => {
     const shape = ({ id: _id, email: _email, ...rest }: BusinessAccessAdded) => rest;
     expect(shape(withAccount)).toEqual(shape(without));
     const [english] = await mails(known);
-    expect(english!.subject).toBe("You can now sign in to the Tours Arenal panel");
+    expect(english!.subject).toBe("You can now sign in to Tours Arenal's panel");
     expect(english!.text).toContain("You can see the whole business panel.");
     expect(english!.html).toContain(`href="${PORTAL_URL}/en/provider/sign-in"`);
     const [spanish] = await mails(unknown);
