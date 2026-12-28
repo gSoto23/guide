@@ -170,7 +170,7 @@ export function AccountHouseSheetView({
           {sheet.guideUrl ? (
             <>
               <a
-                className={`button ${actions ? "button-secondary" : ""} house-sheet-guide`}
+                className={`button ${actions ? "button-secondary" : "button-primary"} house-sheet-guide`}
                 href={`${sheet.guideUrl}${NO_COUNT_FRAGMENT}`}
                 target="_blank"
                 rel="noopener noreferrer"

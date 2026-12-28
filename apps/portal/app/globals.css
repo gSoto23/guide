@@ -7941,6 +7941,12 @@ p.offer-pays.muted {
   list-style: none;
 }
 
+/* As drawn: a rule between rows, none under the section's title. */
+.account-houses > .account-line:first-of-type,
+.account-team-list > .account-line:first-child {
+  border-top: 0;
+}
+
 .account-team-avatar {
   flex: none;
   display: grid;
