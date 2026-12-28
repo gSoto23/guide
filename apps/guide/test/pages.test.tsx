@@ -1,5 +1,5 @@
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GuestGuide } from "@guidesk/contracts";
 import { fixtureGuide } from "../src/fixtures/guide.js";
 import { ArrivalPage, EmergencyPage, SectionPage, HomePage } from "../src/pages/guide-pages.js";
@@ -34,6 +34,19 @@ const arrivalBlock = (html: string) =>
 const base = fixtureGuide(FIXTURE_PUBLIC_ID, "es")!;
 
 describe("guide pages", () => {
+  it("hands the script the ended-stay notice with its {date}, like its other dated texts (spec 045 FR-E02)", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const html = render(base);
+      expect(html).toContain(
+        '"notice.benefitsOnly":"Tu estadía ya terminó. Tus descuentos siguen activos hasta el {date}."',
+      );
+      expect(errors).not.toHaveBeenCalled();
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
   it("shows a block's photo under its title on the block page (spec 032b R2)", () => {
     const wifi = base.sections.find((section) => section.kind === "wifi")!;
     const photo = {
