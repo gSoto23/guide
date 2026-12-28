@@ -16,6 +16,7 @@ export * from "./plans/notices.js";
 export * from "./billing/declined.js";
 export * from "./billing/notice.js";
 export * from "./billing/receipt.js";
+export * from "./network/access-invitation.js";
 export * from "./network/clarification.js";
 export * from "./network/payouts.js";
 export * from "./network/staff-change.js";

@@ -218,6 +218,8 @@ export type MissingBusinessItem = "pin" | "offer" | "photo";
 export interface AdminMe {
   name: string;
   email: string;
+  /** Spec 045 FR-C01: whether the account belongs to a workspace, as `/me`'s memberships say. */
+  hasWorkspace: boolean;
 }
 
 /** Spec 039 «Usuarios»: one Guidesk administrator. Who added them is known for invited ones. */
@@ -319,6 +321,11 @@ export interface BusinessAccess {
   activatedAt: string | null;
   lastSeenAt: string | null;
   blocked: boolean;
+}
+
+/** The add's answer (spec 045 FR-D04): whether the access email was queued. */
+export interface BusinessAccessAdded extends BusinessAccess {
+  emailSent: boolean;
 }
 
 export interface BusinessHistoryEntry {

@@ -70,8 +70,9 @@ function NavCount({ count }: { count: number | undefined }) {
 /**
  * The admin frame (spec 027 FR-006, UI plan §4.2; spec 039 drawings 01 and 12): the host shell's
  * sidebar and bottom bar with the admin menu in its groups and the counts of what waits, the logo
- * with a neutral «Admin» pill, the link back to the host portal and the staff member at the foot,
- * and no workspace switcher. The phone bar shows three destinations and «Más» with the other four
+ * with a neutral «Admin» pill, the link back to the host portal (only for an account with a
+ * workspace, spec 045 FR-C02: without one it led back here) and the staff member at the foot, and no
+ * workspace switcher. The phone bar shows three destinations and «Más» with the other four
  * (spec 033 FR-029), the link back and «Cerrar sesión».
  */
 export function AdminFrame({
@@ -121,10 +122,12 @@ export function AdminFrame({
             </div>
           ))}
           <div className="side-foot">
-            <Link href={href("/start")} className="side-item admin-back">
-              <Icon data={house} size={20} />
-              <span>{t("hostPortal")}</span>
-            </Link>
+            {me.hasWorkspace ? (
+              <Link href={href("/start")} className="side-item admin-back">
+                <Icon data={house} size={20} />
+                <span>{t("hostPortal")}</span>
+              </Link>
+            ) : null}
             <div className="side-account">
               <Avatar name={me.name} email={me.email} />
               <span>
@@ -176,12 +179,14 @@ export function AdminFrame({
                 </NavLink>
               </li>
             ))}
-            <li>
-              <Link href={href("/start")} className="more-item admin-back">
-                <Icon data={house} size={22} />
-                <span>{t("hostPortal")}</span>
-              </Link>
-            </li>
+            {me.hasWorkspace ? (
+              <li>
+                <Link href={href("/start")} className="more-item admin-back">
+                  <Icon data={house} size={22} />
+                  <span>{t("hostPortal")}</span>
+                </Link>
+              </li>
+            ) : null}
             {/* Spec 035 FR-019: staff sign out from the phone too. */}
             <li>
               <SignOutButton locale={locale} className="more-item more-item-button" />

@@ -5,6 +5,7 @@ import {
   accessRoleChangeSchema,
   offerInputSchema,
   type BusinessAccess,
+  type BusinessAccessAdded,
   type OfferInput,
   type OfferVersion,
 } from "@guidesk/contracts";
@@ -58,8 +59,20 @@ export class BusinessPartsController {
     @IdParam("businessId") businessId: string,
     @Body(new ZodValidationPipe(accessInputSchema))
     body: { email: string; role: BusinessAccessRole },
-  ): Promise<BusinessAccess> {
+  ): Promise<BusinessAccessAdded> {
     return this.accesses.add(staffCaller(request), businessId, body);
+  }
+
+  /** «Reenviar correo» (spec 045 FR-D05): the access email again, while the access is pending. */
+  @Post("accesses/:accessId/resend")
+  @AdminStepUp()
+  @HttpCode(204)
+  async resendAccessEmail(
+    @Req() request: FastifyRequest,
+    @IdParam("businessId") businessId: string,
+    @IdParam("accessId") accessId: string,
+  ): Promise<void> {
+    await this.accesses.resend(staffCaller(request), businessId, accessId);
   }
 
   @Patch("accesses/:accessId")

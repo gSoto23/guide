@@ -22,14 +22,14 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
 
 - **En computadora (desde 1024 px):** el menú está a la izquierda. Arriba, «Resumen». Debajo, tres grupos: «Red» (Comercios, Souvenirs y Compras), «Dinero» (Cobros y Pagos) y «Personas» (Cuentas y Usuarios).
 - **Números en el menú:** al lado de Compras, Cobros y Cuentas sale cuántas cosas esperan. Si no espera nada, no sale número.
-- **Pie del menú:** «Portal de anfitrión», tu nombre con «Equipo Guidesk · Admin Guidesk» y «Cerrar sesión». El pie siempre se ve, aunque la ventana sea baja. El menú de arriba se desliza por debajo del pie y se desvanece.
-- **En el teléfono:** la barra de abajo tiene Resumen, Comercios, Compras (con su número) y «Más». «Más» abre Souvenirs, Cobros, Pagos, Cuentas, Usuarios, «Portal de anfitrión» y «Cerrar sesión».
+- **Pie del menú:** «Portal de anfitrión» (solo si tu cuenta tiene un espacio de trabajo), tu nombre con «Equipo Guidesk · Admin Guidesk» y «Cerrar sesión». El pie siempre se ve, aunque la ventana sea baja. El menú de arriba se desliza por debajo del pie y se desvanece.
+- **En el teléfono:** la barra de abajo tiene Resumen, Comercios, Compras (con su número) y «Más». «Más» abre Souvenirs, Cobros, Pagos, Cuentas, Usuarios, «Portal de anfitrión» (solo con espacio de trabajo) y «Cerrar sesión».
 - Qué probar:
   - Pon la ventana de la computadora en 1280 × 640 → «Cerrar sesión» se sigue viendo abajo y el menú se desliza.
   - Pon el navegador al 200 % → «Más» abre una lista que se desliza, con «Cerrar sesión» al final.
   - Revisa una compra en Compras y cambia de página → el número de Compras en el menú baja.
   - Toca «Cerrar sesión» → sales del portal.
-- Cuidado: si tu cuenta no tiene espacio de trabajo, «Portal de anfitrión» te trae de vuelta a Resumen.
+  - Entra con una cuenta de staff sin espacio de trabajo (una persona que invitaste en «Usuarios») → no sale «Portal de anfitrión», ni en el pie ni en «Más».
 
 ![El menú del portal y su pie, con «Cerrar sesión»](../img/staff-pie-d.jpg)
 ![En el teléfono, «Más»](../img/staff-mas-m.jpg)
@@ -118,7 +118,7 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - «Fotos» dice «N de 6». Para cambiarlas, toca «Agregar o quitar»: salen «Agregar foto», «Antes», «Después» y «Quitar». «Listo» cierra.
   - «Datos del comercio» muestra dirección, redes y reservas. Con reservas apagadas dice «Reservas por WhatsApp apagadas» y que se encienden en «Editar», con el número del comercio.
   - A la derecha: ventas y comisión del mes, el último estado de cuenta y «Ver compras».
-  - «Quién entra al panel»: «Agregar persona» → correo y rol (Dueño o Caja) → «Agregar acceso» (pide passkey). Cada persona tiene su menú «…» para cambiar el rol o «Quitar» (pide passkey).
+  - «Quién entra al panel»: «Agregar persona» → correo y rol (Dueño o Caja) → «Agregar acceso» (pide passkey). Guidesk le manda a esa persona un correo con el botón «Entrar al panel». Cada persona tiene su menú «…» para cambiar el rol o «Quitar» (pide passkey). Mientras está «Pendiente», el menú empieza con «Reenviar correo».
   - «Historial» muestra los tres cambios más recientes. «Ver todo» muestra el resto.
 - Datos que muestra y de dónde vienen:
   - Datos, fotos, oferta y accesos → lo escribe staff
@@ -132,10 +132,11 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - Abre «Volcán Aventura» → «Falta la oferta» y «Sin oferta todavía. Sin oferta, el comercio no aparece en las guías.»
   - Abre «Bosque Nuboso Tours» → el aviso dice «Aviso: No registró 3 compras».
   - En «Cambiar oferta», pon comisiones que sumen más de 50 % → «Las dos comisiones juntas no pueden pasar de 50 %.»
-  - Agrega un acceso con un correo tuyo de prueba → sale «Pendiente»; cuando esa persona entra al panel, dice «Activo».
+  - Agrega un acceso con un correo tuyo de prueba → sale «Acceso agregado. Le enviamos un correo a …» y «Pendiente». Al correo llega «Ya puedes entrar al panel de …» con el rol y el botón «Entrar al panel». Cuando esa persona entra al panel, dice «Activo».
+  - En el «…» de un acceso «Pendiente», toca «Reenviar correo» → «Le enviamos el correo de nuevo a …» y llega otro correo igual. Un acceso «Activo» no tiene esa opción.
   - Agrega el mismo correo otra vez → «Ese correo ya tiene acceso a este comercio.»
   - Toca «Ver compras» → abre Compras con las compras de ese comercio.
-- Cuidado: «Sacar de la red» quita el comercio de las guías y bloquea sus accesos. Quitar una foto y cambiar un rol son inmediatos. Guidesk no manda correos desde esta página: avísale tú a la persona que agregaste. No cambies «Soda La Ceiba»: con ese comercio se prueba el panel de comercio.
+- Cuidado: «Sacar de la red» quita el comercio de las guías y bloquea sus accesos. Quitar una foto y cambiar un rol son inmediatos. Cambiar un rol o quitar un acceso no manda correo. Un comercio fuera de la red no manda correos. Si a un correo ya le llegaron 5 de estos correos hoy, el acceso se agrega igual pero sale solo «Acceso agregado.». No cambies «Soda La Ceiba»: con ese comercio se prueba el panel de comercio.
 
 ### Souvenirs
 - URL: `/es/admin/souvenirs`

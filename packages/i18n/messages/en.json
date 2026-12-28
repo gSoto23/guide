@@ -2956,7 +2956,8 @@
           "access": {
             "added": "Added an access",
             "role_changed": "Changed an access's role",
-            "removed": "Removed an access"
+            "removed": "Removed an access",
+            "email_resent": "Resent an access's email"
           },
           "souvenir": {
             "created": "Added a souvenir",
@@ -3210,7 +3211,7 @@
     },
     "accesses": {
       "title": "Who signs in to the panel",
-      "help": "They sign in with Google or a code sent to their email. No password.",
+      "help": "We email them the way in, with Google or a code. No password.",
       "none": "No accesses yet.",
       "pending": "Pending",
       "blocked": "Blocked",
@@ -3225,6 +3226,9 @@
       "roleLine": "{role} · {help}",
       "moreActions": "More actions for {email}",
       "makeRole": "Make {role}",
+      "resend": "Resend email",
+      "resent": "We emailed {email} again.",
+      "notPending": "This access is no longer pending.",
       "remove": "Remove",
       "removeTitle": "Remove {email}'s access?",
       "removeBody": "They can no longer sign in to this business's panel; their purchases stay recorded. You can add them again later.",
@@ -3237,6 +3241,7 @@
       "invalidEmail": "Enter a valid email.",
       "exists": "That email already has access to this business.",
       "added": "Access added.",
+      "addedEmailed": "Access added. We emailed {email}.",
       "roleChanged": "{email}'s role changed.",
       "removed": "{email}'s access removed.",
       "active": "Active",

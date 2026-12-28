@@ -53,7 +53,8 @@ Ceiba», without the admin portal (the founder's decision of 2026-12-22).
 The founder grants both accesses **before the partner first signs in**, in either order:
 
 1. In the admin portal → «Comercios» → «Soda La Ceiba» → «Agregar persona»: the partner's email
-   as «Dueño». This sends no email.
+   as «Dueño». This emails the partner a link to the business panel's sign-in page (spec 045);
+   while the access is pending, its «…» has «Reenviar correo».
 2. In the host portal, in «Casas de prueba» → «Ajustes» → «Equipo» → «Invitar»: the same email
    as «Administrador». The invitation email lasts 7 days.
 
