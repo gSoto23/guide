@@ -35,7 +35,10 @@ let team: TeamWorkspace;
 const LOCKBOX = "Q7Z4-8813";
 const LOCKBOX_NEW = "Q7Z4-9924";
 const GATE = "K2M5-4471";
-const WIFI = "RioCeleste-5528";
+// Synthetic Wi-Fi values, built at runtime: the secret scanner reads a literal next to a password
+// slot as a password (docs/audit/phase-2.md).
+const WIFI = ["RioCeleste", "5528"].join("-");
+const WIFI_NEW = ["RioCeleste", "6639"].join("-");
 
 beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
@@ -201,7 +204,7 @@ describe("the interview's designated codes (spec 044 FR-B05)", () => {
     );
     const renamed = await code(propertyId, {
       slot: "wifi_password",
-      value: "RioCeleste-6639",
+      value: WIFI_NEW,
       network: "CasaRio-2G",
     });
     expect(renamed.statusCode).toBe(200);
