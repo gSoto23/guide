@@ -29,18 +29,18 @@ and the coordinator's answers to Q1–Q4; its tasks may change with them.
 - [ ] T013 [US3] Migration `0075_support_access.sql`: `support_access`, `session_assurance.support_entry_at`, `app_support_access_id()`, `app_is_support()`, support policies on the tables the open routes use, `support_guard()` and `support_audit()` triggers; Drizzle schema; `pnpm lint:rls`
 - [ ] T014 [US3] `withRlsContext` sets `app.support_access_id` for a caller with no membership in `packages/db/src/rls.ts`
 - [ ] T015 [US3] `WorkspaceActor`, `can("support", …)` in `packages/domain/src/permissions.ts`; `support` option in `WorkspaceAction`; the guard's support path, `access.support_denied`, `support_access_closed`, staff step-up in `apps/api/src/tenancy/`
-- [ ] T016 [US3] Mark the 68 routes of the spec's table; service branches for support (houses, house data, protected fields, preview, translations, code removal, «Guidesk» as writer)
+- [ ] T016 [US3] Mark the 68 routes of the spec's table; service branches for support (houses, house data, protected fields, preview, translations, code removal, «Guidesk» as writer), and the audit's B1 (Wi-Fi `public: true` without a value), B2 (preview note), B3 (write-only note, warning from the request's values only), B4 (calendar stays from the worker), S2 (no plan or listing text) and S3 (`supportAccessId` on security events)
 - [ ] T017 [US3] `support-access.service.ts` and controller (open with a used-up passkey and a reason, 10 per hour, exit), `/me` `support`, staff removal and `staff:revoke` end accesses; admin actions, target kinds and security event types with their metadata allowlists
 - [ ] T018 [US3] Worker `support-sweep.ts` and the email `packages/emails/src/support/support-changes.tsx` (es, en)
 - [ ] T019 [US3] Admin portal: «Agregar casa», «Editar casa», `support-entry-dialog.tsx`
 - [ ] T020 [US3] Host portal support mode: workspace from `me.support`, banner, menu, not-found for other pages, house page cards, codes «Oculto · Cambiar», staff step-up, time-ended screen
-- [ ] T021 [US3] Integration tests: `support-access`, `support-routes` (walks every registered route), `support-rls`, `support-codes`, `support-guards`, `support-email`
+- [ ] T021 [US3] Integration tests: `support-access`, `support-routes` (walks every registered route), `support-rls`, `support-codes`, `support-guards`, `support-email`, `support-sweep` (S1, planted values)
 - [ ] T022 [US3] Portal unit tests and e2e `e2e/specs/admin-support.spec.ts`
 
 ## Phase 5: Documentation and closing
 
-- [ ] T023 `docs/architecture/security.md` (SEC-15, SEC-16, SEC-27, §5 rows), `docs/adr/0018-staff-support-access.md`
-- [ ] T024 Privacy and terms pages, es and en, marked for the lawyer's review
+- [x] T023 `docs/architecture/security.md` (SEC-15, SEC-16, SEC-27, §3, §5 rows, §6), `docs/architecture/adr/0018-staff-support-access.md`
+- [x] T024 Privacy and terms pages, es and en, marked for the lawyer's review (OQ-35)
 - [x] T025 `docs/qa/manual/60-equipo.md`: «Equipo» and the house sheet
 - [ ] T026 `docs/qa/manual/60-equipo.md` and `docs/qa/README.md`: support access
 - [ ] T027 Local checks (lint, typecheck, unit, integration, knip, prettier), PR, CI, the auditor's review of the exact sha

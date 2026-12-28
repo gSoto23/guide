@@ -35,6 +35,14 @@ build uses real fields only and leaves out a row we don't store.
 - Q: Where does the new rule live? → A: `docs/architecture/security.md` SEC-15, SEC-27 and the §5
   staff row, an ADR (ADR-0018), and the privacy and terms pages in Spanish and English, marked for
   the lawyer's review like the rest.
+- Q: What did the auditor's read of this spec change? → A: (`review-046-spec.md`, 2026-12-28) B1:
+  support cannot make an existing Wi-Fi password public (#70). B2: the preview's stay view hides the
+  check-in note for support, and FR-C21 names the masked columns. B3: support never reads the
+  check-in note, which is write-only like the codes, and its code warning compares only with values
+  sent in the same request (Q4 as changed). B4: a calendar added by support gets its stays from the
+  worker after the commit, never in the request. S1: a route sweep with planted values. S2: support
+  sends no plan and no listing text when creating a house. S3: events that existing code records
+  during support carry the access id and show «Guidesk».
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -206,28 +214,42 @@ query" warning; `packages/guest-ui` tests draw a 31 December date at 19:00 Costa
 - **FR-C12**: In the database, support is not a workspace role: `app.workspace_role` stays empty, so
   no existing policy grants support anything. A separate setting, computed by a security-definer
   function from the access row (staff flag, open, not expired, active workspace, the caller's own
-  user id), gives support its own policies, added only on the tables part C's routes write. Every
-  other table stays closed to support by default.
+  user id), gives support its own policies, added only on the tables part C's routes read and
+  write, and read-only on `workspace` (the plan guard reads it). Every other table stays closed to
+  support by default, `stay` always.
 - **FR-C13**: On those tables, triggers refuse what support may never do even if a route forgot:
   changing a house's plan, status (removal or restore) or workspace; deleting a house or a guide;
-  writing a member, invitation, workspace setting, billing, payout or stay row.
+  writing a member, invitation, workspace setting, billing, payout or stay row. No trigger is put on
+  `service_request`: deleting an extra sets its requests' `extra_id` to null through the foreign key,
+  which reads nothing.
 - **FR-C14**: Services treat support as its own actor, never as owner or admin: `can("support",
   capability)` is true only for `properties.manage`. Every answer that includes extra data for owners
   and admins (stays, codes, reveal history, feed addresses, the TV, settings) leaves it out for
   support.
 - **FR-C15**: Codes: support sees whether a code or the Wi-Fi password is set, never the value, and
   may replace it. The replace route answers with the masked state only. The new and old values never
-  reach the admin log, the app logs, the security log's metadata or the email.
+  reach the admin log, the app logs, the security log's metadata or the email. Support cannot make
+  an existing Wi-Fi password public: `public: true` without a new value in the same request is
+  refused, since it would store the old value in clear (B1). The check-in note is treated like a
+  code (B3): support sees whether it is set, never its text, and may replace it; its `noteHasCode`
+  warning compares the note only with code values sent in the same request, never with stored ones,
+  so the warning cannot be used to guess a code.
 - **FR-C16**: Calendars: support may add a calendar address or replace one without seeing the stored
   address; the feeds list answers what the host also sees (channel, label, status, last sync and the
-  masked hint), never the address. Support cannot remove a calendar.
+  masked hint), never the address. Support cannot remove a calendar. A calendar added by support is
+  saved with no stays; its stays come from the calendar refresh job queued after the commit, as for
+  a changed address (#14), and the answer gives the number of upcoming stays, not their dates (B4).
 - **FR-C17**: New houses take the plan the host's own creation would give (a Free place while one
   is left, else the account's «casas nuevas» plan; none when the account has neither), and the form
-  shows the plan and its price before saving. Support never chooses a plan.
+  shows the plan and its price before saving. Support never chooses a plan: a create request from
+  support with `plan` or with `source: "listing_text"` (which spends AI) is refused (S2).
 - **FR-C18**: Where a row records who wrote it (a guide's «publicado por», a protected field's
   «actualizado por»), a support write keeps the staff user id for the record, and every host view
   shows «Guidesk» for a user who is not a member of the workspace. No host view shows a staff
-  member's name or email.
+  member's name or email. Security events that existing code records during support
+  (`calendar_feed.added` and `.changed`, `restricted_value.*`, protected-field events) carry
+  `supportAccessId` in their metadata, and the owner's security log shows them with «Guidesk» as the
+  actor (S3).
 - **FR-C19**: A step-up on a support route (codes, protected fields, a new house) is met only by a
   staff passkey of the last 10 minutes; in support mode the host portal asks for it with the admin
   passkey step-up, never with an email code.
@@ -238,8 +260,11 @@ query" warning; `packages/guest-ui` tests draw a 31 December date at 19:00 Costa
   (the workspace, the reason, the expiry; how it ended and whether anything changed).
 - **FR-C21**: Every support write is recorded in the admin audit log by a trigger on the table, in
   the write's transaction, as `support.changed` with the table, the row id, and the changed columns'
-  before and after values. Restricted columns are recorded only as `changed`; texts are cut at 1 000
-  characters; a record past the 16 KB limit keeps the changed columns' names only.
+  before and after values. Restricted columns are recorded only as `changed`:
+  `restricted_value.value_ciphertext` and `restricted_value.public_value` (a public Wi-Fi password in
+  clear), `property.check_in_note`, and `calendar_feed.url_ciphertext`; `data_key` rows (wrapped keys
+  the vault writes) are not recorded. Texts are cut at 1 000 characters; a record past the 16 KB
+  limit keeps the changed columns' names only.
 - **FR-C22**: The owner's security log shows the entry (`support.access_opened`, with the reason,
   and the actor as «Guidesk») and the end (`support.access_ended`).
 - **FR-C23**: When an access with changes ends (exit, expiry, replaced or staff removed), the
@@ -326,7 +351,10 @@ guides.
 | Staff deny a change | The admin log keeps the staff id, the access id, the before and after values, append-only (SEC-27) |
 | Staff appear as part of the team | No membership is ever created (FR-C01) |
 | Two accesses at once | Unique index on open rows (FR-C03) |
-| Cost to the host | AI features that spend the host's quota are not on the support list (see the route table) |
+| Cost to the host | AI features started by hand (document reading, the interview, listing text) are not on the support list; automatic follow-ups (a new house's first draft, translations after an edit or a publish) run on the host's AI limit as they do for the host (Q5) |
+| A code guessed through a warning | The check-in note's code warning compares only with values sent in the same request (FR-C15); the note is write-only for support |
+| A visibility change exposes the Wi-Fi password | `public: true` without a new value is refused for support (FR-C15); #99 is closed |
+| Guest stays written under support | A calendar added by support is saved without stays; the worker creates them after the commit; support has no policy on `stay` (FR-C12, FR-C16) |
 
 ### Residual risks (accepted by the founder's decision of 2026-12-28)
 
@@ -350,6 +378,14 @@ guides.
 6. The owner's email goes once per access with changes and never without; no staff email in it,
    only «Guidesk» and the reason.
 7. Removing a house or deleting a guide is refused, at the route and in the database.
+8. A sweep with planted values (S1): the workspace holds a guest name, a booking reference, the door
+   code, the Wi-Fi password, a check-in note with a code, a calendar address, a chat line and a
+   stay-link token; no answer from the open routes contains any of them.
+9. A support `PUT P/house` with `wifi.password: { public: true }` and no value is refused, and
+   `public_value` stays null (B1).
+10. A support note that holds a guessed code gets no `noteHasCode` warning from the stored codes, and
+    the note never comes back (B3).
+11. Adding a calendar as support writes no stay in the request; the refresh job creates them (B4).
 
 ## The route table: what support may call
 
@@ -371,7 +407,7 @@ a spec adds it here.
 | 106 | GET `/properties/limits` | Read | The create form shows the plan the new house gets (FR-C17) |
 | 107 | GET `/properties/start-options` | No | Support starts from the blank form only |
 | 108 | GET `/properties/address-check` | Read | Duplicate warning in the create form |
-| 109 | POST `/properties` | Write | Plan as FR-C17; the house's guide is created with it, and its automatic first draft runs as for the host |
+| 109 | POST `/properties` | Write | Plan as FR-C17, never sent by support; no `source: "listing_text"`; the house's guide is created with it, and its automatic first draft runs as for the host (Q5) |
 | 110 | POST `/properties/confirm` | No | Import flow |
 | 111 | DELETE `P` (also `?dryRun=true`) | No | Removing a house; the trigger also refuses it |
 | 112 | POST `P/restore` | No | Status change; the trigger also refuses it |
@@ -386,8 +422,8 @@ a spec adds it here.
 
 | # | Route | Support | Notes |
 |---|---|---|---|
-| 69 | GET `P/house` | Read | Codes and the Wi-Fi password as set or not set only; the check-in note as Q4 decides |
-| 70 | PUT `P/house` | Write | Codes and the Wi-Fi password write-only, with step-up; a code set to `null` (removal) is refused for support; the answer never carries a value |
+| 69 | GET `P/house` | Read | Codes, the Wi-Fi password and the check-in note as set or not set only (FR-C15, Q4) |
+| 70 | PUT `P/house` | Write | Codes, the Wi-Fi password and the check-in note write-only, with step-up for codes; a code set to `null` (removal) is refused for support; `wifi.password: { public: true }` without a new value is refused (B1); `noteHasCode` compares only with values in the same request (B3); the answer never carries a value |
 | 71 | POST `P/house/code` | No | The interview's code path; support replaces codes through #70 |
 | 72 | POST `P/house/code/saved` | No | Picks a saved field by its value's kind; not needed |
 | 93 | GET `P/guide/locked-fields` | Read | Metadata (`isSet`, `isPublic`, `valueSetAt`); never a value; `updatedBy` as FR-C18 |
@@ -404,7 +440,7 @@ a spec adds it here.
 | # | Route | Support | Notes |
 |---|---|---|---|
 | 11 | GET `P/calendar-feeds` | Read | Channel, label, status, last sync and the masked hint the host also sees; never the address |
-| 12 | POST `P/calendar-feeds` | Write | Paste an address; the answer has the masked hint and upcoming stay dates, no names |
+| 12 | POST `P/calendar-feeds` | Write | Paste an address; saved with no stays, and the refresh job queued after the commit creates them (B4); the answer has the masked hint and the number of upcoming stays, no dates |
 | 13 | POST `P/calendar-feeds/refresh` | Write | |
 | 14 | PATCH `/calendar-feeds/{feedId}` | Write | New label or address; neither address returned |
 | 15 | DELETE `/calendar-feeds/{feedId}` | No | Removes the calendar's stays |
@@ -415,7 +451,7 @@ a spec adds it here.
 
 | # | Route | Support | Notes |
 |---|---|---|---|
-| 36 | GET `P/guide/preview` | Read | For support the stay view's Wi-Fi password is `null` (set state kept) and codes stay references; the Benefits code is the fixed sample |
+| 36 | GET `P/guide/preview` | Read | For support the stay view's Wi-Fi password and check-in note are `null` (set state kept) and codes stay references (B2); the Benefits code is the fixed sample |
 | 37 | GET `P/guide/versions/{number}` | Read | |
 | 38, 39 | POST `P/guide/documents`, `…/complete` | No | AI reading spends the host's quota |
 | 40 | GET `P/guide/documents` | Read | Names and redaction counts |
@@ -497,10 +533,12 @@ cannot start an AI action on its own.
   (`replaced`, its email goes as usual) and opens the new one, with no extra dialog.
 - **Q3**: The texts the designs don't give: the time-ended screen, the owner's email and the two
   security log lines (proposed in the plan's copy table).
-- **Q4**: The check-in note is free text: the server warns the host when it looks like a code but
-  keeps it, and guests with a stay read it. Proposal: support sees the note as «Oculto · Cambiar»
-  when the code detector flags it (and may write a new one), and as text otherwise. The alternative,
-  showing it always, would let staff read a code the host typed there.
+- **Q4** (changed by the audit, B3): The check-in note is free text that can hold a code. Showing it
+  only when the code detector doesn't flag it would let support guess a code one save at a time. So
+  support never sees the note: it shows «•••• Oculto · Cambiar» when set and is write-only, like
+  the codes.
+- **Q5** (audit S4): A new house's automatic first draft and the translations after a support edit
+  or publish run on the host's AI limit, as they would for the host. Proposal: keep it.
 
 ## Success Criteria *(mandatory)*
 

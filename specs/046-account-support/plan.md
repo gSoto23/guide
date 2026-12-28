@@ -47,15 +47,19 @@ support by default, which is the property the audit asks for.
   user and workspace), so a stale setting grants nothing.
 - Support policies, `TO guidesk_app`, only on the tables the 68 routes read or write, with
   `workspace_id = app_current_workspace_id() AND app_is_support()`; `DELETE` only where the table
-  allows support deletes (sections, items, extras, shared block items). The list is fixed in
+  allows support deletes (sections, items, extras, shared block items). Read-only on `workspace`
+  (the plan guard reads it), and select and insert on `data_key` (the vault writes a key the first
+  time it encrypts for a workspace). Never a policy on `stay` (audit B4). The list is fixed in
   `tasks.md` from the route tests: a write to an unlisted table fails, and a read of one returns no
   rows (stays, for example, so a house's counts read 0 for support).
 - `support_guard()` BEFORE UPDATE OR DELETE on `property` and `guide`: under support, refuses a
   delete and any change of `plan`, `status`, `workspace_id`, `removed_at` or `purge_after`.
 - `support_audit()` AFTER INSERT OR UPDATE OR DELETE on every support table: under support, inserts
   `admin_action` (`support.changed`, the table as target kind, the row id, the business id null,
-  the changed columns' before and after values; ciphertext and restricted columns as `"changed"`;
-  texts cut at 1 000 characters; past 16 KB, the column names only) and sets
+  the changed columns' before and after values; `restricted_value.value_ciphertext`,
+  `restricted_value.public_value`, `property.check_in_note` and `calendar_feed.url_ciphertext` as
+  `"changed"`; `data_key` has no audit trigger; texts cut at 1 000 characters; past 16 KB, the
+  column names only) and sets
   `support_access.changed`. Both functions are security definer, so the app role needs no grant on
   `admin_action`.
 - `pnpm lint:rls` covers the new table (enabled and forced).
@@ -72,8 +76,19 @@ support by default, which is the property the audit asks for.
   minutes, `method = 'passkey'`).
 - Services that branch on the role treat support as its own actor: active houses only, the agent's
   shapes except where support needs `isSet` (house data, protected fields), the preview's Wi-Fi
-  password `null`, the check-in note as Q4 decides, `translate_again` refused, a code set to `null`
-  refused, «Guidesk» for writers who are not members (FR-C18).
+  password and check-in note `null` (B2), the house's check-in note as `checkInNoteSet` only and
+  write-only (B3), `translate_again` refused, a code set to `null` refused, «Guidesk» for writers
+  who are not members (FR-C18).
+- `HouseService.save` for support: `wifi.password.public === true` without a value is refused
+  (`support_value_required`, B1); `checkInNote` absent keeps the stored note, a string replaces it;
+  `noteHasCode` compares the note only with the code values in the same body (B3).
+- `CalendarFeedsService.add` for support: saves the feed with no stays and queues
+  `calendarRefresh` after the commit, as `update` does; the answer has `upcomingStayCount` and an
+  empty `upcomingStays` (B4).
+- `PropertiesService.create` for support: `plan` or `source: "listing_text"` refused (S2).
+- The security log recorder adds `supportAccessId` to every event written while the request is in
+  support, and the workspace security log shows «Guidesk» as the actor for any event that carries it
+  (S3).
 - `apps/api/src/admin/support-access.service.ts` and its controller: open (AdminGuard, AdminStepUp,
   locks `session_assurance` and stamps `support_entry_at`, ends the caller's open access as
   `replaced`, inserts the row, `support.opened` in the admin log, `support.access_opened` in the
@@ -118,9 +133,13 @@ support by default, which is the property the audit asks for.
   request transactions: support reads no stay, member, chat or stay link row; writes to an unlisted
   table fail; a dead access grants nothing), `support-codes.test.ts` (replace a code and the Wi-Fi
   password: no value in the answer, the admin log, the security log, captured app logs or the
-  outbox), `support-guards.test.ts` (house removal, restore, plan change and guide delete refused at
+  outbox; the Wi-Fi `public: true` without a value refused; the note's warning against stored codes
+  silent), `support-guards.test.ts` (house removal, restore, plan change and guide delete refused at
   the route and by the trigger), `support-email.test.ts` (one email per access with changes, none
-  without, no staff email, «Guidesk» and the reason).
+  without, no staff email, «Guidesk» and the reason), `support-sweep.test.ts` (S1: planted guest
+  name, booking reference, codes, a note with a code, a calendar address, a chat line and a
+  stay-link token appear in no answer of the 68 routes), and a calendar added as support writes no
+  stay in the request (B4).
 - Portal unit tests for the banner's countdown, the menu filter and the dialog's validation.
 - e2e `admin-support.spec.ts`: enter, edit a house, replace a code, exit; the owner sees the entry.
 
