@@ -54,10 +54,12 @@ Decisions for spec 029, with what was considered. File and function names refer 
   pattern for the guest) that returns only: the code id, its workspace, `revoked_at`,
   `extended_until`, the stay's check-in and checkout, the property's time zone and country, the
   zone's name (or null), and the points balance. Validity comes from the shared
-  `benefitCodeValidity` (028). The result adds `other_country` when the house's country differs from
-  the business's. The validation row is then written in the request transaction under the
-  business's RLS. Nothing else from the stay, property or guest leaves the service, and the API
-  response is built from an explicit list of fields (AC-SEC-011).
+  `benefitCodeValidity` (028). *Amended 2026-12-27: validity reads only the checkout, the time zone
+  and the revocation (028 FR-003 as amended), so `not_yet_valid` is no longer produced.* The result
+  adds `other_country` when the house's country differs from the business's. The validation row is
+  then written in the request transaction under the business's RLS. Nothing else from the stay,
+  property or guest leaves the service, and the API response is built from an explicit list of
+  fields (AC-SEC-011).
 - **Typed input:** `parseBenefitCode` accepts the whole code; 8 symbols alone get the business's
   zone prefix, or the business's country prefix outside zones. Unknown input is stored capped at 32
   characters and only for `unknown` results.

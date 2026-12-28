@@ -40,7 +40,7 @@ the owner (`TO CURRENT_USER`), as in 0046 and 0050.
 | `workspace_id` | uuid → `workspace` (set null) null | the code's workspace; null when `unknown`, or after a purge |
 | `code` | text null | the normalised code (`^[A-Z]{2,3}-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$`); set unless `unknown` |
 | `typed_code` | text null | only when `unknown`, ≤ 32 characters |
-| `result` | text | `valid`, `expired`, `not_yet_valid`, `other_country`, `revoked`, `unknown` |
+| `result` | text | `valid`, `expired`, `not_yet_valid`, `other_country`, `revoked`, `unknown`. *Since 2026-12-27 no new row is `not_yet_valid` (codes are valid from their creation); the check keeps it for older rows* |
 | `offer_id` | uuid → `business_offer` (restrict) null | the business's current offer, when `valid` |
 | `created_at` | timestamptz | now |
 

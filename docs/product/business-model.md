@@ -242,7 +242,7 @@ in-person purchases only, and about 100 properties.
 |---|---|---|---|
 | **1. Before launch** | The Guidesk team signs 10 to 15 businesses in person, with at least one souvenir shop for points. Each contract sets the offer's percentages, the statement due date (before the 10th), the warning-then-removal rule and the host-payout disclaimer. Admins load each business, its offer, accesses and souvenirs. W2 «Para comercios» collects inbound interest with «Quiero sumarme». | — | — |
 | **2. Host onboarding** | Cashiers learn the three steps at the cash desk (validate, apply the discount, register with the invoice photo). | Hosts are recruited personally and through local host and manager networks. Free needs no card. Properties load by hand or from the Excel template; the Guidesk team helps managers with more than 10 houses in person. | — |
-| **3. Distribution** | — | Hosts paste the suggested message into the platform's scheduled messages. Guidesk prints the table tent and TV image for the first partners and brings them. | Guests find check-in, Wi-Fi and directions in the guide before they need Benefits. The Benefits tab shows the code during the stay. |
+| **3. Distribution** | — | Hosts paste the suggested message into the platform's scheduled messages. Guidesk prints the table tent and TV image for the first partners and brings them. | Guests find check-in, Wi-Fi and directions in the guide before they need Benefits. The Benefits tab shows the code from the booking until 30 days after check-out. |
 | **4. Monthly cycle** | Statements on the 1st, payment before the 10th, reminders on the 11th and 15th, then a call. | Earnings in Ganancias; payouts 45 business days after each purchase. | Points for souvenirs before the code expires. |
 | **5. Measure and decide** | Active businesses, validations without a registered purchase, collection rate. | Guide opens per stay, retention, plan mix. | Purchases per stay, guest savings. |
 
@@ -276,3 +276,4 @@ where to expand.
 *Change log:*
 - 2026-11-13 to 2026-11-24: freemium subscriptions plus commissions on add-ons and tours (v0.1–v0.2).
 - 2026-12-08: rewritten for the commission network (Guidesk Benefits).
+- 2026-12-27: the benefits code is valid from the booking to 30 days after check-out (founder).

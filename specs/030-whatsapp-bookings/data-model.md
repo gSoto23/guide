@@ -152,7 +152,8 @@ A business cannot read `benefit_code`, `stay` or `property`, so the booking page
 through `provider_booking_codes(booking_ids uuid[])` (`SECURITY DEFINER`, granted to the
 application role): for bookings of `app_current_business_id()`, with a business role set, it returns
 the code, its revocation, the stay's dates, the extension and the house's time zone, which the API
-turns into «Válido hasta». Nothing else of the stay or the house leaves it (FR-012).
+turns into «Válido hasta» (since 2026-12-27, checkout + 30; the extension no longer counts).
+Nothing else of the stay or the house leaves it (FR-012).
 
 ## Retention
 

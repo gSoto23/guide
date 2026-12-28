@@ -65,6 +65,17 @@ the links are plain `wa.me` links, as for extras requests (spec 026).
 - Decided by the security model (plan §7.1), not asked: owners and cashiers both answer bookings; a
   guest with only the property link cannot book.
 
+### Session 2026-12-27
+
+- Founder decision (2026-12-27, through the coordinator; spec 028 FR-003 as amended): a code is
+  valid from its creation to the end of the day 30 days after checkout, so bookings no longer wait
+  for the stay. The allowed dates run from today, in the business's time zone, to the code's last
+  day (checkout + 30), before the guest arrives too, in the guest's form, in the API and in the
+  business's «Proponer otra hora». Until then the first day was the check-in day. A stay session
+  keeps bookings after its guide closes, until the code's last day
+  ([ADR-0017](../../docs/architecture/adr/0017-two-access-windows-on-a-stay-link.md)). This changes
+  US1 scenarios 1 and 2, US2 scenario 4, FR-005 and FR-013.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A guest books through WhatsApp (Priority: P1)
@@ -84,12 +95,14 @@ business's number with the date, time, people, note, code and booking link, and 
 
 **Acceptance Scenarios**:
 
-1. **Given** a business with bookings on, **When** a guest with the stay link opens its page during
-   the stay, **Then** they see «Reservar por WhatsApp» in WhatsApp's dark green with a white label
-   (the logo waits on spec 026's follow-up), and the line «Se reserva mientras tu código vale».
+1. **Given** a business with bookings on, **When** a guest with the stay link opens its page while
+   the code is valid (before arrival too; amended 2026-12-27), **Then** they see «Reservar por
+   WhatsApp» in WhatsApp's dark green with a white label (the logo waits on spec 026's follow-up),
+   and the line «Se reserva mientras tu código vale».
 2. **Given** the booking form, **When** the guest picks the date, **Then** only dates from today to
    the code's last valid day on which the business is open are offered, with «Hasta el {fecha},
-   mientras tu código vale».
+   mientras tu código vale»; before arrival the first date is still today, not the check-in day
+   (amended 2026-12-27).
 3. **Given** a business that asks the time, **When** the guest picks a date, **Then** the times are
    that day's opening hours in 15-minute steps, and today's times start at least 30 minutes from
    now.
@@ -138,7 +151,8 @@ espacio»; let one pass its time unanswered and see «Sin confirmar».
    confirmed, the access and time are recorded, and the panel says «El huésped ve tu respuesta en su
    guía».
 4. **Given** a pending booking, **When** the access opens «Proponer otra hora» and picks a date and
-   time while the code is valid, **Then** the booking shows «Propuesta: {hora}» to both sides.
+   time from today to the code's last day (before the guest arrives too; amended 2026-12-27),
+   **Then** the booking shows «Propuesta: {hora}» to both sides.
 5. **Given** a pending booking, **When** the access taps «No hay espacio», **Then** the booking is
    declined and the guest sees it without red, with the reason.
 6. **Given** a pending or proposed booking whose time has passed with no answer, **When** anyone
@@ -309,9 +323,11 @@ that business's detail in A2.
   of people, 1 to 20, with a − / + stepper), «Nota para el comercio» (optional, up to 300
   characters; the field says not to include contact details), and «Abrir WhatsApp» as the main
   action.
-- **FR-005**: Dates MUST be limited to today through the code's last valid day, and to days on which
-  the business has opening hours; times MUST be that day's opening hours in 15-minute steps, and
-  today's times MUST start at least 30 minutes from now, in the business's time zone.
+- **FR-005** (amended 2026-12-27): Dates MUST be limited to today, in the business's time zone,
+  through the code's last valid day (checkout + 30), before arrival too (until 2026-12-27 the first
+  day was the check-in day), and to days on which the business has opening hours; times MUST be
+  that day's opening hours in 15-minute steps, and today's times MUST start at least 30 minutes
+  from now, in the business's time zone.
 - **FR-006**: On submit, the server MUST check the stay link, the code, the business's booking
   settings, the date and time, and the rate limits, then save a pending booking, and only then return
   the WhatsApp link. A repeated submit of the same form within a short time MUST return the same
@@ -340,9 +356,10 @@ that business's detail in A2.
   guest's name, the stay, the house or the guide link.
 - **FR-013**: Owners and cashiers MUST both be able to act on bookings (plan §7.1). On a pending
   booking they MUST be able to «Confirmar» (main action), «Proponer otra hora» (a sheet with a date
-  and time while the code is valid) and «No hay espacio» (a quiet danger action). Each answer MUST
-  record the access and the time, and the page MUST say «El huésped ve tu respuesta en su guía»
-  and «Si no respondes antes de la hora, queda como sin confirmar».
+  and time from today to the code's last day, before the guest arrives too; amended 2026-12-27) and
+  «No hay espacio» (a quiet danger action). Each answer MUST record the access and the time, and
+  the page MUST say «El huésped ve tu respuesta en su guía» and «Si no respondes antes de la hora,
+  queda como sin confirmar».
 - **FR-014**: A pending or proposed booking whose time passes without an answer MUST become «Sin
   confirmar» and accept no further answers.
 - **FR-015**: When two answers race, the first MUST win and the second MUST be told the booking was

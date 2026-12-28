@@ -82,10 +82,10 @@ body { code: string }       // 1–40 characters; whole code or the 8 symbols
 type ValidationView = {
   validationId: string; createdAt: string;
   result: "valid" | "expired" | "not_yet_valid" | "other_country" | "revoked" | "unknown";
+                                  // not_yet_valid: only on validations recorded before 2026-12-27
   code: string | null;            // normalised code; null when unknown
   validUntil: string | null;      // last valid day (date), valid only
   lastDay: string | null;         // expired only
-  firstDay: string | null;        // not_yet_valid only
   place: { zoneName: string | null; country: string } | null;   // valid only
   offer: OfferView | null;        // valid only
   balance: number | null;         // valid, at a shop only
@@ -96,6 +96,11 @@ type ValidationView = {
 ```
 
 `revoked` and `unknown` are shown the same way («No es válido») in the panel.
+
+*Amended 2026-12-27 (spec 028 FR-003):* a code is valid from its creation to the end of checkout +
+30, so a new validation is never `not_yet_valid`, and `firstDay` («Vale desde el …: todavía sin
+descuento») is removed from the view. A validation recorded before then still reads back with
+`not_yet_valid`, shown as «No es válido» with «No válido aún» and no date.
 
 ## Invoice photos
 

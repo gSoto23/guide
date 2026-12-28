@@ -79,13 +79,42 @@ that follows from the code and the plans, chosen under the autonomy protocol (im
   origin until spec 029 decides otherwise. It is drawn when the page is served, so a later change
   of origin needs no new codes.
 
+### Session 2026-12-27
+
+- Founder decisions (2026-12-27, through the coordinator), replacing the code's validity and the
+  host's extension:
+  - A code is valid from its creation (the moment the stay is in the system) to the end of the day
+    30 days after checkout, in the property's time zone, for every stay and with no host action. It
+    follows later date changes: the end moves with checkout. No code is «upcoming» any more: before
+    arrival it is active in the guide, at the till and in the host portal.
+  - «Extender» is removed, with its route `PUT v1/workspaces/:ws/stays/:stayId/benefit-code`. The
+    `benefit_code.extended_until` column and its data stay (no destructive migration) but no longer
+    count. The stay page still shows every member the code, its state and «Vale hasta» with
+    checkout + 30; an upcoming stay shows its code as active; «Estadía de hoy» is unchanged.
+  - A stay session keeps Benefits after the guide closes, until the code's last day
+    ([ADR-0017](../../docs/architecture/adr/0017-two-access-windows-on-a-stay-link.md)): the
+    discounts list and a business page, the code and its QR, points and purchases, «¿Falta una
+    compra?» and bookings at businesses work from the session's start to the end of checkout + 30;
+    everything else keeps the stay window. A revoked or replaced link, or a cancelled or hidden
+    stay, ends both at once.
+  - A missing purchase may be dated from the day the code was created to today, and not after the
+    code's last day.
+  - A stay with no code says «Tu código aparecerá aquí cuando esté listo» (en: "Your code will
+    appear here once it's ready") instead of «Tu código aparece durante tu estadía».
+  This replaces the earlier wording of US1, US2 scenarios 2, 4, 5 and 6, US3 scenario 4, US5, US6,
+  the extension Edge Case, FR-003, FR-012, FR-016, FR-023, FR-025, the Benefit code entity,
+  AC-SEC-002, AC-SEC-006 and the 2026-12-09 answer on missing-purchase reports. The property link's
+  code (the answers above on changeover days and points) already changed on 2026-12-21 (spec 040
+  FR-H09).
+
 ## User Scenarios & Testing *(mandatory)*
 
 The people in this spec are **guests**, who get one Guidesk Benefits code for their stay and use
-it for discounts at the network's businesses, and **hosts**, who see the code beside each stay and
-can extend it. Today the guide has no Benefits: spec 025 removed Explore, and spec 027 gave staff
-the businesses, offers and souvenirs. This spec puts them in front of guests, with the code a
-cashier will validate in spec 029 and the points that purchases will earn there.
+it for discounts at the network's businesses, and **hosts**, who see the code beside each stay
+(the extension was removed on 2026-12-27). Today the guide has no Benefits: spec 025 removed
+Explore, and spec 027 gave staff the businesses, offers and souvenirs. This spec puts them in front
+of guests, with the code a cashier will validate in spec 029 and the points that purchases will
+earn there.
 
 Later specs build on it: 029 validates the code at the till, registers purchases (which earn
 points) and redeems points for souvenirs; 030 adds WhatsApp bookings from G5; 032 redesigns the
@@ -96,8 +125,8 @@ host pages around the code shown here; 033 reviews the missing-purchase reports 
 When a stay is created by hand or imported from a calendar, it gets one Guidesk Benefits code,
 such as `LF-7K3Q-M9XA`: the prefix of the house's zone (or of its country outside every zone) and
 eight random characters that never look alike. The
-code is valid on the stay's dates, from the start of the check-in day to the end of the checkout
-day in the property's time zone. If the stay's dates change, the code follows them; if the stay is
+code is valid from its creation to the end of the day 30 days after checkout in the property's
+time zone (amended 2026-12-27). If the stay's dates change, the code follows them; if the stay is
 cancelled or hidden, the code is revoked. Codes are never derived from the stay link, the
 property link, a stay or an access code.
 
@@ -113,11 +142,11 @@ dates, cancel another, and read the codes again.
 
 1. **Given** a property in the La Fortuna zone (prefix `LF`), **When** the host creates a stay from
    10 to 14 December, **Then** the stay has one code `LF-XXXX-XXXX` whose eight characters come from
-   `23456789ABCDEFGHJKMNPQRSTVWXYZ`, valid from 00:00 on 10 December to 23:59:59 on 14 December in
-   the property's time zone.
+   `23456789ABCDEFGHJKMNPQRSTVWXYZ`, valid from the moment it is created to 23:59:59 on 13 January
+   (checkout + 30) in the property's time zone (amended 2026-12-27).
 2. **Given** a calendar feed, **When** an import adds a stay, **Then** that stay gets a code the same
    way; **When** a later import moves its checkout to 16 December, **Then** the code is valid until
-   the end of 16 December.
+   the end of 15 January (amended 2026-12-27).
 3. **Given** a stay with a code, **When** the stay is cancelled or hidden, **Then** the code is
    revoked and is never valid again, even if the stay comes back; a stay that comes back gets a new
    code.
@@ -137,13 +166,14 @@ dates, cancel another, and read the codes again.
 A guest opens their guide during the stay. The tab bar reads Inicio · Benefits · Extras · Chat,
 and the home page has a Guidesk Benefits card with the code, their points and «Ver comercios con
 descuento ›». The Benefits page (G4) shows the code as a QR with the code under it, «Válido hasta
-el 14 de diciembre», «Un solo código para todos los comercios» and «Muéstralo en caja antes de
-pagar», then «Cómo funciona» in three steps, their points, and the businesses near the house: the
-distance chips (10 km, 25 km, 50 km, 100 km, Todo el país), the category chips (Todos, Comida,
-Tours, Souvenirs) and a card per business with its photo, name, category, distance from the house
-and offer, grouped by category and nearest first. Outside the stay, the same page shows the
-businesses and says the code appears during the stay. Where the house has no pin, or no business in
-its country is in the network, Benefits does not appear at all.
+el 13 de enero» (checkout + 30), «Un solo código para todos los comercios» and «Muéstralo en caja
+antes de pagar», then «Cómo funciona» in three steps, their points, and the businesses near the
+house: the distance chips (10 km, 25 km, 50 km, 100 km, Todo el país), the category chips (Todos,
+Comida, Tours, Souvenirs) and a card per business with its photo, name, category, distance from the
+house and offer, grouped by category and nearest first. Before arrival the code is already active,
+and after the stay the stay link keeps Benefits until the code's last day (amended 2026-12-27,
+ADR-0017). Where the house has no pin, or no business in its country is in the network, Benefits
+does not appear at all.
 
 **Why this priority**: This is the guest-facing half of the commission network; without it no
 guest can use a discount, and nothing reaches a business.
@@ -159,20 +189,24 @@ again.
    **Then** the tab bar shows Inicio, Benefits, Extras (when the host has visible extras) and Chat,
    in that order, and the home page shows the Benefits card with the code, the points and «Ver
    comercios con descuento ›».
-2. **Given** the same stay, **When** the guest opens Benefits, **Then** they see the QR, the code,
-   «Válido hasta el 14 de diciembre», «Un solo código para todos los comercios», «Muéstralo en caja
+2. **Given** the same stay, checking out on 14 December, **When** the guest opens Benefits, **Then**
+   they see the QR, the code, «Válido hasta el 13 de enero» (amended 2026-12-27), «Un solo código
+   para todos los comercios», «Muéstralo en caja
    antes de pagar», «Cómo funciona» in three numbered steps, «Tus puntos · 0 puntos · Ver mis puntos
    ›», and the businesses within 10 km that are in the network and have a current offer.
 3. **Given** the property link during the stay, **When** a guest opens Benefits, **Then** they see the
    same code and businesses, and in place of the points «Tus puntos se ven con tu enlace de estadía»;
    no access code appears anywhere on the property link.
-4. **Given** the property link or the stay link outside the stay's dates, **When** a guest opens
-   Benefits, **Then** the code area says «Tu código aparece durante tu estadía» and the businesses
-   are still listed.
-5. **Given** a code the host extended to 20 December, **When** the guest opens Benefits on 18
-   December, **Then** the code shows «Válido hasta el 20 de diciembre».
-6. **Given** a code whose valid-until has passed, **When** the guest opens the stay link, **Then** the
-   code area says «Venció el 14 de diciembre» and shows no QR.
+4. *(Amended 2026-12-27.)* **Given** the stay link before the stay's dates, **When** a guest opens
+   Benefits, **Then** the code is already active, with its QR and «Válido hasta el …»; **Given** a
+   stay that has no code yet, **When** a guest opens Benefits, **Then** the code area says «Tu
+   código aparecerá aquí cuando esté listo» and the businesses are still listed.
+5. *Removed 2026-12-27:* a code the host extended (the extension is gone; every code is valid to
+   checkout + 30).
+6. *(Amended 2026-12-27.)* **Given** the stay link after the stay's window closed and before the end
+   of 13 January, **When** the guest opens it, **Then** only Benefits and Emergencias remain, with
+   the active code (ADR-0017); **Given** a code whose valid-until has passed, **When** a page shows
+   it, **Then** the code area says «Venció el 13 de enero» and shows no QR.
 7. **Given** the category chip «Tours», **When** the guest chooses it, **Then** only tour businesses
    are listed, and the chip works without script.
 8. **Given** businesses with pins, **When** the list is shown, **Then** each card shows the
@@ -207,7 +241,7 @@ its hours, its address with a map of its pin, and links for «Cómo llegar», In
 «Mostrar mi código» opens a sheet with the code large enough to read at a till and its QR. A
 souvenir shop shows instead that points are redeemed there, how many points the guest has, its
 souvenirs with photo, name and points, «Mostrar mi código para canjear» and «Canjéalos antes del
-14 de diciembre».
+13 de enero» (the code's last day, amended 2026-12-27).
 
 **Why this priority**: The guest decides where to go from this page, and «Mostrar mi código» is the
 moment at the till. It builds on Story 2's list.
@@ -227,9 +261,9 @@ outside it, on the stay link and the property link, with and without script.
 3. **Given** an active code, **When** the guest taps «Mostrar mi código», **Then** a sheet shows the
    code at cashier size and the QR, focus moves into it and returns when it closes, and without
    script the same content opens as a page.
-4. **Given** no active code (outside the stay, or expired), **When** the guest opens a business,
-   **Then** «Mostrar mi código» is replaced by the line that says when the code appears or that it
-   expired.
+4. **Given** no active code (none yet, or expired; amended 2026-12-27: a code is active before
+   arrival), **When** the guest opens a business, **Then** «Mostrar mi código» is replaced by the
+   line that says the code will appear once it's ready or that it expired.
 5. **Given** a souvenir shop with two active souvenirs and one paused, **When** the guest opens it on
    the stay link, **Then** they see «Aquí canjeas tus puntos · Tienes N puntos», the two active
    souvenirs with photo, name and points, «Mostrar mi código para canjear» and «Canjéalos antes
@@ -289,9 +323,11 @@ expired.
 **Acceptance Scenarios**:
 
 1. **Given** an active code on the stay link (with the guide's script), **When** the guest picks a business, a date within the
-   code's dates, an amount of ₡15.000 and a note, and saves, **Then** the report is stored with the
+   code's dates (from the day the code was created, before arrival too; amended 2026-12-27), an
+   amount of ₡15.000 and a note, and saves, **Then** the report is stored with the
    code, business, date, amount, note and status «pending», and the sheet says «Lo revisamos».
-2. **Given** a date outside the code's dates, a future date, an amount of zero or more than ₡5.000.000,
+2. **Given** a date before the code was created or after its last day, a future date, an amount of
+   zero or more than ₡5.000.000,
    or a business out of the network or in another country, **When** the guest saves, **Then** the
    field shows what to fix and
    nothing is stored.
@@ -304,35 +340,34 @@ expired.
 
 ---
 
-### User Story 6 - The host sees and extends a stay's code (Priority: P2)
+### User Story 6 - The host sees a stay's code (Priority: P2)
 
-On a stay's page in the portal, the host sees «Código de beneficios LF-7K3Q-M9XA · Vale hasta el
-14 de diciembre» and «Extender». Extending lets them pick a new date, up to 30 days after
-checkout. On the property's page, «Estadía de hoy» shows the current stay's code. Every member of
-the workspace sees codes; owners and admins, who manage stays, can extend them.
+*(Amended 2026-12-27: «Extender» is removed; every code is valid to checkout + 30 with no host
+action.)* On a stay's page in the portal, the host sees «Código de beneficios LF-7K3Q-M9XA · Vale
+hasta el 13 de enero» (checkout + 30), with its state; an upcoming stay shows its code as active.
+On the property's page, «Estadía de hoy» shows the current stay's code. Every member of the
+workspace sees codes.
 
-**Why this priority**: Hosts give a late-checkout guest a few more days at the businesses, and
-answer «¿cuál es mi código?» without opening the guide. It needs Story 1.
+**Why this priority**: Hosts answer «¿cuál es mi código?» without opening the guide. It needs
+Story 1.
 
-**Independent Test**: As an admin and as an agent, open a stay with a code; as the admin, extend it
-to checkout + 30 days and try checkout + 31; as the agent, try to extend it; open the property page
-during the stay.
+**Independent Test**: As an admin and as an agent, open a past, a current and an upcoming stay with
+a code; open the property page during the stay.
 
 **Acceptance Scenarios**:
 
 1. **Given** a stay with a code, **When** a host opens the stay's page, **Then** they see the code,
-   «Vale hasta el …» and «Extender».
-2. **Given** a stay checking out on 14 December, **When** the host extends the code to 13 January,
-   **Then** the code is valid until the end of 13 January and the guide shows the new date at once.
-3. **Given** the same stay, **When** the host picks 14 January or a date before checkout, **Then** the
-   date is refused with what is allowed, and the code is unchanged.
-4. **Given** an extended code, **When** the host removes the extension, **Then** the code is valid
-   until the end of checkout day again.
-5. **Given** an extended code, **When** an import moves the checkout one week earlier, **Then** the
-   extension is kept only up to 30 days after the new checkout.
-6. **Given** a host of another workspace, **When** they ask for or extend this stay's code, **Then**
-   they get not found; **Given** an agent of this workspace, **When** they try to extend it, **Then**
-   it is forbidden and they see the code without «Extender».
+   its state and «Vale hasta el …» with checkout + 30, and no «Extender» (amended 2026-12-27).
+2. **Given** a stay checking out on 14 December, **When** any member opens it before arrival,
+   **Then** the code shows as active with «Vale hasta el 13 de enero» (amended 2026-12-27).
+3. *Removed 2026-12-27:* extending to a date outside checkout + 1 … checkout + 30.
+4. *Removed 2026-12-27:* removing an extension.
+5. *(Amended 2026-12-27.)* **Given** a code, **When** an import moves the checkout one week earlier,
+   **Then** «Vale hasta» moves one week earlier too; an `extended_until` kept from before 2026-12-27
+   plays no part.
+6. **Given** a host of another workspace, **When** they ask for this stay's code, **Then** they get
+   not found; **Given** an agent of this workspace, **When** they open the stay, **Then** they see
+   the code like any member (amended 2026-12-27: there is nothing to extend).
 7. **Given** a stay without a code because the property has no pin, **When** the host opens it,
    **Then** the page says «Marca la ubicación de la casa» for Benefits and links to «Editar datos de
    la casa».
@@ -387,9 +422,9 @@ a row that has no map link; change the circle's radius in the data.
 
 ### Edge Cases
 
-- **A stay's dates change after an extension** beyond the extension: the code follows the later of
-  the new checkout and the extension, and the extension is never more than 30 days after the
-  current checkout.
+- **A stay's dates change** (amended 2026-12-27: there are no extensions): the code's end follows
+  the new checkout, to the end of checkout + 30; an `extended_until` written before 2026-12-27 no
+  longer counts.
 - **Overlapping stays at one property** (a changeover day): each stay keeps its own code. The
   property link shows the departing stay's code until its checkout time and the arriving stay's
   after it. Two stays that overlap for more than a day (a host error) show the one that started
@@ -441,9 +476,11 @@ a row that has no map link; change the circle's radius in the data.
   then 8 symbols from `23456789ABCDEFGHJKMNPQRSTVWXYZ` drawn from a cryptographic generator without
   modulo bias. Codes MUST be unique; a collision is drawn again. Codes MUST NOT be derived from the
   stay link, the property link, a stay ID or an access code (ADR-0014, SEC-22).
-- **FR-003**: A code MUST be valid from 00:00 on the stay's check-in day to 23:59:59 on its checkout
-  day, in the property's time zone, or to the end of the extension day when one is set; it MUST
-  follow later changes to the stay's dates.
+- **FR-003** (amended 2026-12-27): A code MUST be valid from its creation (the moment the stay is in
+  the system) to 23:59:59 on the 30th day after checkout, in the property's time zone, for every
+  stay and with no host action; it MUST follow later changes to the stay's dates (the end moves with
+  checkout). A code is never «upcoming»: before arrival it is active. Until 2026-12-27 it ran from
+  00:00 on the check-in day to the end of the checkout day, or of the extension day.
 - **FR-004**: Cancelling or hiding a stay MUST revoke its code for good. A stay that becomes active
   again MUST get a new code. A change of the property's zone or pin MUST NOT revoke codes.
 - **FR-005**: The system MUST offer one shared way to read and normalize a typed code (lowercase,
@@ -496,9 +533,11 @@ a row that has no map link; change the circle's radius in the data.
 - **FR-011b**: Lists MUST be capped and paged: under «Todos», at most 6 businesses per category with
   «Ver los N de {categoría} ›»; in one category, 24 per page with «Ver más». The distance search MUST
   filter on an indexed bounding box before computing the exact distance.
-- **FR-012**: The code card MUST show, on the stay link, the stay's code during its validity; on the
-  property link, the code of the stay that is active now (Edge Cases); outside validity, «Tu código
-  aparece durante tu estadía», or «Venció el …» on the stay link once it has expired.
+- **FR-012** (amended 2026-12-27): The code card MUST show, on the stay link, the stay's code during
+  its validity, before arrival too; on the property link, the code of the stay that is active now
+  (Edge Cases; since spec 040 FR-H09, the session stay's own code); with no code, «Tu código
+  aparecerá aquí cuando esté listo», or «Venció el …» on the stay link once it has expired. After
+  the stay window, the stay link keeps the code until its last day (ADR-0017).
 - **FR-013**: Distances MUST be the straight line between the property's pin and the business's pin,
   shown in metres under 1 km and in kilometres with one decimal above, and each category MUST be
   sorted nearest first; businesses without a pin come last, under «Todo el país» only.
@@ -509,7 +548,8 @@ a row that has no map link; change the circle's radius in the data.
 - **FR-015**: A souvenir shop's page MUST show its active souvenirs with photo, name and points, the
   guest's balance (stay link) and the redeem-before date from the code.
 - **FR-016**: «Mostrar mi código» MUST open the code at cashier size with its QR in a dialog with a
-  page fallback, and MUST be replaced by the code's state when there is no active code.
+  page fallback, and MUST be replaced by the code's state when there is no active code (none yet, or
+  expired; amended 2026-12-27).
 - **FR-017**: Mis puntos and Canjear puntos (G6) MUST show what Story 4 lists on the stay link, and
   only where to see them on the property link.
 - **FR-018**: A phone that opened Benefits MAY keep the code and its QR for offline use; access codes
@@ -531,18 +571,21 @@ a row that has no map link; change the circle's radius in the data.
 
 **Missing purchases**
 
-- **FR-023**: On the stay link, while the code is valid, the guest MUST be able to report a missing
-  purchase with a business in the network in the house's country (the sheet offers the 100
-  nearest), a date within the code's dates and not in the
-  future, an approximate amount from ₡1 to ₡5.000.000 in whole colones, and an optional note of up
-  to 500 characters. The report is stored as pending for staff (spec 033).
+- **FR-023** (amended 2026-12-27): On the stay link, while the code is valid (before arrival and
+  after the stay too, ADR-0017), the guest MUST be able to report a missing purchase with a business
+  in the network in the house's country (the sheet offers the 100 nearest), a date from the day the
+  code was created to today and not after the code's last day (until 2026-12-27 the first day was
+  the check-in day), an approximate amount from ₡1 to ₡5.000.000 in whole colones, and an optional
+  note of up to 500 characters. The report is stored as pending for staff (spec 033).
 - **FR-024**: Reports MUST be limited to 5 per code per day and 20 per code in all.
 
 **Host portal**
 
-- **FR-025**: The stay page MUST show the code and «Vale hasta …» to every member, and «Extender» to
-  owners and admins (the roles that manage stays); extending MUST accept a date from the day after
-  checkout to 30 days after it, and removing the extension MUST be possible.
+- **FR-025** (amended 2026-12-27): The stay page MUST show the code, its state and «Vale hasta …»
+  (checkout + 30) to every member; an upcoming stay shows its code as active. *Removed 2026-12-27:*
+  «Extender» for owners and admins (a last day from checkout + 1 to checkout + 30) and «Quitar la
+  extensión», with the route `PUT v1/workspaces/:ws/stays/:stayId/benefit-code`. The
+  `extended_until` column and its data stay, but no longer count.
 - **FR-026**: The property page MUST show the active stay's code under «Estadía de hoy».
 - **FR-027**: A stay without a code because its property has no pin MUST say «Marca la ubicación de
   la casa», with a link to «Editar datos de la casa».
@@ -562,8 +605,9 @@ a row that has no map link; change the circle's radius in the data.
 - **Property** (from 003): gains its zone, stored from its pin.
 - **Business** (from 027): its zone is stored from its pin, no longer chosen; gains its country.
 - **Benefit code**: one per stay; the code, the zone it was made in (none for a country prefix),
-  the stay, an optional extension
-  date, and whether it was revoked. Its validity is computed from the stay and the extension.
+  the stay, when it was created, and whether it was revoked. Its validity is computed from its
+  creation and the stay's checkout (amended 2026-12-27; the old extension date is kept but no longer
+  read).
 - **Points entry**: one line in a code's ledger: the code, the points (positive or negative), the
   source (a purchase or a redemption, written in 029) and when.
 - **Missing-purchase report**: the code, the business, the date, the approximate amount, the note,
@@ -605,8 +649,10 @@ a row that has no map link; change the circle's radius in the data.
   points, by changing an ID.
 - **T**: A guest floods missing-purchase reports to bury real ones in A4.
 - **I**: The code leaks in a `Referer` header from the guide.
-- **E**: An invitado extends a code beyond the 30-day limit, or a host tries to put a property in a
-  zone its pin is not in.
+- **E**: A host tries to put a property in a zone its pin is not in. (Until 2026-12-27 also: an
+  invitado extends a code beyond the 30-day limit; the extension is gone.)
+- **I** (2026-12-27, ADR-0017): a stay session that outlives the guide's stay window reaches more
+  than Benefits.
 - **I**: The house's pin is its exact location; the guest pages already show it on the stay link
   and the property link's map rules do not change. The distance on a business card reveals no more
   than the business's own address.
@@ -628,8 +674,9 @@ a row that has no map link; change the circle's radius in the data.
   outside a stay, then the response contains no access code, no points balance, no purchase and no
   report form. Mis puntos may carry the empty form's labels inside an inert `<template>`: it holds
   no data, is not in the page, and only the stay link's script turns it into a form (research R8).
-- **AC-SEC-002**: Given a host of workspace A, when they request or extend a stay code of workspace B
-  by its ID, then they get not found and nothing changes.
+- **AC-SEC-002** (amended 2026-12-27): Given a host of workspace A, when they request a stay code of
+  workspace B by its ID, then they get not found and nothing changes. The extension route no longer
+  exists.
 - **AC-SEC-003**: Given the stay link of stay 1, when the guest asks for the points or reports of
   stay 2 by any parameter, then only stay 1's data is ever returned.
 - **AC-SEC-004**: Given a code, when it is checked against the stay link token, the property link
@@ -637,11 +684,15 @@ a row that has no map link; change the circle's radius in the data.
   generator takes no input).
 - **AC-SEC-005**: Given a code, when a guest sends six missing-purchase reports in one day or
   twenty-one in all, then the extra ones are refused.
-- **AC-SEC-006**: Given any host, when they try to extend a code past checkout + 30 days or send a
-  zone with the property, then the first is refused and the second is not accepted (the zone only
-  ever comes from the pin).
+- **AC-SEC-006** (amended 2026-12-27): Given any host, when they send a zone with the property, then
+  it is not accepted (the zone only ever comes from the pin). No host can change a code's dates: the
+  extension is removed.
 - **AC-SEC-007**: Given no anonymous endpoint, when someone tries to learn whether a code exists, then
   there is no request that answers it (the only lookup by code is spec 029's signed-in validation).
+- **AC-SEC-008** (2026-12-27, ADR-0017): Given a stay session after the stay window closed and
+  before the end of checkout + 30, when it asks for the guide, a reveal, the chat, extras or the
+  stay's dates, then it gets only the house view and its Benefits code, and nothing else; only the
+  Benefits routes answer it.
 
 ### Official Channels and Optional Guide
 

@@ -606,19 +606,20 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Cómo funciona:
   - Toca «Editar huésped» para escribir nombre (hasta 120 letras) y cantidad, y «Guardar».
   - Toca «Copiar enlace o mensaje en Compartir» para ir a la página de enlaces.
-  - En «Código de Beneficios», toca «Extender» para alargar su fecha.
+  - En «Código de Beneficios» ves el código, su estado («Vigente», «Venció» o «Anulado») y «Vale hasta el …»: el día 30 después de la salida. Ya no existe «Extender»: todos los códigos duran eso sin hacer nada.
   - En «Servicios», aprueba un pedido con «Aprobar», o toca «Abrir en Extras» para rechazarlo.
 - Datos que muestra y de dónde vienen:
   - fechas, canal y código de reserva → calendario (iCal) o lo escribe el anfitrión
   - nombre y cantidad → calendario (iCal) o lo escribe el anfitrión
   - dispositivos y códigos vistos → actividad de huéspedes
-  - código de Beneficios → calculado por Guidesk
+  - código de Beneficios y «Vale hasta» → calculado por Guidesk: vale desde la reserva hasta el día 30 después de la salida
   - extras pedidos → actividad de huéspedes
-- Solo lectura: fechas, canal y código de reserva. El invitado no edita al huésped ni extiende el código, pero sí aprueba extras.
+- Solo lectura: fechas, canal, código de reserva y código de Beneficios. El invitado no edita al huésped, pero sí aprueba extras.
 - Qué probar:
   - Escribir un nombre y guardar → «Huésped guardado.» y «Escrito por … el …».
-  - En una estadía que agregaste tú, tocar «Extender» y elegir un día → solo acepta del día después de la salida hasta 30 días más. Al guardar: «Listo: el código vale hasta el …».
-  - Tocar «Quitar la extensión» → vuelve a valer hasta el día de salida.
+  - Abrir una estadía actual → el código dice «Vale hasta el …» con el día 30 después de la salida, y no hay botón «Extender».
+  - Abrir una estadía futura → su código ya sale «Vigente», no «Aún no empieza».
+  - Entrar como «Invitado» y abrir una estadía → ve el mismo código y la misma fecha.
   - Aprobar un pedido → pasa a «Aprobado» y cambia «Total aprobado».
   - Un pedido que nadie contestó a tiempo → dice «Venció sin respuesta».
   - Abrir una estadía de una casa sin pin → «La casa no tiene su ubicación en el mapa, así que esta estadía no tiene código.».

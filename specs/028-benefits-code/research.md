@@ -60,6 +60,10 @@ code come from a survey of `main` at `eaf6244` (spec 027 merged, plus its closeo
 - **Alternatives:** stored `valid_from`/`valid_until` as in the plan's entity table (needs updating on
   each date change, in several write paths); a code column on `stay` (a revoked code would be lost,
   and a reactivated stay needs a new one).
+- **Amended 2026-12-27 (founder):** validity is now from the code's creation to the end of
+  checkout + 30, for every stay, still computed on read by `benefitCodeValidity` from the checkout,
+  the time zone and `revoked_at`. The extension is gone; `extended_until` keeps its data and is no
+  longer read (FR-003, FR-025).
 
 ## R4. Codes are created and revoked by database triggers
 
@@ -120,8 +124,9 @@ code come from a survey of `main` at `eaf6244` (spec 027 merged, plus its closeo
   purchase_date, approx_amount_crc, note, status, created_at)` with checks (amount 1–5,000,000, note
   ≤ 500, status `pending`/`reviewed`). `POST v1/guest/benefits/missing-purchases` needs the stay-link
   session; the API checks the code is valid now, the business is in the network and in the
-  property's country, and the date is within the code's dates and not after today. Limits: `rate_limit_bucket`
-  key `missing-purchase:{codeId}` at 5 per 24 hours, and a count of 20 per code.
+  property's country, and the date is within the code's dates and not after today (amended
+  2026-12-27: from the day the code was created, no longer the check-in day). Limits:
+  `rate_limit_bucket` key `missing-purchase:{codeId}` at 5 per 24 hours, and a count of 20 per code.
 - **Why:** Q8; plan §7.1 gives reports to the stay link only; A4 (spec 033) reads them.
 - **Alternatives:** storing reports on the guest session (sessions are per device; the report
   belongs to the stay's code).
@@ -131,7 +136,8 @@ code come from a survey of `main` at `eaf6244` (spec 027 merged, plus its closeo
 - **Decision:**
   - Guide pages stay shared-cacheable (`s-maxage=60`) and session-free (SEC-04 note). The server
     renders the property-link view: the businesses for the chosen distance and category (R16) and the
-    code of the stay active now at the property (R9), or «Tu código aparece durante tu estadía».
+    code of the stay active now at the property (R9), or «Tu código aparece durante tu estadía»
+    (since 2026-12-27, «Tu código aparecerá aquí cuando esté listo», for a stay with no code).
   - On the stay link, the guide's script calls `GET v1/guest/benefits/me` (session cookie,
     `no-store`) and replaces the code card with the stay's own code and state, fills the points row,
     and enables «¿Falta una compra?». This is the pattern access codes use today (`reveals`).
@@ -143,7 +149,8 @@ code come from a survey of `main` at `eaf6244` (spec 027 merged, plus its closeo
     `^[MhvVHz0-9 ]+$` before use, so no markup is ever injected.
 - **Why:** a shared cache cannot hold per-stay content; on most days the property link's code is the
   guest's code, so the first paint is already right, and the upgrade only matters on changeover days
-  and extensions.
+  and extensions. (Spec 040 made guide pages private and session-bound; extensions are gone since
+  2026-12-27.)
 - **Alternatives:** rendering the stay's code on the server with `private` pages (loses the CDN for
   every guide page during a stay, against the performance budget); inline SVG markup from the API
   (an injection surface).
@@ -155,7 +162,8 @@ code come from a survey of `main` at `eaf6244` (spec 027 merged, plus its closeo
   checkout instant (checkout day at the stay's or property's checkout time, `23:59` when unset); show
   the one that started first. On a changeover day the departing stay is shown until its checkout
   time, then it drops out and the arriving one is shown (Edge Cases). Extensions do not keep a stay on
-  the property link: they extend the code, not the stay.
+  the property link: they extend the code, not the stay. (Since spec 040 this rule serves only the
+  host's «Estadía de hoy»; extensions are gone since 2026-12-27.)
 - **Why:** the founder's rule that the property link shows the code during the stay, with a defined
   answer for overlaps.
 
@@ -198,6 +206,9 @@ code come from a survey of `main` at `eaf6244` (spec 027 merged, plus its closeo
     `properties.manage` (owners and admins, like every stay write). `guidesk_app` gets `UPDATE
     (extended_until)` and an owner/admin policy; a `BEFORE UPDATE` trigger refuses a date outside
     checkout + 1 … checkout + 30 days, and any change to other columns.
+  - **Amended 2026-12-27 (founder):** the route and `ExtendCodeControl` are removed;
+    `benefitCode` is `{ code, state: "active" | "expired" | "revoked", validUntil }` (checkout +
+    30) for every member. The grant, policy and trigger stay in the database, unused.
   - `GET v1/workspaces/:ws/properties/:propertyId/benefits` returns the zone (or none, when codes use
     the country code), whether the pin or the country is missing, and today's stay with its code,
     for the property page card («Estadía de hoy», «Marca la ubicación de la casa»).

@@ -9,7 +9,7 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
 
 **Para probar el canje** hace falta una tienda de souvenirs: «Artesanía El Guayabo» o «Café y Cacao La Loma», también en Santa Teresa. No tienes acceso a ellas, salvo que el fundador te lo dé.
 
-**De dónde sale un código para probar:** de una estadía en curso de «Casas de prueba». Abre su guía como huésped y toca «Mostrar el QR en caja» (ver el capítulo del huésped). Casa Brisa y Casa Prueba Completa están en Santa Teresa, como el comercio.
+**De dónde sale un código para probar:** de una estadía en curso de «Casas de prueba». Abre su guía como huésped y toca «Mostrar el QR en caja» (ver el capítulo del huésped). También sirve una estadía futura, o una que terminó hace 30 días o menos: el código vale desde la reserva hasta el día 30 después de la salida. Casa Brisa y Casa Prueba Completa están en Santa Teresa, como el comercio.
 
 > **«Soda La Ceiba» es compartida.** Todos los socios entran al mismo comercio. Lo que registres lo ven los demás. No escribas muchos códigos inventados: con 5 en 15 minutos se bloquea tu acceso, y con 20 en un día el comercio queda en pausa para todos.
 
@@ -131,7 +131,7 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Al terminar sale «Compra registrada» con «Cobra al huésped», «Total sin descuento», «El huésped ganó» y «Foto» («Con foto» o «Sin foto»). «Validar otro código» atiende al siguiente huésped. «Corregir» sirve hasta la hora que indica.
   - Recargar la página no cuenta como otra validación.
 - Datos que muestra y de dónde vienen:
-  - Válido y hasta cuándo → calculado por Guidesk, con las fechas de la estadía que escribió el anfitrión
+  - Válido y hasta cuándo → calculado por Guidesk, con las fechas de la estadía que escribió el anfitrión: vale desde la reserva hasta el día 30 después de la salida
   - La zona → calculado por Guidesk con la ubicación de la casa
   - El descuento → lo escribe el equipo Guidesk
   - Monto y foto → lo escribe el comercio
@@ -141,6 +141,7 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
 - Solo lectura: el código y el descuento. Nunca muestra el nombre del huésped.
 - Qué probar:
   - Valida el código de una estadía en curso → «Código válido», «Descuento» 10 % y el formulario de la compra.
+  - Valida el código de una estadía futura → también «Código válido», con el formulario de la compra: los códigos valen antes de que llegue el huésped.
   - Escribe 18000 → «El huésped paga» ₡16 200 y «Gana» 18 puntos.
   - Registra ₡18 000 con foto y ubicación → «Compra registrada», «Cobra al huésped» ₡16 200, «El huésped ganó» 18 puntos y «Con foto».
   - Registra otra sin foto → «Compra registrada» con «Sin foto».
@@ -167,13 +168,13 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - En una tienda de souvenirs, si el huésped todavía no canjeó con esa validación, sale «Canjear puntos».
   - «Validar otro código» vuelve al inicio.
 - Datos que muestra y de dónde vienen:
-  - Válido o no, y las fechas → calculado por Guidesk, con las fechas de la estadía que escribió el anfitrión
+  - Válido o no, y las fechas → calculado por Guidesk, con las fechas de la estadía que escribió el anfitrión (vale hasta el día 30 después de la salida)
   - «Casa en» → calculado por Guidesk con la ubicación de la casa
   - «Aplica tu oferta en caja: …» → lo escribe el equipo Guidesk
 - Solo lectura: todo. Nunca muestra el nombre del huésped («Sin el nombre del huésped»).
 - Qué probar:
-  - Valida el de una estadía que ya terminó → «No es válido», «Vencido» y «Venció el …: sin descuento».
-  - Valida el de una estadía futura → «No es válido», «No válido aún» y «Vale desde el …: todavía sin descuento».
+  - Valida el de una estadía que terminó hace más de 30 días (el código sale en la estadía, en el portal del anfitrión) → «No es válido», «Vencido» y «Venció el …: sin descuento».
+  - Valida el de una estadía futura → «Código válido». Ya no existe «Vale desde el …: todavía sin descuento». Una validación vieja que decía «No válido aún» se sigue viendo así al recargarla, sin fecha.
   - Valida un código inventado → «No es válido», «No existe» y «No encontramos ese código: sin descuento».
   - Recarga una compra ya registrada → «Compra registrada con esta validación».
   - Abre una validación de hace más de 24 horas → «Pasaron más de 24 horas desde la validación: valida el código de nuevo.»
@@ -270,7 +271,7 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
 - Cómo funciona:
   - Arriba dice cuándo llegó, por ejemplo «Reserva nueva · Llegó por WhatsApp hoy a las …».
   - «Confirmar» acepta la reserva.
-  - «Proponer otra hora» abre fecha y hora (cada 15 minutos) → «Proponer». El huésped la acepta o la rechaza en su guía.
+  - «Proponer otra hora» abre fecha y hora (cada 15 minutos) → «Proponer». Las fechas van desde hoy hasta el último día del código (30 días después de la salida), también antes de que llegue el huésped. El huésped la acepta o la rechaza en su guía.
   - «No hay espacio» la rechaza.
   - Desde la hora de la reserva: «Vinieron: registrar» abre la compra; «No llegaron» pide confirmar y la cierra.
 - Datos que muestra y de dónde vienen:

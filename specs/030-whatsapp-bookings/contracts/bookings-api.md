@@ -53,6 +53,10 @@ No view has a field for the guest's name, number, stay, house, guide link or sta
 
 ## Guest routes (`v1/guest`, the stay-link session cookie)
 
+*Since 2026-12-27 these routes take the Benefits gate: a stay session from its start to the end of
+checkout + 30, after the guide's stay window too
+([ADR-0017](../../../docs/architecture/adr/0017-two-access-windows-on-a-stay-link.md)).*
+
 ### `GET guides/:publicId/benefits/businesses/:businessId` (changed)
 
 `GuestBenefitsBusiness` gains `booking: { asksTime: boolean; asksParty: boolean; timeZone: string }
@@ -73,7 +77,8 @@ guide. The response stays cacheable: it holds nothing per stay.
   2. rate limits (research D10);
   3. the business takes bookings and is not `out`;
   4. the stay's code is valid and in its country;
-  5. the date and time (research D4);
+  5. the date and time (research D4): from today in the business's time zone to the code's last day
+     (checkout + 30), before arrival too (amended 2026-12-27; the check-in day was the first day);
   6. a repeat within 60 seconds (research D11).
 - **201** (200 for a repeat): `{ booking: GuestBookingView, whatsappUrl: string }`. Urlencoded
   answers 303 to `whatsappUrl`.
@@ -133,7 +138,7 @@ business answers 404, like a missing one. Answers are limited to 60 per access p
 | `GET businesses/:businessId/bookings?view=answer\|upcoming\|past` | One panel list (data model) | 200 `{ items: ProviderBookingRow[], counts: { answer, upcoming, past } }` |
 | `GET businesses/:businessId/bookings/:bookingId` | The booking page | 200 `ProviderBookingView` |
 | `POST …/:bookingId/confirm` | `pending` → `confirmed` | 200 view; 409 `already_answered` (with `current`) or `too_late` |
-| `POST …/:bookingId/propose` `{ date, time? }` | `pending` → `proposed`; the date while the code is valid and the business is open, with the guest's checks | 200 view; 422 when the time is missing or not asked; 409 as above, or `date_outside_code` (with `lastDay`), `closed_then` or `too_soon` |
+| `POST …/:bookingId/propose` `{ date, time? }` | `pending` → `proposed`; the date from today (business's time zone) to the code's last day, before the guest arrives too (amended 2026-12-27), and the business open, with the guest's checks | 200 view; 422 when the time is missing or not asked; 409 as above, or `date_outside_code` (with `lastDay`), `closed_then` or `too_soon` |
 | `POST …/:bookingId/decline` | `pending` → `declined` (`no_space`) | 200 view; 409 as above |
 | `POST …/:bookingId/no-show` | `confirmed`, past → `no_show` | 200 view; 409 `not_over` or `already_answered` |
 | `POST …/:bookingId/visit` | «Vinieron: registrar»: records a validation of the booking's code with `booking_id` (`valid`, or `booking` when the code ended, R2), or answers the one already made for it that can still be registered; the client opens `…/validate/{code}/purchase?v={validationId}` | 201 `{ validationId, code }`; 409 `not_over`, `already_registered` (the booking came), `already_answered` with `current` (not confirmed), `code_ended` (24 hours after the booking's time, or a code that is neither valid nor ended, such as a revoked one) |

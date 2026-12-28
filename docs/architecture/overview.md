@@ -285,8 +285,11 @@ sequenceDiagram
    returns the values. Every reveal is logged.
 4. The chat never reads sensitive values into the prompt. When a guest asks for one, it points to
    the check-in card. The rule is enforced in code.
-5. The Benefits code is not sensitive in this sense: the guide shows the active stay's code on the
-   property link during the stay, and it opens no door ([ADR-0014](adr/0014-benefits-code-format-and-rate-limits.md)).
+5. The Benefits code is not sensitive in this sense: it opens no door
+   ([ADR-0014](adr/0014-benefits-code-format-and-rate-limits.md)). Since spec 040 the guide shows
+   the session stay's own code; since 2026-12-27 a stay session keeps Benefits after the guide
+   closes (2 hours after checkout) until the end of checkout + 30, while the locked fields keep the
+   stay window ([ADR-0017](adr/0017-two-access-windows-on-a-stay-link.md)).
 
 ### 5.4 Guide drafts from a PMS import (MVP, read-only)
 
@@ -329,7 +332,8 @@ sequenceDiagram
 ### 5.6 A WhatsApp booking at a business
 
 1. A business that takes bookings shows «Reservar por WhatsApp» (G5). The guest picks the date,
-   time, people and a note (G9), only on dates while the code is valid.
+   time, people and a note (G9), only on dates from today to the code's last day (before arrival
+   too, since 2026-12-27).
 2. The API saves a pending booking with an unguessable link `/r/{token}` (SEC-30).
 3. The guide opens a prefilled `wa.me` message to the business with the booking data, the code and
    the link, and no guest name. The guest taps Send in their own WhatsApp.
@@ -346,8 +350,9 @@ The booking itself earns no commission; only a registered purchase does.
 - **Import.** The host adds each platform's iCal export URL (restricted data). A worker job
   refreshes it through the isolated feed reader (SEC-09) and creates or updates stays. Hosts can
   also enter stays by hand.
-- **Codes.** Every new stay gets its Benefits code, valid on the stay's dates; the host can extend
-  it up to 30 days (H8).
+- **Codes.** Every new stay gets its Benefits code, valid from its creation to the end of the day
+  30 days after checkout, in the property's time zone, with no host action (2026-12-27; the
+  extension in H8 is removed).
 - **Export.** Each workspace gets an iCal export URL behind an unguessable token, listing the stays
   created in Guidesk, so the host can block those dates on each platform (SEC-32).
 - **Links.** The host sends the stay link through the platform's scheduled messages (the
@@ -499,3 +504,5 @@ production builds ([performance](performance.md)).
 
 *Change log:*
 - 2026-12-08: updated for the commission network.
+- 2026-12-27: Benefits codes valid from creation to checkout + 30, no extension; the stay session's
+  Benefits window (ADR-0017).

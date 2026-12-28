@@ -67,7 +67,8 @@ decision here that follows one says so.
 
 - **Decision**: pure functions in `packages/domain/src/bookings/slots.ts`.
   - `bookingDays(hours, window, asksTime, now, timeZone)`: business-local dates from today (or the
-    code's first day, if later) to the code's last valid day that still have something to book:
+    code's first day, if later; since 2026-12-27 the window always starts today, before arrival
+    too, spec 028 FR-003 as amended) to the code's last valid day that still have something to book:
     - with a time, a day that still has a time;
     - without one, a day whose first opening is at least 30 minutes away. D5 makes that opening the
       answer deadline, so every booking leaves the business 30 minutes to answer (added at

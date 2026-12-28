@@ -89,8 +89,9 @@ Details are in [Personas](personas.md).
 
 1. **The guide is the hook, not the product.** Free for up to 2 properties, and USD 5 or USD 10 per
    property for more AI replies. The businesses pay for the network.
-2. **One code for the whole network.** One code per stay, valid in every business during the stay,
-   with a short code and a QR. No guest account and no guest name shared with businesses.
+2. **One code for the whole network.** One code per stay, valid in every business from the booking
+   until 30 days after check-out, with a short code and a QR. No guest account and no guest name
+   shared with businesses.
 3. **The host earns money from day one.** Each offer sets a host commission. It is paid by transfer
    or SINPE Móvil, not as credit.
 4. **No integrations for anyone.** Businesses use a page on their phone's browser, with nothing to
@@ -133,7 +134,8 @@ Definitions and pilot targets are in the [PRD](prd.md#8-success-metrics).
 1. **A cheap, excellent guide gets shared with every guest.** Hosts send the link in the platform's
    scheduled messages and leave the printed QR in the house, because the guide saves them questions.
 2. **Guests will use one code when the discount is clear and the code is in the guide.** The code
-   is on the guide's Benefits tab during the stay, with the businesses by category and distance.
+   is on the guide's Benefits tab from the booking until 30 days after check-out, with the
+   businesses by category and distance.
 3. **Businesses will register purchases when the commission is low and the rules are clear.** The
    invoice photo, the required location, the heavy-use warnings and the guests' «¿Falta una
    compra?» reports keep it honest.
@@ -155,3 +157,4 @@ in the [open questions](../open-questions.md) log.
 *Change log:*
 - 2026-11-13: first version (guide, agent and marketplace).
 - 2026-12-08: rewritten for the commission network (Guidesk Benefits).
+- 2026-12-27: the code is valid from the booking until 30 days after check-out (founder).
