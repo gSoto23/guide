@@ -6,7 +6,7 @@ import { isPickerPath } from "../lib/csp";
 /**
  * Spec 044 FR-B11: a page with the pin picker gets its Content-Security-Policy and
  * Permissions-Policy (the Maps origins, `geolocation=(self)`) only on a full page load. A client
- * navigation (`<Link>`, `router.push`) keeps the previous document's headers, so «Usar mi ubicación
+ * navigation (`<Link>`, `router.push`) keeps the previous document's headers, so «Usar mi ubicación actual
  * actual» fails and the map loads broken. No client navigation may point to a picker page.
  */
 const ROOT = join(__dirname, "..");

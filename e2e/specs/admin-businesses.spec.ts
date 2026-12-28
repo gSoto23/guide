@@ -6,7 +6,7 @@ import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
  * Spec 027 US2 to US4 (T027, quickstart 3 to 5; spec 039 drawings 02, 03 and 12): a business with
- * every field, the pin from «Pegar enlace» (the no-key path), the table's chips and search at
+ * every field, the pin from «Usar enlace» (the no-key path), the table's chips and search at
  * 1280 px, the business's page, and both as cards and a page at 375 px; a photo through the real upload pipeline; an offer and a new version with the host
  * commission at 2,5 % (the passkey asked again after 10 minutes); an access added, changed and
  * removed; then «Mandar aviso» with its reason and date, «Sacar de la red» with the passkey once
@@ -77,8 +77,8 @@ test("staff create a business, add its photo, offer and accesses, and change its
   await expect(page.getByRole("combobox", { name: "Zona" })).toHaveCount(0);
   await expect(page.locator("#business-zone")).toHaveText("Zona: Sin zona");
   await fillCostaRicaAddress(page, "100 m sur del parque central", "La Fortuna");
-  await page.getByLabel("Enlace de Google Maps o Waze, o coordenadas").fill("10.4678, -84.6427");
-  await page.getByRole("button", { name: "Pegar enlace" }).click();
+  await page.getByLabel("O pega un enlace de Google Maps o Waze").fill("10.4678, -84.6427");
+  await page.getByRole("button", { name: "Usar enlace" }).click();
   await expect(page.getByText("Pin en 10.467800, -84.642700")).toBeVisible();
   await expect(page.locator("#business-zone")).toHaveText("Zona: La Fortuna");
   await page.getByRole("button", { name: "Agregar horario" }).first().click();

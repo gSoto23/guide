@@ -54,9 +54,9 @@ export async function placePin(page: Page, town: string) {
   const pin = TOWN_PINS[town];
   if (!pin) throw new Error(`No pin for ${town}`);
   await page
-    .getByLabel("Enlace de Google Maps o Waze, o coordenadas")
+    .getByLabel("O pega un enlace de Google Maps o Waze")
     .fill(`${pin.latitude}, ${pin.longitude}`);
-  await page.getByRole("button", { name: "Pegar enlace" }).click();
+  await page.getByRole("button", { name: "Usar enlace" }).click();
   await expect(
     page.getByText(`Pin en ${pin.latitude.toFixed(6)}, ${pin.longitude.toFixed(6)}`),
   ).toBeVisible();

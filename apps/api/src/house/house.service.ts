@@ -1,8 +1,24 @@
 import { Injectable } from "@nestjs/common";
 import { and, eq, inArray } from "drizzle-orm";
-import type { HouseData, HouseDataPutBody, HouseDataSaved, Pin } from "@guidesk/contracts";
+import type {
+  HouseCodeBody,
+  HouseCodeSaved,
+  HouseCodeSlot,
+  HouseData,
+  HouseDataPutBody,
+  HouseDataSaved,
+  HouseSavedCodeBody,
+  Pin,
+} from "@guidesk/contracts";
 import { property, restrictedValuePublic, stay } from "@guidesk/db";
-import { missingCodes, normalizePhone, textHasCode } from "@guidesk/domain";
+import {
+  accessMethodAfter,
+  can,
+  HOUSE_CODE_SLOTS,
+  missingCodes,
+  normalizePhone,
+  textHasCode,
+} from "@guidesk/domain";
 import { printHouseAddress } from "@guidesk/domain/cr-divisions";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
@@ -13,6 +29,13 @@ import { PropertiesService } from "../properties/properties.service.js";
 
 type PropertyRow = typeof property.$inferSelect;
 type CodeKind = "gate_code" | "lockbox_code" | "wifi_password";
+
+/** The property column that holds each slot's field (spec 044 FR-B05). */
+const SLOT_COLUMN = {
+  gate_code: "gateCodeFieldId",
+  lockbox_code: "lockboxCodeFieldId",
+  wifi_password: "wifiPasswordFieldId",
+} as const satisfies Record<HouseCodeSlot, keyof PropertyRow>;
 
 function hhmm(time: string | null): string | null {
   return time ? time.slice(0, 5) : null;
@@ -190,6 +213,143 @@ export class HouseService {
     return created.id;
   }
 
+  /**
+   * Spec 044 FR-B05 to FR-B07: the interview writes one designated code (or the Wi-Fi network with
+   * its password). The house row is locked first; the slot's field is updated when there is one and
+   * created otherwise, through feature 003's service (encryption, security log). The access method
+   * follows on the server; a Wi-Fi password keeps its visibility, and a new one is private. The
+   * value goes nowhere else and never comes back.
+   */
+  async saveCode(
+    caller: Caller,
+    workspaceId: string,
+    propertyId: string,
+    body: HouseCodeBody,
+  ): Promise<HouseCodeSaved> {
+    const row = await this.lockForCode(caller, workspaceId, propertyId);
+    const column = SLOT_COLUMN[body.slot];
+    let fieldId = row[column];
+    if (body.value !== undefined) {
+      // The database keeps a slot to fields of its own kind (the property_card_codes_match trigger).
+      if (fieldId) {
+        await this.fields.update(caller, workspaceId, propertyId, fieldId, { value: body.value });
+      } else {
+        fieldId = (
+          await this.fields.create(caller, workspaceId, propertyId, {
+            kind: body.slot,
+            value: body.value,
+          })
+        ).id;
+      }
+    } else if (!fieldId) {
+      // The network alone needs a saved password; the question asks for one otherwise.
+      throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
+        fields: { value: ["required"] },
+      });
+    }
+    const accessMethod = await this.designate(caller, row, body.slot, fieldId, {
+      ...(body.slot === "wifi_password" ? { wifiNetwork: body.network } : {}),
+    });
+    const note = row.checkInNote;
+    return {
+      slot: body.slot,
+      accessMethod,
+      warnings: {
+        noteHasCode: note && body.value !== undefined ? textHasCode(note, [body.value]) : false,
+      },
+    };
+  }
+
+  /**
+   * «Usarlo en la llegada» (spec 044 FR-B07): an empty slot takes the one protected field of its
+   * kind the house has outside the slots. The server picks it: no field id from the client, and
+   * nothing when there are none or several.
+   */
+  async useSavedCode(
+    caller: Caller,
+    workspaceId: string,
+    propertyId: string,
+    body: HouseSavedCodeBody,
+  ): Promise<HouseCodeSaved> {
+    const row = await this.lockForCode(caller, workspaceId, propertyId);
+    if (row[SLOT_COLUMN[body.slot]])
+      throw new ApiProblem(409, "conflict", "The slot already holds a code.");
+    const candidates = await this.savedCandidates(row, body.slot);
+    if (candidates.length !== 1)
+      throw new ApiProblem(409, "conflict", "There is no single saved code for this slot.");
+    const accessMethod = await this.designate(caller, row, body.slot, candidates[0]!, {});
+    const codes = row.checkInNote
+      ? await this.reveals.valuesOf(workspaceId, propertyId, [candidates[0]!])
+      : [];
+    return {
+      slot: body.slot,
+      accessMethod,
+      warnings: { noteHasCode: row.checkInNote ? textHasCode(row.checkInNote, codes) : false },
+    };
+  }
+
+  /**
+   * Owners and admins only, both for writing a property and for codes (the auditor's B3
+   * condition 1): anyone else gets the same 404 as an unknown house. The row is locked so two
+   * writes to one slot never make two fields.
+   */
+  private async lockForCode(
+    caller: Caller,
+    workspaceId: string,
+    propertyId: string,
+  ): Promise<PropertyRow> {
+    if (!can(caller.role, "properties.manage")) throw new ApiProblem(404, "not_found");
+    await this.properties.loadActive(caller, workspaceId, propertyId);
+    const [row] = await this.tx
+      .select()
+      .from(property)
+      .where(and(eq(property.id, propertyId), eq(property.workspaceId, workspaceId)))
+      .for("update");
+    if (!row) throw new ApiProblem(404, "not_found");
+    return row;
+  }
+
+  /** Protected fields of the slot's kind that no slot holds. */
+  private async savedCandidates(row: PropertyRow, slot: HouseCodeSlot): Promise<string[]> {
+    const held = HOUSE_CODE_SLOTS.map((each) => row[SLOT_COLUMN[each]]).filter(
+      (id): id is string => id !== null,
+    );
+    const rows = await this.tx
+      .select({ id: restrictedValuePublic.id, isSet: restrictedValuePublic.isSet })
+      .from(restrictedValuePublic)
+      .where(
+        and(
+          eq(restrictedValuePublic.propertyId, row.id),
+          eq(restrictedValuePublic.workspaceId, row.workspaceId),
+          eq(restrictedValuePublic.kind, slot),
+        ),
+      );
+    return rows.filter((each) => each.isSet && !held.includes(each.id)).map((each) => each.id);
+  }
+
+  /**
+   * Puts the field in its slot, with the access method that follows, and refreshes the score. A
+   * field newly in a slot is logged: guests with a stay link can reach it from now on.
+   */
+  private async designate(
+    caller: Caller,
+    row: PropertyRow,
+    slot: HouseCodeSlot,
+    fieldId: string,
+    extra: { wifiNetwork?: string },
+  ) {
+    if (row[SLOT_COLUMN[slot]] !== fieldId) {
+      await this.fields.designated(caller, row.workspaceId, row.id, { id: fieldId, kind: slot });
+    }
+    const accessMethod = accessMethodAfter(row.accessMethod, slot);
+    await this.tx
+      .update(property)
+      .set({ [SLOT_COLUMN[slot]]: fieldId, accessMethod, ...extra })
+      .where(and(eq(property.id, row.id), eq(property.workspaceId, row.workspaceId)));
+    await this.properties.refreshGuideScore(row.workspaceId, row.id);
+    return accessMethod;
+  }
+
   private async view(row: PropertyRow): Promise<HouseData> {
     const ids = [row.gateCodeFieldId, row.lockboxCodeFieldId, row.wifiPasswordFieldId].filter(
       (id): id is string => Boolean(id),
@@ -270,6 +430,14 @@ export class HouseService {
           }
         : null,
       publicExample: example !== undefined,
+      savedCodes: (
+        await Promise.all(
+          HOUSE_CODE_SLOTS.filter((slot) => !row[SLOT_COLUMN[slot]]).map(async (slot) => ({
+            slot,
+            count: (await this.savedCandidates(row, slot)).length,
+          })),
+        )
+      ).filter((saved) => saved.count > 0),
       version: row.updatedAt.toISOString(),
     };
   }

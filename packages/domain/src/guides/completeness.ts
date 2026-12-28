@@ -1,7 +1,7 @@
 import type { RestrictedValueKind } from "../properties/restricted-values.js";
 import type { DefaultSectionKind, FactKey, GuideItemKind, SectionKind } from "./template.js";
 import { DEFAULT_SECTION_KINDS } from "./template.js";
-import { GUIDE_TOPICS, type GuideTopic, type TopicRule } from "./topics.js";
+import { GUIDE_TOPICS, type GuideTopic, type HouseKey, type TopicRule } from "./topics.js";
 
 /**
  * Coverage and the completeness score (feature 003 FR-030 to FR-033, research R10). Pure and
@@ -30,6 +30,8 @@ export interface CoverageInput {
   setLockedFieldKinds: readonly RestrictedValueKind[];
   /** Which core facts the property has. */
   facts: Partial<Record<FactKey, boolean>>;
+  /** Spec 044 FR-B01: which house data is set, such as the Wi-Fi network's name. */
+  house?: Partial<Record<HouseKey, boolean>>;
   /** Host marks (FR-032). */
   marks: Readonly<Record<string, "covered" | "not_applicable">>;
 }
@@ -102,6 +104,8 @@ function ruleMatches(
       );
     case "fact":
       return input.facts[rule.factKey] === true;
+    case "house":
+      return input.house?.[rule.key] === true;
     case "anyText":
       return section.items.some(
         (item) => item.kind === "text" && item.texts.some((text) => text.trim().length > 0),

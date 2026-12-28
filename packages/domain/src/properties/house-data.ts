@@ -37,6 +37,31 @@ export function accessRows(
   return method === "gate_keybox" ? ["gate", "keybox"] : [method];
 }
 
+/**
+ * The house's designated code fields (spec 044 FR-B05): the gate code, the keybox code and the
+ * Wi-Fi password, which the guest's Llegada and Wi-Fi blocks show. A door code has no slot.
+ */
+export const HOUSE_CODE_SLOTS = ["gate_code", "lockbox_code", "wifi_password"] as const;
+export type HouseCodeSlot = (typeof HOUSE_CODE_SLOTS)[number];
+
+/**
+ * The access method after a code fills its slot (spec 044 FR-B06): an empty method takes the
+ * code's own; a gate plus a keybox becomes «Portón y caja de llaves»; «En persona» and
+ * «Recepción» are the host's choice and never change. The Wi-Fi password leaves it alone.
+ */
+export function accessMethodAfter(
+  current: AccessMethod | null,
+  slot: HouseCodeSlot,
+): AccessMethod | null {
+  if (slot === "wifi_password") return current;
+  const own: AccessMethod = slot === "gate_code" ? "gate" : "keybox";
+  if (current === null) return own;
+  if ((current === "gate" && own === "keybox") || (current === "keybox" && own === "gate")) {
+    return "gate_keybox";
+  }
+  return current;
+}
+
 function fold(value: string): string {
   return value.toLowerCase().replace(/[\s\-_.·]/g, "");
 }

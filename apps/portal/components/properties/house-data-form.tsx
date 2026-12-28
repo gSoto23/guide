@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
-import type { HouseData, HouseDataSaved } from "@guidesk/contracts";
+import type { HouseCodeSaved, HouseData, HouseDataSaved } from "@guidesk/contracts";
 import { countryOptions } from "@/lib/countries";
 import {
   errorsOf,
@@ -130,6 +131,34 @@ export function HouseDataForm({
     }
   }
 
+  /**
+   * Spec 044 FR-B07 («Usarlo en la llegada»): puts the one saved code of a kind in its empty slot.
+   * The server picks it; the form keeps what the host typed and takes the new access method.
+   */
+  async function applySavedCode(slot: HouseCodeSaved["slot"]) {
+    if (!workspace || readOnly) return;
+    setMessage(null);
+    try {
+      const used = await run(() =>
+        workspace.api.post<HouseCodeSaved>(`${path}/code/saved`, { slot }),
+      );
+      if (!used) return;
+      const data = await workspace.api.get<HouseData>(path);
+      setSaved(data);
+      set({ accessMethod: data.accessMethod ?? "" });
+      setNoteWarning(used.warnings.noteHasCode);
+      setMessage({ kind: "info", text: t("savedCodeUsed") });
+    } catch (error) {
+      const code = problemOf(error)?.code;
+      setMessage({
+        kind: "error",
+        text: errors(
+          code && ["forbidden", "mfa_enrollment_required"].includes(code) ? code : "internal_error",
+        ),
+      });
+    }
+  }
+
   const left = noteLeft(form.checkInNote);
   const costaRica = form.country === "CR";
   const invalid = errorSummary(fieldErrors, costaRica);
@@ -174,6 +203,26 @@ export function HouseDataForm({
         </p>
       ) : null}
       {readOnly ? <p className="muted">{t("readOnly")}</p> : null}
+      {!readOnly
+        ? saved.savedCodes.map(({ slot, count }) => (
+            <div key={slot} className="alert alert-warning saved-code">
+              <p>{t(`savedCode.${slot}`, { count })}</p>
+              {count === 1 ? (
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  onClick={() => void applySavedCode(slot)}
+                >
+                  {slot === "wifi_password" ? t("useSavedWifi") : t("useSavedCode")}
+                </button>
+              ) : (
+                <Link href={`/${locale}/properties/${propertyId}/guide/locked-fields`}>
+                  {t("reviewSavedCodes")}
+                </Link>
+              )}
+            </div>
+          ))
+        : null}
 
       <FormSection title={t("times")} description={t("sections.timesHelp")} disabled={readOnly}>
         <div className="field-row">
@@ -386,6 +435,7 @@ export function HouseDataForm({
         <MapPicker
           id="house-pin"
           legend={t("pin")}
+          place="house"
           required
           value={form.pin}
           onChange={(pin) => set({ pin })}

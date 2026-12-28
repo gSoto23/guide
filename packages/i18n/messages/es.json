@@ -710,6 +710,15 @@
       "noteHelp": "Se ve en la tarjeta de check-in desde que el huésped abre su enlace, también antes de su llegada. No escribas códigos aquí.",
       "noteLeft": "Quedan {count} de {limit} caracteres",
       "noteHasCode": "La nota tiene un código guardado de esta casa. El huésped lo vería desde que abre su enlace, también antes de su llegada: quítalo de la nota.",
+      "savedCode": {
+        "lockbox_code": "{count, plural, one {Tienes un código de la caja de llaves guardado que tus huéspedes no ven.} other {Tienes # códigos de la caja de llaves guardados que tus huéspedes no ven.}}",
+        "gate_code": "{count, plural, one {Tienes un código del portón guardado que tus huéspedes no ven.} other {Tienes # códigos del portón guardados que tus huéspedes no ven.}}",
+        "wifi_password": "{count, plural, one {Tienes una contraseña del Wi-Fi guardada que tus huéspedes no ven.} other {Tienes # contraseñas del Wi-Fi guardadas que tus huéspedes no ven.}}"
+      },
+      "useSavedCode": "Usarlo en la llegada",
+      "useSavedWifi": "Usarla en el Wi-Fi",
+      "reviewSavedCodes": "Revisar en Campos protegidos",
+      "savedCodeUsed": "Listo: tus huéspedes lo ven con el enlace de la reserva.",
       "addressTitle": "Dirección",
       "country": "País",
       "line1": "Dirección",
@@ -1167,6 +1176,7 @@
           "reveal_limited": "Demasiados datos protegidos vistos en una hora",
           "made_public": "Dato protegido pasado a público",
           "made_locked": "Dato público pasado a protegido",
+          "designated": "Dato protegido usado en la llegada",
           "guest_revealed": "Un huésped vio un dato protegido",
           "exported": "Datos protegidos copiados en un mensaje"
         },
@@ -1346,13 +1356,22 @@
       "editInProperty": "Cambiar en los datos de la propiedad"
     },
     "lockedKinds": {
-      "door_code": "Código de puerta",
-      "gate_code": "Código de portón",
-      "lockbox_code": "Código de caja de llaves",
-      "alarm_code": "Código de alarma",
-      "wifi_password": "Contraseña de Wi-Fi",
-      "other": "Otro código"
+      "lockbox_code": "Caja de llaves",
+      "door_code": "Puerta",
+      "gate_code": "Portón",
+      "alarm_code": "Alarma",
+      "wifi_password": "Wi-Fi",
+      "other": "Otro"
     },
+    "codeField": {
+      "lockbox_code": "Código de la caja de llaves",
+      "door_code": "Código de la puerta",
+      "gate_code": "Código del portón",
+      "alarm_code": "Código de la alarma",
+      "wifi_password": "Contraseña",
+      "other": "Código"
+    },
+    "codeOtherWhat": "¿Para qué es?",
     "topics": {
       "arrival": {
         "check_in_time": {
@@ -1642,6 +1661,7 @@
       "save": "Guardar",
       "set": "Configurado el {date}",
       "notSet": "Sin valor",
+      "guestsDontSee": "Tus huéspedes no lo ven todavía",
       "reveal": "Ver",
       "hide": "Ocultar",
       "hidesIn": "Se oculta en {seconds} s",
@@ -1731,7 +1751,6 @@
       "title": "Entrevista",
       "intro": "Solo te preguntamos lo que todavía le falta a tu guía. Responde y sigue: redactamos el texto mientras avanzas y lo revisas en la guía.",
       "reminder": "No incluyas códigos ni contraseñas en tus respuestas: guárdalos en un campo protegido.",
-      "section": "Para la sección {section}",
       "answerLabel": "Tu respuesta",
       "send": "Enviar",
       "sending": "Enviando…",
@@ -1753,7 +1772,6 @@
       "error_transcription_failed": "No pudimos transcribir la nota de voz. Escribe tu respuesta.",
       "error_unsupported_type": "No pudimos leer la nota de voz. Escribe tu respuesta.",
       "error_ai_unavailable": "El asistente no está disponible ahora. Intenta en unos minutos.",
-      "lockedTopic": "Esta respuesta es un código: guárdalo aquí como campo protegido. Se guarda cifrado y los huéspedes solo lo ven con su enlace de estadía.",
       "openLocked": "Abrir los campos protegidos",
       "skip": "Saltar",
       "finish": "Terminar",
@@ -1761,13 +1779,9 @@
       "finished": "Terminaste la entrevista.",
       "busyElsewhere": "Otra persona tiene una entrevista abierta en esta guía. Puedes continuarla aquí.",
       "codeAgent": "Los códigos los guarda el dueño o un administrador. Puedes saltar esta pregunta.",
-      "codeLabel": "Nombre (opcional)",
-      "codeValue": "Clave",
-      "codeShow": "Mostrar",
-      "codeHide": "Ocultar",
-      "codeHint": "Te pediremos confirmar tu identidad antes de guardarlo.",
+      "codeHint": "Te pediremos confirmar que eres tú antes de guardar.",
       "codeSave": "Guardar y seguir",
-      "codeSaved": "Guardamos el código como campo protegido.",
+      "codeSaved": "Guardamos el código protegido.",
       "stalled": "Está tardando más de lo normal. Puedes seguir con otra pregunta: el texto aparecerá en la guía cuando esté listo.",
       "attachHint": "Agrega la foto o el video aquí: queda en esta sección de la guía.",
       "attached": "Agregamos el archivo a {section}.",
@@ -1783,7 +1797,13 @@
       "endTitle": "¡Listo! No quedan preguntas por ahora.",
       "endBody": "{count, plural, =0 {No agregamos textos en esta entrevista.} one {Agregamos # respuesta a la guía para que la revises.} other {Agregamos # respuestas a la guía para que las revises.}}",
       "stillWriting": "{count, plural, one {Todavía estamos redactando # respuesta.} other {Todavía estamos redactando # respuestas.}}",
-      "reviewGuide": "Revisar la guía"
+      "reviewGuide": "Revisar la guía",
+      "wifiTitle": "¿Cuál es el Wi-Fi de la casa?",
+      "wifiNetwork": "Nombre de la red",
+      "wifiHint": "Se guarda protegida: solo se ve con el enlace de la reserva.",
+      "wifiPasswordSaved": "Ya está guardada",
+      "entryTitle": "¿Con qué código entran?",
+      "codeTyped": "Escríbelo igual que lo marca el huésped. Se guarda protegido: solo se ve con el enlace de la reserva."
     },
     "translations": {
       "link": "Traducciones",
@@ -3932,18 +3952,26 @@
     }
   },
   "map": {
-    "noPin": "Todavía no hay pin.",
+    "chooseOne": "Elige una de estas formas.",
     "pinAt": "Pin en {latitude}, {longitude}",
     "open": "Abrir mapa",
     "help": "Toca o haz clic en el mapa para poner el pin. También puedes arrastrarlo.",
     "canvas": "Mapa para poner el pin",
     "unavailable": "El mapa no cargó. Puedes pegar un enlace o usar tu ubicación.",
-    "pasteLabel": "Enlace de Google Maps o Waze, o coordenadas",
-    "paste": "Pegar enlace",
+    "pasteLabel": "O pega un enlace de Google Maps o Waze",
+    "paste": "Usar enlace",
     "reading": "Leyendo…",
-    "useLocation": "Usar mi ubicación",
+    "useLocation": "Usar mi ubicación actual",
+    "hereHint": {
+      "house": "Usa tu ubicación actual solo si estás en la casa.",
+      "other": "Usa tu ubicación actual solo si estás en el lugar."
+    },
     "clear": "Quitar el pin",
     "linkNotUnderstood": "No encontramos una ubicación en ese enlace. Prueba con el enlace de compartir de Google Maps o Waze, o con las coordenadas.",
+    "linkWithoutPoint": {
+      "house": "Ese enlace no trae el punto exacto. Abre el mapa y toca dónde está la casa.",
+      "other": "Ese enlace no trae el punto exacto. Abre el mapa y toca dónde está el lugar."
+    },
     "tooMany": "Demasiados intentos. Espera un minuto.",
     "locationDenied": "El navegador no dio permiso para tu ubicación. Puedes pegar un enlace o usar el mapa.",
     "locationUnavailable": "No pudimos leer tu ubicación. Puedes pegar un enlace o usar el mapa."

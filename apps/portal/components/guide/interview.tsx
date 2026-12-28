@@ -13,6 +13,7 @@ import type {
 import { aiHelpLimit, type AiHelpLimit } from "@/lib/guide/ai-help";
 import { problemOf, problemString } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
+import { ALL_CODE_KINDS, ENTRY_CODE_KINDS } from "./code-kind";
 import { InterviewCodeField } from "./interview-code-field";
 import { MediaUploadButton } from "./media-upload";
 import { VoiceRecorder } from "./voice-recorder";
@@ -24,17 +25,6 @@ const POLL_FOR_MS = 180_000;
 const IN_FLIGHT = new Set(["queued", "transcribing", "drafting"]);
 /** How many of the session's answers the list shows, newest first. */
 const LISTED = 8;
-/** Every kind a code typed in an answer could be (feature 020 FR-002). */
-const ALL_CODE_KINDS = [
-  "door_code",
-  "gate_code",
-  "lockbox_code",
-  "alarm_code",
-  "wifi_password",
-  "other",
-] as const;
-/** The arrival code question accepts any entry code (feature 020, US1 scenario 2). */
-const ENTRY_CODE_KINDS = ["door_code", "gate_code", "lockbox_code"] as const;
 
 const hasRedactions = (turn: InterviewTurnView) =>
   Object.values(turn.redactions).some((count) => count > 0);
@@ -73,6 +63,8 @@ export function Interview({
   /** The property used its AI help this month, so no interview starts (spec 027 FR-037). */
   const [limit, setLimit] = useState<AiHelpLimit | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The arrival note holds the code just saved (spec 026 FR-019, spec 044). */
+  const [warning, setWarning] = useState<string | null>(null);
   /** Questions answered or skipped on this screen, for the progress bar. */
   const [handled, setHandled] = useState(0);
   const [lastAnswerAt, setLastAnswerAt] = useState(0);
@@ -177,6 +169,7 @@ export function Interview({
     setSending(true);
     setError(null);
     setNotice(null);
+    setWarning(null);
     try {
       const started = await workspace.api.post<InterviewTurnView>(
         `${base}/interview/${view!.sessionId}/answers`,
@@ -196,6 +189,7 @@ export function Interview({
     setSending(true);
     setError(null);
     setNotice(null);
+    setWarning(null);
     try {
       const form = await workspace.api.post<{
         uploadId: string;
@@ -243,8 +237,9 @@ export function Interview({
     }
   }
 
-  async function codeSaved() {
+  async function codeSaved(noteWarning: string | null) {
     setNotice(t("interview.codeSaved"));
+    setWarning(noteWarning);
     if (codeStep) {
       setCodeStep(null);
       const loaded = await load();
@@ -258,6 +253,7 @@ export function Interview({
     if (!workspace || !current) return;
     setError(null);
     setNotice(null);
+    setWarning(null);
     try {
       const skipped = await workspace.api.post<InterviewView>(
         `${base}/interview/${view!.sessionId}/skip`,
@@ -289,6 +285,7 @@ export function Interview({
     if (!turn.sectionKind) return;
     setError(null);
     setNotice(null);
+    setWarning(null);
     setCodeStep(null);
     setText("");
     setCurrent({ topicId: turn.topicId, sectionKind: turn.sectionKind });
@@ -298,7 +295,8 @@ export function Interview({
   const stillWriting = view.turns.filter((turn) => IN_FLIGHT.has(turn.status)).length;
   const listed = [...view.turns].reverse().slice(0, LISTED);
   const total = handled + view.remaining;
-  const isText = Boolean(current && !current.opensLockedField && !current.asksMedia);
+  const isCode = Boolean(current?.opensLockedField || current?.wifi);
+  const isText = Boolean(current && !isCode && !current.asksMedia);
 
   const turnState = (turn: InterviewTurnView) =>
     IN_FLIGHT.has(turn.status)
@@ -323,6 +321,7 @@ export function Interview({
           {notice}
         </p>
       )}
+      {warning && <p className="alert alert-warning">{warning}</p>}
 
       {view.status === "finished" ? (
         <div className="card">
@@ -340,21 +339,16 @@ export function Interview({
           <InterviewCodeField
             propertyId={propertyId}
             sectionKind={codeStep}
-            kinds={[...ALL_CODE_KINDS]}
-            onSaved={codeSaved}
-          />
-          <div className="interview-bar">
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={() => {
+            kinds={ALL_CODE_KINDS}
+            secondary={{
+              label: t("interview.continueWithout"),
+              onClick: () => {
                 setCodeStep(null);
                 setCurrent(view.question);
-              }}
-            >
-              {t("interview.continueWithout")}
-            </button>
-          </div>
+              },
+            }}
+            onSaved={codeSaved}
+          />
         </div>
       ) : !current ? (
         <div className="card interview-question">
@@ -377,7 +371,7 @@ export function Interview({
           <div className="interview-progress">
             <p className="interview-progress-head">
               <span className="muted">
-                {t("interview.section", { section: sectionName(current.sectionKind) })}
+                {sectionName(current.sectionKind)}
                 {" · "}
                 {t("interview.remaining", { count: view.remaining })}
               </span>
@@ -393,19 +387,32 @@ export function Interview({
               />
             )}
           </div>
-          {current.opensLockedField ? (
+          {isCode ? (
             <>
-              <h2>{t(`topics.${current.topicId}.name`)}</h2>
-              <p>{t("interview.lockedTopic")}</p>
+              <h2>
+                {current.wifi
+                  ? t("interview.wifiTitle")
+                  : current.topicId === "arrival.access_code"
+                    ? t("interview.entryTitle")
+                    : t(`topics.${current.topicId}.name`)}
+              </h2>
               <InterviewCodeField
                 key={current.topicId}
                 propertyId={propertyId}
                 sectionKind={current.sectionKind}
                 kinds={
-                  current.topicId === "arrival.access_code"
-                    ? [...ENTRY_CODE_KINDS]
-                    : [current.opensLockedField]
+                  current.wifi
+                    ? ["wifi_password"]
+                    : current.topicId === "arrival.access_code"
+                      ? ENTRY_CODE_KINDS
+                      : [current.opensLockedField ?? "other"]
                 }
+                {...(current.wifi ? { wifi: current.wifi } : {})}
+                secondary={{
+                  label: t("interview.skip"),
+                  disabled: sending,
+                  onClick: () => void skip(),
+                }}
                 onSaved={codeSaved}
               />
             </>
@@ -450,26 +457,28 @@ export function Interview({
               )}
             </form>
           )}
-          <div className={isText ? "interview-bar is-fixed" : "interview-bar"}>
-            {isText && (
+          {!isCode && (
+            <div className={isText ? "interview-bar is-fixed" : "interview-bar"}>
+              {isText && (
+                <button
+                  type="submit"
+                  form="interview-form"
+                  className="button button-primary"
+                  disabled={sending || !text.trim()}
+                >
+                  {sending ? t("interview.sending") : t("interview.saveNext")}
+                </button>
+              )}
               <button
-                type="submit"
-                form="interview-form"
-                className="button button-primary"
-                disabled={sending || !text.trim()}
+                type="button"
+                className="button button-secondary"
+                disabled={sending}
+                onClick={() => void skip()}
               >
-                {sending ? t("interview.sending") : t("interview.saveNext")}
+                {t("interview.skip")}
               </button>
-            )}
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={sending}
-              onClick={() => void skip()}
-            >
-              {t("interview.skip")}
-            </button>
-          </div>
+            </div>
+          )}
         </div>
       )}
 

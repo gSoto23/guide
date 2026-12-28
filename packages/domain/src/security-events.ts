@@ -60,6 +60,8 @@ export const SECURITY_EVENT_TYPES = [
   "restricted_value.reveal_limited",
   "restricted_value.made_public",
   "restricted_value.made_locked",
+  // Spec 044 FR-B05: a protected field put in a house slot (gate, keybox, Wi-Fi password).
+  "restricted_value.designated",
   "guide.published",
   "guide.unpublished",
   "guide.version_restored",
@@ -182,6 +184,7 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   "restricted_value.reveal_limited": ["propertyId", "fieldId", "kind", "reveals"],
   "restricted_value.made_public": LOCKED_FIELD,
   "restricted_value.made_locked": LOCKED_FIELD,
+  "restricted_value.designated": LOCKED_FIELD,
   "guide.published": GUIDE_VERSION,
   "guide.unpublished": GUIDE_VERSION,
   "guide.version_restored": GUIDE_VERSION,

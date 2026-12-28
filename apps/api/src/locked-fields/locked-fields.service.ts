@@ -123,7 +123,8 @@ export class LockedFieldsService {
       | "restricted_value.deleted"
       | "restricted_value.revealed"
       | "restricted_value.made_public"
-      | "restricted_value.made_locked",
+      | "restricted_value.made_locked"
+      | "restricted_value.designated",
     caller: Caller,
     workspaceId: string,
     propertyId: string,
@@ -143,6 +144,16 @@ export class LockedFieldsService {
   private async viewOf(caller: Caller, workspaceId: string, propertyId: string, fieldId: string) {
     const fields = await this.list(caller, workspaceId, propertyId);
     return fields.find((field) => field.id === fieldId)!;
+  }
+
+  /** Spec 044 FR-B05: a field was put in a house slot, so guests with a stay link can reach it. */
+  async designated(
+    caller: Caller,
+    workspaceId: string,
+    propertyId: string,
+    field: { id: string; kind: string },
+  ): Promise<void> {
+    await this.log("restricted_value.designated", caller, workspaceId, propertyId, field);
   }
 
   /** Adds a locked field (FR-015); the value, when given, is encrypted at once. */
@@ -174,7 +185,43 @@ export class LockedFieldsService {
       id,
       kind: body.kind,
     });
+    if (body.placeInDraft) await this.placeInDraft(caller, workspaceId, propertyId, id, label);
     return this.viewOf(caller, workspaceId, propertyId, id);
+  }
+
+  /**
+   * Spec 044 FR-B08: a code saved from the interview with no house slot (a door, an alarm,
+   * «Otro») leaves a block naming it at the end of its section's draft, «Label: [field]», so
+   * guests reach it after the next publish. The block holds the reference, never the value.
+   */
+  private async placeInDraft(
+    caller: Caller,
+    workspaceId: string,
+    propertyId: string,
+    fieldId: string,
+    label: string,
+  ): Promise<void> {
+    const ctx = await this.views.load(workspaceId, propertyId);
+    const field = ctx.lockedFields.find((candidate) => candidate.id === fieldId);
+    const section = ctx.sections.find((candidate) => candidate.kind === field?.sectionKind);
+    if (!section) return;
+    await this.guides.createItem(caller, workspaceId, propertyId, section.id, {
+      revision: section.revision,
+      kind: "text",
+      language: await this.mainLanguage(propertyId),
+      doc: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: `${label}: ` },
+              { type: "lockedField", attrs: { fieldId } },
+            ],
+          },
+        ],
+      },
+    });
   }
 
   /** Changes a label or a value (FR-016); a new value takes effect for guests at once (FR-020). */

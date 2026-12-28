@@ -25,18 +25,22 @@ export interface MapPickerProps {
   locale: string;
   /** False keeps only the shortcuts (the health center's location). */
   withMap?: boolean;
+  /** Spec 044 FR-B04: «Usa tu ubicación actual solo si estás en la casa» for a house's own pin. */
+  place?: "house" | "other";
   disabled?: boolean;
   error?: string;
 }
 
 /**
- * The pin picker (spec 026, FR-021, research R10): «Abrir mapa» loads Google's map on demand, a
- * tap or click places the pin (no drag needed, WCAG 2.5.7) and the marker drags; «Pegar enlace»
- * and «Usar mi ubicación» work with or without the map; the coordinates show as text.
+ * The pin picker (spec 026, FR-021, research R10; spec 044 image 3): «Abrir mapa» loads Google's
+ * map on demand, a tap or click places the pin (no drag needed, WCAG 2.5.7) and the marker drags;
+ * «Usar mi ubicación actual» and «Usar enlace» work with or without the map; the pin's coordinates
+ * show as text. A shared Google link with no point in it (a place name only) gets its own answer.
  */
 export function MapPicker(props: MapPickerProps) {
   const t = useTranslations("map");
   const { value, onChange, mapsKey, nonce, locale, withMap = true, disabled } = props;
+  const place = props.place ?? "other";
   const canvas = useRef<HTMLDivElement>(null);
   const marker = useRef<GoogleMarker | null>(null);
   const change = useRef(onChange);
@@ -114,7 +118,15 @@ export function MapPicker(props: MapPickerProps) {
       setLink("");
     } catch (error) {
       const code = problemOf(error)?.code;
-      setLinkError(t(code === "rate_limited" ? "tooMany" : "linkNotUnderstood"));
+      setLinkError(
+        t(
+          code === "rate_limited"
+            ? "tooMany"
+            : code === "link_without_point"
+              ? `linkWithoutPoint.${place}`
+              : "linkNotUnderstood",
+        ),
+      );
     } finally {
       setReading(false);
     }
@@ -149,19 +161,25 @@ export function MapPicker(props: MapPickerProps) {
         {props.legend}
         {props.required ? <span aria-hidden="true"> *</span> : null}
       </legend>
-      <p className="map-picker-coordinates" aria-live="polite">
-        {value
-          ? t("pinAt", {
-              latitude: value.latitude.toFixed(6),
-              longitude: value.longitude.toFixed(6),
-            })
-          : t("noPin")}
-      </p>
-      {showMap && !open ? (
-        <button type="button" className="button button-secondary" onClick={() => setOpen(true)}>
-          {t("open")}
+      <p className="muted map-picker-intro">{t("chooseOne")}</p>
+      <div className="map-picker-actions">
+        {showMap && !open ? (
+          <button type="button" className="button button-tint" onClick={() => setOpen(true)}>
+            {t("open")}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="button button-secondary"
+          aria-describedby={`${props.id}-here`}
+          onClick={locate}
+        >
+          {t("useLocation")}
         </button>
-      ) : null}
+      </div>
+      <p className="field-hint" id={`${props.id}-here`}>
+        {t(`hereHint.${place}`)}
+      </p>
       {showMap && open ? (
         <>
           <p className="muted" id={`${props.id}-help`}>
@@ -182,35 +200,29 @@ export function MapPicker(props: MapPickerProps) {
           {t("unavailable")}
         </p>
       ) : null}
-      <div className="map-picker-shortcuts">
-        <label>
-          {t("pasteLabel")}
-          <input
-            value={link}
-            maxLength={2000}
-            inputMode="url"
-            autoComplete="off"
-            aria-describedby={linkError ? `${props.id}-link-error` : undefined}
-            onChange={(event) => setLink(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                void readLink();
-              }
-            }}
-          />
-        </label>
+      <label className="map-picker-link-label" htmlFor={`${props.id}-link`}>
+        {t("pasteLabel")}
+      </label>
+      <div className="map-picker-link">
+        <input
+          id={`${props.id}-link`}
+          value={link}
+          maxLength={2000}
+          inputMode="url"
+          autoComplete="off"
+          placeholder="https://maps.app.goo.gl/…"
+          aria-describedby={linkError ? `${props.id}-link-error` : undefined}
+          onChange={(event) => setLink(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              void readLink();
+            }
+          }}
+        />
         <button type="button" className="button button-secondary" onClick={() => void readLink()}>
           {reading ? t("reading") : t("paste")}
         </button>
-        <button type="button" className="button button-secondary" onClick={locate}>
-          {t("useLocation")}
-        </button>
-        {value ? (
-          <button type="button" className="button-link" onClick={() => onChange(null)}>
-            {t("clear")}
-          </button>
-        ) : null}
       </div>
       {linkError ? (
         <p className="field-error" id={`${props.id}-link-error`} role="alert">
@@ -222,6 +234,22 @@ export function MapPicker(props: MapPickerProps) {
           {locationError}
         </p>
       ) : null}
+      <p className="map-picker-coordinates" aria-live="polite">
+        {value
+          ? t("pinAt", {
+              latitude: value.latitude.toFixed(6),
+              longitude: value.longitude.toFixed(6),
+            })
+          : null}
+        {value ? (
+          <>
+            {" "}
+            <button type="button" className="button-link" onClick={() => onChange(null)}>
+              {t("clear")}
+            </button>
+          </>
+        ) : null}
+      </p>
       {props.error ? (
         <p className="field-error" id={`${props.id}-error`}>
           {props.error}

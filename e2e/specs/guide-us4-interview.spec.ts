@@ -78,23 +78,25 @@ test("quickstart 5: the interview by text and voice, with codes kept out", async
   // The whole guide's interview asks the heaviest missing topic first (FR-034): how to get in.
   await page.goto(`${guideUrl}/interview`);
   await expect(page.getByRole("heading", { name: "Entrevista", level: 1 })).toBeVisible();
-  await expect(page.getByText("Para la sección Bienvenida y check-in")).toBeVisible();
+  await expect(page.getByText(/^Bienvenida y check-in · Quedan/)).toBeVisible();
   await expect(page.getByText(/No incluyas códigos ni contraseñas/)).toBeVisible();
   await answer(page, "Al llegar, abran el portón con el control que está en el buzón.");
 
-  // The next question shows at once; a code topic opens a protected field (FR-038).
-  await expect(page.getByText(/Esta respuesta es un código/)).toBeVisible();
+  // The next question shows at once; a code topic opens a protected field (FR-038). Spec 044
+  // FR-B01: the Wi-Fi is one question, the network and the password together.
+  await expect(page.getByRole("heading", { name: "¿Cuál es el Wi-Fi de la casa?" })).toBeVisible();
+  await expect(page.getByLabel("Contraseña", { exact: true })).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Saltar" }).click();
 
   // A voice note from the fixture stream, transcribed by the fake speech (FR-037).
-  await expect(page.getByText("Para la sección Electrodomésticos y cómo usarlos")).toBeVisible();
+  await expect(page.getByText(/^Electrodomésticos y cómo usarlos · Quedan/)).toBeVisible();
   await page.getByRole("button", { name: /Grabar nota de voz/ }).click();
   await expect(page.getByText(/Grabando…/)).toBeVisible();
   await page.waitForTimeout(2_500);
   await page.getByRole("button", { name: "Detener" }).click();
 
   // A typed code never reaches the draft (AC-SEC-004); the screen offers a protected field.
-  await expect(page.getByText("Para la sección Emergencias y contactos")).toBeVisible({
+  await expect(page.getByText(/^Emergencias y contactos · Quedan/)).toBeVisible({
     timeout: 45_000,
   });
   await answer(

@@ -400,10 +400,49 @@ export interface HouseData {
   } | null;
   /** Spec 039: the house holds the public example stay, so anyone can see its locked values. */
   publicExample: boolean;
+  /**
+   * Spec 044 FR-B07: empty slots with protected fields of their kind saved outside the slots, and
+   * how many. With one, «Usarlo en la llegada» puts it in the slot (the server picks it; ids never
+   * travel); with several, the page links to «Campos protegidos».
+   */
+  savedCodes: { slot: HouseCodeSlot; count: number }[];
   version: string;
 }
 
 /** The PUT response: the saved house data and the note's code warning (FR-019). */
 export interface HouseDataSaved extends HouseData {
+  warnings: { noteHasCode: boolean };
+}
+
+/** Spec 044 FR-B05: the house's designated code fields; a door code has none. */
+export const HOUSE_CODE_SLOT_VALUES = ["gate_code", "lockbox_code", "wifi_password"] as const;
+export type HouseCodeSlot = (typeof HOUSE_CODE_SLOT_VALUES)[number];
+
+/**
+ * `POST …/house/code` (spec 044 FR-B05): the interview writes one designated code, or the Wi-Fi
+ * network with its password. The slot is named, never a field id; a slot that holds a field is
+ * updated, an empty one gets a new field.
+ */
+export const houseCodeSchema = z.discriminatedUnion("slot", [
+  z.object({ slot: z.enum(["gate_code", "lockbox_code"]), value: lockedCode }).strict(),
+  z
+    .object({
+      slot: z.literal("wifi_password"),
+      /** Omitted keeps the saved password, when there is one. */
+      value: lockedCode.optional(),
+      network: z.string().trim().min(1).max(64),
+    })
+    .strict(),
+]);
+export type HouseCodeBody = z.infer<typeof houseCodeSchema>;
+
+/** `POST …/house/code/saved` (spec 044 FR-B07, «Usarlo en la llegada»): the slot only. */
+export const houseSavedCodeSchema = z.object({ slot: z.enum(HOUSE_CODE_SLOT_VALUES) }).strict();
+export type HouseSavedCodeBody = z.infer<typeof houseSavedCodeSchema>;
+
+/** What a designated code write changed. Never the value. */
+export interface HouseCodeSaved {
+  slot: HouseCodeSlot;
+  accessMethod: AccessMethod | null;
   warnings: { noteHasCode: boolean };
 }

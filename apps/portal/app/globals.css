@@ -6572,17 +6572,36 @@ html:has(.save-bar) {
   background: var(--color-fill);
 }
 
-.map-picker-shortcuts {
+/* Spec 044 image 3: «Abrir mapa» and «Usar mi ubicación actual» side by side, then the link
+   field with «Usar enlace» beside it. */
+.map-picker-intro {
+  margin: 0;
+}
+
+.map-picker-actions,
+.map-picker-link {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
 
-.map-picker-shortcuts label {
-  flex: 1 1 16rem;
-  margin: 0;
+.map-picker-actions .button,
+.map-picker-link .button {
+  flex: 0 0 auto;
+  width: auto;
+  margin-top: 0;
+}
+
+.map-picker-link input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.map-picker-link-label {
+  margin-top: var(--space-4);
+  font-weight: 600;
 }
 
 .access-code {
@@ -13580,4 +13599,80 @@ a.stat-tile-body:hover {
   .no-workspace-actions .button {
     width: 100%;
   }
+}
+
+/* Spec 044 FR-B02 (image 3): the kind of a code as outlined options, the chosen one tinted. Radios,
+   so arrows move between them. */
+.code-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.code-kind {
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: max-content;
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.code-kind:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-strong);
+}
+
+.code-kind:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.code-kind input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Image 3: «Guardar y seguir» and «Saltar» side by side under the hints, each its own width. */
+.interview-code .interview-bar {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border-top: 0;
+  background: none;
+}
+
+.interview-code .interview-bar .button {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
+.interview-code .code-input .button {
+  width: auto;
+  margin-top: 0;
+}
+
+/* Spec 044 FR-B07: a saved code guests can't reach, with «Usarlo en la llegada». */
+.saved-code p {
+  margin: 0;
+}
+
+.saved-code .button {
+  width: auto;
+  margin-top: var(--space-2);
 }

@@ -4,7 +4,7 @@ import { signIn, uniqueEmail } from "../helpers/guest";
 
 /**
  * Spec 026 pin picker routes (research R10, FR-021, FR-022, AC-SEC-003): the start options open
- * «A mano» with a full page load, so its own Permissions-Policy lets «Usar mi ubicación» work; a
+ * «A mano» with a full page load, so its own Permissions-Policy lets «Usar mi ubicación actual» work; a
  * Costa Rica create without a distrito or otras señas shows its errors by the fields; the
  * duplicate-address warning works with the Costa Rica fields; and only the two picker routes
  * allow location and the Maps hosts. The location is a fictional point in San José.
@@ -52,7 +52,7 @@ test("«A mano» from the start options: location, Costa Rica errors and the dup
     page.getByRole("heading", { name: "Confirma los datos de la propiedad" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Usar mi ubicación" }).click();
+  await page.getByRole("button", { name: "Usar mi ubicación actual" }).click();
   await expect(page.getByText("Pin en 9.935500, -84.056700")).toBeVisible();
   await expect(page.getByText(/no dio permiso para tu ubicación/)).toHaveCount(0);
 

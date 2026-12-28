@@ -29,6 +29,7 @@ const SAVED: HouseData = {
   missingCodes: [],
   checkInNote: null,
   publicExample: false,
+  savedCodes: [],
   address: {
     country: "CR",
     districtCode: "10105",

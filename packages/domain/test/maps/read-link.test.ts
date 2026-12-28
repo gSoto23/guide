@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isShortMapLink, readMapLink } from "../../src/maps/read-link.js";
+import { isGoogleLinkWithoutPoint, isShortMapLink, readMapLink } from "../../src/maps/read-link.js";
 
 describe("readMapLink (spec 026, research R9)", () => {
   it("reads plain coordinates with a comma or a space", () => {
@@ -45,6 +45,28 @@ describe("readMapLink (spec 026, research R9)", () => {
     expect(readMapLink("la casa verde")).toBeNull();
     // Audit S1: a malformed escape is not understood, never a thrown URIError.
     expect(readMapLink("https://www.google.com/maps/place/Casa%E0%A4%A/@9.9,-84.1,14z")).toBeNull();
+  });
+
+  it("tells a Google Maps link that names a place but carries no point (spec 044 FR-B05)", () => {
+    for (const text of [
+      "https://www.google.com/maps/place/Casa+Brisa/data=!4m2!3m1!1s0x8f9e:0x1a2b",
+      "https://maps.google.com/?q=Casa+Brisa&ftid=0x8f9e:0x1a2b",
+      "https://maps.google.com/?ftid=0x8f9e:0x1a2b",
+      "https://www.google.com/maps/search/Casa+Brisa",
+    ]) {
+      expect(readMapLink(text), text).toBeNull();
+      expect(isGoogleLinkWithoutPoint(text), text).toBe(true);
+    }
+    for (const text of [
+      "https://www.google.com/search?q=Casa+Brisa",
+      "https://example.com/maps/place/Casa",
+      "http://maps.google.com/?ftid=0x1",
+      "https://waze.com/ul?q=Casa",
+      "https://www.google.com/maps/place/Casa%E0%A4%A",
+      "Casa Brisa",
+    ]) {
+      expect(isGoogleLinkWithoutPoint(text), text).toBe(false);
+    }
   });
 
   it("recognizes only Google's short map links", () => {

@@ -153,4 +153,12 @@ describe("computeCompleteness", () => {
     );
     expect(computeCompleteness(input({ marks })).guide).toBe(100);
   });
+
+  it("counts the Wi-Fi network's name in the house data (spec 044 FR-B01)", () => {
+    const missing = (partial: Partial<CoverageInput>) =>
+      computeCompleteness(input(partial)).missing.map((topic) => topic.topicId);
+    expect(missing({})).toContain("wifi.network");
+    expect(missing({ house: { wifi_network: true } })).not.toContain("wifi.network");
+    expect(missing({ house: { wifi_network: false } })).toContain("wifi.network");
+  });
 });
