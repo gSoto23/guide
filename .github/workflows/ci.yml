@@ -267,7 +267,8 @@ jobs:
           echo "::add-mask::$value"
           echo "LOCAL_KMS_KEY=$value" >> "$GITHUB_ENV"
       - run: pnpm build
-      - run: pnpm --filter @guidesk/e2e exec playwright install --with-deps chromium
+      # WebKit for the iPhone map check (spec 044 Part E): Safari's referrer differs from Chromium's.
+      - run: pnpm --filter @guidesk/e2e exec playwright install --with-deps chromium webkit
       # The fonts the pages' system font stack resolves to here; scripts/e2e-linux.sh prints the
       # same from its container, so a local layout run can be checked against this runner.
       - name: Fonts

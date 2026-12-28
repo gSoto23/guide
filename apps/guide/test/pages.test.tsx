@@ -78,10 +78,47 @@ describe("guide pages", () => {
     expect(html).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/en"`);
   });
 
+  it("puts «Compartir con tu grupo» under the code card, shown by the script, with its sheet (spec 044 FR-C01, FR-C02, FR-C06)", () => {
+    const html = render(base);
+    const card = html.indexOf('id="benefits-code"');
+    expect(card).toBeGreaterThan(0);
+    expect(html.indexOf("data-share-open")).toBeGreaterThan(card);
+    expect(html).toContain(
+      '<button type="button" class="row" data-share-open="" aria-haspopup="dialog" hidden="">',
+    );
+    const sheet = /<dialog class="sheet" id="share-sheet"[^>]*>(.*?)<\/dialog>/s.exec(html)?.[1];
+    expect(sheet).toContain("Comparte la guía con tu grupo");
+    expect(sheet).toContain(
+      "Envíalo solo a quienes viajan contigo: también abre el Wi-Fi y los códigos de la casa.",
+    );
+    expect(sheet).toContain(
+      'data-share-text="Casa Demo: la guía de nuestra estadía. Ábrela en tu celular."',
+    );
+    // The link itself only comes when the sheet opens; the buttons wait for the script.
+    expect(sheet).not.toContain("/s/");
+    expect(sheet).toMatch(/data-share-send="" hidden=""/);
+    expect(sheet).toMatch(/data-share-copy="" hidden=""/);
+    expect(sheet).not.toContain("código de confirmación");
+    expect(render({ ...base, share: { codeRequired: true } })).toContain(
+      "Para ver los códigos de la casa les pedirán el código de confirmación de la reserva.",
+    );
+    for (const guide of [
+      { ...base, share: null },
+      { ...base, benefits: null },
+    ]) {
+      expect(render(guide)).not.toContain("share-sheet");
+    }
+    const en = render(fixtureGuide(FIXTURE_PUBLIC_ID, "en")!);
+    expect(en).toContain("Share with your group");
+    expect(en).toContain("Everyone adds to the same points");
+  });
+
   it("puts «Llegada» open with three rows that open sheets, beside the code card (GH-2, FR-032 to FR-036)", () => {
     const html = render(base);
     expect(html).toMatch(/<div class="home-top"><details class="arrival" open="">/);
-    expect(html).toMatch(/<\/details><section class="card benefit-card code-card"/);
+    expect(html).toMatch(
+      /<\/details><div class="home-benefits"><section class="card benefit-card code-card"/,
+    );
     const block = arrivalBlock(html);
     const home = `/g/${FIXTURE_PUBLIC_ID}/es`;
     const rows = block.match(/<a class="row" href="[^"]+" data-sheet="[^"]+">/g) ?? [];

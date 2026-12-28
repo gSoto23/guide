@@ -36,6 +36,9 @@ describe("service worker rules", () => {
       expect(strategyFor(at(path), "cors", "GET", origin)).toBe("network");
     }
     expect(strategyFor(at("/api/v1/guest/reveals"), "cors", "POST", origin)).toBe("ignore");
+    // Spec 044 FR-C04: the stay link to share is asked by POST and never kept, nor a GET to it.
+    expect(strategyFor(at("/api/v1/guest/share-link"), "cors", "POST", origin)).toBe("ignore");
+    expect(strategyFor(at("/api/v1/guest/share-link"), "cors", "GET", origin)).toBe("network");
     expect(strategyFor(new URL("https://elsewhere.example.com/x"), "navigate", "GET", origin)).toBe(
       "ignore",
     );

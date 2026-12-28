@@ -560,8 +560,25 @@
     "pairBody": "This browser will show the guide's QR for each booking. Use it only on the house's TV.",
     "pair": "Use this TV",
     "closedTitle": "Connect this TV from Share",
-    "closedBody": "In Guidesk, open Share › TV screen and tap «Connect another TV». Then reload this page.",
+    "closedBody": "In Guidesk, open Share\u00a0› TV screen and tap «Connect another TV». Then reload this page.",
     "fullTitle": "This house already has 5 screens",
-    "fullBody": "Remove one in Share › TV screen and reload this page."
+    "fullBody": "Remove one in Share\u00a0› TV screen and reload this page."
+  },
+  "share": {
+    "row": "Share with your group",
+    "rowSub": "Everyone adds to the same points",
+    "title": "Share the guide with your group",
+    "body": "This link already includes the booking. Each person sees the guide on their phone, and everyone's purchases add to the same points.",
+    "bodyBenefits": "This link already includes the booking. Each person sees the discounts on their phone, and everyone's purchases add to the same points.",
+    "codeRequired": "To see the house's codes, they'll be asked for the booking's confirmation code.",
+    "warning": "Send it only to the people traveling with you: it also opens the Wi-Fi and the house's codes.",
+    "warningBenefits": "Send it only to the people who traveled with you: it lets them use your Benefits code.",
+    "send": "Share",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "text": "{property}: our stay's guide. Open it on your phone.",
+    "textBenefits": "{property}: our stay's discounts.",
+    "error": "We couldn't get the link. Try again.",
+    "gone": "This link can't be shared anymore."
   }
 }

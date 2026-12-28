@@ -24,6 +24,7 @@ import {
   mapEmbedUrl,
   MapLinks,
   scopeLine,
+  ShareGroup,
   Sheet,
   SIZES,
   TillNotes,
@@ -117,6 +118,7 @@ export function BenefitsPage(input: GuidePageInput & { benefits: GuestBenefits }
         <p className="zone">{t("benefits.nearHouse")}</p>
       </hgroup>
       <BenefitsCodeCard code={code} base={base} t={t} locale={locale} />
+      <ShareGroup guide={guide} t={t} />
       <section aria-labelledby="benefits-list" data-benefits-list={guide.publicId}>
         <h2 className="group-title" id="benefits-list">
           {t("benefits.listTitle")}

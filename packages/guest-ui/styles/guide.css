@@ -1750,6 +1750,56 @@ dialog.sheet::backdrop {
   margin-bottom: 0;
 }
 
+/* Spec 044 Part C: «Compartir con tu grupo» under the code card, and its sheet (image 4). */
+.share-group .row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.share-group .row[aria-disabled="true"] {
+  cursor: default;
+}
+
+.share-group .row-title {
+  font-weight: 600;
+}
+
+.share-body {
+  margin: 0 0 0.75rem;
+  color: var(--label-2);
+}
+
+/* The waiting tone's amber pair (5.76:1). */
+.share-warning {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--waiting-tint);
+  color: var(--waiting);
+  font-weight: 600;
+}
+
+.share-actions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.share-actions > button {
+  width: 100%;
+  min-height: 3.125rem;
+}
+
+.share-status {
+  min-height: 1.25rem;
+  margin: 0.75rem 0 0;
+  color: var(--label-2);
+  text-align: center;
+}
+
 /* The confirmation code sheet the page script builds (G-04). */
 .overlay {
   position: fixed;
@@ -2994,7 +3044,7 @@ dialog.sheet::backdrop {
     align-items: start;
   }
 
-  .home-top > .code-card {
+  .home-top > .home-benefits {
     margin-top: 3.5rem;
   }
 

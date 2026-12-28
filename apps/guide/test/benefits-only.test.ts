@@ -51,6 +51,19 @@ describe("a stay link after the stay window (ADR-0017)", () => {
     expect(html).not.toContain("Wi-Fi");
   });
 
+  it("offers the group the discounts, not the house (spec 044 FR-C01)", async () => {
+    const response = await benefitsOnly()(get(`${stay}/es/benefits`, { cookie }));
+    const html = await response.text();
+    expect(html).toContain("Compartir con tu grupo");
+    expect(html).toContain("Cada persona ve los descuentos en su celular");
+    expect(html).toContain(
+      "Envíalo solo a quienes viajaron contigo: con él usan tu código de Beneficios.",
+    );
+    const sheet = /<dialog class="sheet" id="share-sheet"[^>]*>(.*?)<\/dialog>/s.exec(html)?.[1];
+    expect(sheet).toContain('data-share-text="Casa Demo: los descuentos de nuestra estadía."');
+    expect(sheet).not.toContain("código de confirmación");
+  });
+
   it("keeps Emergencias", async () => {
     const response = await benefitsOnly()(get(`${stay}/es/emergency`, { cookie }));
     expect(response.status).toBe(200);

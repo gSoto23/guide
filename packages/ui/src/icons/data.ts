@@ -181,6 +181,12 @@ export const chevron: IconData = [{ d: "M9 6l6 6-6 6" }];
 export const chevronLeft: IconData = [{ d: "M15 6l-6 6 6 6" }];
 export const chevronDown: IconData = [{ d: "M6 9l6 6 6-6" }];
 export const arrowUp: IconData = [{ d: "M12 19V5" }, { d: "M6 11l6-6 6 6" }];
+/** Spec 044: «Compartir con tu grupo», the box with an arrow out of it. */
+export const share: IconData = [
+  { d: "M12 3v12" },
+  { d: "M8 7l4-4 4 4" },
+  { d: "M8.5 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1.5" },
+];
 export const info: IconData = [{ cx: 12, cy: 12, r: 9 }, { d: "M12 11v5" }, { d: "M12 8h.01" }];
 export const close: IconData = [{ d: "M6 6l12 12" }, { d: "M18 6L6 18" }];
 export const external: IconData = [

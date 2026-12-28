@@ -109,6 +109,10 @@ export function clientTexts(
     "copy.copy",
     "copy.copied",
     "copy.field",
+    // Spec 044 FR-C02: what the share sheet says once the script has asked for the link.
+    "share.copied",
+    "share.error",
+    "share.gone",
     // Feature 005: the chat's texts (research R10); the chat script ships no catalog either.
     "chat.title",
     "chat.close",
