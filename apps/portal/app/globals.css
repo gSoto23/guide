@@ -5243,16 +5243,311 @@ html:has(.save-bar) {
   }
 }
 
-.stay-view {
+/* One stay (spec 044 Part A, drawings 1-computadora and 2-celular). The header: the guest's name
+   alone in the h1, so it never splits; the house, guests and channel under it; the status pill and
+   «Editar» on their own row on a phone, beside the name and at the end on a computer. */
+.stay-head {
   display: grid;
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "back back"
+    "title title"
+    "meta meta"
+    "phase edit"
+    "notes notes";
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
 }
-@media (min-width: 1024px) {
-  .stay-view {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.stay-head > .back-link {
+  grid-area: back;
+  justify-self: start;
+}
+.stay-head .stay-head-title {
+  grid-area: title;
+  display: block;
+}
+.stay-head-meta {
+  grid-area: meta;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.stay-head-phase {
+  grid-area: phase;
+  justify-self: start;
+  margin-top: var(--space-2);
+}
+.stay-head-edit {
+  grid-area: edit;
+  justify-self: end;
+}
+.stay-head-notes {
+  grid-area: notes;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+/* On a phone «Editar» reads as a link, as drawn. */
+.stay-head .stay-head-edit {
+  min-height: 44px;
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stay-head-edit-long {
+  display: none;
+}
+
+.stay-head.page-header {
+  margin-bottom: var(--space-4);
+}
+
+.stay-guest-edit {
+  margin-top: 0;
+  margin-bottom: var(--space-4);
+}
+
+/* Card titles at the drawn size, and a card's quiet line right under what it explains. */
+.stay-view .card h2 {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+.stay-card-body {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}
+
+/* On a phone the cards stack: dates, pending extras, the guide, the code, and extras with nothing
+   to approve last. */
+.stay-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.stay-main,
+.stay-side {
+  display: contents;
+}
+.stay-view .card {
+  margin-top: 0;
+  min-width: 0;
+}
+.stay-dates {
+  order: 1;
+}
+.stay-extras {
+  order: 2;
+}
+.stay-guide {
+  order: 3;
+}
+.stay-side .benefit-code-block {
+  order: 4;
+}
+.stay-extras-quiet {
+  order: 5;
+}
+
+.stay-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.stay-dates-row {
+  display: grid;
+  grid-template-columns: auto minmax(2rem, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.stay-date {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.stay-date-end {
+  text-align: start;
+}
+.stay-date-label {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+.stay-date-day {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.stay-date-time {
+  color: var(--color-text-muted);
+}
+/* «— 10 noches —»: the nights between two rules. */
+.stay-nights {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.stay-nights::before,
+.stay-nights::after {
+  content: "";
+  flex: 1;
+  min-width: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.stay-reference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+.stay-reference p {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.stay-reference .button {
+  width: auto;
+  margin-top: 0;
+}
+
+.stay-extras-list {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.stay-extras-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border);
+}
+.stay-extra-what {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.stay-extra-when {
+  color: var(--color-text-muted);
+}
+.stay-extra-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: var(--space-2) 0 0;
+}
+/* «Aprobar» and «Ver en Extras» side by side, as drawn: the button gives way, the link doesn't. */
+.stay-extra-actions .button {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: 15rem;
+  min-width: 0;
+  margin-top: 0;
+}
+.stay-extra-actions a {
+  flex: none;
+  white-space: nowrap;
+}
+.stay-extra-status {
+  grid-column: 1 / -1;
+}
+.stay-extras-total {
+  margin: var(--space-3) 0 0;
+  font-weight: 600;
+}
+
+.stay-guide-state {
+  margin: var(--space-4) 0 0;
+  font-size: 1.0625rem;
+}
+.stay-guide-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+}
+.stay-guide-actions .button {
+  margin-top: 0;
+  padding-inline: var(--space-3);
+  white-space: nowrap;
+}
+/* The Benefits code as drawn: larger, its last day right under it. */
+.stay-side .benefit-code {
+  margin: var(--space-4) 0 var(--space-1);
+}
+.stay-side .benefit-code-value {
+  font-size: 1.5rem;
+}
+.stay-side .benefit-code + p {
+  margin: 0;
+}
+.stay-guide .stay-message {
+  margin-top: var(--space-4);
+}
+
+@media (min-width: 64rem) {
+  /* Name and pill on one line, the guest's details under them, «Editar huésped» at the end. */
+  .stay-head {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "back back back back"
+      "title phase . edit"
+      "meta meta meta edit"
+      "notes notes notes notes";
+    column-gap: var(--space-4);
   }
-  .stay-services {
-    grid-column: 1 / -1;
+  .stay-head-phase {
+    margin-top: 0;
+  }
+  .stay-head .stay-head-edit {
+    min-height: 44px;
+    margin-top: 0;
+    padding: 0 var(--space-5);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-full);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  .stay-head-edit-long {
+    display: inline;
+  }
+  .stay-head-edit-short {
+    display: none;
+  }
+  .stay-extra-actions .button {
+    flex: 0 0 auto;
+    min-width: 9rem;
+  }
+  /* Two columns: dates and extras, then the guide and the code (1.45fr / 1fr). */
+  .stay-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-5);
+  }
+  .stay-main,
+  .stay-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
   }
 }
 
@@ -7596,10 +7891,6 @@ p.offer-pays.muted {
   font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: 0.08em;
-}
-.extend-code form {
-  display: grid;
-  gap: 0.5rem;
 }
 
 /* Provider panel (spec 029, UI plan §4.1) --------------------------------------------------- */

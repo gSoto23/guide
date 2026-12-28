@@ -191,6 +191,37 @@ describe("GET stays/{id} (FR-008 to FR-014)", () => {
     const owner = await wsApi(ctx, team.owner, "GET", team.workspaceId, `/stays/${ids.current}`);
     expect((owner.json() as StayOverview).canManage).toBe(true);
   });
+  it("says what the guest guide card needs, by the stay and Benefits windows (spec 044 FR-A06)", async () => {
+    const read = async (stayId: string) =>
+      (
+        (
+          await wsApi(ctx, team.agent, "GET", team.workspaceId, `/stays/${stayId}`)
+        ).json() as StayOverview
+      ).guide;
+    // No published guide in these test houses; a future stay's window is open.
+    expect(await read(ids.current!)).toEqual({
+      published: false,
+      windowClosed: false,
+      benefitsUntil: "2031-04-13",
+      opensWithReservation: false,
+      openedAt: null,
+    });
+    // An Airbnb booking whose code the calendar carries opens with the automated message.
+    expect(await read(ids.feed!)).toMatchObject({ opensWithReservation: true });
+    // A cancelled stay has no Benefits window.
+    expect(await read(ids.cancelled!)).toMatchObject({ benefitsUntil: null });
+    // Ended two days ago: the window closed, Benefits still work until checkout + 30.
+    const past = await insertStay(casa, { checkIn: "2020-01-01", checkout: "2020-01-03" });
+    expect(await read(past)).toMatchObject({ windowClosed: true, benefitsUntil: null });
+    const ended = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+    const start = new Date(Date.now() - 5 * 86_400_000).toISOString().slice(0, 10);
+    const recent = await insertStay(casa, { checkIn: start, checkout: ended });
+    await db.query(`UPDATE stay SET guide_opened_at = now() WHERE id = $1`, [recent]);
+    const recentGuide = await read(recent);
+    expect(recentGuide.windowClosed).toBe(true);
+    expect(recentGuide.benefitsUntil).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(recentGuide.openedAt).not.toBeNull();
+  });
 });
 
 describe("PUT stays/{id}/guest (FR-015 to FR-018)", () => {

@@ -5,13 +5,12 @@ import { useTranslations } from "next-intl";
 import { copy, Icon } from "@guidesk/ui";
 import type { ShareStay, StayLinkCopy } from "@guidesk/contracts";
 import { formatStay } from "@/lib/dates";
-import { problemOf } from "@/lib/properties-api";
-import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
 import { formatMoment } from "@/lib/plan";
 import { useConfirm } from "@/components/confirm-dialog";
 import { RowMenu, type RowMenuItem } from "@/components/row-menu";
 import { SettingRow, Switch } from "@/components/settings/setting-rows";
+import { CopiedStayLink, stayLinkError, useStayLinkCopy } from "./stay-link-copy";
 import { StayMessage } from "./stay-message";
 
 /**
@@ -92,7 +91,7 @@ export function StaysCard({
   const errors = useTranslations("errors");
   const ask = useConfirm();
   const workspace = useWorkspace();
-  const { run, dialog } = useStepUp();
+  const { copyLink, dialog } = useStayLinkCopy(propertyId);
   const [copied, setCopied] = useState<Record<string, StayLinkCopy>>({});
   const [writing, setWriting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -115,20 +114,13 @@ export function StaysCard({
       if (action === "revoke") {
         await workspace.api.post(`${base}/${stay.stayId}/link/revoke`);
       } else {
-        const path = `${base}/${stay.stayId}/link${action === "regenerate" ? "/regenerate" : ""}`;
-        const result = await run(() => workspace.api.post<StayLinkCopy>(path));
+        const result = await copyLink(stay.stayId, action === "regenerate");
         if (!result) return;
-        await navigator.clipboard?.writeText(result.url).catch(() => undefined);
         setCopied((current) => ({ ...current, [stay.stayId]: result }));
       }
       await onChange();
     } catch (cause) {
-      const code = problemOf(cause)?.code;
-      setError(
-        errors(
-          code === "stay_not_eligible" || code === "guide_not_published" ? code : "internal_error",
-        ),
-      );
+      setError(errors(stayLinkError(cause)));
     }
   }
 
@@ -225,15 +217,7 @@ export function StaysCard({
                   {t("stays.locked", { time: instant(stay.link.lockedUntil) })}
                 </p>
               )}
-              {link && (
-                <p className="share-url stay-row-wide" role="status">
-                  <span className="visually-hidden">{t("stays.copied")}</span>
-                  <code>{link.url}</code>
-                  {link.confirmationCode && (
-                    <span>{t("stays.code", { code: link.confirmationCode })}</span>
-                  )}
-                </p>
-              )}
+              {link && <CopiedStayLink link={link} className="stay-row-wide" />}
               {writing === stay.stayId && (
                 <StayMessage
                   id={message}

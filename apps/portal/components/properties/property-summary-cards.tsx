@@ -137,7 +137,8 @@ function TodayStayCard({
           </p>
           <p>{t(benefits.needsPin ? "card.needsPinBody" : "card.needsCountryBody")}</p>
           <p>
-            <Link href={`/${locale}/properties/${propertyId}/details`}>{t("editHouse")}</Link>
+            {/* Spec 044 FR-B11: a full page load, so the picker's own policies apply there. */}
+            <a href={`/${locale}/properties/${propertyId}/details`}>{t("editHouse")}</a>
           </p>
         </div>
       ) : null}

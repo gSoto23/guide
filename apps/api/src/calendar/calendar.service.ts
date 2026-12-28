@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import {
+  guide,
   guideSession,
   property,
   securityEvent,
@@ -16,10 +17,18 @@ import {
   type CalendarResponse,
   type CalendarStay,
   type ShareStay,
+  type StayGuide,
   type StayOverview,
   type StayTotal,
 } from "@guidesk/contracts";
-import { STAY_LINK_DEVICE_LIMIT, type Role } from "@guidesk/domain";
+import {
+  airbnbReference,
+  codeEndsAt,
+  codeLastDay,
+  STAY_LINK_DEVICE_LIMIT,
+  stayWindow,
+  type Role,
+} from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
@@ -164,7 +173,13 @@ export class CalendarService {
     if (!row) throw await this.crossTenant.notFound(caller.userId, workspaceId, "stay", stayId);
     const { raw, ...calendarStay } = row;
     const [prop] = await this.tx
-      .select({ id: property.id, name: property.name, timeZone: property.timeZone })
+      .select({
+        id: property.id,
+        name: property.name,
+        timeZone: property.timeZone,
+        checkInTime: property.checkInTime,
+        checkoutTime: property.checkoutTime,
+      })
       .from(property)
       .where(eq(property.id, raw.propertyId));
     const [setBy] = raw.guestDetailsBy
@@ -179,6 +194,7 @@ export class CalendarService {
       { stayId, status: "all" },
     );
     const canManage = caller.role === "owner" || caller.role === "admin";
+    const link = await this.linkState(workspaceId, raw);
     return {
       stay: {
         ...calendarStay,
@@ -190,13 +206,54 @@ export class CalendarService {
         },
         publicExample: raw.publicExample,
       },
-      property: prop as CalendarProperty,
-      link: await this.linkState(workspaceId, raw),
+      property: { id: prop!.id, name: prop!.name, timeZone: prop!.timeZone } as CalendarProperty,
+      link,
       requests: page.items,
       totals: totalsOf(page.items),
       canManage,
       // Spec 028: the stay's Benefits code, active from its creation to 30 days after checkout.
       benefitCode: await this.benefits.stayCode(raw),
+      guide: await this.guideOf(raw, prop!, link),
+    };
+  }
+
+  /**
+   * Spec 044 FR-A06: what the «Guía del huésped» card says, from the same rules the guest routes
+   * use: the stay window (ADR-0017), the Benefits window and the reservation exchange's stays.
+   */
+  private async guideOf(
+    raw: typeof stay.$inferSelect,
+    prop: { timeZone: string | null; checkInTime: string | null; checkoutTime: string | null },
+    link: ShareStay["link"],
+  ): Promise<StayGuide> {
+    const [published] = await this.tx
+      .select({ id: guide.id })
+      .from(guide)
+      .where(
+        and(
+          eq(guide.propertyId, raw.propertyId),
+          eq(guide.status, "published"),
+          sql`${guide.publishedVersionId} IS NOT NULL`,
+        ),
+      )
+      .limit(1);
+    const timeZone = prop.timeZone ?? "UTC";
+    const now = Date.now();
+    const closesAt = stayWindow(raw, { ...prop, timeZone }).closesAt.getTime();
+    const linkOn = link.status !== "revoked" && link.status !== "ended";
+    const benefitsOpen =
+      raw.status === "active" && linkOn && now < codeEndsAt(raw.checkoutDate, timeZone).getTime();
+    return {
+      published: published !== undefined,
+      windowClosed: now >= closesAt,
+      benefitsUntil: benefitsOpen ? codeLastDay(raw.checkoutDate) : null,
+      // The same stays the reservation exchange finds (GuestReservations), as Compartir says.
+      opensWithReservation:
+        raw.status === "active" &&
+        !raw.mayBeBlock &&
+        raw.duplicateOfId === null &&
+        airbnbReference(raw.bookingReference ?? "") !== null,
+      openedAt: raw.guideOpenedAt ? raw.guideOpenedAt.toISOString() : null,
     };
   }
 

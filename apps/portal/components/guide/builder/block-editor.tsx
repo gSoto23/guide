@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type {
@@ -482,9 +481,8 @@ export function BlockEditor({
       {fixed && (
         <p className="block-house-data">
           {t("builder.houseDataHint")}{" "}
-          <Link href={`/${locale}/properties/${propertyId}/details`}>
-            {t("builder.editHouseData")}
-          </Link>
+          {/* Spec 044 FR-B11: a full page load, so the picker's own policies apply there. */}
+          <a href={`/${locale}/properties/${propertyId}/details`}>{t("builder.editHouseData")}</a>
         </p>
       )}
       <SharedBlockControl
