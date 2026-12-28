@@ -268,7 +268,7 @@ export class GuestExtrasService {
     lang: "es" | "en" | undefined,
   ): Promise<GuestServiceRequests> {
     const target = await this.context.byPublicId(publicId);
-    const device = await this.sessions.device(target, cookieHeader);
+    const device = await this.sessions.ungatedDevice(target, cookieHeader);
     const reason = this.allowed(target, device);
     // Extras close with the stay window, even while the cookie still opens Benefits (ADR-0017).
     if (!device || reason === "ended") return { canRequest: false, reason, requests: [] };
@@ -312,7 +312,7 @@ export class GuestExtrasService {
 
   private async session(publicId: string, cookieHeader: string | undefined) {
     const target = await this.context.byPublicId(publicId);
-    const device = await this.sessions.device(target, cookieHeader);
+    const device = await this.sessions.ungatedDevice(target, cookieHeader);
     const reason = this.allowed(target, device);
     if (reason === "no_session") throw new ApiProblem(401, "no_session");
     if (reason === "ended") throw new ApiProblem(409, "not_requestable");

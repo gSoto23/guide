@@ -17,7 +17,7 @@ import {
 
 /**
  * Spec 028 US1 (T013, research R3, R4): codes are created and revoked by the database for every
- * stay write; no member may change one afterwards (spec 044 FR-D05). Fictional data.
+ * stay write; no member may change one afterwards (spec 044 FR-D04). Fictional data.
  */
 let handle: DbHandle;
 const owner = `owner-${randomUUID()}`;
@@ -350,7 +350,7 @@ describe("benefit_code_guard (research R3)", () => {
 });
 
 describe("benefit_code RLS (AC-SEC-002)", () => {
-  it("lets members read, and no member write (spec 044 FR-D05: «Extender» is gone)", async () => {
+  it("lets members read, and no member write (spec 044 FR-D04: «Extender» is gone)", async () => {
     const stayId = await aStay(await aProperty({}), { checkoutDate: day(3) });
     const code = (await liveCode(stayId))!;
 

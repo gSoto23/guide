@@ -53,7 +53,7 @@ export class GuestVerification {
     ipKey: string,
   ): Promise<void> {
     const target = await this.context.byPublicId(publicId);
-    const device = await this.sessions.device(target, cookieHeader);
+    const device = await this.sessions.ungatedDevice(target, cookieHeader);
     if (!device) throw new ApiProblem(401, "no_session");
     if (lockState(device.context, new Date()).state !== "inside") {
       throw new ApiProblem(409, "not_in_window");

@@ -378,7 +378,7 @@ export class GuestSessions {
    * alone. This is the default gate: only the Benefits routes use `benefitsAccess` (ADR-0017).
    */
   async access(target: GuestTarget, cookieHeader: string | undefined): Promise<GuestDevice | null> {
-    const device = await this.device(target, cookieHeader);
+    const device = await this.ungatedDevice(target, cookieHeader);
     if (!device) return null;
     const state = lockState(device.context, new Date()).state;
     return state === "before" || state === "inside" ? device : null;
@@ -394,13 +394,21 @@ export class GuestSessions {
     target: GuestTarget,
     cookieHeader: string | undefined,
   ): Promise<GuestDevice | null> {
-    const device = await this.device(target, cookieHeader);
+    const device = await this.ungatedDevice(target, cookieHeader);
     if (!device) return null;
     return benefitsUntilOf(device.context, device.publicExample, new Date()) ? device : null;
   }
 
-  /** The device's session for this guide, or null (a session of another property counts as none). */
-  async device(target: GuestTarget, cookieHeader: string | undefined): Promise<GuestDevice | null> {
+  /**
+   * The device's session for this guide, or null (a session of another property counts as none),
+   * whatever its windows. A route that names no gate takes `access` (ADR-0017); only callers that
+   * check the window themselves use this one: reveals and verify (inside the stay), extras requests
+   * (their own «ended»), and the session read. `guest-routes.test.ts` lists every route's gate.
+   */
+  async ungatedDevice(
+    target: GuestTarget,
+    cookieHeader: string | undefined,
+  ): Promise<GuestDevice | null> {
     const value = this.cookieValue(cookieHeader);
     if (!value) return null;
     const [row] = await this.context.db
@@ -457,7 +465,7 @@ export class GuestSessions {
   /** What the page script needs (contracts/http-api.md `GuestSession`); never guest data. */
   async session(publicId: string, cookieHeader: string | undefined): Promise<GuestSession> {
     const target = await this.context.byPublicId(publicId);
-    const device = await this.device(target, cookieHeader);
+    const device = await this.ungatedDevice(target, cookieHeader);
     const now = new Date();
     const state = lockState(device?.context ?? null, now);
     const inactive =

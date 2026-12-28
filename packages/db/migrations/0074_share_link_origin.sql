@@ -4,7 +4,7 @@
 --   reservation code or the TV's QR). Null for sessions opened before this migration: they count as
 --   unknown and can't share the link until the guest opens their link again (no backfill). Guest
 --   routes run as the owner connection, so the request role gets no new grant.
--- * benefit_code (FR-D05, follow-up 4 after #155): «Extender» went on 2026-12-27, so the request
+-- * benefit_code (FR-D04, follow-up 4 after #155): «Extender» went on 2026-12-27, so the request
 --   role's UPDATE grant on extended_until and the owner/admin UPDATE policy have no user left; the
 --   column and its data stay. benefit_code_guard keeps its other rules (identity never changes,
 --   revocation is final) and drops the extension's range check.

@@ -36,7 +36,7 @@ export class GuestReveals {
     cookieHeader: string | undefined,
   ): Promise<string> {
     const target = await this.context.byPublicId(publicId);
-    const device = await this.sessions.device(target, cookieHeader);
+    const device = await this.sessions.ungatedDevice(target, cookieHeader);
     if (!device) throw new ApiProblem(401, "no_session");
     const state = lockState(device.context, new Date());
     if (state.state !== "inside") {
