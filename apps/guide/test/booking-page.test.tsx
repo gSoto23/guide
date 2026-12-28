@@ -1,5 +1,5 @@
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GuestBenefitsBusiness } from "@guidesk/contracts";
 import { BOOKING_ERRORS, bookingErrorText } from "../src/client/bookings.js";
 import { BOOKING_PAGE_DAYS } from "../src/components/booking.js";
@@ -65,6 +65,14 @@ const options = (html: string, name: string) =>
   ].map((match) => match[1]);
 const decode = (text: string) =>
   text.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+
+// Today is 10 December 2026, so the dates read the same whatever year the tests run in (spec 045).
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-10T18:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("the booking section on G5 (FR-001, FR-002)", () => {
   it("shows «Reservar por WhatsApp» to the booking page, as a sheet with the script", async () => {

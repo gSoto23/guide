@@ -163,6 +163,7 @@ export function clientTexts(
     "stay.outBy": { time: "{time}" },
     "stay.deviceTime": { time: "{time}" },
     "offline.banner": { time: "{time}" },
+    "notice.benefitsOnly": { date: "{date}" },
     "copy.field": { field: "{field}" },
     "chat.title": { property: "{property}" },
     "chat.intro": { property: "{property}", host: "{host}" },

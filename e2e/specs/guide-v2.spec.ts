@@ -117,7 +117,8 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   const checkInRow = arrival.getByRole("link", { name: /^Check-in/ });
   const wifiRow = arrival.getByRole("link", { name: /^Wi-Fi/ });
   const directionsRow = arrival.getByRole("link", { name: /^Cómo llegar/ });
-  await expect(checkInRow).toContainText(/15:00 → .+, 11:00/);
+  // Each end keeps its words together with no-break spaces (spec 045 FR-B03).
+  await expect(checkInRow).toContainText(/15:00\s→\s.+,\s11:00/);
   await expect(wifiRow).toContainText("Red CasaColibri");
   await expect(directionsRow).toContainText("Sámara, Nicoya");
   // SC-006: the block starts on the first screen.

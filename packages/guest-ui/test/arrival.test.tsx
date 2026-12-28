@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CodeState, GuestGuide } from "@guidesk/contracts";
 import guestEn from "@guidesk/i18n/messages/guest.en.json";
 import guestEs from "@guidesk/i18n/messages/guest.es.json";
@@ -174,6 +174,22 @@ describe("the code card shared by the home and «Beneficios» (spec 036b FR-037)
     validUntil: "2026-12-14",
     qr: { size: 25, path: "M2 2h7V3H2z" },
   };
+  // Today is 10 December 2026, so the dates read the same whatever year the tests run in.
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-10T18:00:00Z"), toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("names the year of a last day that isn't in this one (spec 045 FR-B01)", () => {
+    expect(card({ ...ACTIVE, validUntil: "2027-01-21" })).toContain(
+      "Válido hasta el 21 de enero de 2027",
+    );
+    expect(card({ state: "expired", validUntil: "2025-12-01" })).toContain(
+      "Venció el 1 de diciembre de 2025",
+    );
+  });
 
   it("draws the label, the code, its date, the QR link and sheet, and the points line", () => {
     const html = card(ACTIVE);

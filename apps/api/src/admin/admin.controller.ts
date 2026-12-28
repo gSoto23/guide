@@ -1,8 +1,8 @@
 import { Controller, Get, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import type { AdminMe, AdminZone } from "@guidesk/contracts";
-import { zone } from "@guidesk/db";
+import { membership, workspace, zone } from "@guidesk/db";
 import { RequestDb } from "../database/request-db.js";
 import { AdminRoute } from "./admin.guard.js";
 import { staffAuth } from "./caller.js";
@@ -16,10 +16,22 @@ import { staffAuth } from "./caller.js";
 export class AdminController {
   constructor(private readonly requestDb: RequestDb) {}
 
+  /**
+   * The staff member, and whether they have a workspace to go back to (spec 045 FR-C01): the same
+   * read as `/me`'s memberships, under the same RLS (a workspace pending deletion counts for its
+   * owner only).
+   */
   @Get("me")
-  me(@Req() request: FastifyRequest): AdminMe {
+  async me(@Req() request: FastifyRequest): Promise<AdminMe> {
     const auth = staffAuth(request);
-    return { name: auth.user.name, email: auth.user.email };
+    const [first] = await this.requestDb
+      .current()
+      .select({ id: membership.workspaceId })
+      .from(membership)
+      .innerJoin(workspace, eq(workspace.id, membership.workspaceId))
+      .where(eq(membership.userId, auth.user.id))
+      .limit(1);
+    return { name: auth.user.name, email: auth.user.email, hasWorkspace: first !== undefined };
   }
 
   @Get("zones")

@@ -7,6 +7,7 @@
  */
 import type { GuestBenefitsMe } from "@guidesk/contracts";
 import { bookingDays, bookingTimes, type BookingWindow } from "@guidesk/domain/booking-slots";
+import { yearShown } from "@guidesk/domain/time-text";
 import { todayIn } from "./benefits.js";
 
 type Text = (key: string, values?: Record<string, string | number>) => string;
@@ -23,12 +24,20 @@ export interface BookingFormData {
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
-/** A date as the form lists it, «sábado, 12 de diciembre» or "Saturday, December 12". */
-export function bookingDayLabel(date: string, lang: string): string {
+/**
+ * A date as the form lists it, «sábado, 12 de diciembre» or "Saturday, December 12", with the year
+ * when it isn't this year on the device (spec 045 FR-B01).
+ */
+export function bookingDayLabel(
+  date: string,
+  lang: string,
+  year = String(new Date().getFullYear()),
+): string {
   return new Intl.DateTimeFormat(lang === "es" ? "es-CR" : "en-US", {
     weekday: "long",
     day: "numeric",
     month: "long",
+    ...yearShown(date, year),
     timeZone: "UTC",
   }).format(new Date(`${date}T12:00:00Z`));
 }

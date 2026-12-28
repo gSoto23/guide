@@ -1,5 +1,5 @@
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GuestBenefits, GuestBookingView, GuestGuide } from "@guidesk/contracts";
 import { answerErrorText, bookingCard } from "../src/client/my-bookings.js";
 import { bookingListTexts, MyBookings } from "../src/components/bookings-list.js";
@@ -33,6 +33,14 @@ const booking = (overrides: Partial<GuestBookingView>): GuestBookingView => ({
   createdAt: "2026-12-10T15:00:00.000Z",
   actions: [],
   ...overrides,
+});
+
+// Today is 10 December 2026, so the dates read the same whatever year the tests run in (spec 045).
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-10T18:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("a booking's card (FR-017)", () => {

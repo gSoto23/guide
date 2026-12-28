@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fillCostaRicaAddress } from "../helpers/address";
 import { runSql } from "../helpers/db";
+import { countSubject, waitForSubject } from "../helpers/mailpit";
 import { drawnPhoto } from "../helpers/photo";
 import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
 
@@ -160,12 +161,20 @@ test("staff create a business, add its photo, offer and accesses, and change its
   await expect(header).toContainText("Activo");
   await expect(detail.getByText("Falta la oferta y una foto")).toHaveCount(0);
 
-  // An access as Dueño, changed to Caja in its «…», then removed (US4).
+  // An access as Dueño, changed to Caja in its «…», then removed (US4). Adding it emails the
+  // address the way in, and «Reenviar correo» sends it again while pending (spec 045 US4).
   await detail.getByRole("button", { name: "Agregar persona" }).click();
   await detail.getByLabel("Correo").fill(owner);
   await detail.getByRole("radio", { name: /Dueño/ }).check();
   await detail.getByRole("button", { name: "Agregar acceso" }).click();
-  await expect(detail.getByText("Acceso agregado.")).toBeVisible();
+  await expect(
+    detail.getByText(`Acceso agregado. Le enviamos un correo a ${owner}.`, { exact: true }),
+  ).toBeVisible();
+  const subject = `Ya puedes entrar al panel de ${name}`;
+  await waitForSubject(owner, subject);
+  await expect(detail.locator(".access-help")).toHaveText(
+    "Les enviamos un correo para entrar, con Google o con un código. Sin contraseña.",
+  );
   const accessRow = detail.locator(".access-row", { hasText: owner });
   await expect(accessRow).toContainText("Dueño · ve todo el panel");
   await expect(accessRow).toContainText("Pendiente");
@@ -182,6 +191,11 @@ test("staff create a business, add its photo, offer and accesses, and change its
     (await accessRow.getByText("Pendiente").boundingBox())!,
   ];
   expect(stateBox.y).toBeGreaterThanOrEqual(addressBox.y + addressBox.height - 0.5);
+  await detail.getByRole("button", { name: `Más acciones de ${owner}` }).click();
+  await expect(page.getByRole("menuitem").first()).toHaveText("Reenviar correo");
+  await page.getByRole("menuitem", { name: "Reenviar correo" }).click();
+  await expect(detail.getByText(`Le enviamos el correo de nuevo a ${owner}.`)).toBeVisible();
+  await expect.poll(() => countSubject(owner, subject), { timeout: 20_000 }).toBe(2);
   await detail.getByRole("button", { name: `Más acciones de ${owner}` }).click();
   await page.getByRole("menuitem", { name: "Cambiar a Caja" }).click();
   await expect(detail.getByText(`Rol de ${owner} cambiado.`)).toBeVisible();

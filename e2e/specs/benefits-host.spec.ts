@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { addMember, HOST_PLACE, readyPlace, seedBusiness, stayLink } from "../helpers/benefits";
-import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { addStay, guestDay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { expectNoViolations, expectNoViolationsAtBothSizes } from "../helpers/staff";
 import { runSql } from "../helpers/db";
 import { PORTAL_URL } from "../helpers/urls";
@@ -22,10 +22,8 @@ function day(offset: number): string {
 }
 
 /** How the guest guide writes a day in Spanish (`benefitsDay`). */
-const guideDay = (date: string) =>
-  new Intl.DateTimeFormat("es-CR", { day: "numeric", month: "long", timeZone: "UTC" }).format(
-    new Date(`${date}T12:00:00Z`),
-  );
+/** «30 de enero», with the year when it isn't this one (spec 045 FR-B01). */
+const guideDay = (date: string) => guestDay(date, "es-CR", { day: "numeric", month: "long" });
 
 test("Benefits for hosts: today's stay, the code to checkout + 30, and agents (spec 028 T043)", async ({
   page,

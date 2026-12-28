@@ -270,6 +270,24 @@ export async function registerPurchase(
   return { id: row!.id, invoicePhotoId: photoId };
 }
 
+/**
+ * When a seeded purchase's code was checked: never later than half an hour ago, because today's
+ * purchases happen before the seed runs; and a purchase of today stays on today in Costa Rica, at
+ * 00:05 at the earliest, so its device time (up to 4 minutes earlier) does too (spec 045 FR-E01).
+ * Run in the first minutes after midnight, those few purchases sit minutes ahead of the clock,
+ * rather than falling on yesterday and leaving the business email's panel empty today.
+ */
+export function purchaseInstant(at: Date, now: Date, isToday: boolean): Date {
+  const latest = Math.min(at.getTime(), now.getTime() - 30 * MINUTE_MS);
+  if (!isToday) return new Date(latest);
+  const dayStart = zonedTimeToInstant(
+    todayIn(COSTA_RICA_TIME_ZONE, now),
+    "00:05",
+    COSTA_RICA_TIME_ZONE,
+  );
+  return new Date(Math.max(latest, dayStart.getTime()));
+}
+
 /** The live code of each stay of a workspace, by stay. */
 export async function stayCodes(
   tx: Tx,
@@ -448,8 +466,7 @@ export async function seedPurchases(
             : slot.answerBy.getTime() + 120 * MINUTE_MS,
         )
       : timeAt(business, item.day, random);
-    // Never later than a few minutes ago: today's purchases happen before the seed runs.
-    const validatedAt = new Date(Math.min(at.getTime(), now.getTime() - 30 * MINUTE_MS));
+    const validatedAt = purchaseInstant(at, now, item.day === today);
     let bookingId: string | null = null;
     if (slot) {
       bookingId = await insertBooking(tx, {

@@ -12,6 +12,8 @@ export const ADMIN_ACTIONS = [
   "access.added",
   "access.role_changed",
   "access.removed",
+  // Spec 045: «Reenviar correo» on a pending access.
+  "access.email_resent",
   "souvenir.created",
   "souvenir.updated",
   "image.added",

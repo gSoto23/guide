@@ -87,6 +87,8 @@ export type ProblemCode =
   | "offer_changed"
   | "offer_started"
   | "access_exists"
+  // Spec 045 «Reenviar correo».
+  | "access_not_pending"
   // Spec 039 «Usuarios».
   | "master_required"
   | "already_admin"

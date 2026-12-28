@@ -32,6 +32,8 @@ const STEP_UP_ROUTES = [
   "POST /api/v1/admin/businesses/:businessId/accesses",
   "PATCH /api/v1/admin/businesses/:businessId/accesses/:accessId",
   "DELETE /api/v1/admin/businesses/:businessId/accesses/:accessId",
+  // Spec 045 (FR-D05): «Reenviar correo».
+  "POST /api/v1/admin/businesses/:businessId/accesses/:accessId/resend",
   "PUT /api/v1/admin/accounts/:workspaceId/plan",
   "POST /api/v1/admin/accounts/:workspaceId/top-ups",
   "PATCH /api/v1/admin/accounts/:workspaceId/top-ups/:topUpId",
@@ -192,7 +194,7 @@ describe("admin access (T015)", () => {
       expect(response.statusCode, `${route.url} ${response.body}`).toBe(200);
     }
     const me = await call({ method: "GET", url: "/api/v1/admin/me", hasParams: false }, fresh);
-    expect(Object.keys(me.json<object>()).sort()).toEqual(["email", "name"]);
+    expect(Object.keys(me.json<object>()).sort()).toEqual(["email", "hasWorkspace", "name"]);
     const zones = await call(
       { method: "GET", url: "/api/v1/admin/zones", hasParams: false },
       fresh,
@@ -201,6 +203,38 @@ describe("admin access (T015)", () => {
     expect(zones.json()).toEqual(
       expect.arrayContaining([expect.objectContaining({ slug: "la-fortuna", name: "La Fortuna" })]),
     );
+  });
+
+  it("says whether the staff member has a workspace to go back to (spec 045 FR-C01)", async () => {
+    const me = async (cookie: string) =>
+      (await call({ method: "GET", url: "/api/v1/admin/me", hasParams: false }, cookie)).json<{
+        hasWorkspace: boolean;
+      }>();
+    // A sign-up gets a workspace of its own.
+    expect((await me(fresh)).hasWorkspace).toBe(true);
+    // An administrator the master invited signs up with none (spec 039).
+    const invited = uniqueEmail("invited-staff");
+    await db.query(
+      `INSERT INTO staff_invitation (email, created_by)
+       VALUES ($1, (SELECT id FROM "user" WHERE is_staff LIMIT 1))`,
+      [invited],
+    );
+    const cookie = await signIn(ctx, invited);
+    const { rows } = await db.query<{ id: string }>(
+      `UPDATE "user" SET is_staff = true WHERE email = $1 RETURNING id`,
+      [invited],
+    );
+    await db.query(
+      `INSERT INTO passkey (id, public_key, user_id, credential_id, counter, device_type, backed_up)
+       VALUES ($1, 'test-key', $2, $1, 0, 'singleDevice', false)`,
+      [randomUUID(), rows[0]!.id],
+    );
+    await setAssurance(db, invited, "passkey", "1 minute");
+    const memberships = (
+      await ctx.fastify.inject({ method: "GET", url: "/api/v1/me", headers: { cookie } })
+    ).json<{ memberships: unknown[] }>().memberships;
+    expect(memberships).toEqual([]);
+    expect((await me(cookie)).hasWorkspace).toBe(false);
   });
 
   it("says in /v1/me whether the account is staff", async () => {

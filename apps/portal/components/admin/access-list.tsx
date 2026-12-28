@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import type { BusinessAccess, BusinessDetail } from "@guidesk/contracts";
+import type { BusinessAccess, BusinessAccessAdded, BusinessDetail } from "@guidesk/contracts";
 import { BUSINESS_ACCESS_ROLES, type BusinessAccessRole } from "@guidesk/domain";
 import { apiFetch } from "@/lib/api";
 import { focusSoon } from "@/lib/admin/focus";
@@ -15,8 +15,9 @@ import { useAdminWrite } from "./admin-actions";
 /**
  * «Quién entra al panel» (spec 027 US4, FR-026, FR-027; spec 039 drawing 03): one access per
  * email per business, as Dueño or Caja. Pending until the first panel visit, then active with the
- * last visit (spec 029); blocked while the business is out of the network. The role and «Quitar»
- * are in each row's «…»; «Quitar» asks first.
+ * last visit (spec 029); blocked while the business is out of the network. Adding one emails the
+ * address the way in, and «Reenviar correo» sends it again while it is pending (spec 045 US4). The
+ * role and «Quitar» are in each row's «…»; «Quitar» asks first.
  */
 export function AccessList({
   detail,
@@ -40,7 +41,8 @@ export function AccessList({
 
   function failed(caught: unknown) {
     const code = problemOf(caught)?.code ?? "";
-    setMessage(errorsT.has(code) ? errorsT(code) : errorsT("internal_error"));
+    if (code === "access_not_pending") setMessage(t("notPending"));
+    else setMessage(errorsT.has(code) ? errorsT(code) : errorsT("internal_error"));
   }
 
   async function add(event: FormEvent) {
@@ -54,12 +56,16 @@ export function AccessList({
     setMessage(null);
     try {
       const done = await write(() =>
-        apiFetch<BusinessAccess>(base, { method: "POST", body: { email: email.trim(), role } }),
+        apiFetch<BusinessAccessAdded>(base, {
+          method: "POST",
+          body: { email: email.trim(), role },
+        }),
       );
       if (!done) return;
       setAdding(false);
       setEmail("");
-      onChanged(t("added"));
+      // FR-D04: say an email went out only when one did (a limit stops only the email).
+      onChanged(done.emailSent ? t("addedEmailed", { email: done.email }) : t("added"));
       focusSoon(`${id}-add`);
     } catch (caught) {
       const problem = problemOf(caught);
@@ -83,6 +89,23 @@ export function AccessList({
       );
       if (!done) return;
       onChanged(t("roleChanged", { email: access.email }));
+    } catch (caught) {
+      failed(caught);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resend(access: BusinessAccess) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const done = await write(async () => {
+        await apiFetch(`${base}/${access.id}/resend`, { method: "POST" });
+        return true;
+      });
+      if (!done) return;
+      onChanged(t("resent", { email: access.email }));
     } catch (caught) {
       failed(caught);
     } finally {
@@ -151,6 +174,10 @@ export function AccessList({
             <RowMenu
               label={t("moreActions", { email: access.email })}
               items={[
+                // FR-D06: first, while the access waits for its first visit and isn't blocked.
+                ...(access.status === "pending" && !access.blocked
+                  ? [{ label: t("resend"), disabled: busy, onSelect: () => resend(access) }]
+                  : []),
                 ...BUSINESS_ACCESS_ROLES.filter((value) => value !== access.role).map((value) => ({
                   label: t("makeRole", { role: t(`roles.${value}`) }),
                   disabled: busy,

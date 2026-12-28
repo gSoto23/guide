@@ -274,7 +274,7 @@ export class HouseService {
     const row = await this.lockForCode(caller, workspaceId, propertyId);
     if (row[SLOT_COLUMN[body.slot]])
       throw new ApiProblem(409, "conflict", "The slot already holds a code.");
-    const candidates = await this.savedCandidates(row, body.slot);
+    const candidates = (await this.savedCodes(row, [body.slot])).get(body.slot) ?? [];
     if (candidates.length !== 1)
       throw new ApiProblem(409, "conflict", "There is no single saved code for this slot.");
     const accessMethod = await this.designate(caller, row, body.slot, candidates[0]!, {});
@@ -309,22 +309,39 @@ export class HouseService {
     return row;
   }
 
-  /** Protected fields of the slot's kind that no slot holds. */
-  private async savedCandidates(row: PropertyRow, slot: HouseCodeSlot): Promise<string[]> {
+  /**
+   * Protected fields of the slots' kinds that no slot holds, by slot, in one read: the request's
+   * transaction is one client, so its queries go one at a time (spec 045 FR-E03).
+   */
+  private async savedCodes(
+    row: PropertyRow,
+    slots: readonly HouseCodeSlot[],
+  ): Promise<Map<HouseCodeSlot, string[]>> {
+    const saved = new Map<HouseCodeSlot, string[]>();
+    if (slots.length === 0) return saved;
     const held = HOUSE_CODE_SLOTS.map((each) => row[SLOT_COLUMN[each]]).filter(
       (id): id is string => id !== null,
     );
     const rows = await this.tx
-      .select({ id: restrictedValuePublic.id, isSet: restrictedValuePublic.isSet })
+      .select({
+        id: restrictedValuePublic.id,
+        kind: restrictedValuePublic.kind,
+        isSet: restrictedValuePublic.isSet,
+      })
       .from(restrictedValuePublic)
       .where(
         and(
           eq(restrictedValuePublic.propertyId, row.id),
           eq(restrictedValuePublic.workspaceId, row.workspaceId),
-          eq(restrictedValuePublic.kind, slot),
+          inArray(restrictedValuePublic.kind, [...slots]),
         ),
       );
-    return rows.filter((each) => each.isSet && !held.includes(each.id)).map((each) => each.id);
+    for (const each of rows) {
+      if (!each.isSet || held.includes(each.id)) continue;
+      const slot = each.kind as HouseCodeSlot;
+      saved.set(slot, [...(saved.get(slot) ?? []), each.id]);
+    }
+    return saved;
   }
 
   /**
@@ -351,6 +368,8 @@ export class HouseService {
   }
 
   private async view(row: PropertyRow): Promise<HouseData> {
+    const emptySlots = HOUSE_CODE_SLOTS.filter((slot) => !row[SLOT_COLUMN[slot]]);
+    const saved = await this.savedCodes(row, emptySlots);
     const ids = [row.gateCodeFieldId, row.lockboxCodeFieldId, row.wifiPasswordFieldId].filter(
       (id): id is string => Boolean(id),
     );
@@ -430,14 +449,10 @@ export class HouseService {
           }
         : null,
       publicExample: example !== undefined,
-      savedCodes: (
-        await Promise.all(
-          HOUSE_CODE_SLOTS.filter((slot) => !row[SLOT_COLUMN[slot]]).map(async (slot) => ({
-            slot,
-            count: (await this.savedCandidates(row, slot)).length,
-          })),
-        )
-      ).filter((saved) => saved.count > 0),
+      savedCodes: emptySlots.flatMap((slot) => {
+        const count = saved.get(slot)?.length ?? 0;
+        return count > 0 ? [{ slot, count }] : [];
+      }),
       version: row.updatedAt.toISOString(),
     };
   }

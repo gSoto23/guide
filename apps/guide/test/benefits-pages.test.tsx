@@ -1,5 +1,5 @@
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CodeState, GuestBenefits, GuestGuide } from "@guidesk/contracts";
 import { BenefitsCode, QrImage } from "@guidesk/guest-ui";
 import { mapLinks } from "@guidesk/domain";
@@ -43,6 +43,14 @@ const ACTIVE: CodeState = {
   validUntil: "2026-12-14",
   qr: { size: 25, path: "M2 2h7V3H2z" },
 };
+
+// Today is 10 December 2026, so the dates read the same whatever year the tests run in (spec 045).
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-10T18:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("Benefits on the guide home (FR-010, FR-011)", () => {
   it("shows the same code card as «Beneficios», with the list's link (spec 036b GH-6, FR-037)", async () => {
@@ -88,6 +96,10 @@ describe("the code card (FR-012, FR-020)", () => {
     expect(code({ state: "none" })).not.toContain("durante tu estadía");
     const expired = code({ state: "expired", validUntil: "2026-12-01" });
     expect(expired).toContain("Venció el 1 de diciembre");
+    // Spec 045 FR-B01: a last day in another year names it.
+    expect(code({ ...ACTIVE, validUntil: "2027-01-21" })).toContain(
+      "Válido hasta el 21 de enero de 2027",
+    );
     expect(expired).not.toContain("SA-");
   });
 

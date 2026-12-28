@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StayOverview } from "@guidesk/contracts";
-import { guideCardState } from "../components/calendar/stay-view";
+import { guideCardState, openedLine } from "../components/calendar/stay-view";
 
 /**
  * Spec 044 FR-A06: the «Guía del huésped» card says where the guest's link stands, the first
@@ -78,5 +78,23 @@ describe("the guest guide card's state (spec 044 FR-A06)", () => {
     expect(guideCardState(view({}, { status: "revoked" }, { windowClosed: true }))).toEqual({
       kind: "revoked",
     });
+  });
+});
+
+describe("the line under «La abrió el …» (spec 045 FR-A01)", () => {
+  it("leaves out the devices when the current link has none, so «Sin abrir» never contradicts it", () => {
+    expect(openedLine({ devices: 0, valuesShown: 0 })).toEqual([{ key: "valuesShown", count: 0 }]);
+    expect(openedLine({ devices: 0, valuesShown: 3 })).toEqual([{ key: "valuesShown", count: 3 }]);
+  });
+
+  it("names the devices from the first one", () => {
+    expect(openedLine({ devices: 1, valuesShown: 0 })).toEqual([
+      { key: "devices", count: 1 },
+      { key: "valuesShown", count: 0 },
+    ]);
+    expect(openedLine({ devices: 2, valuesShown: 4 })).toEqual([
+      { key: "devices", count: 2 },
+      { key: "valuesShown", count: 4 },
+    ]);
   });
 });

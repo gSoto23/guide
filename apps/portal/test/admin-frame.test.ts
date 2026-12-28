@@ -15,7 +15,7 @@ vi.mock("next/link", () => ({
     createElement("a", { href, ...rest }, children),
 }));
 
-function render(): string {
+function render(hasWorkspace = true): string {
   return renderToStaticMarkup(
     createElement(NextIntlClientProvider, {
       locale: "es",
@@ -23,7 +23,7 @@ function render(): string {
       timeZone: "America/Costa_Rica",
       children: createElement(AdminFrame, {
         locale: "es",
-        me: { name: "Ana Staff", email: "ana@example.com" },
+        me: { name: "Ana Staff", email: "ana@example.com", hasWorkspace },
         children: createElement("main", null, "contenido"),
       }),
     }),
@@ -93,6 +93,17 @@ describe("admin frame", () => {
     expect(html).toContain('href="/es/start"');
     expect(html).toContain("Portal de anfitrión");
     expect(html).not.toContain("switcher");
+  });
+
+  it("leaves out the link back for an account with no workspace, where it led back here (spec 045 FR-C02)", () => {
+    const html = render(false);
+    expect(html).not.toContain("Portal de anfitrión");
+    expect(html).not.toContain('href="/es/start"');
+    // The foot and «Más» keep the rest.
+    expect(html).toContain("Ana Staff");
+    expect(html.match(/more-item-button">Cerrar sesión<\/button>/g)).toHaveLength(2);
+    const more = html.slice(html.indexOf('id="admin-more-menu"'));
+    expect(more).toContain("Usuarios");
   });
 
   it("lets staff sign out from the sidebar and from «Más» (spec 035 FR-019)", () => {

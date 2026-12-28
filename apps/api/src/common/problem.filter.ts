@@ -86,6 +86,7 @@ const TITLES: Record<ProblemCode, string> = {
   offer_changed: "The offer changed since you opened it",
   offer_started: "This offer version already started",
   access_exists: "This email already has access to the business",
+  access_not_pending: "This access is no longer pending",
   master_required: "Only the master administrator can do this",
   already_admin: "That email is already an administrator",
   master_protected: "The master administrator can't be removed",

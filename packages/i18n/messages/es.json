@@ -2956,7 +2956,8 @@
           "access": {
             "added": "Agregó un acceso",
             "role_changed": "Cambió el rol de un acceso",
-            "removed": "Quitó un acceso"
+            "removed": "Quitó un acceso",
+            "email_resent": "Reenvió el correo de un acceso"
           },
           "souvenir": {
             "created": "Agregó un souvenir",
@@ -3210,7 +3211,7 @@
     },
     "accesses": {
       "title": "Quién entra al panel",
-      "help": "Entran con Google o con un código al correo. Sin contraseña.",
+      "help": "Les enviamos un correo para entrar, con Google o con un código. Sin contraseña.",
       "none": "Sin accesos todavía.",
       "pending": "Pendiente",
       "blocked": "Bloqueado",
@@ -3225,6 +3226,9 @@
       "roleLine": "{role} · {help}",
       "moreActions": "Más acciones de {email}",
       "makeRole": "Cambiar a {role}",
+      "resend": "Reenviar correo",
+      "resent": "Le enviamos el correo de nuevo a {email}.",
+      "notPending": "Este acceso ya no está pendiente.",
       "remove": "Quitar",
       "removeTitle": "¿Quitar el acceso de {email}?",
       "removeBody": "Ya no podrá entrar al panel de este comercio; sus compras quedan registradas. Puedes agregarlo de nuevo después.",
@@ -3237,6 +3241,7 @@
       "invalidEmail": "Escribe un correo válido.",
       "exists": "Ese correo ya tiene acceso a este comercio.",
       "added": "Acceso agregado.",
+      "addedEmailed": "Acceso agregado. Le enviamos un correo a {email}.",
       "roleChanged": "Rol de {email} cambiado.",
       "removed": "Acceso de {email} quitado.",
       "active": "Activo",

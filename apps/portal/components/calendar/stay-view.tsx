@@ -418,6 +418,20 @@ export function guideCardState(
   return guide.opensWithReservation ? { kind: "ready" } : { kind: "unopened" };
 }
 
+/**
+ * The line under «La abrió el …»: the devices on the current link and how often the codes were
+ * shown. The date outlives a replaced link, its devices don't, so 0 devices leaves out «Sin abrir»
+ * rather than contradict the title (spec 045 FR-A01).
+ */
+export function openedLine(
+  link: Pick<StayOverview["link"], "devices" | "valuesShown">,
+): { key: "devices" | "valuesShown"; count: number }[] {
+  return [
+    ...(link.devices > 0 ? [{ key: "devices" as const, count: link.devices }] : []),
+    { key: "valuesShown", count: link.valuesShown },
+  ];
+}
+
 interface GuideCardText {
   title: string;
   badge?: boolean;
@@ -468,10 +482,9 @@ function guideCardText(
             new Date(card.at),
           ),
         }),
-        body: [
-          t("devices", { count: link.devices }),
-          t("valuesShown", { count: link.valuesShown }),
-        ].join(" · "),
+        body: openedLine(link)
+          .map((part) => t(part.key, { count: part.count }))
+          .join(" · "),
         open: true,
       };
     case "ready":

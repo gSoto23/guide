@@ -88,7 +88,7 @@ export function arrivalSummaries(
     ].filter(Boolean);
     const method = guide.checkIn.rows[0]?.method;
     const summary = stay
-      ? t("stay.dates", stayEnds(stay, guide.language))
+      ? t("stay.dates", stayEnds(stay, guide.language, String(new Date().getUTCFullYear())))
       : times.length
         ? times.join(" · ")
         : method
@@ -181,7 +181,12 @@ function StayDayCell({
     ? t(arriving ? "stay.inFrom" : "stay.outBy", { time })
     : t(arriving ? "stay.in" : "stay.out");
   const day = stay
-    ? stayDay(arriving ? stay.checkInDate : stay.checkoutDate, guide.language, "long")
+    ? stayDay(
+        arriving ? stay.checkInDate : stay.checkoutDate,
+        guide.language,
+        "long",
+        String(new Date().getUTCFullYear()),
+      )
     : "";
   return (
     <li className="cell stay-day" data-stay-day={end} hidden={!stay}>

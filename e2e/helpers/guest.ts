@@ -151,17 +151,35 @@ export async function publishGuide(
 }
 
 /** Adds a manual stay starting `startOffsetDays` from today (property time zone ≈ UTC−6). */
+/** A day `offset` days from today in Costa Rica, the test houses' time zone, as `YYYY-MM-DD`. */
+export function crDay(offset = 0): string {
+  const date = new Date(Date.now() - 6 * 3_600_000);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * A day as the guest guide writes it: with its year only when it isn't this year in the house
+ * (spec 045 FR-B01), so a run in late December expects «Jan 2, 2027» and any other day «Dec 21».
+ */
+export function guestDay(
+  date: string,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  const year = date.startsWith(crDay().slice(0, 4)) ? {} : { year: "numeric" as const };
+  return new Intl.DateTimeFormat(locale, { ...options, ...year, timeZone: "UTC" }).format(
+    new Date(`${date}T12:00:00Z`),
+  );
+}
+
 export async function addStay(
   page: Page,
   guide: PublishedGuide,
   startOffsetDays: number,
   nights = 3,
 ) {
-  const day = (offset: number) => {
-    const date = new Date(Date.now() - 6 * 3_600_000);
-    date.setUTCDate(date.getUTCDate() + offset);
-    return date.toISOString().slice(0, 10);
-  };
+  const day = crDay;
   return json<{ id: string }>(
     await page.request.post(`${guide.base}/stays`, {
       data: {
