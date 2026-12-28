@@ -225,10 +225,13 @@ export async function refreshFeed(
         })),
       );
     }
+    // A stay matched by its reservation code takes the entry's new UID. No other stay of this
+    // feed holds that UID (only unknown UIDs match by code), so the feed-and-UID index holds.
     for (const change of plan.update) {
       await tx
         .update(stay)
         .set({
+          externalUid: change.externalUid,
           checkInDate: change.checkInDate,
           checkoutDate: change.checkoutDate,
           mayBeBlock: change.mayBeBlock,
@@ -237,6 +240,12 @@ export async function refreshFeed(
           cancelledAt: null,
           lastSeenAt: now,
         })
+        .where(eq(stay.id, change.id));
+    }
+    for (const change of plan.relink) {
+      await tx
+        .update(stay)
+        .set({ externalUid: change.externalUid, lastSeenAt: now })
         .where(eq(stay.id, change.id));
     }
     if (plan.cancel.length > 0) {
