@@ -25,12 +25,22 @@ async function answer(page: Page, text: string) {
   await page.getByRole("button", { name: "Guardar y seguir" }).click();
 }
 
-/** Skips questions that are not typed answers (photos), up to the next text question. */
+/**
+ * Skips photo questions up to the next text question. Each step waits for a question to be drawn
+ * (a text box or a photo's hint) before choosing, and after «Saltar» for its heading to change. The
+ * old loop looked once, while the interview was still loading after a saved code: it skipped the Wi-Fi
+ * section's last text question, and the end card has no «Saltar» to wait for (CI, 2026-12-28).
+ */
 async function nextTextQuestion(page: Page) {
   const text = page.locator("#interview-answer");
-  for (let tries = 0; tries < 4 && !(await text.isVisible()); tries += 1) {
+  const photo = page.getByText("Agrega la foto o el video aquí");
+  const heading = page.locator("section.interview h2").first();
+  for (let tries = 0; tries < 6; tries += 1) {
+    await expect(text.or(photo)).toBeVisible();
+    if (await text.isVisible()) return;
+    const asked = (await heading.textContent()) ?? "";
     await page.getByRole("button", { name: "Saltar" }).click();
-    await page.waitForTimeout(300);
+    await expect(heading).not.toHaveText(asked);
   }
   await expect(text).toBeVisible();
 }

@@ -40,6 +40,13 @@ the iPhone map in the «Cómo llegar» sheet.
 - Q: The security-log event for a shared link? → A: Yes, without the URL (coordinator).
 - Q: The example stay? → A: It shows the row (its link is public) (coordinator).
 
+### Session 2026-12-28
+
+- Q: A stay that crosses the year makes its Extras row print both years («28 dic 2026 – 1 ene
+  2027»), one more line at 1024 px in CI's font. → A: Keep both years; the layout check allows that
+  one line (24 px) only when the stay's dates fall in different years and keeps 180 px on every
+  other day, so it passes whatever day it runs (CI failed on 2026-12-28 without it; coordinator).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The host sees where a reservation stands and acts on it (Priority: P1)

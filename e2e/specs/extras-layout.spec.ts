@@ -28,6 +28,12 @@ const REQUEST_LIMIT: Record<(typeof LAYOUT_WIDTHS)[number], number> = {
   1440: 180,
 };
 
+/**
+ * From late December the stays below (today to four days out) end in January, so their dates carry
+ * both years («28 dic 2026 – 1 ene 2027») and take one more line from 1024 px in CI's font.
+ */
+const YEAR_LINE = costaRicaDay(0).slice(0, 4) === costaRicaDay(4).slice(0, 4) ? 0 : 24;
+
 async function heights(page: Page, selector: string): Promise<number[]> {
   return page
     .locator(selector)
@@ -105,7 +111,7 @@ test("Extras fits six widths in both languages, with one short row per request",
       await expect(page.locator(".upcoming-row")).toHaveCount(1);
       await expect(page.locator(".requests-month-card dl > div")).toHaveCount(2);
       await expectFits(page, where("/extras"));
-      const limit = REQUEST_LIMIT[width];
+      const limit = REQUEST_LIMIT[width] + (wide ? YEAR_LINE : 0);
       for (const height of await heights(page, ".request-row")) {
         expect(height, `${where("/extras")}: a request's height`).toBeLessThanOrEqual(limit);
       }

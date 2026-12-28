@@ -282,6 +282,21 @@ describe("the interview's designated codes (spec 044 FR-B05)", () => {
       team.admin.userId,
     ]);
 
+    // A recent sign-in without the second factor (the auditor's B3 condition 1).
+    await db.query(`UPDATE session_assurance SET mfa_satisfied = false WHERE user_id = $1`, [
+      team.admin.userId,
+    ]);
+    const noFactor = await code(propertyId, { slot: "lockbox_code", value: LOCKBOX }, team.admin);
+    expect(noFactor.statusCode).toBe(403);
+    expect(noFactor.json()).toMatchObject({ code: "step_up_required" });
+    expect(noFactor.body).not.toContain(LOCKBOX);
+    const noFactorSaved = await saved(propertyId, "lockbox_code", team.admin);
+    expect(noFactorSaved.statusCode).toBe(403);
+    expect(await fieldsOf(propertyId)).toHaveLength(0);
+    await db.query(`UPDATE session_assurance SET mfa_satisfied = true WHERE user_id = $1`, [
+      team.admin.userId,
+    ]);
+
     await db.query(
       `UPDATE property SET status = 'removed', removed_at = now(),
               purge_after = now() + interval '30 days' WHERE id = $1`,
