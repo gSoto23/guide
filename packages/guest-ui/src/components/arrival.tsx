@@ -1,5 +1,5 @@
 import type { GuestGuide } from "@guidesk/contracts";
-import { stayDay, stayEnds, type StayDays } from "@guidesk/domain/time-text";
+import { stayDay, stayEnds, yearIn, type StayDays } from "@guidesk/domain/time-text";
 import {
   calendar,
   chevron,
@@ -88,7 +88,7 @@ export function arrivalSummaries(
     ].filter(Boolean);
     const method = guide.checkIn.rows[0]?.method;
     const summary = stay
-      ? t("stay.dates", stayEnds(stay, guide.language, String(new Date().getUTCFullYear())))
+      ? t("stay.dates", stayEnds(stay, guide.language, yearIn(guide.timeZone)))
       : times.length
         ? times.join(" · ")
         : method
@@ -185,7 +185,7 @@ function StayDayCell({
         arriving ? stay.checkInDate : stay.checkoutDate,
         guide.language,
         "long",
-        String(new Date().getUTCFullYear()),
+        yearIn(guide.timeZone),
       )
     : "";
   return (

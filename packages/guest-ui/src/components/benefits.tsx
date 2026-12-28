@@ -1,7 +1,7 @@
 import type { BenefitsBusinessCard, BenefitsScope, CodeState, QrData } from "@guidesk/contracts";
 import { BENEFITS_RADIUS_VALUES, QR_PATH_PATTERN } from "@guidesk/contracts/values";
 import { formatBenefitCodeForSpeech, formatDistance } from "@guidesk/domain";
-import { yearShown } from "@guidesk/domain/time-text";
+import { yearIn, yearShown } from "@guidesk/domain/time-text";
 import { chevron, Icon } from "@guidesk/ui";
 import type { GuestLocale, Translate } from "../i18n.js";
 import { imageSources, SIZES } from "./image.js";
@@ -115,12 +115,12 @@ export function DistanceSlider({
 
 /**
  * A day as «14 de diciembre» / "December 14" (a date, not an instant), with the year when it isn't
- * this one (spec 045 FR-B01): the server's, in UTC; the page script then uses the house's.
+ * this one in Costa Rica, where the network is (spec 045 FR-B01; the follow-up after #157).
  */
 export function benefitsDay(
   locale: GuestLocale,
   date: string,
-  year = String(new Date().getUTCFullYear()),
+  year = yearIn(null),
 ): string {
   return new Intl.DateTimeFormat(locale === "es" ? "es-CR" : "en-US", {
     day: "numeric",
