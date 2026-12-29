@@ -8,7 +8,7 @@ import {
 } from "@guidesk/contracts";
 import { Idempotent } from "../common/idempotency.interceptor.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
-import { callerOf } from "../properties/properties.controller.js";
+import { workspaceCallerOf } from "../properties/properties.controller.js";
 import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 import { GuideMediaService } from "./guide-media.service.js";
 
@@ -18,7 +18,7 @@ export class GuideMediaController {
   constructor(private readonly media: GuideMediaService) {}
 
   @Post()
-  @WorkspaceAction({ capability: "properties.manage" })
+  @WorkspaceAction({ capability: "properties.manage", support: true })
   @Idempotent()
   create(
     @Req() request: FastifyRequest,
@@ -26,12 +26,12 @@ export class GuideMediaController {
     @Param("propertyId") propertyId: string,
     @Body(new ZodValidationPipe(createMediaSchema)) body: CreateMediaBody,
   ): Promise<MediaUpload> {
-    return this.media.create(callerOf(request), workspaceId, propertyId, body);
+    return this.media.create(workspaceCallerOf(request), workspaceId, propertyId, body);
   }
 
   @Post(":mediaId/complete")
   @HttpCode(202)
-  @WorkspaceAction({ capability: "properties.manage" })
+  @WorkspaceAction({ capability: "properties.manage", support: true })
   complete(
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
@@ -41,7 +41,7 @@ export class GuideMediaController {
   }
 
   @Get(":mediaId")
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   view(
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,

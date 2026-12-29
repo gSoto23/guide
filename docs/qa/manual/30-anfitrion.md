@@ -1037,6 +1037,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Toca «Ver más» (50 por página).
 - Datos que muestra y de dónde vienen:
   - eventos → calculado por Guidesk (acciones del equipo, del sistema y de Guidesk staff)
+  - Cuando el equipo de Guidesk entra a la cuenta para dar soporte, sale «Guidesk entró a tu cuenta para darte soporte: «motivo»», lo que hizo adentro con «Guidesk» como autor (nunca el nombre de la persona), y al salir «Guidesk salió de tu cuenta» o «… e hizo cambios».
 - Solo lectura: todo.
 - Qué probar:
   - Ver un código de la casa y volver aquí → sale «Dato protegido visto» en «Este espacio de trabajo».

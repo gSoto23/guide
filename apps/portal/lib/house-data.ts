@@ -61,6 +61,9 @@ export function formFromHouse(data: HouseData): HouseForm {
   };
 }
 
+/** The PUT body as sent: the schema keeps the note when it is left out. */
+type HousePutBody = Omit<HouseDataPutBody, "checkInNote"> & { checkInNote?: string | null };
+
 const text = (value: string): string | null => (value.trim() === "" ? null : value.trim());
 
 /**
@@ -69,13 +72,22 @@ const text = (value: string): string | null => (value.trim() === "" ? null : val
  * longer uses is deleted (null) when the host asks. The Wi-Fi password goes only when typed or
  * switched public or private: any code in the body asks for the identity check.
  */
-/** The PUT body; the pin is required (spec 028 FR-008a), so `formErrors` runs first. */
-export function houseBody(form: HouseForm & { pin: Pin }, saved: HouseData): HouseDataPutBody {
+/**
+ * The PUT body; the pin is required (spec 028 FR-008a), so `formErrors` runs first. In a Guidesk
+ * support access (spec 046 FR-C15) codes are never deleted, the stored password is never made
+ * public without a new one, and the note, which support cannot read, goes only when written.
+ */
+export function houseBody(
+  form: HouseForm & { pin: Pin },
+  saved: HouseData,
+  options: { support?: boolean } = {},
+): HousePutBody {
+  const support = options.support === true;
   const method = form.accessMethod || null;
   const needed = requiredCodes(method);
   // A typed code the method needs, or null to delete a saved one it no longer uses.
   const code = (name: "gate" | "lockbox"): { value: string | null } | null => {
-    if (!needed.includes(name)) return form.remove[name] ? { value: null } : null;
+    if (!needed.includes(name)) return form.remove[name] && !support ? { value: null } : null;
     const typed = text(form.codes[name]);
     return typed ? { value: typed } : null;
   };
@@ -84,7 +96,11 @@ export function houseBody(form: HouseForm & { pin: Pin }, saved: HouseData): Hou
   const wifiValue = text(form.codes.wifi);
   const costaRica = form.country === "CR";
   const savedPassword = saved.wifi.password;
-  const switched = savedPassword !== null && savedPassword.public !== form.wifiPublic;
+  const switched =
+    savedPassword !== null &&
+    savedPassword.public !== form.wifiPublic &&
+    !(support && form.wifiPublic);
+  const note = text(form.checkInNote);
   return {
     version: saved.version,
     checkInTime: text(form.checkInTime),
@@ -100,7 +116,7 @@ export function houseBody(form: HouseForm & { pin: Pin }, saved: HouseData): Hou
     accessMethod: method,
     ...(gate ? { gateCode: gate.value } : {}),
     ...(lockbox ? { lockboxCode: lockbox.value } : {}),
-    checkInNote: text(form.checkInNote),
+    ...(support && note === null ? {} : { checkInNote: note }),
     address: {
       country: text(form.country),
       districtCode: costaRica ? text(form.districtCode) : null,

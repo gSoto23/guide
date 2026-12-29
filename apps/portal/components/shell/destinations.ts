@@ -22,16 +22,18 @@ export interface Destination {
   inBar: boolean;
   /** Owners and admins only: hidden from the invitado's menu (spec 031 FR-024). */
   managersOnly?: boolean;
+  /** Kept in the menu during a Guidesk support access (spec 046 FR-C32, Q1). */
+  supportOpen?: boolean;
 }
 
 /** One flat list in the menu's order (spec 032a FR-001, UI plan §4.4); labels are `workspace.nav.{id}`. */
 export const DESTINATIONS: readonly Destination[] = [
   { id: "home", path: "/home", inBar: true },
-  { id: "properties", path: "/properties", inBar: true },
+  { id: "properties", path: "/properties", inBar: true, supportOpen: true },
   // Feature 018's calendar, labelled «Calendario» since spec 035 (V2a-1).
   { id: "calendar", path: "/calendar", inBar: true },
   { id: "questions", path: "/questions", inBar: false },
-  { id: "extras", path: "/extras", inBar: false },
+  { id: "extras", path: "/extras", inBar: false, supportOpen: true },
   // Spec 031: «Ganancias» (H12), the host's share of the network's purchases.
   { id: "earnings", path: "/earnings", inBar: false, managersOnly: true },
   { id: "analytics", path: "/analytics", inBar: false },

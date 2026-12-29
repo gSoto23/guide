@@ -36,6 +36,8 @@ export const SECURITY_EVENT_TYPES = [
   "workspace.purged",
   "access.cross_workspace_denied",
   "access.role_denied",
+  // Spec 046: a support access called a workspace route not open to support.
+  "access.support_denied",
   "restricted_value.reveal_denied",
   // Feature 002 (data model §5).
   "import.started",
@@ -112,6 +114,10 @@ export const SECURITY_EVENT_TYPES = [
   "staff.invited",
   "staff.invitation_removed",
   "staff.master_set",
+  // Spec 046: a Guidesk administrator entered the workspace for support, and the access ended. The
+  // reason stays on the access row; the owner's log shows the actor as «Guidesk».
+  "support.access_opened",
+  "support.access_ended",
   // Spec 034b: the account's card, the owner's plan changes and the monthly charge. Never a token.
   "billing.card_added",
   "billing.card_removed",
@@ -236,10 +242,15 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   "staff.invited": [],
   "staff.invitation_removed": [],
   "staff.master_set": ["previousUserId"],
+  "support.access_opened": ["supportAccessId"],
+  "support.access_ended": ["supportAccessId", "endReason", "changed"],
+  "access.support_denied": ["supportAccessId"],
   // The access is the target; the business and the role only, never the email (spec 029).
   "business_access.activated": ["businessId", "role"],
   "access.cross_business_denied": [],
 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Short labels, numbers, booleans, and calendar dates; nothing that could carry free text. */
 function isSafeValue(value: unknown): boolean {
@@ -260,9 +271,14 @@ export function assertSafeMetadata(
       throw new Error(`Security event metadata must not contain secrets (key "${key}")`);
     }
   }
+  // Spec 046 S3: every event written during a support access carries its id.
+  if (metadata && "supportAccessId" in metadata && !UUID.test(String(metadata.supportAccessId))) {
+    throw new Error(`Security event metadata "supportAccessId" must be an access id`);
+  }
   const allowed = type ? METADATA_ALLOWLIST[type] : undefined;
   if (!allowed) return;
   for (const [key, value] of Object.entries(metadata ?? {})) {
+    if (key === "supportAccessId") continue;
     if (!allowed.includes(key)) {
       throw new Error(`Security event ${type} must not carry metadata "${key}"`);
     }

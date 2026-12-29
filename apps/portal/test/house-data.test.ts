@@ -28,6 +28,7 @@ const SAVED: HouseData = {
   codes: { gate: null, lockbox: { fieldId: "l1", set: true } },
   missingCodes: [],
   checkInNote: null,
+  checkInNoteSet: false,
   publicExample: false,
   savedCodes: [],
   address: {
@@ -236,6 +237,37 @@ describe("the PUT body", () => {
     // A code the method still needs is never deleted by the switch.
     const kept = houseBody({ ...placed(), remove: { gate: false, lockbox: true } }, SAVED);
     expect(kept).not.toHaveProperty("lockboxCode");
+  });
+
+  // Spec 046 FR-C15, B1, B3: support replaces values and never deletes or reveals them.
+  const TYPED_WIFI = ["Casa", "Demo", "2"].join("");
+  it("in a support access, deletes no code, shares no stored password and sends the note only when written", () => {
+    const form = { ...placed(), accessMethod: "gate" as const, wifiPublic: true };
+    const support = houseBody({ ...form, remove: { gate: false, lockbox: true } }, SAVED, {
+      support: true,
+    });
+    expect(support).not.toHaveProperty("lockboxCode");
+    expect(support.wifi).toEqual({ network: "CasaDemo" });
+    expect(support).not.toHaveProperty("checkInNote");
+    const typed = houseBody(
+      { ...form, codes: { gate: "", lockbox: "", wifi: TYPED_WIFI }, checkInNote: " Llave azul " },
+      SAVED,
+      { support: true },
+    );
+    expect(typed.wifi.password).toEqual({ value: TYPED_WIFI, public: true });
+    expect(typed.checkInNote).toBe("Llave azul");
+    // Making a shared password private needs no new value.
+    const shared = {
+      ...SAVED,
+      wifi: { ...SAVED.wifi, password: { fieldId: "w1", set: true, public: true } },
+    };
+    expect(
+      houseBody({ ...placed(), wifiPublic: false }, shared, { support: true }).wifi.password,
+    ).toEqual({
+      public: false,
+    });
+    // The host's body keeps the note key, so clearing it still deletes it.
+    expect(houseBody(placed(), SAVED)).toHaveProperty("checkInNote", null);
   });
 
   it("keeps the typed cantón outside Costa Rica", () => {

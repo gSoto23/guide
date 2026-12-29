@@ -25,6 +25,7 @@ import { problemOf } from "@/lib/properties-api";
 import { AccountBilling } from "./account-billing";
 import { AccountHouseSheetView } from "./account-house-sheet";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
+import { SupportEntryDialog } from "./support-entry-dialog";
 
 function useErrorText() {
   const errorsT = useTranslations("errors");
@@ -45,6 +46,7 @@ function PlanCard({
   onSaved,
   onConflict,
   onOpenHouse,
+  onAddHouse,
 }: {
   account: AccountDetail;
   locale: string;
@@ -53,6 +55,8 @@ function PlanCard({
   onConflict: () => void;
   /** Spec 046 FR-B02: a house's name opens its read-only sheet. */
   onOpenHouse: (propertyId: string) => void;
+  /** Spec 046 FR-C30: «Agregar casa» opens the support entry. */
+  onAddHouse: () => void;
 }) {
   const t = useTranslations("admin.accounts");
   const houseT = useTranslations("admin.accounts.house");
@@ -147,6 +151,9 @@ function PlanCard({
     <section className="account-plans" aria-labelledby={`${id}-title`}>
       <div className="account-section-head">
         <h3 id={`${id}-title`}>{t("housesTitle")}</h3>
+        <button type="button" className="button button-link account-add-house" onClick={onAddHouse}>
+          {t("support.addHouse")}
+        </button>
       </div>
       <form onSubmit={(event) => void submit(event)} noValidate>
         <fieldset className="account-houses" {...described("houses")}>
@@ -617,7 +624,9 @@ function TeamList({ account }: { account: AccountDetail }) {
             </span>
             <span className="account-team-text">
               <span className="account-line-title account-team-email">{member.email}</span>
-              <span className="muted">{member.pending ? t("pending") : t(`roles.${member.role}`)}</span>
+              <span className="muted">
+                {member.pending ? t("pending") : t(`roles.${member.role}`)}
+              </span>
             </span>
           </li>
         ))}
@@ -650,6 +659,8 @@ export function AccountPanel({
   const [notice, setNotice] = useState<string | null>(null);
   /** Spec 046 FR-B05: the house whose sheet replaces the account's view, if any. */
   const [houseId, setHouseId] = useState<string | null>(null);
+  /** Spec 046 FR-C30: the support entry, for a house or for «Agregar casa» (null). */
+  const [entering, setEntering] = useState<{ propertyId: string | null } | null>(null);
   const checkAccess = useAdminAccessCheck();
   const number = new Intl.NumberFormat(locale);
 
@@ -658,6 +669,7 @@ export function AccountPanel({
     setAccount(null);
     setFailed(false);
     setHouseId(null);
+    setEntering(null);
     apiFetch<AccountDetail>(`/api/v1/admin/accounts/${workspaceId}`)
       .then((detail) => {
         if (!live) return;
@@ -692,6 +704,17 @@ export function AccountPanel({
     onChanged();
   };
 
+  const entry =
+    account && entering ? (
+      <SupportEntryDialog
+        workspaceId={account.workspaceId}
+        accountName={account.name}
+        propertyId={entering.propertyId}
+        locale={locale}
+        onCancel={() => setEntering(null)}
+      />
+    ) : null;
+
   if (account && houseId) {
     return (
       <section className="account-panel card" aria-label={account.name}>
@@ -705,7 +728,17 @@ export function AccountPanel({
             focusSoon(`${id}-title`);
           }}
           onClose={onClose}
+          actions={
+            <button
+              type="button"
+              className="button button-primary house-sheet-guide"
+              onClick={() => setEntering({ propertyId: houseId })}
+            >
+              {t("support.editHouse")}
+            </button>
+          }
         />
+        {entry}
       </section>
     );
   }
@@ -768,12 +801,14 @@ export function AccountPanel({
             onSaved={saved}
             onConflict={() => void reloadChanged()}
             onOpenHouse={setHouseId}
+            onAddHouse={() => setEntering({ propertyId: null })}
           />
           <TeamList account={account} />
           <AccountBilling account={account} locale={locale} onSaved={saved} />
           <GiftReplies account={account} locale={locale} onSaved={saved} />
         </>
       ) : null}
+      {entry}
     </section>
   );
 }

@@ -21,7 +21,7 @@ import {
   todayIn,
   type CalendarRefreshJob,
   type FeedChannel,
-  type Role,
+  type WorkspaceActor,
 } from "@guidesk/domain";
 import type { FeedReadResponse, SandboxPort } from "@guidesk/integrations";
 import { createDataKeyStore, type Vault } from "@guidesk/vault";
@@ -40,7 +40,8 @@ import { CrossTenantService } from "../tenancy/cross-tenant.js";
 
 interface Caller {
   userId: string;
-  role: Role;
+  /** A member, or Guidesk support on the routes open to it (spec 046). */
+  role: WorkspaceActor;
 }
 
 /** Every column a request may read; the link ciphertext is never selected (FR-025). */
@@ -212,6 +213,9 @@ export class CalendarFeedsService {
     const tx = this.requestDb.current();
     const id = randomUUID();
     const now = new Date();
+    // Spec 046 FR-C16 (B4): support saves the feed with no stays; the refresh job queued below
+    // brings them in after the commit, so no stay row is written or read in a support request.
+    const support = caller.role === "support";
     const { ciphertext, dataKeyId } = await this.vault.encrypt(
       createDataKeyStore(tx),
       { workspaceId, table: "calendar_feed", column: "url_ciphertext", rowId: id },
@@ -233,8 +237,9 @@ export class CalendarFeedsService {
           dataKeyId,
           lastSuccessAt: now,
           lastAttemptAt: now,
-          etag: read.etag,
-          lastModified: read.lastModified,
+          // Support's refresh job reads the whole calendar again.
+          etag: support ? null : read.etag,
+          lastModified: support ? null : read.lastModified,
           createdBy: caller.userId,
         })
         .returning(FEED_COLUMNS)) as [FeedRow];
@@ -247,7 +252,13 @@ export class CalendarFeedsService {
       existing: [],
       entries: read.entries,
     });
-    if (plan.create.length > 0) {
+    if (support) {
+      await this.jobs.sendNow(
+        JOB_QUEUES.calendarRefresh,
+        { feedId: id, workspaceId } satisfies CalendarRefreshJob,
+        { priority: REFRESH_NOW_PRIORITY, singletonKey: `feed:${id}`, startAfter: 2 },
+      );
+    } else if (plan.create.length > 0) {
       await tx.insert(stay).values(
         plan.create.map((entry) => ({
           workspaceId,
@@ -275,11 +286,14 @@ export class CalendarFeedsService {
     });
     return {
       ...toFeed(row),
-      upcomingStays: plan.create.map((entry) => ({
-        checkInDate: entry.checkInDate,
-        checkoutDate: entry.checkoutDate,
-        mayBeBlock: entry.mayBeBlock,
-      })),
+      upcomingStays: support
+        ? []
+        : plan.create.map((entry) => ({
+            checkInDate: entry.checkInDate,
+            checkoutDate: entry.checkoutDate,
+            mayBeBlock: entry.mayBeBlock,
+          })),
+      upcomingStayCount: plan.create.length,
     };
   }
 

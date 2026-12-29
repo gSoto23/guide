@@ -80,7 +80,7 @@ export class HouseService {
   }
 
   async get(caller: Caller, workspaceId: string, propertyId: string): Promise<HouseData> {
-    return this.view(await this.properties.loadActive(caller, workspaceId, propertyId));
+    return this.view(caller, await this.properties.loadActive(caller, workspaceId, propertyId));
   }
 
   async put(
@@ -90,6 +90,17 @@ export class HouseService {
     body: HouseDataPutBody,
   ): Promise<HouseDataSaved> {
     const current = await this.properties.loadActive(caller, workspaceId, propertyId);
+    const support = caller.role === "support";
+    // Spec 046 FR-C15: support replaces a code or the note and never clears one it cannot see.
+    if (
+      support &&
+      (body.gateCode === null ||
+        body.lockboxCode === null ||
+        body.wifi.password?.value === null ||
+        body.checkInNote === null)
+    ) {
+      throw new ApiProblem(422, "support_value_required", "Type a new value to replace it.");
+    }
     // Audit S2: lock the row before comparing, so of two saves with the same version one waits,
     // then sees the new version and gets the conflict.
     const [locked] = await this.tx
@@ -142,14 +153,22 @@ export class HouseService {
       password?.value,
     );
     if (wifi && password) {
-      await this.fields.setVisibility(caller, workspaceId, propertyId, wifi, password.public);
+      await this.fields.setVisibility(
+        caller,
+        workspaceId,
+        propertyId,
+        wifi,
+        password.public,
+        password.value ?? undefined,
+      );
     }
     const center = body.healthCenter;
     const [row] = await this.tx
       .update(property)
       .set({
         accessMethod: body.accessMethod,
-        checkInNote: body.checkInNote ?? null,
+        // Omitted keeps the note (support writes it without reading it, FR-C15).
+        ...(body.checkInNote !== undefined ? { checkInNote: body.checkInNote } : {}),
         wifiNetwork: body.wifi.network ?? null,
         latitude: body.pin.latitude,
         longitude: body.pin.longitude,
@@ -173,14 +192,16 @@ export class HouseService {
       current.lockboxCodeFieldId,
       current.wifiPasswordFieldId,
     ].filter((id, index): id is string => id !== null && written[index] !== undefined);
-    const codes = note
-      ? [
-          ...(await this.reveals.valuesOf(workspaceId, propertyId, replaced)),
-          ...written.filter((value): value is string => typeof value === "string"),
-        ]
-      : [];
+    // Support compares the note with the codes it sent only, never with stored ones, so the
+    // warning cannot be used to guess a code (FR-C15, B3).
+    const sent = written.filter((value): value is string => typeof value === "string");
+    const codes = !note
+      ? []
+      : support
+        ? sent
+        : [...(await this.reveals.valuesOf(workspaceId, propertyId, replaced)), ...sent];
     return {
-      ...(await this.view(row!)),
+      ...(await this.view(caller, row!)),
       warnings: { noteHasCode: note ? textHasCode(note, codes) : false },
     };
   }
@@ -367,7 +388,8 @@ export class HouseService {
     return accessMethod;
   }
 
-  private async view(row: PropertyRow): Promise<HouseData> {
+  private async view(caller: Caller, row: PropertyRow): Promise<HouseData> {
+    const support = caller.role === "support";
     const emptySlots = HOUSE_CODE_SLOTS.filter((slot) => !row[SLOT_COLUMN[slot]]);
     const saved = await this.savedCodes(row, emptySlots);
     const ids = [row.gateCodeFieldId, row.lockboxCodeFieldId, row.wifiPasswordFieldId].filter(
@@ -396,18 +418,21 @@ export class HouseService {
     const lockbox = state(row.lockboxCodeFieldId);
     const wifi = state(row.wifiPasswordFieldId);
     const printed = printHouseAddress(row);
-    // Spec 039 (the auditor's condition 4): anyone can reveal this house's locked values.
-    const [example] = await this.tx
-      .select({ id: stay.id })
-      .from(stay)
-      .where(
-        and(
-          eq(stay.workspaceId, row.workspaceId),
-          eq(stay.propertyId, row.id),
-          eq(stay.publicExample, true),
-        ),
-      )
-      .limit(1);
+    // Spec 039 (the auditor's condition 4): anyone can reveal this house's locked values. Support
+    // reads no stays (spec 046 FR-C14).
+    const [example] = support
+      ? []
+      : await this.tx
+          .select({ id: stay.id })
+          .from(stay)
+          .where(
+            and(
+              eq(stay.workspaceId, row.workspaceId),
+              eq(stay.propertyId, row.id),
+              eq(stay.publicExample, true),
+            ),
+          )
+          .limit(1);
     return {
       checkInTime: hhmm(row.checkInTime),
       checkoutTime: hhmm(row.checkoutTime),
@@ -427,7 +452,9 @@ export class HouseService {
         gate: Boolean(gate?.set),
         lockbox: Boolean(lockbox?.set),
       }),
-      checkInNote: row.checkInNote,
+      // Support sees whether there is a note, never its text (spec 046 FR-C15, B3).
+      checkInNote: support ? null : row.checkInNote,
+      checkInNoteSet: row.checkInNote !== null && row.checkInNote !== "",
       address: {
         country: row.country,
         districtCode: row.districtCode,

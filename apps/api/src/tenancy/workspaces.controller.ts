@@ -144,7 +144,9 @@ export class WorkspacesController {
       .where(eq(workspace.id, workspaceId))
       .limit(1);
     // A workspace pending deletion is visible to its owner only (FR-027).
-    if (!row || !request.workspaceRole) throw new ApiProblem(404, "not_found");
+    if (!row || !request.workspaceRole || request.workspaceRole === "support") {
+      throw new ApiProblem(404, "not_found");
+    }
     return {
       ...row,
       role: request.workspaceRole,

@@ -102,6 +102,8 @@ export class GuidesService {
    */
   async get(caller: Caller, workspaceId: string, propertyId: string): Promise<GuideView> {
     const ctx = await this.views.load(workspaceId, propertyId);
+    // Not support (spec 046): opening a page is no change to record or email, and the AI draft
+    // waits for the host.
     const manager = caller.role === "owner" || caller.role === "admin";
     if (manager) {
       const score = this.views.completeness(ctx).guide;
@@ -741,6 +743,10 @@ export class GuidesService {
     language: Language,
     body: TranslationActionBody,
   ): Promise<SectionWriteResult> {
+    // Spec 046: support does not ask for AI work; «Volver a traducir» stays the host's.
+    if (caller.role === "support" && body.action === "translate_again") {
+      throw new ApiProblem(403, "forbidden", "Support can't ask for a new translation.");
+    }
     const { ctx, item } = await this.itemOf(workspaceId, propertyId, itemId);
     this.assertLanguage(ctx, language);
     if (language === item.sourceLanguage) {

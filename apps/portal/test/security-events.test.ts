@@ -4,7 +4,14 @@ import { SECURITY_EVENT_TYPES } from "@guidesk/domain";
 import es from "@guidesk/i18n/messages/es.json";
 import en from "@guidesk/i18n/messages/en.json";
 import type { SecurityEventView } from "@guidesk/contracts";
-import { eventName, groupEvents, outcomeName, recentMoment } from "../lib/security-events";
+import {
+  eventActor,
+  eventName,
+  eventTitle,
+  groupEvents,
+  outcomeName,
+  recentMoment,
+} from "../lib/security-events";
 
 type Translate = Parameters<typeof eventName>[0];
 
@@ -47,6 +54,51 @@ describe("security log names", () => {
       }
     });
   }
+});
+
+// Spec 046 FR-C18, FR-C22: what Guidesk support did reads as Guidesk, with the entry's reason.
+describe("support entries in the owner's log", () => {
+  const t = createTranslator({
+    locale: "es",
+    messages: es,
+    namespace: "settings.log",
+  }) as unknown as Translate;
+  const event = (type: string, metadata: Record<string, unknown>, extra = {}) =>
+    ({
+      id: "e1",
+      type,
+      outcome: "success",
+      occurredAt: "2026-12-28T15:00:00.000Z",
+      actor: null,
+      approxLocation: null,
+      userAgentFamily: null,
+      metadata,
+      ...extra,
+    }) as SecurityEventView;
+
+  it("names the entry with its reason, and the end with or without changes", () => {
+    const access = { supportAccessId: "a1" };
+    expect(eventTitle(t, event("support.access_opened", access, { supportReason: "Fotos" }))).toBe(
+      "Guidesk entró a tu cuenta para darte soporte: «Fotos»",
+    );
+    expect(eventTitle(t, event("support.access_opened", access))).toBe(
+      "Guidesk entró a tu cuenta para darte soporte",
+    );
+    expect(eventTitle(t, event("support.access_ended", { ...access, changed: true }))).toBe(
+      "Guidesk salió de tu cuenta e hizo cambios",
+    );
+    expect(eventTitle(t, event("support.access_ended", { ...access, changed: false }))).toBe(
+      "Guidesk salió de tu cuenta",
+    );
+    expect(eventTitle(t, event("passkey.added", {}))).toBe(eventName(t, "passkey.added"));
+  });
+
+  it("shows Guidesk, never a person, for anything done in a support access", () => {
+    expect(eventActor(t, event("restricted_value.replaced", { supportAccessId: "a1" }))).toBe(
+      "Guidesk",
+    );
+    expect(eventActor(t, event("restricted_value.replaced", {}))).toBe(t("unknownActor"));
+  });
 });
 
 // Founder, 2026-12-16: Seguridad shows the last entries, equal ones in a row as one.

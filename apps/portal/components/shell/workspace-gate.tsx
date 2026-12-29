@@ -10,10 +10,14 @@ import { useMeContext } from "@/lib/me-context";
 import { needsWorkspace } from "@/lib/no-workspace";
 import { CreateWorkspaceForm } from "../create-workspace-form";
 import { SignOutButton } from "./sign-out-button";
+import { SupportGate } from "./support-mode";
 
-/** Whether the account has loaded and belongs to no workspace (`/me` reports no memberships). */
+/**
+ * Whether the account has loaded and belongs to no workspace (`/me` reports no memberships). A staff
+ * member inside a client's account for support has that account (spec 046).
+ */
 function hasNoWorkspace(me: MeResponse | null | undefined): boolean {
-  return me ? me.memberships.length === 0 : false;
+  return me ? me.memberships.length === 0 && !me.support : false;
 }
 
 /**
@@ -21,9 +25,14 @@ function hasNoWorkspace(me: MeResponse | null | undefined): boolean {
  * «Seguridad» and drops the switcher (spec 041 FR-012); the lists themselves render on the server.
  */
 export function ShellFrame({ children }: { children: ReactNode }) {
-  const none = hasNoWorkspace(useMeContext()?.me);
+  const me = useMeContext()?.me;
+  const none = hasNoWorkspace(me);
   return (
-    <div className="app-shell" data-workspace={none ? "none" : undefined}>
+    <div
+      className="app-shell"
+      data-workspace={none ? "none" : undefined}
+      data-support={me?.support ? "" : undefined}
+    >
       {children}
     </div>
   );
@@ -41,7 +50,7 @@ export function WorkspaceGate({ locale, children }: { locale: string; children: 
   if (context?.me && hasNoWorkspace(context.me) && needsWorkspace(pathname)) {
     return <NoWorkspace locale={locale} me={context.me} />;
   }
-  return children;
+  return <SupportGate locale={locale}>{children}</SupportGate>;
 }
 
 function AccountFailed({ onRetry }: { onRetry: () => Promise<void> }) {

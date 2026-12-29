@@ -40,12 +40,15 @@ export class RlsInterceptor implements NestInterceptor {
           workspaceId: params.workspaceId,
           // Only routes behind ProviderAccessGuard (spec 029): admin routes share the name.
           businessId: request.providerAccess?.businessId,
+          // Spec 046: only when WorkspaceAccessGuard admitted the caller as support.
+          support: request.workspaceRole === "support",
         },
         (tx) =>
           this.requestDb.run(
             tx,
             () => lastValueFrom(next.handle(), { defaultValue: undefined }),
             afterCommit,
+            request.supportAccessId,
           ),
       ).then(async (result) => {
         await runAfterCommit(afterCommit);

@@ -38,6 +38,7 @@ import {
   type StartOptions,
   type UpdatePropertyBody,
 } from "@guidesk/contracts";
+import type { Role, WorkspaceActor } from "@guidesk/domain";
 import { StepUpUnlessDryRunGuard } from "../auth/step-up.guard.js";
 import { Idempotent } from "../common/idempotency.interceptor.js";
 import { ApiProblem } from "../common/problem.js";
@@ -45,8 +46,25 @@ import { ZodValidationPipe } from "../common/zod.pipe.js";
 import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 import { PropertiesService } from "./properties.service.js";
 
-/** The signed-in caller and their role in the route's workspace (set by WorkspaceAccessGuard). */
-export function callerOf(request: FastifyRequest) {
+/**
+ * The signed-in member and their role in the route's workspace (set by WorkspaceAccessGuard).
+ * Support never reaches a route that uses this: the guard answers it 404 unless the route is open
+ * to support, and those routes use `workspaceCallerOf`. Refused here again (spec 046 FR-C11).
+ */
+export function callerOf(request: FastifyRequest): { userId: string; role: Role } {
+  if (!request.auth || !request.workspaceRole) throw new ApiProblem(401, "unauthenticated");
+  if (request.workspaceRole === "support") throw new ApiProblem(404, "not_found");
+  return { userId: request.auth.user.id, role: request.workspaceRole };
+}
+
+/**
+ * The caller on a route open to Guidesk support (spec 046): a member, or support, which services
+ * treat as its own actor (FR-C14).
+ */
+export function workspaceCallerOf(request: FastifyRequest): {
+  userId: string;
+  role: WorkspaceActor;
+} {
   if (!request.auth || !request.workspaceRole) throw new ApiProblem(401, "unauthenticated");
   return { userId: request.auth.user.id, role: request.workspaceRole };
 }
@@ -57,22 +75,22 @@ export class PropertiesController {
   constructor(private readonly properties: PropertiesService) {}
 
   @Get()
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   list(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Query(new ZodValidationPipe(listPropertiesQuerySchema)) query: ListPropertiesQuery,
   ): Promise<PropertyList> {
-    return this.properties.list(callerOf(request), workspaceId, query);
+    return this.properties.list(workspaceCallerOf(request), workspaceId, query);
   }
 
   @Get("limits")
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   limits(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
   ): Promise<PropertyLimits> {
-    return this.properties.limitsOf(callerOf(request), workspaceId);
+    return this.properties.limitsOf(workspaceCallerOf(request), workspaceId);
   }
 
   @Get("start-options")
@@ -82,7 +100,7 @@ export class PropertiesController {
   }
 
   @Get("address-check")
-  @WorkspaceAction({ capability: "properties.manage" })
+  @WorkspaceAction({ capability: "properties.manage", support: true })
   addressCheck(
     @Param("workspaceId") workspaceId: string,
     @Query(new ZodValidationPipe(addressCheckQuerySchema)) query: AddressCheckQuery,
@@ -93,13 +111,13 @@ export class PropertiesController {
   @Post()
   @HttpCode(201)
   @Idempotent()
-  @WorkspaceAction({ capability: "properties.manage", mfa: true })
+  @WorkspaceAction({ capability: "properties.manage", mfa: true, support: true })
   create(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Body(new ZodValidationPipe(createPropertySchema)) body: CreatePropertyBody,
   ): Promise<PropertyDetail> {
-    return this.properties.create(callerOf(request), workspaceId, body);
+    return this.properties.create(workspaceCallerOf(request), workspaceId, body);
   }
 
   /** "Confirm all" for imported properties in `to_confirm` (FR-004, T094). */
@@ -147,35 +165,35 @@ export class PropertiesController {
   }
 
   @Get(":propertyId")
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   get(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
   ): Promise<PropertyDetail> {
-    return this.properties.get(callerOf(request), workspaceId, propertyId);
+    return this.properties.get(workspaceCallerOf(request), workspaceId, propertyId);
   }
 
   /** Feature 016: set or remove the cover photo (contract api.md). */
   @Put(":propertyId/cover")
-  @WorkspaceAction({ capability: "properties.manage" })
+  @WorkspaceAction({ capability: "properties.manage", support: true })
   setCover(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
     @Body(new ZodValidationPipe(setCoverSchema)) body: SetCoverBody,
   ): Promise<{ cover: PropertyCover | null }> {
-    return this.properties.setCover(callerOf(request), workspaceId, propertyId, body);
+    return this.properties.setCover(workspaceCallerOf(request), workspaceId, propertyId, body);
   }
 
   @Patch(":propertyId")
-  @WorkspaceAction({ capability: "properties.manage" })
+  @WorkspaceAction({ capability: "properties.manage", support: true })
   update(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
     @Body(new ZodValidationPipe(updatePropertySchema)) body: UpdatePropertyBody,
   ): Promise<PropertyDetail> {
-    return this.properties.update(callerOf(request), workspaceId, propertyId, body);
+    return this.properties.update(workspaceCallerOf(request), workspaceId, propertyId, body);
   }
 }

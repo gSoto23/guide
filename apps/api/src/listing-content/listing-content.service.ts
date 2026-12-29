@@ -19,7 +19,7 @@ import {
   containsRestrictedValue,
   JOB_QUEUES,
   type GuideDraftJob,
-  type Role,
+  type WorkspaceActor,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
@@ -30,7 +30,8 @@ import { CrossTenantService } from "../tenancy/cross-tenant.js";
 
 interface Caller {
   userId: string;
-  role: Role;
+  /** A member, or Guidesk support on the routes open to it (spec 046). */
+  role: WorkspaceActor;
 }
 
 type Row = typeof listingContent.$inferSelect;

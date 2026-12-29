@@ -415,11 +415,20 @@ export class LockedFieldsService {
     propertyId: string,
     fieldId: string,
     makePublic: boolean,
+    /**
+     * The value written earlier in the same request. The reveal service reads committed rows, so
+     * without it a new password made public in the same save would publish the one it replaced.
+     */
+    written?: string,
   ): Promise<LockedFieldView> {
     const field = await this.field(workspaceId, propertyId, fieldId);
     if (field.kind !== "wifi_password") throw new ApiProblem(422, "wifi_only");
     if (field.isPublic === makePublic) return this.viewOf(caller, workspaceId, propertyId, fieldId);
-    const value = await this.reveals.valueOf(workspaceId, propertyId, fieldId);
+    // Spec 046 FR-C15 (B1): support never puts a stored password in clear, only one it sends.
+    if (makePublic && caller.role === "support" && written === undefined) {
+      throw new ApiProblem(422, "support_value_required", "Type the new password to share it.");
+    }
+    const value = written ?? (await this.reveals.valueOf(workspaceId, propertyId, fieldId));
     const where = and(eq(restrictedValue.id, fieldId), eq(restrictedValue.propertyId, propertyId));
     if (makePublic) {
       await this.tx

@@ -43,6 +43,8 @@ export function HouseDataForm({
   nonce?: string;
 }) {
   const t = useTranslations("properties.house");
+  const access = useTranslations("properties.house.access");
+  const supportText = useTranslations("support.house");
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
   const { run, dialog } = useStepUp();
@@ -51,6 +53,8 @@ export function HouseDataForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>();
   const [message, setMessage] = useState<{ kind: "info" | "error"; text: string } | null>(null);
   const [noteWarning, setNoteWarning] = useState(false);
+  /** Support writes the note without reading it: «Cambiar» opens an empty box (spec 046 B3). */
+  const [changingNote, setChangingNote] = useState(false);
   const [saving, setSaving] = useState(false);
   const summary = useRef<HTMLDivElement>(null);
   const path = `/properties/${propertyId}/house`;
@@ -78,6 +82,10 @@ export function HouseDataForm({
   if (!workspace || (!form && !message)) return <LoadingSkeleton label={t("loading")} />;
   if (!form || !saved) return <p className="alert alert-error">{message?.text}</p>;
   const readOnly = !workspace.canManage;
+  const support = workspace.role === "support";
+  const noteHidden = support && saved.checkInNoteSet && !changingNote;
+  // Support may share only a password it types now (B1).
+  const publicLocked = support && !saved.wifi.password?.public && form.codes.wifi.trim() === "";
   // From the latest form: a pasted link or a location arrives after a wait, and a copy of the form
   // from when the button was pressed would undo what the host typed meanwhile.
   const set = (changes: Partial<HouseForm>) =>
@@ -97,12 +105,13 @@ export function HouseDataForm({
     setSaving(true);
     try {
       const result = await run(() =>
-        workspace.api.put<HouseDataSaved>(path, houseBody({ ...form, pin }, saved)),
+        workspace.api.put<HouseDataSaved>(path, houseBody({ ...form, pin }, saved, { support })),
       );
       if (!result) return;
       const { warnings, ...data } = result;
       setSaved(data);
       setForm(formFromHouse(data));
+      setChangingNote(false);
       setNoteWarning(warnings.noteHasCode);
       setMessage({ kind: "info", text: t("saved") });
     } catch (error) {
@@ -203,7 +212,7 @@ export function HouseDataForm({
         </p>
       ) : null}
       {readOnly ? <p className="muted">{t("readOnly")}</p> : null}
-      {!readOnly
+      {!readOnly && !support
         ? saved.savedCodes.map(({ slot, count }) => (
             <div key={slot} className="alert alert-warning saved-code">
               <p>{t(`savedCode.${slot}`, { count })}</p>
@@ -284,6 +293,8 @@ export function HouseDataForm({
           <input
             type="checkbox"
             checked={form.wifiPublic}
+            disabled={publicLocked}
+            aria-describedby={publicLocked ? "house-wifi-password-help" : undefined}
             onChange={(event) => set({ wifiPublic: event.target.checked })}
           />
           {t("passwordPublic")}
@@ -301,12 +312,21 @@ export function HouseDataForm({
           onRemove={(code, remove) => set({ remove: { ...form.remove, [code]: remove } })}
           saved={saved.codes}
           readOnly={readOnly}
+          canRemove={!support}
           errors={fieldErrors}
         />
       </FormSection>
 
       <FormSection title={t("note")} disabled={readOnly}>
-        <label>
+        {noteHidden ? (
+          <p className="covered-value" id="house-checkInNote">
+            <span aria-hidden="true">••••</span> {supportText("hiddenFeminine")}{" "}
+            <button type="button" className="button-link" onClick={() => setChangingNote(true)}>
+              {access("change")}
+            </button>
+          </p>
+        ) : null}
+        <label hidden={noteHidden}>
           <span className="visually-hidden">{t("note")}</span>
           <textarea
             id="house-checkInNote"

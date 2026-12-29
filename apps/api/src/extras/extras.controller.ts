@@ -33,7 +33,7 @@ import {
 } from "@guidesk/contracts";
 import { assertUuid } from "../common/ids.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
-import { callerOf } from "../properties/properties.controller.js";
+import { callerOf, workspaceCallerOf } from "../properties/properties.controller.js";
 import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 import { ExtrasService } from "./extras.service.js";
 import { ServiceRequestsService } from "./service-requests.service.js";
@@ -51,18 +51,18 @@ export class PropertyExtrasController {
   constructor(private readonly extras: ExtrasService) {}
 
   @Get()
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   list(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
   ): Promise<MemberExtras> {
     assertUuid(propertyId);
-    return this.extras.list(callerOf(request), workspaceId, propertyId);
+    return this.extras.list(workspaceCallerOf(request), workspaceId, propertyId);
   }
 
   @Post()
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   create(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
@@ -70,11 +70,11 @@ export class PropertyExtrasController {
     @Body(new ZodValidationPipe(extraInputSchema)) body: ExtraInput,
   ): Promise<MemberExtra> {
     assertUuid(propertyId);
-    return this.extras.create(callerOf(request), workspaceId, propertyId, body);
+    return this.extras.create(workspaceCallerOf(request), workspaceId, propertyId, body);
   }
 
   @Put("order")
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   order(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
@@ -82,11 +82,11 @@ export class PropertyExtrasController {
     @Body(new ZodValidationPipe(extrasOrderSchema)) body: { ids: string[] },
   ): Promise<MemberExtras> {
     assertUuid(propertyId);
-    return this.extras.order(callerOf(request), workspaceId, propertyId, body.ids);
+    return this.extras.order(workspaceCallerOf(request), workspaceId, propertyId, body.ids);
   }
 
   @Put(":extraId")
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   update(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
@@ -97,7 +97,7 @@ export class PropertyExtrasController {
     assertUuid(propertyId);
     assertUuid(extraId);
     return this.extras.update(
-      callerOf(request),
+      workspaceCallerOf(request),
       workspaceId,
       propertyId,
       extraId,
@@ -108,7 +108,7 @@ export class PropertyExtrasController {
 
   @Delete(":extraId")
   @HttpCode(204)
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   async remove(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
@@ -117,12 +117,12 @@ export class PropertyExtrasController {
   ): Promise<void> {
     assertUuid(propertyId);
     assertUuid(extraId);
-    await this.extras.remove(callerOf(request), workspaceId, propertyId, extraId);
+    await this.extras.remove(workspaceCallerOf(request), workspaceId, propertyId, extraId);
   }
 
   @Post(":extraId/copy")
   @HttpCode(200)
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   copy(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
@@ -132,7 +132,13 @@ export class PropertyExtrasController {
   ): Promise<{ copied: number }> {
     assertUuid(propertyId);
     assertUuid(extraId);
-    return this.extras.copy(callerOf(request), workspaceId, propertyId, extraId, body.propertyIds);
+    return this.extras.copy(
+      workspaceCallerOf(request),
+      workspaceId,
+      propertyId,
+      extraId,
+      body.propertyIds,
+    );
   }
 }
 

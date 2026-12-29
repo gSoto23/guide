@@ -9,9 +9,9 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { FastifyRequest } from "fastify";
-import { and, eq } from "drizzle-orm";
-import { can, type Capability, type Role } from "@guidesk/domain";
-import { membership, workspace, type DbHandle } from "@guidesk/db";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { can, type Capability, type WorkspaceActor } from "@guidesk/domain";
+import { membership, supportAccess, user, workspace, type DbHandle } from "@guidesk/db";
 import { MfaGuard, StepUpGuard } from "../auth/step-up.guard.js";
 import { ApiProblem } from "../common/problem.js";
 import { DB_HANDLE } from "../database/database.module.js";
@@ -20,12 +20,15 @@ import { SecurityLogService } from "../security-log/security-log.service.js";
 const CAPABILITY = "guidesk:capability";
 const ALLOW_PENDING = "guidesk:allowPendingDeletion";
 const DENIED_AS = "guidesk:deniedAs";
+const SUPPORT = "guidesk:support";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 declare module "fastify" {
   interface FastifyRequest {
     /** The caller's role in the route's workspace, set by WorkspaceAccessGuard. */
-    workspaceRole?: Role;
+    workspaceRole?: WorkspaceActor;
+    /** Spec 046: the support access a Guidesk administrator entered with, when the role is support. */
+    supportAccessId?: string;
   }
 }
 
@@ -64,6 +67,11 @@ export class WorkspaceAccessGuard implements CanActivate {
       throw new ApiProblem(404, "not_found");
     }
     if (!row) {
+      const access =
+        auth.user.isStaff && UUID.test(workspaceId)
+          ? await this.openSupportAccess(workspaceId, auth.user.id)
+          : null;
+      if (access) return this.admitSupport(context, request, workspaceId, access);
       await this.securityLog.record({
         type: "access.cross_workspace_denied",
         outcome: "denied",
@@ -71,7 +79,8 @@ export class WorkspaceAccessGuard implements CanActivate {
         targetType: "workspace",
         targetId: UUID.test(workspaceId) ? workspaceId : null,
       });
-      throw new ApiProblem(404, "not_found");
+      // Staff see every account in Admin, so this code tells them nothing new (FR-C33).
+      throw new ApiProblem(404, auth.user.isStaff ? "support_access_closed" : "not_found");
     }
     request.workspaceRole = row.role;
     if (
@@ -105,6 +114,56 @@ export class WorkspaceAccessGuard implements CanActivate {
     }
     return true;
   }
+
+  /**
+   * The caller's open support access to this workspace (spec 046 FR-C10), read at the moment of
+   * the request: not ended, not expired, still staff, the workspace active. RLS reads it again.
+   */
+  private async openSupportAccess(workspaceId: string, userId: string): Promise<string | null> {
+    const [access] = await this.handle.db
+      .select({ id: supportAccess.id })
+      .from(supportAccess)
+      .innerJoin(user, eq(user.id, supportAccess.staffUserId))
+      .innerJoin(workspace, eq(workspace.id, supportAccess.workspaceId))
+      .where(
+        and(
+          eq(supportAccess.workspaceId, workspaceId),
+          eq(supportAccess.staffUserId, userId),
+          isNull(supportAccess.endedAt),
+          gt(supportAccess.expiresAt, sql`now()`),
+          eq(user.isStaff, true),
+          eq(workspace.status, "active"),
+        ),
+      )
+      .limit(1);
+    return access?.id ?? null;
+  }
+
+  /** Support passes only routes marked for it (FR-C11); any other answers 404 and is logged. */
+  private async admitSupport(
+    context: ExecutionContext,
+    request: FastifyRequest,
+    workspaceId: string,
+    accessId: string,
+  ): Promise<boolean> {
+    const open = this.reflector.get<boolean | undefined>(SUPPORT, context.getHandler()) === true;
+    const capability = this.reflector.get<Capability | undefined>(CAPABILITY, context.getHandler());
+    if (!open || (capability && !can("support", capability))) {
+      await this.securityLog.record({
+        type: "access.support_denied",
+        outcome: "denied",
+        actorUserId: request.auth?.user.id ?? null,
+        workspaceId,
+        targetType: "workspace",
+        targetId: workspaceId,
+        metadata: { supportAccessId: accessId },
+      });
+      throw new ApiProblem(404, "not_found");
+    }
+    request.workspaceRole = "support";
+    request.supportAccessId = accessId;
+    return true;
+  }
 }
 
 export interface WorkspaceActionOptions {
@@ -117,6 +176,11 @@ export interface WorkspaceActionOptions {
   allowPendingDeletion?: boolean;
   /** Answer a role refusal with 404 instead of 403 (feed, CSV, and locked-field routes). */
   deniedAs?: "not_found";
+  /**
+   * Open to Guidesk support (spec 046 FR-C11, the spec's route table). Every route without it
+   * answers support 404, including routes added later.
+   */
+  support?: true;
 }
 
 /**
@@ -128,6 +192,7 @@ export function WorkspaceAction(options: WorkspaceActionOptions = {}) {
     SetMetadata(CAPABILITY, options.capability),
     SetMetadata(ALLOW_PENDING, options.allowPendingDeletion ?? false),
     SetMetadata(DENIED_AS, options.deniedAs),
+    SetMetadata(SUPPORT, options.support === true),
     UseGuards(
       WorkspaceAccessGuard,
       ...(options.stepUp ? [StepUpGuard] : []),

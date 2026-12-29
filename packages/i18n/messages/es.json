@@ -81,7 +81,9 @@
     "charge_not_open": "Este cobro ya está pagado, condonado o en camino. Vuelve a cargar la cuenta.",
     "month_too_soon": "Elige un mes que empiece dentro de 30 días o más.",
     "packs_unavailable": "Por ahora no se pueden comprar respuestas.",
-    "example_stay": "Es la estadía de ejemplo público: solo se puede cambiar su enlace."
+    "example_stay": "Es la estadía de ejemplo público: solo se puede cambiar su enlace.",
+    "support_access_closed": "Se terminó el tiempo de soporte.",
+    "support_value_required": "Escribe el valor nuevo: el soporte no puede borrar códigos, la clave del Wi-Fi ni la nota."
   },
   "auth": {
     "signInCta": "Entrar o crear cuenta",
@@ -1165,7 +1167,8 @@
         "access": {
           "cross_workspace_denied": "Intento de abrir otro espacio de trabajo",
           "role_denied": "Acción no permitida para su rol",
-          "cross_business_denied": "Intento de abrir otro comercio"
+          "cross_business_denied": "Intento de abrir otro comercio",
+          "support_denied": "Guidesk intentó abrir una página fuera del soporte"
         },
         "restricted_value": {
           "reveal_denied": "Intento de ver un dato protegido",
@@ -1257,9 +1260,15 @@
         },
         "business_access": {
           "activated": "Acceso a un comercio activado"
+        },
+        "support": {
+          "access_opened": "Guidesk entró a tu cuenta para darte soporte",
+          "access_ended": "Guidesk salió de tu cuenta"
         }
       },
       "otherEvent": "Otra actividad de seguridad",
+      "supportOpenedReason": "Guidesk entró a tu cuenta para darte soporte: «{reason}»",
+      "supportEndedChanged": "Guidesk salió de tu cuenta e hizo cambios",
       "outcomes": {
         "failure": "Falló",
         "denied": "No permitido"
@@ -3013,6 +3022,11 @@
           },
           "purchases": {
             "exported": "Exportó las compras"
+          },
+          "support": {
+            "opened": "Entró a una cuenta para dar soporte",
+            "ended": "Salió de una cuenta",
+            "changed": "Cambió algo durante el soporte"
           }
         }
       },
@@ -3551,6 +3565,18 @@
           "admin": "Administrador",
           "agent": "Invitado"
         }
+      },
+      "support": {
+        "addHouse": "Agregar casa",
+        "editHouse": "Editar casa",
+        "title": "Entrar a {name}",
+        "body": "Vas a poder crear y editar sus casas y guías durante 60 minutos.",
+        "reason": "Motivo",
+        "reasonHelp": "Queda en el historial. Si cambias algo, el dueño recibe un correo.",
+        "enter": "Entrar con mi passkey",
+        "cancel": "Cancelar",
+        "reasonRule": "Escribe el motivo, de 3 a 200 caracteres.",
+        "tooMany": "Llegaste a 10 entradas en una hora. Inténtalo más tarde."
       },
       "house": {
         "open": "Ver {name}",
@@ -4663,6 +4689,29 @@
       "done": "{count, plural, one {# pregunta descartada} other {# preguntas descartadas}}.",
       "alreadyResolved": "Alguna ya estaba resuelta, así que no descartamos ninguna. Actualizamos la lista: elige de nuevo.",
       "failed": "No pudimos descartar las preguntas. Intenta de nuevo."
+    }
+  },
+  "support": {
+    "bannerLabel": "Soporte de Guidesk",
+    "banner": "Estás en la cuenta de <b>{name}</b> como Guidesk · {minutes, plural, one {queda # min} other {quedan # min}}",
+    "exit": "Salir",
+    "ended": "Se terminó el tiempo de soporte.",
+    "backToAdmin": "Volver a Admin",
+    "house": {
+      "loading": "Cargando la casa…",
+      "data": "Datos y fotos",
+      "dataHint": "Dirección, capacidad, fotos, horarios",
+      "guide": "Guía",
+      "guideHint": "Textos, idiomas, publicar",
+      "wifi": "Clave del Wi-Fi",
+      "hidden": "Oculto",
+      "hiddenFeminine": "Oculta",
+      "notSet": "Sin definir"
+    },
+    "newHouse": {
+      "free": "Esta casa queda en {plan}, sin costo.",
+      "paid": "Esta casa queda en {plan}: {price} al mes.",
+      "noRoom": "Esta cuenta no puede agregar más casas. Cambia su plan en Admin."
     }
   }
 }

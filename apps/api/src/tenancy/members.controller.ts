@@ -13,6 +13,8 @@ import { WorkspaceAction } from "./workspace-access.guard.js";
 
 function actorOf(request: FastifyRequest) {
   if (!request.auth || !request.workspaceRole) throw new ApiProblem(401, "unauthenticated");
+  // Spec 046: members are never open to support; the guard refuses it first.
+  if (request.workspaceRole === "support") throw new ApiProblem(404, "not_found");
   return { id: request.auth.user.id, role: request.workspaceRole };
 }
 

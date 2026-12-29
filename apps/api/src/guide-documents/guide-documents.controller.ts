@@ -46,7 +46,7 @@ export class GuideDocumentsController {
   }
 
   @Get()
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   list(
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,

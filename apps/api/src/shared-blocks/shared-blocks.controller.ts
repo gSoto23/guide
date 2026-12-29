@@ -32,7 +32,7 @@ import {
 import { assertUuid } from "../common/ids.js";
 import { Idempotent } from "../common/idempotency.interceptor.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
-import { callerOf } from "../properties/properties.controller.js";
+import { callerOf, workspaceCallerOf } from "../properties/properties.controller.js";
 import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 import { SharedBlocksService } from "./shared-blocks.service.js";
 
@@ -44,24 +44,24 @@ export class SharedBlocksController {
   constructor(private readonly blocks: SharedBlocksService) {}
 
   @Get()
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   list(@Param("workspaceId") workspaceId: string): Promise<SharedBlockList> {
     return this.blocks.list(workspaceId);
   }
 
   @Post()
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   @Idempotent()
   create(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Body(new ZodValidationPipe(createSharedBlockSchema)) body: CreateSharedBlockBody,
   ): Promise<SharedBlockView> {
-    return this.blocks.create(callerOf(request), workspaceId, body);
+    return this.blocks.create(workspaceCallerOf(request), workspaceId, body);
   }
 
   @Patch("items/:itemId")
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   updateItem(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
@@ -69,11 +69,11 @@ export class SharedBlocksController {
     @Body(new ZodValidationPipe(updateBlockItemSchema)) body: UpdateBlockItemBody,
   ): Promise<SharedBlockView> {
     assertUuid(itemId);
-    return this.blocks.updateItem(callerOf(request), workspaceId, itemId, body);
+    return this.blocks.updateItem(workspaceCallerOf(request), workspaceId, itemId, body);
   }
 
   @Delete("items/:itemId")
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   deleteItem(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
@@ -81,11 +81,11 @@ export class SharedBlocksController {
     @Body(new ZodValidationPipe(revisionBodySchema)) body: RevisionBody,
   ): Promise<SharedBlockView> {
     assertUuid(itemId);
-    return this.blocks.deleteItem(callerOf(request), workspaceId, itemId, body.revision);
+    return this.blocks.deleteItem(workspaceCallerOf(request), workspaceId, itemId, body.revision);
   }
 
   @Post("items/:itemId/approve")
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   @HttpCode(200)
   approveItem(
     @Req() request: FastifyRequest,
@@ -94,22 +94,22 @@ export class SharedBlocksController {
     @Body(new ZodValidationPipe(revisionBodySchema)) body: RevisionBody,
   ): Promise<SharedBlockView> {
     assertUuid(itemId);
-    return this.blocks.approveItem(callerOf(request), workspaceId, itemId, body.revision);
+    return this.blocks.approveItem(workspaceCallerOf(request), workspaceId, itemId, body.revision);
   }
 
   @Get(":blockId")
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   get(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("blockId") blockId: string,
   ): Promise<SharedBlockView> {
     assertUuid(blockId);
-    return this.blocks.get(callerOf(request), workspaceId, blockId);
+    return this.blocks.get(workspaceCallerOf(request), workspaceId, blockId);
   }
 
   @Patch(":blockId")
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   update(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
@@ -117,11 +117,11 @@ export class SharedBlocksController {
     @Body(new ZodValidationPipe(updateSharedBlockSchema)) body: UpdateSharedBlockBody,
   ): Promise<SharedBlockView> {
     assertUuid(blockId);
-    return this.blocks.update(callerOf(request), workspaceId, blockId, body);
+    return this.blocks.update(workspaceCallerOf(request), workspaceId, blockId, body);
   }
 
   @Post(":blockId/items")
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   @Idempotent()
   createItem(
     @Req() request: FastifyRequest,
@@ -130,11 +130,11 @@ export class SharedBlocksController {
     @Body(new ZodValidationPipe(createBlockItemSchema)) body: CreateBlockItemBody,
   ): Promise<SharedBlockView> {
     assertUuid(blockId);
-    return this.blocks.createItem(callerOf(request), workspaceId, blockId, body);
+    return this.blocks.createItem(workspaceCallerOf(request), workspaceId, blockId, body);
   }
 
   @Post(":blockId/publish")
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   @HttpCode(200)
   publish(
     @Req() request: FastifyRequest,
@@ -142,7 +142,7 @@ export class SharedBlocksController {
     @Param("blockId") blockId: string,
   ): Promise<SharedBlockPublishResult> {
     assertUuid(blockId);
-    return this.blocks.publish(callerOf(request), workspaceId, blockId);
+    return this.blocks.publish(workspaceCallerOf(request), workspaceId, blockId);
   }
 
   @Delete(":blockId")
@@ -158,7 +158,7 @@ export class SharedBlocksController {
   }
 
   @Get(":blockId/properties")
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   properties(
     @Param("workspaceId") workspaceId: string,
     @Param("blockId") blockId: string,
@@ -169,7 +169,7 @@ export class SharedBlocksController {
 
   /** Spec 032b R4: the houses the block reaches, and whether new houses get it. */
   @Put(":blockId/properties")
-  @WorkspaceAction(MANAGE)
+  @WorkspaceAction({ ...MANAGE, support: true })
   setHouses(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
@@ -177,6 +177,6 @@ export class SharedBlocksController {
     @Body(new ZodValidationPipe(sharedBlockHousesSchema)) body: SharedBlockHousesBody,
   ): Promise<SharedBlockProperties> {
     assertUuid(blockId);
-    return this.blocks.setHouses(callerOf(request), workspaceId, blockId, body);
+    return this.blocks.setHouses(workspaceCallerOf(request), workspaceId, blockId, body);
   }
 }

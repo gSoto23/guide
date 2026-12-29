@@ -143,6 +143,36 @@ support by default, which is the property the audit asks for.
 - Portal unit tests for the banner's countdown, the menu filter and the dialog's validation.
 - e2e `admin-support.spec.ts`: enter, edit a house, replace a code, exit; the owner sees the entry.
 
+### As built (part C)
+
+What the build changed from the design above:
+
+- `support_guard()` also refuses a change of `removed_by` on `property` and of `property_id` on
+  `guide`; its table checks are nested, because PL/pgSQL reads a record's fields even behind a
+  false `AND`.
+- Two more security-definer functions: `app_written_in_support()` (the audit trigger's test) and
+  `app_support_reason(access uuid)`, which the workspace security log reads for an entry's reason.
+  The reason is not copied into the event's metadata: `support.access_opened` carries
+  `supportAccessId` only, and `support.access_ended` carries `supportAccessId`, `endReason` and
+  `changed`.
+- An expired access ends at its `expires_at`, not at the sweep's time.
+- `MfaGuard` holds support to the staff rule: the session's passkey sign-in (`mfa_satisfied`).
+- `checkInNoteSet` (house data) and `upcomingStayCount` (calendar add) are in every caller's
+  answer, so the host portal reads the same shapes; only support gets the note as `null`.
+- When one save sets a new Wi-Fi password and makes it public, the shared value is the one saved
+  in that request.
+- `GET /properties/limits` adds `nextHouse` (plan and price per month in cents, or `null` when no
+  house fits) for support only, for the plan line of FR-C17.
+- The admin target kinds name each support table (`property`, `guide`, `restricted_value`, …), not
+  one catch-all kind.
+- Host portal files: `components/shell/support-mode.tsx` (banner and gate), `lib/support.ts` (open
+  pages, countdown, price), `components/properties/support-house.tsx` (drawing 4's house page and
+  the new house's plan line). `apiFetch` sends a window event on `support_access_closed`.
+- Tests are in `support-access.test.ts`, `support-house.test.ts` and `support-routes.test.ts` (the
+  RLS, codes and guard cases sit in the first two), the worker's `support-sweep.test.ts` and the
+  email's `support-changes.test.ts`; portal unit tests in `support.test.ts` and the support cases of
+  `workspace-gate`, `house-data` and `security-events`; e2e `admin-support.spec.ts`.
+
 ## Copy (Q3, for the coordinator)
 
 | Where | Spanish | English |

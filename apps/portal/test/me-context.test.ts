@@ -22,6 +22,7 @@ const ME: MeResponse = {
   requiresMfaIn: [],
   isStaff: false,
   hasProviderAccess: false,
+  support: null,
 };
 
 function Probe({ name }: { name: string }) {

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { extra, property } from "@guidesk/db";
-import { can, type Role } from "@guidesk/domain";
+import { can, type WorkspaceActor } from "@guidesk/domain";
 import type { ExtraInput, MemberExtra, MemberExtras } from "@guidesk/contracts";
 import { ApiProblem } from "../common/problem.js";
 import { PhotosService, type MemberImage } from "../photos/photos.service.js";
@@ -11,7 +11,8 @@ import { CrossTenantService } from "../tenancy/cross-tenant.js";
 
 export interface ExtrasCaller {
   userId: string;
-  role: Role;
+  /** A member, or Guidesk support on the routes open to it (spec 046). */
+  role: WorkspaceActor;
 }
 
 type ExtraRow = typeof extra.$inferSelect;

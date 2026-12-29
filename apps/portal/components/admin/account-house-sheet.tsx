@@ -35,7 +35,8 @@ export function placeLine(locale: string, zone: string | null, country: string |
 /** The guide's badge, as the host's list shows it (spec 046 FR-B01). */
 function GuideBadge({ guide }: { guide: AccountHouseGuide | null }) {
   const t = useTranslations("admin.accounts.house");
-  if (guide === "published") return <span className="badge badge-success">{t("guidePublished")}</span>;
+  if (guide === "published")
+    return <span className="badge badge-success">{t("guidePublished")}</span>;
   return <span className="badge badge-neutral">{t(guide ? "guideUnpublished" : "noGuide")}</span>;
 }
 
@@ -164,7 +165,9 @@ export function AccountHouseSheetView({
                     .join(", ")
                 : none}
             </Row>
-            <Row label={t("upcoming")}>{new Intl.NumberFormat(locale).format(sheet.upcomingStays)}</Row>
+            <Row label={t("upcoming")}>
+              {new Intl.NumberFormat(locale).format(sheet.upcomingStays)}
+            </Row>
           </dl>
           {actions}
           {sheet.guideUrl ? (

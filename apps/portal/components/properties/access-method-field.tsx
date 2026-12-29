@@ -31,6 +31,7 @@ export function AccessMethodField({
   onRemove,
   saved,
   readOnly,
+  canRemove = true,
   errors,
 }: {
   method: AccessMethod | "";
@@ -41,6 +42,8 @@ export function AccessMethodField({
   onRemove: (code: Code, remove: boolean) => void;
   saved: HouseData["codes"];
   readOnly: boolean;
+  /** False in a support access: support replaces codes, never deletes them (spec 046 FR-C15). */
+  canRemove?: boolean;
   errors?: Record<string, readonly string[]>;
 }) {
   const t = useTranslations("properties.house.access");
@@ -129,7 +132,7 @@ export function AccessMethodField({
           </div>
         );
       })}
-      {readOnly
+      {readOnly || !canRemove
         ? null
         : unused.map((code) => (
             <div key={code} className="access-code">

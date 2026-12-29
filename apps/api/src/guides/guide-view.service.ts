@@ -28,6 +28,7 @@ import {
   type Transaction,
 } from "@guidesk/db";
 import {
+  can,
   computeCompleteness,
   docPlainText,
   inheritedBlocks,
@@ -38,7 +39,7 @@ import {
   type CoverageSection,
   type GuideLanguage,
   type GuideSnapshot,
-  type Role,
+  type WorkspaceActor,
   type SegDocument,
   type SharedBlockSnapshot,
   type SharedLinkMode,
@@ -51,7 +52,8 @@ import { draftSnapshot } from "./snapshot-hash.js";
 
 export interface Caller {
   userId: string;
-  role: Role;
+  /** A member, or Guidesk support on the routes open to it (spec 046). */
+  role: WorkspaceActor;
 }
 
 type GuideRow = typeof guide.$inferSelect;
@@ -549,7 +551,8 @@ export class GuideViewService {
   }
 
   private lockedFieldViews(ctx: GuideContext, caller: Caller): LockedFieldView[] {
-    const manager = caller.role === "owner" || caller.role === "admin";
+    // Support edits the guide too (spec 046): it gets the editor's view, which holds no values.
+    const manager = can(caller.role, "properties.manage");
     const drafted = manager ? new Set(snapshotLockedFieldIds(draftSnapshot(ctx))) : new Set();
     return ctx.lockedFields.map((field) =>
       manager
@@ -604,7 +607,7 @@ export class GuideViewService {
       topicMarks: ctx.marks,
       sharedBlocks: await this.sharedBlockViews(ctx),
       aiHelp: await this.aiHelp(ctx.property.id),
-      canEdit: caller.role === "owner" || caller.role === "admin",
+      canEdit: can(caller.role, "properties.manage"),
     };
   }
 }

@@ -5,7 +5,7 @@ import type { SecurityEventView } from "@guidesk/contracts";
 import { labelParts } from "@guidesk/domain";
 import { useDeviceName } from "@/lib/device-name";
 import { displayLocation } from "@/lib/location";
-import { eventActor, eventName, outcomeName, recentMoment } from "@/lib/security-events";
+import { eventActor, eventTitle, outcomeName, recentMoment } from "@/lib/security-events";
 import { formatMoment } from "@/lib/plan";
 import { SettingRow } from "./setting-rows";
 
@@ -44,7 +44,7 @@ export function SecurityEventRow({
   ];
   return (
     <SettingRow
-      title={eventName(t, event.type)}
+      title={eventTitle(t, event)}
       value={details.filter(Boolean).join(" · ")}
       action={outcome ? <span className="badge badge-waiting">{outcome}</span> : null}
     />

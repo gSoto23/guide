@@ -528,3 +528,10 @@ export interface AccountDetail extends AccountListItem {
 export interface AdminSettings {
   aiHelpMonthlyCap: number;
 }
+
+/**
+ * Spec 046 FR-C02: «Entrar» on an account. The reason is plain text, 3 to 200 characters; it goes to
+ * the admin log, the owner's security log and the owner's email, rendered escaped.
+ */
+export const supportEntrySchema = z.object({ reason: z.string().trim().min(3).max(200) }).strict();
+export type SupportEntryBody = z.infer<typeof supportEntrySchema>;

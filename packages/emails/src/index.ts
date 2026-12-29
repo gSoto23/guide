@@ -22,3 +22,4 @@ export * from "./network/payouts.js";
 export * from "./network/staff-change.js";
 export * from "./network/staff-invitation.js";
 export * from "./network/statements.js";
+export * from "./support/support-changes.js";

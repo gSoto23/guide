@@ -286,7 +286,9 @@ export class PublishService {
         number: guideVersion.number,
         cause: guideVersion.cause,
         publishedAt: guideVersion.publishedAt,
-        name: user.name,
+        // Spec 046 FR-C18: a version published in support shows «Guidesk», never the staff name.
+        name: sql<string | null>`CASE WHEN app_written_in_support(${guideVersion.workspaceId},
+          ${guideVersion.publishedBy}, ${guideVersion.publishedAt}) THEN 'Guidesk' ELSE ${user.name} END`,
       })
       .from(guideVersion)
       .leftJoin(user, eq(user.id, guideVersion.publishedBy))

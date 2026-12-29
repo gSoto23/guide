@@ -48,7 +48,7 @@ function describeZone(zone: string, language: "es" | "en", at = new Date()): Tim
 @Controller("v1/workspaces/:workspaceId/time-zones")
 export class TimeZonesController {
   @Get()
-  @WorkspaceAction({ capability: "properties.manage" })
+  @WorkspaceAction({ capability: "properties.manage", support: true })
   list(
     @Headers("accept-language") acceptLanguage: string | undefined,
     @Query(new ZodValidationPipe(timeZonesQuerySchema)) query: { country: string },
@@ -58,7 +58,7 @@ export class TimeZonesController {
   }
 
   @Get("suggest")
-  @WorkspaceAction({ capability: "properties.manage" })
+  @WorkspaceAction({ capability: "properties.manage", support: true })
   suggest(
     @Headers("accept-language") acceptLanguage: string | undefined,
     @Query(new ZodValidationPipe(timeZoneSuggestQuerySchema))

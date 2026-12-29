@@ -16,6 +16,9 @@ import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 // the same millisecond as a page's last row would be skipped (T103).
 const CURSOR_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
 
+const inSupport = (metadata: unknown): boolean =>
+  typeof metadata === "object" && metadata !== null && "supportAccessId" in metadata;
+
 function encodeCursor(occurredAt: string, id: string): string {
   return Buffer.from(`${occurredAt}|${id}`).toString("base64url");
 }
@@ -87,6 +90,10 @@ export class SecurityLogController {
         approxLocation: securityEvent.approxLocation,
         userAgentFamily: securityEvent.userAgentFamily,
         metadata: securityEvent.metadata,
+        supportReason: withActor
+          ? sql<string | null>`CASE WHEN ${securityEvent.type} = 'support.access_opened'
+              THEN app_support_reason((${securityEvent.metadata} ->> 'supportAccessId')::uuid) END`
+          : sql<null>`NULL`,
         cursorAt: sql<string>`to_char(${securityEvent.occurredAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
       })
       .from(securityEvent)
@@ -102,14 +109,16 @@ export class SecurityLogController {
         occurredAt: row.occurredAt.toISOString(),
         type: row.type,
         outcome: row.outcome as "success" | "failure" | "denied",
-        // Former members and purged accounts show no identity (RLS hides their user row).
+        // Former members and purged accounts show no identity (RLS hides their user row). What
+        // Guidesk support did shows as «Guidesk», never the staff member (spec 046 FR-C18).
         actor:
-          withActor && row.actorId && row.actorEmail
+          withActor && row.actorId && row.actorEmail && !inSupport(row.metadata)
             ? { id: row.actorId, name: row.actorName ?? "", email: row.actorEmail }
             : null,
         approxLocation: row.approxLocation,
         userAgentFamily: row.userAgentFamily,
         metadata: (row.metadata ?? {}) as Record<string, unknown>,
+        ...(row.supportReason ? { supportReason: row.supportReason } : {}),
       })),
       nextCursor: rows.length > query.limit && last ? encodeCursor(last.cursorAt, last.id) : null,
     };

@@ -3,6 +3,8 @@ import { TenancyModule } from "../tenancy/tenancy.module.js";
 import { AccountsController } from "./accounts.controller.js";
 import { AccountsService } from "./accounts.service.js";
 import { AdminController } from "./admin.controller.js";
+import { SupportAccessController } from "./support-access.controller.js";
+import { SupportAccessService } from "./support-access.service.js";
 import { AdminGuard, AdminStepUpGuard, MasterGuard } from "./admin.guard.js";
 import { AccessesService } from "./accesses.service.js";
 import { AdminLogService } from "./admin-log.service.js";
@@ -39,6 +41,7 @@ import { SummaryService } from "./summary.service.js";
   imports: [TenancyModule, PhotosModule],
   controllers: [
     AdminController,
+    SupportAccessController,
     BusinessesController,
     BusinessPartsController,
     NetworkImagesController,
@@ -54,6 +57,7 @@ import { SummaryService } from "./summary.service.js";
   ],
   providers: [
     AdminGuard,
+    SupportAccessService,
     AdminStepUpGuard,
     MasterGuard,
     AdminLogService,

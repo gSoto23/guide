@@ -236,6 +236,14 @@ export const propertyLimitsSchema = z.object({
   choosePlan: z.boolean(),
   extractionLimit: z.number().int(),
   extractionsUsedToday: z.number().int(),
+  /**
+   * Spec 046 FR-C17: for Guidesk support only, the plan a new house gets and its price per month in
+   * USD cents, or null when the account can't add one.
+   */
+  nextHouse: z
+    .object({ plan: z.enum(PLAN_VALUES), priceCents: z.number().int() })
+    .nullable()
+    .optional(),
 });
 export type PropertyLimits = z.infer<typeof propertyLimitsSchema>;
 
@@ -331,6 +339,7 @@ export const houseDataPutSchema = z
     /** Write-only: omitted keeps the code, null deletes it. */
     gateCode: lockedCode.nullable().optional(),
     lockboxCode: lockedCode.nullable().optional(),
+    /** Omitted keeps the note; null deletes it. */
     checkInNote: optionalChars(200),
     address: z
       .object({
@@ -379,7 +388,9 @@ export interface HouseData {
   };
   /** Codes the method needs that are not saved. */
   missingCodes: ("gate" | "lockbox")[];
+  /** Null for Guidesk support, which sees `checkInNoteSet` only (spec 046 FR-C15). */
   checkInNote: string | null;
+  checkInNoteSet: boolean;
   address: {
     country: string | null;
     districtCode: string | null;

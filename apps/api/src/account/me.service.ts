@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, sql } from "drizzle-orm";
-import { membership, workspace } from "@guidesk/db";
+import { membership, openSupportAccessOf, workspace, type DbHandle } from "@guidesk/db";
 import type { AuthProviderPort, AuthUser } from "@guidesk/integrations";
 import type { MeResponse, UpdateMeBody } from "@guidesk/contracts";
 import { requiresMfa, type PropertyCountProvider } from "@guidesk/domain";
@@ -11,6 +11,7 @@ import { SecurityLogService } from "../security-log/security-log.service.js";
 import { PROPERTY_COUNT } from "../tenancy/property-count.js";
 import { TenancyService } from "../tenancy/tenancy.service.js";
 import { RequestDb } from "../database/request-db.js";
+import { DB_HANDLE } from "../database/database.module.js";
 
 function language(value: string | null | undefined): "es" | "en" {
   return value === "en" ? "en" : "es";
@@ -26,6 +27,7 @@ export class MeService {
     @Inject(PROPERTY_COUNT) private readonly properties: PropertyCountProvider,
     private readonly tenancy: TenancyService,
     private readonly securityLog: SecurityLogService,
+    @Inject(DB_HANDLE) private readonly handle: DbHandle,
   ) {}
 
   /**
@@ -103,7 +105,20 @@ export class MeService {
       requiresMfaIn,
       isStaff: authUser.isStaff === true,
       hasProviderAccess: provider[0]?.has === true,
+      support: authUser.isStaff === true ? await this.support(authUser.id) : null,
     };
+  }
+
+  /** Spec 046 FR-C05: the staff member's open support access, read on the owner connection. */
+  private async support(userId: string): Promise<MeResponse["support"]> {
+    const access = await openSupportAccessOf(this.handle.db, userId);
+    return access
+      ? {
+          workspaceId: access.workspaceId,
+          workspaceName: access.workspaceName,
+          expiresAt: access.expiresAt.toISOString(),
+        }
+      : null;
   }
 
   async updateMe(headers: Headers, authUser: AuthUser, body: UpdateMeBody): Promise<MeResponse> {

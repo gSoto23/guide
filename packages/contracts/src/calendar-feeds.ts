@@ -61,8 +61,12 @@ export const stayPreviewSchema = z.object({
   mayBeBlock: z.boolean(),
 });
 
-/** The saved feed with the upcoming stays it found (FR-021). */
+/**
+ * The saved feed with the upcoming stays it found (FR-021). For Guidesk support the dates stay
+ * out: `upcomingStays` is empty and `upcomingStayCount` says how many (spec 046 FR-C16, B4).
+ */
 export const createdCalendarFeedSchema = calendarFeedSchema.extend({
   upcomingStays: z.array(stayPreviewSchema),
+  upcomingStayCount: z.number().int().nonnegative(),
 });
 export type CreatedCalendarFeed = z.infer<typeof createdCalendarFeedSchema>;

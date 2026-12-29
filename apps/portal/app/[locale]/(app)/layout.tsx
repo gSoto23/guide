@@ -18,6 +18,7 @@ import { ConfirmProvider } from "@/components/confirm-dialog";
 import { PlanUsageBannerLoader } from "@/components/plan/plan-usage-banner-loader";
 import { ImportProgressBanner } from "@/components/properties/import-progress-banner";
 import { HistoryReload } from "@/components/shell/history-reload";
+import { SupportBanner } from "@/components/shell/support-mode";
 import { ShellFrame, WorkspaceGate } from "@/components/shell/workspace-gate";
 import { MeProvider, ServerDrawn } from "@/lib/me-context";
 import { serverMe } from "@/lib/server-read";
@@ -58,6 +59,7 @@ export default async function AppLayout({
         <ConfirmProvider>
           <HistoryReload />
           <ShellFrame>
+            <SupportBanner locale={locale} />
             <ServerDrawn>
               <AppHeader locale={locale} icons={ICONS} />
             </ServerDrawn>
