@@ -84,6 +84,16 @@ describe("Extras dates and addresses (spec 039)", () => {
     expect(formatStay("2026-12-13", "2026-12-17", "es", NOW)).toBe("13–17\u00a0dic");
   });
 
+  it("lets a stay across the new year wrap after its dash, never inside an end", () => {
+    expect(formatStay("2026-12-29", "2027-01-01", "en", NOW)).toBe(
+      "Dec\u00a029,\u00a02026\u00a0– Jan\u00a01,\u00a02027",
+    );
+    expect(formatStay("2026-12-29", "2027-01-01", "es", NOW)).toBe(
+      "29\u00a0dic\u00a02026\u00a0– 1\u00a0ene\u00a02027",
+    );
+    expect(formatStay("2026-12-28", "2026-12-31", "en", NOW)).toBe("Dec\u00a028\u00a0– 31");
+  });
+
   it("writes the requested day in full, with the year only when it is another one", () => {
     expect(longWeekday("2026-12-24", "es", NOW)).toBe("Jueves 24 dic");
     expect(longWeekday("2026-12-24", "en", NOW)).toBe("Thursday, Dec 24");

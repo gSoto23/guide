@@ -63,8 +63,11 @@ export function formatStay(
   const start = calendarDate(from);
   const end = calendarDate(to);
   if (!start || !end) return `${from} → ${to}`;
+  // Each end keeps its words together; the line may break after the dash, so a stay across the
+  // new year («Dec 29, 2026 – Jan 1, 2027») wraps there instead of inside a word at 320 px.
   return new Intl.DateTimeFormat(locale, nearDay([start, end], now))
     .formatRange(start, end)
     .replace(/\.(?= |$)/g, "")
-    .replace(/\s/g, "\u00a0");
+    .replace(/\s/g, "\u00a0")
+    .replace(/\u00a0–\u00a0/g, "\u00a0– ");
 }
