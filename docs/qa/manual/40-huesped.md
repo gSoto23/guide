@@ -152,11 +152,11 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Cómo funciona:
   - «Llegada» tiene tres filas: «Check-in», «Wi-Fi» y «Cómo llegar». Cada una abre una ventana desde abajo. Toca el título «Llegada» para cerrar o abrir el bloque.
   - La fila «Check-in» muestra las fechas de la estadía: el día y la hora de entrada, una flecha, y el día y la hora de salida.
-  - En la ventana «Check-in» están «Entrada, desde las …» con el día de llegada y «Salida, hasta las …» con el día de salida. Debajo, la forma de entrar, la nota del anfitrión y «Ver los pasos con fotos». Durante la estadía, «Mostrar código» enseña el código de la caja o del portón.
+  - En la ventana «Check-in» están «Entrada, desde las …» con el día de llegada y «Salida, hasta las …» con el día de salida. Debajo, la forma de entrar, la nota del anfitrión y, si algún paso de llegada tiene foto o video, «Ver los pasos con fotos». Durante la estadía, «Mostrar código» enseña el código de la caja o del portón.
   - En «Wi-Fi», toca el botón de copiar junto a la red o la contraseña.
   - En «Cómo llegar», copia la dirección, o toca uno de los tres botones bajo el mapa: «Google Maps», «Waze» o «Uber».
   - Cierra cada ventana con la ✕ o con la tecla Esc.
-  - En el bloque verde está tu código de Beneficios, con «Mostrar el QR en caja». Debajo, «Ver comercios con descuento».
+  - En el bloque verde está «Tu código Guidesk», con «QR de descuento». Debajo, «Ver comercios con descuento».
   - Debajo del código, «Compartir con tu grupo» («Todos suman a los mismos puntos») abre una ventana para mandar el enlace de la estadía a quienes viajan contigo: «Compartir» (donde el teléfono puede) y «Copiar enlace». Ver «Compartir con tu grupo».
   - En «Tu guía» toca un cuadro para abrir ese bloque.
   - Ya no existe la tarjeta «Tu estadía»: las fechas están en «Check-in».
@@ -165,9 +165,9 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Zona → calculado por Guidesk con la dirección. Si el distrito y el cantón se llaman igual, sale una sola vez
   - Fechas y horas de «Check-in» → calendario o estadía (una estadía puede tener su propio horario; si no, usa el de la casa)
   - Forma de acceso, códigos, nota y Wi-Fi → lo escribe el anfitrión
-  - «Dirección» y «Para el formulario de migración» → calculado por Guidesk con la dirección que escribe el anfitrión
+  - «Dirección física» → calculado por Guidesk con la dirección que escribe el anfitrión
   - Mapa → lo escribe el anfitrión (el punto en el mapa); el dibujo es de Google
-  - Código de Beneficios → calculado por Guidesk, uno por estadía
+  - «Tu código Guidesk» → calculado por Guidesk, uno por estadía
   - Puntos → actividad del huésped (sus compras en comercios)
   - Cuadros de «Tu guía» y «Servicios extra» → lo escribe el anfitrión
 - Solo lectura: todo. El huésped solo copia, revela y navega.
@@ -185,6 +185,8 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - En un iPhone (Safari), toca «Cómo llegar» → el mapa carga dentro de la ventana, sin un cuadro gris de Google. Apaga y prende el internet con la ventana abierta → el mapa vuelve a cargar.
   - Copia la dirección y pégala en otro lugar → sale el mismo texto.
   - Compara el código del bloque verde con el de «Beneficios» → es el mismo.
+  - Debajo de un código de la casa (durante, antes o después de la estadía) ya no sale «Tus datos de acceso también están en los mensajes de tu reserva.».
+  - Con una casa cuyos pasos de llegada son solo texto → «Check-in» no tiene «Ver los pasos con fotos»; los pasos se abren desde su cuadro en «Tu guía». Agrega una foto a un paso y publica → la fila aparece.
 - Cuidado:
   - Cada «Mostrar código» queda en el historial que ve el anfitrión. Máximo 30 por hora por dispositivo.
   - «Uber» abre Uber de verdad. No confirmes un viaje. Solo aparece si la casa tiene punto en el mapa. Sin punto, «Google Maps» y «Waze» siguen ahí y buscan la dirección escrita.
@@ -210,15 +212,15 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Cómo funciona:
   - Toca «Compartir con tu grupo». Se abre «Comparte la guía con tu grupo».
   - Toca «Compartir» para mandarlo por WhatsApp u otra app (no sale en navegadores que no pueden compartir), o «Copiar enlace».
-  - El aviso «Envíalo solo a quienes viajan contigo: también abre el Wi-Fi y los códigos de la casa.» está siempre a la vista.
+  - El texto «Todos reciben la guía completa en su celular, ya conectada a tu reserva. Las compras de todos suman puntos al mismo total.» y el aviso «Compártela solo con quienes se quedan contigo. Incluye información delicada, como la clave del Wi-Fi y los códigos de la puerta.» están siempre a la vista.
   - Si la casa pide el código de confirmación, la ventana dice que a los demás se lo pedirán para ver los códigos.
   - Lo que se manda es el nombre de la casa, una línea y el enlace. Nunca el código de confirmación, el de Airbnb ni un código de la casa.
-  - Después de la salida (solo Beneficios) habla de los descuentos: el título es «Comparte tus descuentos con tu grupo», el aviso «Envíalo solo a quienes viajaron contigo: con él usan tu código de Beneficios.» y el texto compartido «{casa}: los descuentos de nuestra estadía.».
+  - Después de la salida (solo Beneficios) habla de los descuentos: el título es «Comparte tus descuentos con tu grupo», el aviso «Envíalo solo a quienes viajaron contigo: con él usan tu código Guidesk.» y el texto compartido «{casa}: los descuentos de nuestra estadía.».
 - Datos que muestra y de dónde vienen:
   - El enlace → el mismo enlace de estadía que copió el anfitrión, pedido al abrir la ventana
 - Solo lectura: todo.
 - Qué probar:
-  - Con una estadía de una casa de prueba, «Copiar enlace» → «Enlace copiado». Ábrelo en otro teléfono → se abre la misma estadía, con el mismo código de Beneficios y los mismos puntos.
+  - Con una estadía de una casa de prueba, «Copiar enlace» → «Enlace copiado». Ábrelo en otro teléfono → se abre la misma estadía, con el mismo código Guidesk y los mismos puntos.
   - Con el enlace de la casa solo, o en la pantalla del televisor → no hay fila «Compartir con tu grupo».
   - En «Beneficios» a 320 px, en español y en inglés → el título queda en una línea y el botón de compartir a su lado; los comercios se ven sin bajar.
   - Sin internet → la fila no sale; vuelve al reconectar.
@@ -380,7 +382,8 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Cómo se llega: pestaña «Beneficios» o «Ver comercios con descuento» en el inicio.
 - Cómo funciona:
   - Toca «Compartir», junto al título, para mandar el enlace a quienes viajan contigo. Ver «Compartir con tu grupo».
-  - Toca «Mostrar el QR en caja» para ver el QR.
+  - El título es «Tus beneficios Guidesk». La pestaña de abajo sigue diciendo «Beneficios».
+  - Toca «QR de descuento» para ver el QR.
   - Mueve la barra de distancia: «10 km», «25 km», «50 km», «100 km» o «Todo el país». La lista cambia sin recargar la página.
   - Elige «Todos», «Comida», «Tours» o «Souvenirs».
   - Toca una tarjeta para ver el comercio.
@@ -401,15 +404,16 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Mira una categoría → el más cercano va primero.
   - Entra a un comercio y vuelve → sigue la distancia que elegiste.
   - Con la cuenta del equipo Guidesk, compara la lista con «Comercios» en la administración → salen los mismos comercios de la zona. <!-- complete -->
-  - Con una estadía futura → el código ya está activo, con «Mostrar el QR en caja» y «Válido hasta el …» 30 días después de la salida.
+  - Con una estadía futura → el código ya está activo, con «QR de descuento» y «Válido hasta el …» 30 días después de la salida.
   - Abre una casa sin punto en el mapa → no existe la pestaña «Beneficios» y la dirección te lleva al inicio.
   - Con el enlace de la casa solo, agrega `/benefits` a la dirección → vuelves a la casa sola.
 
-### Tu código (QR)
+### Tu código Guidesk (QR)
 - URL: `/g/<link>/es/benefits/code`, o `/g/<link>/es/benefits/<id del comercio>/code`. Normalmente se abre como ventana, sin cambiar de página.
 - Para qué sirve: enseña el código en grande para mostrarlo en caja.
-- Cómo se llega: Beneficios › «Mostrar el QR en caja», o comercio › «Mostrar mi código».
+- Cómo se llega: Beneficios › «QR de descuento», o comercio › «Mostrar mi código».
 - Cómo funciona:
+  - El título es «Tu código Guidesk» y debajo del QR dice «Muestra tu código QR antes de pagar para recibir el descuento».
   - Muestra el QR o dicta el código antes de pagar.
   - El comercio lo escanea y ve si es válido.
 - Datos que muestra y de dónde vienen:

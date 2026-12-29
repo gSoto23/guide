@@ -9,7 +9,7 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
 
 **Para probar el canje** hace falta una tienda de souvenirs: «Artesanía El Guayabo» o «Café y Cacao La Loma», también en Santa Teresa. No tienes acceso a ellas, salvo que el fundador te lo dé.
 
-**De dónde sale un código para probar:** de una estadía en curso de «Casas de prueba». Abre su guía como huésped y toca «Mostrar el QR en caja» (ver el capítulo del huésped). También sirve una estadía futura, o una que terminó hace 30 días o menos: el código vale desde la reserva hasta el día 30 después de la salida. Casa Brisa y Casa Prueba Completa están en Santa Teresa, como el comercio.
+**De dónde sale un código para probar:** de una estadía en curso de «Casas de prueba». Abre su guía como huésped y toca «QR de descuento» (ver el capítulo del huésped). También sirve una estadía futura, o una que terminó hace 30 días o menos: el código vale desde la reserva hasta el día 30 después de la salida. Casa Brisa y Casa Prueba Completa están en Santa Teresa, como el comercio.
 
 > **«Soda La Ceiba» es compartida.** Todos los socios entran al mismo comercio. Lo que registres lo ven los demás. No escribas muchos códigos inventados: con 5 en 15 minutos se bloquea tu acceso, y con 20 en un día el comercio queda en pausa para todos.
 

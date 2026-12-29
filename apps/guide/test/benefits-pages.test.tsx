@@ -165,7 +165,7 @@ describe("G4 Benefits (FR-011 to FR-013)", () => {
     const order = [
       "Descuentos en comercios cerca de la casa",
       "SA-7Q4M-2HXP",
-      "Mostrar el QR en caja",
+      "QR de descuento",
       "Tus puntos se ven con tu enlace de estadía",
       "Comercios con descuento",
       ">10 km<",
@@ -191,8 +191,10 @@ describe("G4 Benefits (FR-011 to FR-013)", () => {
     const sheet = /<dialog class="sheet" id="code-sheet"[^>]*>(.*?)<\/dialog>/s.exec(html)?.[1];
     expect(sheet).toContain('class="qr"');
     expect(sheet).toContain("benefit-code-large");
-    expect(sheet).toContain("Un solo código para todos los comercios");
-    expect(sheet).toContain("Muéstralo en caja antes de pagar");
+    // Spec 047 FR-C01: one line, the founder's.
+    expect(sheet).not.toContain("Un solo código para todos los comercios");
+    expect(sheet).toContain("Muestra tu código QR antes de pagar para recibir el descuento");
+    expect(sheet).toContain("Tu código Guidesk");
     // The stay link's script shows the balance and «Ver mis puntos».
     expect(card).toMatch(
       /<span data-benefits-stay="true" hidden="">.*href="[^"]+\/benefits\/points"/s,
@@ -449,7 +451,7 @@ describe("G5 one business and the code page (FR-014 to FR-016)", () => {
     expect(g4Code.response.status).toBe(200);
     expect(g4Code.html).toContain("benefit-code-large");
     expect(g4Code.html).toContain('class="qr"');
-    expect(g4Code.html).toContain("Muéstralo en caja antes de pagar");
+    expect(g4Code.html).toContain("Muestra tu código QR antes de pagar para recibir el descuento");
     expect(g4Code.html).toMatch(
       new RegExp(`href="${base}/benefits"[^>]*>[^<]*(<[^>]+>[^<]*)*Beneficios`),
     );

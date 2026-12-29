@@ -62,7 +62,7 @@ describe("«Compartir con tu grupo» (spec 044 Part C)", () => {
       share: { codeRequired: true },
     } as never);
     expect(html).toContain("Cada persona ve los descuentos en su celular");
-    expect(html).toContain("con él usan tu código de Beneficios");
+    expect(html).toContain("con él usan tu código Guidesk");
     expect(html).not.toContain("Wi-Fi");
     expect(html).not.toContain("código de confirmación");
   });
@@ -73,8 +73,12 @@ describe("«Compartir con tu grupo» (spec 044 Part C)", () => {
     const html = draw(null, required, en);
     expect(html).toContain("Share with your group");
     expect(html).toContain("they&#x27;ll be asked for the booking&#x27;s confirmation code");
+    // Spec 047 FR-C01: the founder's English.
     expect(html).toContain(
-      "Send it only to the people traveling with you: it also opens the Wi-Fi and the house&#x27;s codes.",
+      "Only share this with people staying with you. It includes sensitive information such as the Wi-Fi password and door codes.",
+    );
+    expect(html).toContain(
+      "Everyone gets the full guide on their phone, already linked to your booking. All purchases earn points toward the same total.",
     );
   });
 });

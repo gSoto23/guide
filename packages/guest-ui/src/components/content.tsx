@@ -121,7 +121,6 @@ export function CodePlaceholder({
           {t("locked.show")}
         </button>
       ) : null}
-      <span className="locked-fallback">{t("locked.fallback")}</span>
     </span>
   );
 }
@@ -165,20 +164,17 @@ function LockedChip({ field, t }: { field: GuestLockedField; t: Translate }) {
 }
 
 /**
- * The note after a paragraph with a code chip; the page script keeps it to the guest's state. The
- * line that the access details are also in the booking messages shows in every state (spec 004
- * FR-030), in its own paragraph: the script replaces the note's whole text.
+ * The note after a paragraph with a code chip; the page script keeps it to the guest's state.
+ * Spec 047 FR-C02: the line that the access details are also in the booking messages is gone from
+ * here and from the access rows; the offline page and the confirmation-code form keep it.
  */
 function LockedNote({ t }: { t: Translate }) {
   const view = useGuestView();
   const state = view?.state ?? "public";
   return (
-    <>
-      <p className="locked-note" data-locked-note aria-live="polite">
-        {state === "inside" ? "" : t(state === "ended" ? "locked.ended" : "locked.public")}
-      </p>
-      <p className="locked-fallback">{t("locked.fallback")}</p>
-    </>
+    <p className="locked-note" data-locked-note aria-live="polite">
+      {state === "inside" ? "" : t(state === "ended" ? "locked.ended" : "locked.public")}
+    </p>
   );
 }
 

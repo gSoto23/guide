@@ -101,8 +101,8 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   const home = guest.locator("section.code-card");
   await expect(home.locator("#benefits-code")).toBeVisible();
   await expect(home.locator(".benefit-code [translate=no]")).toHaveText(CODE);
-  await home.getByRole("link", { name: "Mostrar el QR en caja" }).click();
-  const homeQr = guest.getByRole("dialog", { name: "Tu código" });
+  await home.getByRole("link", { name: "QR de descuento" }).click();
+  const homeQr = guest.getByRole("dialog", { name: "Tu código Guidesk" });
   await expect(homeQr.getByRole("img", { name: /^Código QR/ })).toBeVisible();
   await homeQr.getByRole("button", { name: "Cerrar" }).click();
   await expect(home.getByRole("link", { name: "Ver comercios con descuento" })).toBeVisible();
@@ -118,20 +118,20 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await guest.setViewportSize({ width: 375, height: 812 });
   await tabs(guest).getByRole("link", { name: "Beneficios" }).click();
   await expect(guest).toHaveURL(/\/es\/benefits$/);
-  await expect(guest.getByRole("heading", { name: "Beneficios", level: 1 })).toBeVisible();
+  await expect(guest.getByRole("heading", { name: "Tus beneficios Guidesk", level: 1 })).toBeVisible();
   await expectSpanishWords(guest, "Beneficios");
   await expect(guest.getByText("Descuentos en comercios cerca de la casa")).toBeVisible();
   const card = guest.locator("section.benefit-card");
   const code = (await card.locator(".benefit-code [translate=no]").textContent()) ?? "";
   expect(code).toMatch(CODE);
-  // V1-09 (variant B): the card is compact; the QR waits in a sheet behind «Mostrar el QR en caja».
-  await expect(card.getByRole("img", { name: "Código QR de tu código de Beneficios" })).toHaveCount(0);
+  // V1-09 (variant B): the card is compact; the QR waits in a sheet behind «QR de descuento».
+  await expect(card.getByRole("img", { name: "Código QR de tu código Guidesk" })).toHaveCount(0);
   await expect(card.getByText("Tienes 0 puntos")).toBeVisible();
-  await card.getByRole("link", { name: "Mostrar el QR en caja" }).click();
-  const qrSheet = guest.getByRole("dialog", { name: "Tu código" });
-  await expect(qrSheet.getByRole("img", { name: "Código QR de tu código de Beneficios" })).toBeVisible();
+  await card.getByRole("link", { name: "QR de descuento" }).click();
+  const qrSheet = guest.getByRole("dialog", { name: "Tu código Guidesk" });
+  await expect(qrSheet.getByRole("img", { name: "Código QR de tu código Guidesk" })).toBeVisible();
   await expect(qrSheet.locator(".benefit-code-large [translate=no]")).toHaveText(code);
-  await expect(qrSheet.getByText("Muéstralo en caja antes de pagar")).toBeVisible();
+  await expect(qrSheet.getByText("Muestra tu código QR antes de pagar para recibir el descuento")).toBeVisible();
   await expectNoViolations(guest, "Benefits QR sheet");
   await qrSheet.getByRole("button", { name: "Cerrar" }).click();
   await expect(qrSheet).toBeHidden();
@@ -160,8 +160,8 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   // then down to 24 px (CI's Linux font is about a fifth wider than a phone's).
   const benefits = guest.url();
   for (const [locale, title, name] of [
-    ["es", "Beneficios", "Compartir con tu grupo"],
-    ["en", "Guidesk Benefits", "Share with your group"],
+    ["es", "Tus beneficios Guidesk", "Compartir con tu grupo"],
+    ["en", "Your Guidesk Benefits", "Share with your group"],
   ] as const) {
     await guest.goto(benefits.replace(/\/es\/benefits$/, `/${locale}/benefits`));
     const heading = guest.getByRole("heading", { name: title, level: 1 });
@@ -214,11 +214,11 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await expectNoViolationsAtBothSizes(guest, "food business");
   const show = guest.getByRole("link", { name: "Mostrar mi código", exact: true });
   await show.click();
-  const sheet = guest.getByRole("dialog", { name: "Tu código" });
+  const sheet = guest.getByRole("dialog", { name: "Tu código Guidesk" });
   await expect(sheet).toBeVisible();
   await expect(sheet.locator(".benefit-code [translate=no]")).toHaveText(code);
   // Spec 040 FR-A01: the sheet opens with its title focused, not its ✕.
-  await expect(sheet.getByRole("heading", { name: "Tu código" })).toBeFocused();
+  await expect(sheet.getByRole("heading", { name: "Tu código Guidesk" })).toBeFocused();
   await expectNoViolationsAtBothSizes(guest, "code sheet");
   await guest.keyboard.press("Escape");
   await expect(sheet).toBeHidden();

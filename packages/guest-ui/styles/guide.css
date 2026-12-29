@@ -1602,13 +1602,11 @@ html:has(dialog.sheet[open]) {
 }
 
 .locked-status,
-.locked-fallback,
 .locked-note {
   display: block;
   font-size: 0.9375rem;
 }
 
-.locked-fallback,
 .locked-note {
   color: var(--label-2);
 }
@@ -1683,10 +1681,6 @@ html:has(dialog.sheet[open]) {
 }
 
 p.locked-note,
-p.locked-fallback {
-  margin-top: 0.25rem;
-}
-
 p.locked-note:empty {
   display: none;
 }
@@ -2262,8 +2256,6 @@ dialog.sheet::backdrop {
 
 .benefit-notes {
   margin: 0.75rem 0 0;
-  padding: 0;
-  list-style: none;
   color: var(--label-2);
   font-size: 0.9375rem;
   text-align: center;

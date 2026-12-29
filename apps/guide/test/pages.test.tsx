@@ -102,7 +102,7 @@ describe("guide pages", () => {
     const sheet = /<dialog class="sheet" id="share-sheet"[^>]*>(.*?)<\/dialog>/s.exec(html)?.[1];
     expect(sheet).toContain("Comparte la guía con tu grupo");
     expect(sheet).toContain(
-      "Envíalo solo a quienes viajan contigo: también abre el Wi-Fi y los códigos de la casa.",
+      "Compártela solo con quienes se quedan contigo. Incluye información delicada, como la clave del Wi-Fi y los códigos de la puerta.",
     );
     expect(sheet).toContain(
       'data-share-text="Casa Demo: la guía de nuestra estadía. Ábrela en tu celular."',
@@ -291,7 +291,9 @@ describe("guide pages", () => {
     expect(html).toContain(
       'data-copy="Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205" aria-label="Copiar dirección"',
     );
-    expect(html).toContain("Para el formulario de migración");
+    // Spec 047 FR-C01: «Dirección física», without the immigration form's line.
+    expect(html).toContain('<span class="value-label">Dirección física</span>');
+    expect(html).not.toContain("Para el formulario de migración");
     expect(html).toContain(
       'href="https://www.google.com/maps/search/?api=1&amp;query=9.87%2C-85.55"',
     );
@@ -409,8 +411,13 @@ describe("guide pages", () => {
     expect(html).toContain('data-field-id="00000000-0000-4000-8000-0000000000f1"');
     expect(html).toContain("Código de la caja");
     expect(html).toContain("El código se ve con tu enlace de estadía.");
-    expect(html).toContain("Tus datos de acceso también están en los mensajes de tu reserva.");
-    expect(html).toContain('id="guest-texts"');
+    // Spec 047 FR-C02: the booking-messages line is no longer under the codes; the script keeps it
+    // for the confirmation-code form, so it stays among its texts.
+    const texts = /<script type="application\/json" id="guest-texts">(.*?)<\/script>/s.exec(html);
+    expect(texts?.[1]).toContain(
+      "Tus datos de acceso también están en los mensajes de tu reserva.",
+    );
+    expect(html.replace(texts?.[0] ?? "", "")).not.toContain("mensajes de tu reserva");
     expect(html).toContain("Disponible desde el {date}.");
   });
 

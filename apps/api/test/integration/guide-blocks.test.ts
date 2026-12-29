@@ -221,6 +221,45 @@ describe("block steps and documents (spec 026 US4)", () => {
     expect(String(opened.headers.location)).toContain("type=application%2Fpdf");
   });
 
+  it("shows the steps row only while a step has a photo, and keeps the block's tile (spec 047 FR-C04)", async () => {
+    const cookie = await houseSession(ctx, team, db, house.publicId);
+    const read = async () =>
+      (
+        await guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}?lang=es`, { cookie })
+      ).json() as GuestGuide;
+    const patch = async (itemId: string, revision: number, mediaId: string | null) => {
+      const response = await guideApi(
+        ctx,
+        team.owner,
+        team,
+        house.propertyId,
+        "PATCH",
+        `/guide/items/${itemId}`,
+        { revision, language: "es", mediaId },
+      );
+      expect(response.statusCode, response.body).toBe(200);
+      return (response.json() as SectionWriteResult).section.revision;
+    };
+    const section = await arrival();
+    const photos = section.items
+      .filter((item) => item.kind === "step" && item.media)
+      .map((item) => ({ id: item.id, mediaId: item.media!.id }));
+    expect(photos.length).toBeGreaterThan(0);
+    let revision = section.revision;
+    for (const step of photos) revision = await patch(step.id, revision, null);
+    await publish(ctx, team, house.propertyId);
+    const written = await read();
+    const block = written.sections.find((candidate) => candidate.kind === "arrival")!;
+    expect(block.items.some((item) => item.kind === "step")).toBe(true);
+    expect(written.checkIn.stepsSectionId).toBeNull();
+    // The written steps stay one tap away, on the block's tile in «Tu guía».
+    expect(written.blocks.map((tile) => tile.id)).toContain(block.id);
+
+    for (const step of photos) revision = await patch(step.id, revision, step.mediaId);
+    await publish(ctx, team, house.propertyId);
+    expect((await read()).checkIn.stepsSectionId).toBe(block.id);
+  });
+
   it("serves a block's media to a stay session only, and the cover and Emergencias to anyone", async () => {
     const cover = await readyMedia("image");
     const emergencyPhoto = await readyMedia("image");
