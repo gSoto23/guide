@@ -190,6 +190,27 @@ describe("the route table (FR-C11)", () => {
     expect(open).toHaveLength(68);
   });
 
+  it("answers 404 to a staff member without an open access on every workspace route, open or not", async () => {
+    const routes = workspaceRoutes();
+    expect(routes.length).toBeGreaterThan(150);
+    const outsider = await supportStaff(ctx, db);
+    expect(await openAccessId(db, outsider.userId)).toBeNull();
+    for (const route of routes) {
+      const name = `${route.method} ${route.path}`;
+      const response = await wsApi(
+        ctx,
+        outsider,
+        route.method as "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+        team.workspaceId,
+        filled(route.path),
+      );
+      expect(response.statusCode, name).toBe(404);
+      expect(response.json(), name).toMatchObject({ code: "support_access_closed" });
+    }
+    // Nothing was opened or written along the way.
+    expect(await openAccessId(db, outsider.userId)).toBeNull();
+  });
+
   it("answers 404 to support on every other workspace route, and logs each one", async () => {
     const closed = workspaceRoutes().filter((route) => route.support === false);
     expect(closed.length).toBeGreaterThan(90);
