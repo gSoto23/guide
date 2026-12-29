@@ -13721,6 +13721,83 @@ a.stat-tile-body:hover {
   text-decoration: underline;
 }
 
+/* Spec 047 FR-B07 (drawing 3): the reason's help text is muted and regular, under a bold label. */
+.support-entry .field-hint {
+  font-weight: 400;
+}
+
+/* Spec 047 FR-B06: the banner and «Salir» stay at the top while the page scrolls; the phone's top
+   bar and the computer's side menu start below it (its height comes from SupportBanner). */
+.app-shell[data-support] .support-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.app-shell[data-support] .app-header {
+  top: var(--support-banner-height, 0px);
+}
+
+@media (min-width: 1024px) {
+  .app-shell[data-support] .app-header {
+    height: calc(100dvh - var(--support-banner-height, 0px));
+  }
+}
+
+/* Spec 047 FR-B02 (046 drawing 4): the house's parts as cards, two columns on a computer. */
+.support-house {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1024px) {
+  .support-house {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+}
+
+.support-house > .card {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: 18px;
+}
+
+.support-house > .card:has(> .support-house-link) {
+  padding: 0;
+}
+
+.support-house-link {
+  display: grid;
+  gap: 4px;
+  min-height: 44px;
+  padding: var(--space-4) var(--space-5);
+  border-radius: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+
+.support-house-link:hover .support-house-title {
+  color: var(--color-primary);
+}
+
+.support-house-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.support-house > .card > p.muted {
+  margin: 0;
+}
+
 .support-ended {
   display: grid;
   justify-items: start;

@@ -97,6 +97,8 @@ export function GuidePreviewView({
   if (!workspace) return null;
 
   const published = Boolean(preview?.guidePublished);
+  // Spec 047 FR-B05: the assistant-test routes are closed to support, so it gets no test chat.
+  const testChat = workspace.role !== "support";
   const language = preview?.language ?? lang ?? (locale === "en" ? "en" : "es");
   const chat = (
     <TestChat
@@ -117,19 +119,21 @@ export function GuidePreviewView({
       <div className="preview-layout">
         <div className="preview-controls">
           <PreviewModes base={base} source={source} view={view} lang={lang} preview={preview} />
-          {wide
-            ? chat
-            : (preview || missing) && (
-                <p className="actions">
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    onClick={() => setChatOpen(true)}
-                  >
-                    {t("testChat.open")}
-                  </button>
-                </p>
-              )}
+          {!testChat
+            ? null
+            : wide
+              ? chat
+              : (preview || missing) && (
+                  <p className="actions">
+                    <button
+                      type="button"
+                      className="button button-secondary"
+                      onClick={() => setChatOpen(true)}
+                    >
+                      {t("testChat.open")}
+                    </button>
+                  </p>
+                )}
         </div>
         <div className="preview-phone">
           {failed && <p className="alert alert-error">{errors("internal_error")}</p>}
@@ -147,7 +151,7 @@ export function GuidePreviewView({
           )}
         </div>
       </div>
-      {!wide && chatOpen && (
+      {testChat && !wide && chatOpen && (
         <Modal titleId={CHAT_TITLE} className="sheet" onClose={() => setChatOpen(false)}>
           <div className="sheet-head">
             <button
