@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { RequestMethod } from "@nestjs/common";
 import { ModulesContainer } from "@nestjs/core";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type { PropertyDetail, PropertyLimits } from "@guidesk/contracts";
+import type { GuidePreview, PropertyDetail, PropertyLimits } from "@guidesk/contracts";
 import { startIcalServer, type IcalServer } from "@guidesk/testing/ical-server";
 import { systemQuery } from "./helpers.js";
 import {
@@ -15,6 +15,7 @@ import {
   type Member,
   type TeamWorkspace,
 } from "./property-helpers.js";
+import { copyStayLink, publish } from "./guest-helpers.js";
 import { enter, openAccessId, supportStaff } from "./support-helpers.js";
 import { createTestApp } from "./test-app.js";
 
@@ -249,8 +250,11 @@ describe("planted values never reach support (S1)", () => {
   const REQUEST_NOTE = `Nota planta del pedido ${tag}`;
   const NOTE = `Portón ${GATE} y luego la casa ${tag}`;
   const FEED = `plant-${tag}`;
+  /** The planted stay's link token, set once the owner copies the link. */
+  let token = "";
 
-  beforeAll(async () => {
+  /** The owner saves the house; `password` is the Wi-Fi password part of the body. */
+  async function ownerSavesHouse(password: { value?: string; public: boolean }) {
     const data = (
       await wsApi(ctx, team.owner, "GET", team.workspaceId, `/properties/${houseId}/house`)
     ).json<{ version: string; address: Record<string, unknown>; pin: unknown }>();
@@ -266,7 +270,7 @@ describe("planted values never reach support (S1)", () => {
         checkoutTime: "11:00",
         accessMethod: "gate",
         gateCode: GATE,
-        wifi: { network: "CasaAlmendro", password: { value: WIFI, public: false } },
+        wifi: { network: "CasaAlmendro", password },
         checkInNote: NOTE,
         address: {
           country: data.address.country,
@@ -282,6 +286,30 @@ describe("planted values never reach support (S1)", () => {
       },
     );
     expect(saved.statusCode, saved.body).toBe(200);
+  }
+
+  /** Every open GET as support, the preview in its three views; none carries a planted value. */
+  async function sweepOpenReads(values: string[]) {
+    const reads = OPEN_TO_SUPPORT.filter((route) => route.startsWith("GET "))
+      .map((route) => route.slice(4).replace(":propertyId", houseId))
+      .flatMap((path) =>
+        path.endsWith("/guide/preview")
+          ? ["stay", "property", "outside"].map((view) => `${path}?view=${view}`)
+          : [path],
+      )
+      .map(filled);
+    expect(reads.length).toBeGreaterThan(25);
+    for (const path of reads) {
+      const response = await wsApi(ctx, staff, "GET", team.workspaceId, path);
+      expect(response.statusCode, `${path} ${response.body}`).toBeLessThan(500);
+      for (const value of values) {
+        expect(response.body.includes(value), `${path} carried a planted value`).toBe(false);
+      }
+    }
+  }
+
+  beforeAll(async () => {
+    await ownerSavesHouse({ value: WIFI, public: false });
     ical.setFeed(FEED, [
       { uid: `p-1-${tag}@fixture.test`, start: "2031-01-10", end: "2031-01-12" },
     ]);
@@ -326,25 +354,15 @@ describe("planted values never reach support (S1)", () => {
          now() + interval '1 day', $5)`,
       [team.workspaceId, houseId, stays[0]!.id, extras[0]!.id, REQUEST_NOTE],
     );
+    // The planted stay gets a link, as the owner's «Copiar enlace» does (stay links need a
+    // published guide).
+    await publish(ctx, team, houseId);
+    token = (await copyStayLink(ctx, team, houseId, stays[0]!.id)).token;
+    expect(token.length).toBeGreaterThan(20);
   });
 
   it("is in none of the open reads", async () => {
-    const reads = OPEN_TO_SUPPORT.filter((route) => route.startsWith("GET "))
-      .map((route) => route.slice(4).replace(":propertyId", houseId))
-      .flatMap((path) =>
-        path.endsWith("/guide/preview")
-          ? ["stay", "property", "outside"].map((view) => `${path}?view=${view}`)
-          : [path],
-      )
-      .map(filled);
-    expect(reads.length).toBeGreaterThan(25);
-    for (const path of reads) {
-      const response = await wsApi(ctx, staff, "GET", team.workspaceId, path);
-      expect(response.statusCode, `${path} ${response.body}`).toBeLessThan(500);
-      for (const value of [GATE, WIFI, GUEST, BOOKING, CHAT, REQUEST_NOTE, NOTE, FEED]) {
-        expect(response.body.includes(value), `${path} carried a planted value`).toBe(false);
-      }
-    }
+    await sweepOpenReads([GATE, WIFI, GUEST, BOOKING, CHAT, REQUEST_NOTE, NOTE, FEED, token]);
     // The owner still reads them, so the plants are real.
     const owner = await wsApi(
       ctx,
@@ -354,6 +372,25 @@ describe("planted values never reach support (S1)", () => {
       `/properties/${houseId}/house`,
     );
     expect(owner.body).toContain(NOTE);
+  });
+
+  it("nor once the host shares the Wi-Fi password, stored in clear", async () => {
+    await ownerSavesHouse({ public: true });
+    const { rows } = await db.query<{ public_value: string | null }>(
+      `SELECT public_value FROM restricted_value WHERE property_id = $1 AND kind = 'wifi_password'`,
+      [houseId],
+    );
+    // The one code kept in clear, in a row support's database rules let it read.
+    expect(rows[0]!.public_value).toBe(WIFI);
+    await sweepOpenReads([GATE, WIFI, GUEST, BOOKING, CHAT, REQUEST_NOTE, NOTE, FEED, token]);
+    const owner = await wsApi(
+      ctx,
+      team.owner,
+      "GET",
+      team.workspaceId,
+      `/properties/${houseId}/guide/preview?view=stay`,
+    );
+    expect(owner.json<GuidePreview>().guide.wifi.password).toBe(WIFI);
   });
 });
 

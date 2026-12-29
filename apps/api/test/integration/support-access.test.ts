@@ -259,6 +259,83 @@ describe("what an open access reaches (FR-C10, FR-C12)", () => {
     expect(otherHouses).toMatchObject({ rowCount: 0 });
   });
 
+  it("sees, in every other table under RLS, only what the same staff member sees without it", async () => {
+    // The spec's tables (FR-C12); support_access itself is the owner connection's only.
+    const allowed = new Set([
+      "ai_help_usage",
+      "calendar_feed",
+      "extra",
+      "guide",
+      "guide_document",
+      "guide_item",
+      "guide_item_text",
+      "guide_section",
+      "guide_shared_link",
+      "guide_topic_mark",
+      "guide_version",
+      "listing_content",
+      "media_object",
+      "property",
+      "property_extras_contact",
+      "restricted_value",
+      "shared_block",
+      "upload",
+      "workspace",
+      "workspace_contact",
+      "workspace_data_key",
+    ]);
+    // No policy outside those tables names support.
+    const { rows: named } = await db.query<{ table: string; policy: string }>(
+      `SELECT tablename AS table, policyname AS policy FROM pg_policies
+        WHERE schemaname = 'public'
+          AND (coalesce(qual, '') || coalesce(with_check, '')) ~ '(app_is_support|support_access)'`,
+    );
+    expect(named.filter((row) => !allowed.has(row.table))).toEqual([]);
+
+    const staff = await supportStaff(ctx, db);
+    await enter(ctx, db, staff, team.workspaceId);
+    const { rows: tables } = await db.query<{ table: string; scope: string | null }>(
+      `SELECT c.relname AS table,
+              CASE WHEN EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid
+                                  AND a.attname = 'workspace_id' AND NOT a.attisdropped)
+                     THEN 'workspace_id'
+                   WHEN EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid
+                                  AND a.attname = 'property_id' AND NOT a.attisdropped)
+                     THEN 'property_id' END AS scope
+         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity
+        ORDER BY c.relname`,
+    );
+    expect(tables.length).toBeGreaterThan(80);
+    const checked = tables.filter((row) => !allowed.has(row.table) && row.scope !== null);
+    expect(checked.map((row) => row.table)).toEqual(
+      expect.arrayContaining(["stay", "membership", "conversation", "chat_message", "stay_link"]),
+    );
+    const visible = async (table: string, scope: string, support: boolean) => {
+      const filter =
+        scope === "workspace_id"
+          ? `workspace_id = $1`
+          : `property_id IN (SELECT id FROM property WHERE workspace_id = $1)`;
+      const result = await asSupport(
+        pool,
+        staff.userId,
+        team.workspaceId,
+        `SELECT count(*)::int AS n FROM ${table} WHERE ${filter}`,
+        [team.workspaceId],
+        { support },
+      );
+      // Refused by the grants counts as nothing seen.
+      return "code" in result ? (result.code === "42501" ? 0 : result.error) : result.rows[0]!.n;
+    };
+    // The comparison tells the two apart: on an allowed table support sees the house, and the
+    // same staff member without the access sees none.
+    expect(await visible("property", "workspace_id", true)).toBe(1);
+    expect(await visible("property", "workspace_id", false)).toBe(0);
+    for (const { table, scope } of checked) {
+      expect(await visible(table, scope!, true), table).toBe(await visible(table, scope!, false));
+    }
+  });
+
   it("refuses in the database what support may never do (FR-C13)", async () => {
     const staff = await supportStaff(ctx, db);
     await enter(ctx, db, staff, team.workspaceId);

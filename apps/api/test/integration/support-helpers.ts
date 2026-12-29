@@ -74,6 +74,8 @@ export async function asSupport(
   workspaceId: string,
   statement: string,
   values: unknown[] = [],
+  /** `support: false` runs the same request with no support access, for comparison. */
+  options: { support?: boolean } = {},
 ): Promise<
   { rows: Record<string, unknown>[]; rowCount: number } | { error: string; code: string }
 > {
@@ -86,12 +88,14 @@ export async function asSupport(
               set_config('app.workspace_role', COALESCE(app_membership_role($2::uuid, $1), ''), true)`,
       [userId, workspaceId],
     );
-    await client.query(
-      `SELECT set_config('app.support_access_id',
-         CASE WHEN app_current_workspace_role() IS NULL
-              THEN COALESCE(app_support_access_id($1::uuid, $2)::text, '') ELSE '' END, true)`,
-      [workspaceId, userId],
-    );
+    if (options.support !== false) {
+      await client.query(
+        `SELECT set_config('app.support_access_id',
+           CASE WHEN app_current_workspace_role() IS NULL
+                THEN COALESCE(app_support_access_id($1::uuid, $2)::text, '') ELSE '' END, true)`,
+        [workspaceId, userId],
+      );
+    }
     const result = await client.query(statement, values);
     await client.query("ROLLBACK");
     return { rows: result.rows as Record<string, unknown>[], rowCount: result.rowCount ?? 0 };
