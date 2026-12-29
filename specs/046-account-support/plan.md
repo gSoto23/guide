@@ -188,6 +188,7 @@ What the build changed from the design above:
 | Email subject | Guidesk hizo cambios en tu cuenta | Guidesk made changes to your account |
 | Email body | El equipo de Guidesk entró a tu cuenta el {fecha}, de {inicio} a {fin}, para darte soporte. Motivo: «{motivo}». Casas con cambios: {casas}. | The Guidesk team entered your account on {date}, from {start} to {end}, to give you support. Reason: “{reason}”. Houses with changes: {houses}. |
 | Email, shared blocks changed | Cambios en los bloques compartidos. | Changes in the shared blocks. |
+| Wi-Fi sharing box, off for support (B1) | Solo el anfitrión puede activarlo. | Only the host can turn this on. |
 | Email button | Ver el historial de seguridad | See the security log |
 | Security log, entry | Guidesk entró a tu cuenta para darte soporte: «{motivo}» | Guidesk entered your account to give support: “{reason}” |
 | Security log, end | Guidesk salió de tu cuenta · Guidesk salió de tu cuenta e hizo cambios | Guidesk left your account · Guidesk left your account and made changes |

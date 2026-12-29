@@ -294,10 +294,16 @@ export function HouseDataForm({
             type="checkbox"
             checked={form.wifiPublic}
             disabled={publicLocked}
+            aria-describedby={publicLocked ? "house-wifi-public-help" : undefined}
             onChange={(event) => set({ wifiPublic: event.target.checked })}
           />
           {t("passwordPublic")}
         </label>
+        {publicLocked ? (
+          <span className="field-hint" id="house-wifi-public-help">
+            {t("passwordPublicHostOnly")}
+          </span>
+        ) : null}
       </FormSection>
 
       <FormSection title={t("sections.access")} description={t("sections.accessHelp")}>

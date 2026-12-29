@@ -707,6 +707,7 @@
       "passwordHelp": "Se guarda protegida, como los códigos.",
       "passwordReplace": "Déjala vacía para mantener la guardada, o escribe una nueva.",
       "passwordPublic": "Mostrar la contraseña desde que el huésped abre su enlace",
+      "passwordPublicHostOnly": "Solo el anfitrión puede activarlo.",
       "publicExample": "Ejemplo público: cualquiera puede ver estos valores",
       "note": "Nota de check-in",
       "noteHelp": "Se ve en la tarjeta de check-in desde que el huésped abre su enlace, también antes de su llegada. No escribas códigos aquí.",

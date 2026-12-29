@@ -707,6 +707,7 @@
       "passwordHelp": "Stored protected, like the codes.",
       "passwordReplace": "Leave it empty to keep the saved one, or type a new one.",
       "passwordPublic": "Show the password as soon as the guest opens their link",
+      "passwordPublicHostOnly": "Only the host can turn this on.",
       "publicExample": "Public example: anyone can see these values",
       "note": "Check-in note",
       "noteHelp": "It shows on the check-in card as soon as the guest opens their link, even before arrival. Don't write codes here.",

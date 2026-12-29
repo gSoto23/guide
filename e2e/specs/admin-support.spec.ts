@@ -52,8 +52,10 @@ test("staff enter an account for support, replace the Wi-Fi password unseen, and
   await expect(banner).toContainText(/quedan (59|60) min/);
   await expect(page.getByRole("heading", { name: "Casa Brisa", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: /Datos y fotos/ })).toBeVisible();
-  await expect(page.locator(".support-house")).toContainText("Clave del Wi-Fi");
-  await expect(page.locator(".support-house")).toContainText("Oculta");
+  const card = page.locator(".support-house");
+  await expect(card).toContainText("Clave del Wi-Fi");
+  // The host saved no Wi-Fi password, so there is nothing to hide yet.
+  await expect(card).toContainText("Sin definir");
   const menu = page.locator(".side-nav");
   await expect(menu.getByRole("link", { name: "Propiedades" })).toBeVisible();
   await expect(menu.getByRole("link", { name: "Calendario" })).toBeHidden();
@@ -69,10 +71,20 @@ test("staff enter an account for support, replace the Wi-Fi password unseen, and
   await page.goto(`/es/properties/${guide.propertyId}/details`);
   const wifiField = page.locator("#house-wifi-password-value");
   await expect(wifiField).toHaveValue("");
-  await wifiField.fill(["Brisa", "Wifi", String(Date.now() % 1000)].join("-"));
+  // Support never shares the password; only the host can (B1).
+  const share = page.getByRole("checkbox", { name: /Mostrar la contraseña/ });
+  await expect(share).toBeDisabled();
+  await expect(share).toHaveAccessibleDescription("Solo el anfitrión puede activarlo.");
+  const typed = ["Brisa", "Wifi", String(Date.now() % 1000)].join("-");
+  await wifiField.fill(typed);
   await page.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText("Datos guardados.")).toBeVisible();
   await expect(wifiField).toHaveValue("");
+
+  // Back on the house, the new password is set and hidden.
+  await page.goto(`/es/properties/${guide.propertyId}`);
+  await expect(card).toContainText("Oculta");
+  await expect(page.locator("body")).not.toContainText(typed);
   const [access] = querySql<{ changed: boolean; ended_at: string | null }>(
     `SELECT changed, ended_at FROM support_access WHERE workspace_id = $1`,
     [guide.workspaceId],

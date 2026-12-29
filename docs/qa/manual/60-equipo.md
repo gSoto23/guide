@@ -384,7 +384,7 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - En «Casas de prueba», «Editar casa» sin motivo → «Escribe el motivo, de 3 a 200 caracteres.»
   - Escribe un motivo y confirma con tu passkey → abre la casa con la barra «quedan 60 min».
   - Abre `/es/calendar` → «No encontramos lo que buscas.», con la barra arriba.
-  - Cambia la clave del Wi-Fi en «Datos y fotos» → «Datos guardados.» y el campo queda vacío. Si la clave no se muestra a los huéspedes, «Mostrar la contraseña desde que el huésped abre su enlace» está desactivado: solo el anfitrión la comparte. Si ya se mostraba, sigue igual con la clave nueva.
+  - Cambia la clave del Wi-Fi en «Datos y fotos» → «Datos guardados.» y el campo queda vacío. Si la clave no se muestra a los huéspedes, «Mostrar la contraseña desde que el huésped abre su enlace» está desactivado, con «Solo el anfitrión puede activarlo.» debajo. Si ya se mostraba, sigue igual con la clave nueva.
   - «Salir» → vuelves a la cuenta en «Cuentas».
   - Con el dueño de esa cuenta, abre «Registro de seguridad» → «Guidesk entró a tu cuenta para darte soporte: «tu motivo»» y «Guidesk salió de tu cuenta e hizo cambios».
 - Cuidado: cada entrada queda en el registro de seguridad del dueño, y si cambias algo, el dueño recibe un correo «Guidesk hizo cambios en tu cuenta» al terminar. Prueba solo en las cuentas que dicen «(prueba)» o en «Casas de prueba», nunca en la cuenta de un anfitrión real. Cada cambio queda en el historial del equipo con el valor anterior y el nuevo (los códigos solo como «cambiado»). Se puede entrar hasta 10 veces por hora.
