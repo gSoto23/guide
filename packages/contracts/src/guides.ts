@@ -453,6 +453,28 @@ export interface GuidePreview {
   guide: GuestGuide;
 }
 
+/**
+ * Spec 047 FR-A02: the staff guide view's query. The language only: the server always serves the
+ * published version, so a `source`, version or view is refused.
+ */
+export const staffGuideQuerySchema = z.object({ lang: language.optional() }).strict();
+export type StaffGuideQuery = z.infer<typeof staffGuideQuerySchema>;
+
+/**
+ * Spec 047 FR-A02 to FR-A08: a house's published guide as staff read it from Admin. It is the guest
+ * page of a stay, built as the preview builds it (sample Benefits code, the preview's placeholder
+ * link id), without the Wi-Fi password or the check-in note; locked codes are references only.
+ */
+export interface StaffGuideView extends GuidePreview {
+  source: "published";
+  version: number;
+  view: "stay";
+  accountName: string;
+  propertyName: string;
+  /** When the guide was last published (ISO 8601). */
+  publishedAt: string;
+}
+
 // Interview (feature 003 contract "Interview") -----------------------------------------------------
 
 const topicIdSchema = z

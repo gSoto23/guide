@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Icon, plus } from "@guidesk/ui";
 import { extraHref, withHouse } from "@/lib/extras";
+import { useWorkspace } from "@/lib/use-workspace";
 
 export type ExtrasTab = "requests" | "catalog" | "history";
 
@@ -37,6 +38,8 @@ export function ExtrasHeader({
   filter?: ReactNode;
 }) {
   const t = useTranslations("requests");
+  // Spec 047 FR-B04: support can't read orders, so it gets no tabs, only «Lo que ofreces» itself.
+  const support = useWorkspace()?.role === "support";
   const tab = (name: ExtrasTab, label: ReactNode) => (
     <Link
       className="button"
@@ -61,26 +64,28 @@ export function ExtrasHeader({
           <span className="extras-new-short">{t("newShort")}</span>
         </Link>
       ) : null}
-      <nav className="extras-tabs" aria-label={t("tabs.label")}>
-        <div className="segmented">
-          {tab(
-            "requests",
-            <>
-              {t("tabs.requests")}
-              {waiting ? (
-                <>
-                  <span className="tab-count" aria-hidden="true">
-                    {waiting}
-                  </span>
-                  <span className="visually-hidden">{t("tabs.waiting", { count: waiting })}</span>
-                </>
-              ) : null}
-            </>,
-          )}
-          {tab("catalog", t("tabs.catalog"))}
-          {tab("history", t("tabs.history"))}
-        </div>
-      </nav>
+      {support ? null : (
+        <nav className="extras-tabs" aria-label={t("tabs.label")}>
+          <div className="segmented">
+            {tab(
+              "requests",
+              <>
+                {t("tabs.requests")}
+                {waiting ? (
+                  <>
+                    <span className="tab-count" aria-hidden="true">
+                      {waiting}
+                    </span>
+                    <span className="visually-hidden">{t("tabs.waiting", { count: waiting })}</span>
+                  </>
+                ) : null}
+              </>,
+            )}
+            {tab("catalog", t("tabs.catalog"))}
+            {tab("history", t("tabs.history"))}
+          </div>
+        </nav>
+      )}
       {filter}
     </header>
   );

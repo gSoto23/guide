@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import type { SupportAccessView } from "@guidesk/contracts";
 import { apiFetch, SUPPORT_CLOSED_EVENT } from "@/lib/api";
@@ -28,6 +28,27 @@ function adminAccount(locale: string, workspaceId: string): string {
 }
 
 /**
+ * Spec 047 FR-B06: the banner's height as `--support-banner-height` on the shell, so the phone's
+ * top bar and the computer's side menu stick below the banner instead of under it.
+ */
+function useBannerHeight(banner: RefObject<HTMLDivElement | null>, shown: boolean): void {
+  useEffect(() => {
+    const element = banner.current;
+    const shell = element?.closest<HTMLElement>(".app-shell");
+    if (!element || !shell) return;
+    const measure = () =>
+      shell.style.setProperty("--support-banner-height", `${element.offsetHeight}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      shell.style.removeProperty("--support-banner-height");
+    };
+  }, [banner, shown]);
+}
+
+/**
  * Drawing 4's banner (spec 046 FR-C31): whose account this is, the minutes left, and «Salir», which
  * ends the access and goes back to Admin. It shows only during a support access.
  */
@@ -36,6 +57,8 @@ export function SupportBanner({ locale }: { locale: string }) {
   const support = useMeContext()?.me?.support ?? null;
   const left = useMinutesLeft(support);
   const [leaving, setLeaving] = useState(false);
+  const banner = useRef<HTMLDivElement>(null);
+  useBannerHeight(banner, Boolean(support && left !== null));
   if (!support || left === null) return null;
 
   async function exit() {
@@ -50,7 +73,7 @@ export function SupportBanner({ locale }: { locale: string }) {
   }
 
   return (
-    <div className="support-banner" role="region" aria-label={t("bannerLabel")}>
+    <div ref={banner} className="support-banner" role="region" aria-label={t("bannerLabel")}>
       <p>
         {t.rich("banner", {
           name: support.workspaceName,

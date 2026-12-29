@@ -36,3 +36,11 @@ export function supportPathOpen(pathname: string): boolean {
 
 /** The house tabs support sees: no stays, sharing or settings (FR-C34). */
 export const SUPPORT_TABS: readonly PropertyTab[] = ["summary", "guide", "preview", "extras"];
+
+/**
+ * «Agregar propiedad» (spec 047 FR-B03): the start options, or the blank form in a support access,
+ * where the start options page is closed.
+ */
+export function addPropertyHref(locale: string, role: string): string {
+  return role === "support" ? `/${locale}/properties/new/blank` : `/${locale}/properties/new`;
+}

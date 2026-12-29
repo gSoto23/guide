@@ -369,8 +369,7 @@ async function loadSession(): Promise<void> {
 }
 
 function countOpen(): void {
-  // Spec 046 FR-B04: «Ver la guía» from Admin adds #sin-conteo, so staff's visit isn't a guest's.
-  if (!publicId || location.hash === "#sin-conteo") return;
+  if (!publicId) return;
   const key = `guidesk_open:${publicId}`;
   const today = new Date().toISOString().slice(0, 10);
   try {

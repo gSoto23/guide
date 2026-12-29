@@ -308,14 +308,9 @@ export function BusinessCard({
   );
 }
 
-/** The two lines under a large code: one code for every business, shown at the till. */
+/** The line under a large code: show the QR before paying (spec 047 FR-C01). */
 export function TillNotes({ t }: { t: Translate }) {
-  return (
-    <ul className="benefit-notes">
-      <li>{t("benefits.oneCode")}</li>
-      <li>{t("benefits.showAtTill")}</li>
-    </ul>
-  );
+  return <p className="benefit-notes">{t("benefits.showAtTill")}</p>;
 }
 
 /**

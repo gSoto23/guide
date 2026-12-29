@@ -54,11 +54,14 @@ export function isPickerPath(pathname: string): boolean {
 }
 
 /**
- * The guide preview (spec 032c R3, ADR-0011): the guest page's «Cómo llegar» shows the Maps
- * Embed frame there, as guests see it. Only the frame: no Maps script origins.
+ * The guide preview (spec 032c R3, ADR-0011) and the Admin guide view (spec 047 FR-A06): the guest
+ * page's «Cómo llegar» shows the Maps Embed frame there, as guests see it. Only the frame: no Maps
+ * script origins.
  */
 export function isMapFramePath(pathname: string): boolean {
-  return /^(?:\/[a-z]{2})?\/properties\/[^/]+\/guide\/preview\/?$/.test(pathname);
+  return /^(?:\/[a-z]{2})?(?:\/properties\/[^/]+\/guide\/preview|\/admin\/accounts\/[^/]+\/properties\/[^/]+\/guide)\/?$/.test(
+    pathname,
+  );
 }
 
 /**

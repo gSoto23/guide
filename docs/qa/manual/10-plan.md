@@ -111,7 +111,7 @@ Abre el enlace de la estadía en curso de Casa Prueba Completa, en otra ventana 
 | 5.9 | Pídelo para mañana | No lo acepta: necesita 48 horas | ☐ | ☐ |
 | 5.10 | Pide la cuna | Queda «Aprobado» de una vez | ☐ | ☐ |
 | 5.11 | Abre «Beneficios» y mueve la barra de 10 km a «Todo el país» | Salen más comercios, del más cercano al más lejano | ☐ | ☐ |
-| 5.12 | Toca «Mostrar el QR en caja» | Sale el QR y el mismo código que en el inicio | ☐ | ☐ |
+| 5.12 | Toca «QR de descuento» | Sale el QR y el mismo código que en el inicio | ☐ | ☐ |
 | 5.13 | Pregunta al chat «¿A qué hora es la salida?» | Responde 10:00 y enlaza la sección | ☐ | ☐ |
 | 5.14 | Pregunta al chat el código de la puerta | No lo dice. Explica dónde verlo | ☐ | ☐ |
 | 5.15 | Pon modo avión y abre una sección que ya viste | Se lee, con el aviso «Sin conexión» | ☐ | ☐ |

@@ -4,6 +4,7 @@ import type {
   GuestItem,
   GuestLockedField,
   GuestMedia,
+  GuestSection,
   MediaView,
 } from "@guidesk/contracts";
 import { guide, property, restrictedValue, type Database } from "@guidesk/db";
@@ -110,6 +111,23 @@ export function zoneOf(
   facts: { districtCode: string | null; city: string | null; region: string | null } | undefined,
 ): string | null {
   return facts ? placeLine(facts.districtCode, [facts.city, facts.region]) : null;
+}
+
+/**
+ * Spec 047 FR-C04: the arrival block behind «Ver los pasos con fotos», only when one of its steps
+ * has a photo or a video that can show. Written steps alone stay on the block's own tile.
+ */
+export function stepsSectionOf(sections: readonly GuestSection[]): string | null {
+  return (
+    sections.find(
+      (section) =>
+        section.kind === "arrival" &&
+        section.items.some(
+          (item) =>
+            item.kind === "step" && (item.media?.kind === "image" || item.media?.kind === "video"),
+        ),
+    )?.id ?? null
+  );
 }
 
 export async function buildGuestGuide(
@@ -239,11 +257,7 @@ export async function buildGuestGuide(
               : null,
       })),
       note: facts?.checkInNote ?? null,
-      stepsSectionId:
-        content.sections.find(
-          (section) =>
-            section.kind === "arrival" && section.items.some((item) => item.kind === "step"),
-        )?.id ?? null,
+      stepsSectionId: stepsSectionOf(sections),
     },
     address,
     map: mapOf(pin, address, content.propertyName),

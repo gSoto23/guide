@@ -8030,6 +8030,64 @@ p.offer-pays.muted {
   font-size: 0.875rem;
 }
 
+/* Spec 047 part A (drawing ver-la-guia.png): «Ver la guía» in Admin. The back link, the title and
+   the published line; then the language, the card and «Editar casa», with the guest page last on a
+   phone and beside them from 1024 px, in the host preview's phone frame. */
+.staff-guide {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.staff-guide-head h1 {
+  margin: 0;
+}
+
+.staff-guide-head p {
+  margin: var(--space-1) 0 0;
+}
+
+.staff-guide-layout {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.staff-guide-controls {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.staff-guide-label {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+
+.staff-guide-card h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.staff-guide-card ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.staff-guide-controls .actions {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .staff-guide-layout {
+    --phone: calc(390px + 16px);
+
+    grid-template-columns: minmax(18rem, 1fr) minmax(0, var(--phone));
+    gap: var(--space-6);
+    align-items: start;
+  }
+}
+
 /* Spec 046 drawings 1 and 3: «Agregar casa» beside «Casas», and the entry dialog's two full-width
    buttons, «Entrar con mi passkey» over «Cancelar». */
 .account-add-house {
@@ -13716,9 +13774,92 @@ a.stat-tile-body:hover {
 
 .support-exit {
   min-height: 44px;
+  margin-top: 0;
   color: inherit;
   font-weight: 600;
   text-decoration: underline;
+}
+
+/* Spec 047 FR-B07 (drawing 3): the reason's help text is muted and regular, under a bold label. */
+.support-entry .field-hint {
+  font-weight: 400;
+}
+
+/* Spec 047 FR-B06: the banner and «Salir» stay at the top while the page scrolls; the phone's top
+   bar and the computer's side menu start below it (its height comes from SupportBanner). */
+.app-shell[data-support] .support-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.app-shell[data-support] .app-header {
+  top: var(--support-banner-height, 0px);
+}
+
+@media (min-width: 1024px) {
+  .app-shell[data-support] .app-header {
+    height: calc(100dvh - var(--support-banner-height, 0px));
+  }
+}
+
+/* Spec 047 FR-B02 (046 drawing 4): the house's parts as cards, two columns on a computer. */
+.support-house {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1024px) {
+  .support-house {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+}
+
+.support-house > .card {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: 18px;
+}
+
+.support-house > .card:has(> .support-house-link) {
+  padding: 0;
+}
+
+.support-house-link {
+  display: grid;
+  gap: 4px;
+  min-height: 44px;
+  padding: var(--space-4) var(--space-5);
+  border-radius: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+
+.support-house-link:hover .support-house-title {
+  color: var(--color-primary);
+}
+
+/* The hints under «Datos y fotos» and «Guía» are spans in a link, which `p.muted` doesn't reach. */
+.support-house-link .muted {
+  color: var(--color-text-muted);
+}
+
+.support-house-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.support-house > .card > p.muted {
+  margin: 0;
 }
 
 .support-ended {

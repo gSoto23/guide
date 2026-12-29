@@ -3028,6 +3028,9 @@
             "opened": "Entered an account to give support",
             "ended": "Left an account",
             "changed": "Changed something during support"
+          },
+          "guide": {
+            "viewed": "Viewed a house's published guide"
           }
         }
       },
@@ -3599,14 +3602,26 @@
         "upcoming": "Upcoming bookings",
         "none": "—",
         "openGuide": "Open the guide",
-        "openGuideNew": "(opens in a new tab)",
-        "guideNote": "This opens the public guide. It shows no access codes, Wi-Fi password, chats or guest details.",
+        "guideNote": "Opens the published guide. It shows no access codes, Wi-Fi password, chats or guest details.",
         "channels": {
           "airbnb": "Airbnb",
           "booking": "Booking.com",
           "vrbo": "Vrbo",
           "other": "Other channel"
         }
+      },
+      "guideView": {
+        "title": "Guide for {house}",
+        "published": "Published {date} · {account}",
+        "language": "Language",
+        "languages": {
+          "es": "Spanish",
+          "en": "English"
+        },
+        "cardTitle": "This is the published guide, view only",
+        "hiddenValues": "Codes, the Wi-Fi password and the check-in note are hidden.",
+        "noChats": "It shows no chats or guest details.",
+        "noCount": "This visit doesn't count in the host's statistics."
       },
       "noOwner": "No owner",
       "plans": {

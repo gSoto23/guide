@@ -74,7 +74,7 @@ test("spec 044 C: the group shares one stay's code and points", async ({ page, b
   const sheet = first.getByRole("dialog", { name: "Comparte la guía con tu grupo" });
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText(
-    "Envíalo solo a quienes viajan contigo: también abre el Wi-Fi y los códigos de la casa.",
+    "Compártela solo con quienes se quedan contigo. Incluye información delicada, como la clave del Wi-Fi y los códigos de la puerta.",
   );
   const copy = sheet.getByRole("button", { name: "Copiar enlace" });
   await expect(copy).toBeEnabled();

@@ -3028,6 +3028,9 @@
             "opened": "Entró a una cuenta para dar soporte",
             "ended": "Salió de una cuenta",
             "changed": "Cambió algo durante el soporte"
+          },
+          "guide": {
+            "viewed": "Vio la guía publicada de una casa"
           }
         }
       },
@@ -3599,14 +3602,26 @@
         "upcoming": "Reservas próximas",
         "none": "—",
         "openGuide": "Ver la guía",
-        "openGuideNew": "(se abre en otra pestaña)",
-        "guideNote": "Se abre la guía pública. No muestra códigos de acceso, la clave del Wi-Fi, chats ni datos de huéspedes.",
+        "guideNote": "Se abre la guía publicada. No muestra códigos de acceso, la clave del Wi-Fi, chats ni datos de huéspedes.",
         "channels": {
           "airbnb": "Airbnb",
           "booking": "Booking.com",
           "vrbo": "Vrbo",
           "other": "Otro canal"
         }
+      },
+      "guideView": {
+        "title": "Guía de {house}",
+        "published": "Publicada el {date} · {account}",
+        "language": "Idioma",
+        "languages": {
+          "es": "Español",
+          "en": "Inglés"
+        },
+        "cardTitle": "Es la guía publicada, solo para ver",
+        "hiddenValues": "Los códigos, la clave del Wi-Fi y la nota de check-in salen ocultos.",
+        "noChats": "No muestra chats ni datos de huéspedes.",
+        "noCount": "Esta visita no cuenta en las estadísticas del anfitrión."
       },
       "noOwner": "Sin dueño",
       "plans": {

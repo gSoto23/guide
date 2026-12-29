@@ -75,6 +75,41 @@ describe("entering an account (FR-C02, FR-C03, FR-C20, FR-C22)", () => {
     expect(byCode.statusCode).toBe(403);
   });
 
+  it("counts toward the hourly limit only once the passkey check passes (spec 047 FR-B08)", async () => {
+    const staff = await staffAccount(ctx, db, { passkey: true, age: "11 minutes" });
+    const key = `support-entry:${staff.userId}`;
+    const counted = async () =>
+      (
+        await db.query<{ count: number }>(
+          `SELECT coalesce(sum(count), 0)::int AS count FROM rate_limit_bucket WHERE key = $1`,
+          [key],
+        )
+      ).rows[0]!.count;
+    // A stolen cookie without a fresh passkey: refused, and nothing counted.
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const response = await entry(staff.cookie, team.workspaceId, { reason: "Revisar la guía" });
+      expect(response.statusCode).toBe(403);
+    }
+    expect(await counted()).toBe(0);
+    // With the hour's 10 entries already used, a fresh passkey gets 429 and keeps its confirmation.
+    await db.query(
+      `INSERT INTO rate_limit_bucket (key, window_start, count)
+       VALUES ($1, to_timestamp(floor(extract(epoch FROM now()) / 3600) * 3600), 10)`,
+      [key],
+    );
+    await setAssurance(db, staff.email, "passkey", "1 minute");
+    const refused = await entry(staff.cookie, team.workspaceId, { reason: "Revisar la guía" });
+    expect(refused.statusCode, refused.body).toBe(429);
+    expect(refused.json()).toMatchObject({ code: "rate_limited" });
+    const { rows } = await db.query<{ used: Date | null }>(
+      `SELECT support_entry_at AS used FROM session_assurance
+        WHERE user_id = $1`,
+      [staff.userId],
+    );
+    expect(rows.every((row) => row.used === null)).toBe(true);
+    expect(await openAccessId(db, staff.userId)).toBeNull();
+  });
+
   it("needs a reason of 3 to 200 characters", async () => {
     const staff = await supportStaff(ctx, db);
     for (const reason of ["", "ab", "x".repeat(201)]) {

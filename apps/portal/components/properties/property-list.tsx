@@ -21,6 +21,7 @@ import {
   photoLoading,
   type GridFilter,
 } from "@/lib/property-grid";
+import { addPropertyHref } from "@/lib/support";
 import { useServerRead, type ServerRead } from "@/lib/use-server-read";
 import { useWorkspace } from "@/lib/use-workspace";
 import { PlanSummaryCard } from "./plan-summary-card";
@@ -179,7 +180,7 @@ export function PropertyListView({
         action={
           // Spec 035 FR-020: the page's one main action, at the top right.
           canAdd ? (
-            <Link className="button button-primary" href={`/${locale}/properties/new`}>
+            <Link className="button button-primary" href={addPropertyHref(locale, workspace.role)}>
               <Icon data={plus} size={20} />
               {t("list.add")}
             </Link>

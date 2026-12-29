@@ -51,7 +51,9 @@ the iPhone map in the «Cómo llegar» sheet.
   businesses stay on the first screen; Inicio keeps the full row (founder, 2026-12-28).
 - Q: CI's Linux font is about a fifth wider than a phone's, and «Guidesk Benefits» took two lines
   at 320 px even at the smaller size. → A: The title then goes down 2 px at a time to 24 px
-  (1.5rem), so it keeps one line there too; the check keeps 320 px and English (coordinator).
+  (1.5rem). Since spec 047's longer titles, it keeps one line from 390 px and may take two below
+  it, broken between words, never cut and clear of the button; the check covers 320, 360, 390 and
+  1280 px in both languages (coordinator, 2026-12-28).
 
 ## User Scenarios & Testing *(mandatory)*
 

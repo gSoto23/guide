@@ -4,6 +4,7 @@ import type {
   AccountHouseSheet,
   AccountList,
   AccountsQuery,
+  StaffGuideView,
 } from "@guidesk/contracts";
 import {
   accountCounts,
@@ -18,10 +19,12 @@ import {
   type SetPlansInput,
 } from "@guidesk/db";
 import { ApiProblem } from "../common/problem.js";
-import { API_CONFIG, type ApiConfig } from "../config/config.js";
+import type { GuideLanguage } from "@guidesk/domain";
 import { DB_HANDLE } from "../database/database.module.js";
+import { GuidePreviewService } from "../guest/guide-preview.service.js";
 import { PhotosService } from "../photos/photos.service.js";
 import { zoneOf } from "../properties/property-mapper.js";
+import { AdminLogService } from "./admin-log.service.js";
 import type { StaffCaller } from "./businesses.service.js";
 
 function problemOf(error: unknown): never {
@@ -53,8 +56,9 @@ function problemOf(error: unknown): never {
 export class AccountsService {
   constructor(
     @Inject(DB_HANDLE) private readonly handle: DbHandle,
-    @Inject(API_CONFIG) private readonly config: ApiConfig,
     private readonly photos: PhotosService,
+    private readonly previews: GuidePreviewService,
+    private readonly log: AdminLogService,
   ) {}
 
   async list(query: AccountsQuery): Promise<AccountList> {
@@ -95,7 +99,7 @@ export class AccountsService {
   async house(workspaceId: string, propertyId: string): Promise<AccountHouseSheet> {
     const found = await accountHouseSheet(this.handle.db, workspaceId, propertyId);
     if (!found) throw new ApiProblem(404, "not_found");
-    const { coverMediaId, districtCode, city, linkPublicId, ...sheet } = found;
+    const { coverMediaId, districtCode, city, ...sheet } = found;
     const photo = coverMediaId
       ? (await this.photos.memberImages([coverMediaId], this.handle.db)).get(coverMediaId)
       : undefined;
@@ -103,10 +107,29 @@ export class AccountsService {
       ...sheet,
       photoUrl: photo?.url ?? null,
       zone: zoneOf({ districtCode, city }),
-      guideUrl: linkPublicId
-        ? `${this.config.GUIDE_URL.replace(/\/$/, "")}/g/${linkPublicId}`
-        : null,
     };
+  }
+
+  /**
+   * Spec 047 FR-A02 to FR-A07: the house's published guide as staff read it. The admin record is
+   * written after the build, in the staff request's own transaction (outside the guest context the
+   * build runs in), and before the answer, so no answer goes out without it.
+   */
+  async guide(
+    caller: StaffCaller,
+    workspaceId: string,
+    propertyId: string,
+    lang: GuideLanguage | undefined,
+  ): Promise<StaffGuideView> {
+    const view = await this.previews.staffView(workspaceId, propertyId, lang);
+    await this.log.record({
+      staffUserId: caller.userId,
+      action: "guide.viewed",
+      targetKind: "property",
+      targetId: propertyId,
+      after: { workspaceId, language: view.language, version: view.version },
+    });
+    return view;
   }
 
   async setPlans(

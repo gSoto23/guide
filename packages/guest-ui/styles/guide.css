@@ -662,10 +662,11 @@ body:has(.banner:not([hidden])) .main-hero {
 }
 
 /* Spec 044 (image 5, option A): Beneficios' «Compartir» on the title's line, so the businesses keep
-   the first screen above the tab bar (V1-09). The title never takes two lines for it: the guide's
-   script measures, then the button drops its word (`data-fit="icon"`, a 44 px circle named
-   «Compartir con tu grupo»), then the title one size (`tight`), then 2 px at a time down to 24 px.
-   Where each step starts depends on the device's font, never on a fixed width. */
+   the first screen above the tab bar (V1-09). To keep the title on one line the guide's script
+   measures, then the button drops its word (`data-fit="icon"`, a 44 px circle named «Compartir con
+   tu grupo»), then the title one size (`tight`), then 2 px at a time down to 24 px. Where each step
+   starts depends on the device's font, never on a fixed width. Below 390 px the title may still take
+   two lines, broken between words (spec 047). */
 .page-head-line {
   display: flex;
   align-items: center;
@@ -1602,13 +1603,11 @@ html:has(dialog.sheet[open]) {
 }
 
 .locked-status,
-.locked-fallback,
 .locked-note {
   display: block;
   font-size: 0.9375rem;
 }
 
-.locked-fallback,
 .locked-note {
   color: var(--label-2);
 }
@@ -1682,8 +1681,7 @@ html:has(dialog.sheet[open]) {
   letter-spacing: 0.1em;
 }
 
-p.locked-note,
-p.locked-fallback {
+p.locked-note {
   margin-top: 0.25rem;
 }
 
@@ -2262,8 +2260,6 @@ dialog.sheet::backdrop {
 
 .benefit-notes {
   margin: 0.75rem 0 0;
-  padding: 0;
-  list-style: none;
   color: var(--label-2);
   font-size: 0.9375rem;
   text-align: center;

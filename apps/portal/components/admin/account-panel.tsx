@@ -642,11 +642,14 @@ function TeamList({ account }: { account: AccountDetail }) {
  */
 export function AccountPanel({
   workspaceId,
+  initialHouse,
   locale,
   onChanged,
   onClose,
 }: {
   workspaceId: string;
+  /** Spec 047 FR-A02: the house whose sheet opens first (the Admin guide view's back link). */
+  initialHouse?: string;
   locale: string;
   onChanged: () => void;
   onClose: () => void;
@@ -658,7 +661,7 @@ export function AccountPanel({
   const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   /** Spec 046 FR-B05: the house whose sheet replaces the account's view, if any. */
-  const [houseId, setHouseId] = useState<string | null>(null);
+  const [houseId, setHouseId] = useState<string | null>(initialHouse ?? null);
   /** Spec 046 FR-C30: the support entry, for a house or for «Agregar casa» (null). */
   const [entering, setEntering] = useState<{ propertyId: string | null } | null>(null);
   const checkAccess = useAdminAccessCheck();
@@ -668,12 +671,12 @@ export function AccountPanel({
     let live = true;
     setAccount(null);
     setFailed(false);
-    setHouseId(null);
     setEntering(null);
     apiFetch<AccountDetail>(`/api/v1/admin/accounts/${workspaceId}`)
       .then((detail) => {
         if (!live) return;
         setAccount(detail);
+        // With a house's sheet open, the sheet's name takes the focus instead.
         heading.current?.focus();
       })
       .catch((caught: unknown) => {

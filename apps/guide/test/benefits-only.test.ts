@@ -57,7 +57,7 @@ describe("a stay link after the stay window (ADR-0017)", () => {
     expect(html).toContain("Compartir con tu grupo");
     expect(html).toContain("Cada persona ve los descuentos en su celular");
     expect(html).toContain(
-      "Envíalo solo a quienes viajaron contigo: con él usan tu código de Beneficios.",
+      "Envíalo solo a quienes viajaron contigo: con él usan tu código Guidesk.",
     );
     const sheet = /<dialog class="sheet" id="share-sheet"[^>]*>(.*?)<\/dialog>/s.exec(html)?.[1];
     expect(sheet).toContain('data-share-text="Casa Demo: los descuentos de nuestra estadía."');
@@ -72,7 +72,7 @@ describe("a stay link after the stay window (ADR-0017)", () => {
     const response = await benefitsOnly()(get(`${stay}/es/benefits`, { cookie }));
     const html = await response.text();
     const line = /<div class="page-head-line">(.*?)<\/div>/s.exec(html)?.[1] ?? "";
-    expect(line).toMatch(/^<h1 class="title" id="page-title">Beneficios<\/h1><button /);
+    expect(line).toMatch(/^<h1 class="title" id="page-title">Tus beneficios Guidesk<\/h1><button /);
     expect(line).toContain('aria-label="Compartir con tu grupo"');
     expect(line).toContain("data-share-open");
     expect(line).toContain('<span class="share-button-label">Compartir</span>');

@@ -18,6 +18,22 @@ export function supportReasonValid(reason: string): boolean {
   return length >= SUPPORT_REASON_MIN && length <= SUPPORT_REASON_MAX;
 }
 
+/**
+ * Runs the passkey request with `setWaiting(true)` until it ends, however it ends (spec 047
+ * FR-B01): the dialog is modal again after a failure or a cancel.
+ */
+export async function waitForPasskey<T>(
+  setWaiting: (waiting: boolean) => void,
+  request: () => Promise<T>,
+): Promise<T> {
+  setWaiting(true);
+  try {
+    return await request();
+  } finally {
+    setWaiting(false);
+  }
+}
+
 /** Where the host portal opens after entering: the house, or the blank form for a new one. */
 export function supportLanding(locale: string, propertyId: string | null): string {
   return propertyId ? `/${locale}/properties/${propertyId}` : `/${locale}/properties/new/blank`;
@@ -47,6 +63,8 @@ export function SupportEntryDialog({
   const security = useTranslations("security");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  /** While the passkey request waits, the dialog isn't modal, so LastPass's picker can be used. */
+  const [waiting, setWaiting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
 
@@ -60,8 +78,11 @@ export function SupportEntryDialog({
     setInvalid(false);
     setBusy(true);
     setMessage(null);
-    // A fresh passkey every time: the API takes one confirmation per entry (FR-C03).
-    const confirmed = await passkeyStepUp(await currentUserId());
+    // A fresh passkey every time: the API takes one confirmation per entry (FR-C03). Spec 047
+    // FR-B01: the dialog isn't modal while the passkey request waits (PR #111's fix).
+    const confirmed = await waitForPasskey(setWaiting, async () =>
+      passkeyStepUp(await currentUserId()),
+    );
     if (!confirmed.ok) {
       setBusy(false);
       if (confirmed.reason !== "cancelled") {
@@ -86,7 +107,13 @@ export function SupportEntryDialog({
   }
 
   return (
-    <Modal titleId="support-entry-title" onClose={onCancel} busy={busy} className="support-entry">
+    <Modal
+      titleId="support-entry-title"
+      onClose={onCancel}
+      busy={busy}
+      modal={!waiting}
+      className="support-entry"
+    >
       <h2 id="support-entry-title" tabIndex={-1}>
         {t("title", { name: accountName })}
       </h2>
@@ -105,7 +132,7 @@ export function SupportEntryDialog({
             aria-describedby="support-reason-help"
             onChange={(event) => setReason(event.target.value)}
           />
-          <span className="muted" id="support-reason-help">
+          <span className="field-hint" id="support-reason-help">
             {t("reasonHelp")}
           </span>
         </label>

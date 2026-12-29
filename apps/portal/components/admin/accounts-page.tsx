@@ -23,16 +23,19 @@ type StatusFilter = AccountsQuery["status"];
  * «Tarjeta falló» and «Al tope» with their counts, search by account name or member email, pages
  * of 25 with Cuenta, Casas y plan, Respuestas del mes and Estado (a table from 1024 px, stacked rows
  * below), one account's panel beside the table, and «Cobros y límites» in a dialog. Resumen links
- * here with `status` or `account`.
+ * here with `status` or `account`, and the Admin guide view's back link adds `house` (spec 047).
  */
 export function AccountsPage({
   locale,
   initialStatus,
   initialAccount,
+  initialHouse,
 }: {
   locale: string;
   initialStatus?: StatusFilter;
   initialAccount?: string;
+  /** A house of `initialAccount` whose sheet the panel opens on. */
+  initialHouse?: string;
 }) {
   const t = useTranslations("admin.accounts");
   const searchId = useId();
@@ -43,6 +46,8 @@ export function AccountsPage({
   const [list, setList] = useState<AccountList | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string | null>(initialAccount ?? null);
+  /** The first panel's house, once: closing or changing the account drops it. */
+  const [firstHouse, setFirstHouse] = useState(initialHouse);
   const [tools, setTools] = useState(false);
   const checkAccess = useAdminAccessCheck();
   const pending = useRef<AbortController | null>(null);
@@ -300,10 +305,12 @@ export function AccountsPage({
           <AccountPanel
             key={selected}
             workspaceId={selected}
+            initialHouse={selected === initialAccount ? firstHouse : undefined}
             locale={locale}
             onChanged={() => void load()}
             onClose={() => {
               focusSoon(`account-open-${selected}`);
+              setFirstHouse(undefined);
               setSelected(null);
             }}
           />

@@ -87,8 +87,6 @@ export interface AccountHouseSheetRow {
   /** One per connected calendar, in the order they were added; never an address. */
   calendars: { channel: string; label: string | null }[];
   upcomingStays: number;
-  /** The active house link's public id, only while the guide is published. */
-  linkPublicId: string | null;
 }
 
 /** A month's charge as staff see it (spec 034b FR-023). */
@@ -181,7 +179,6 @@ export async function accountHouseSheet(
     languages: string[] | null;
     last_published_at: Date | string | null;
     upcoming: number;
-    link_public_id: string | null;
   }>(sql`
     SELECT p.id, p.name, p.plan, p.cover_media_id, p.district_code, p.city, p.country,
            g.status AS guide_status,
@@ -192,10 +189,7 @@ export async function accountHouseSheet(
            (SELECT count(*)::int FROM stay s
              WHERE s.property_id = p.id AND s.status = 'active' AND NOT s.may_be_block
                AND s.check_in_date >= (now() AT TIME ZONE coalesce(p.time_zone, 'America/Costa_Rica'))::date)
-             AS upcoming,
-           (SELECT l.public_id FROM guide_link l
-             WHERE l.property_id = p.id AND l.status = 'active' AND g.status = 'published'
-             LIMIT 1) AS link_public_id
+             AS upcoming
       FROM property p LEFT JOIN guide g ON g.property_id = p.id
      WHERE p.id = ${propertyId} AND p.workspace_id = ${workspaceId} AND p.status = 'active'`);
   const row = rows[0];
@@ -218,7 +212,6 @@ export async function accountHouseSheet(
     missingFacts: Number(row.missing_facts),
     calendars: calendars.rows.map((feed) => ({ channel: feed.channel, label: feed.channel_label })),
     upcomingStays: Number(row.upcoming),
-    linkPublicId: row.link_public_id,
   };
 }
 

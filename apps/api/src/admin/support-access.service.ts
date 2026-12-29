@@ -50,14 +50,6 @@ export class SupportAccessService {
    * as for «Usuarios» changes. An open access of the same staff member ends as `replaced` (Q2).
    */
   async open(caller: StaffCaller, workspaceId: string, reason: string): Promise<SupportAccessView> {
-    const limit = await this.rateLimit.consume(
-      `support-entry:${caller.userId}`,
-      ENTRIES_PER_HOUR,
-      3600,
-    );
-    if (!limit.allowed) {
-      throw new ApiProblem(429, "rate_limited", "Too many entries. Try again later.");
-    }
     return this.handle.db.transaction(async (tx) => {
       const [assurance] = await tx
         .select({
@@ -77,6 +69,17 @@ export class SupportAccessService {
         throw new ApiProblem(403, "step_up_required", "Confirm it's you with your passkey.", {
           methods: ["passkey"],
         });
+      }
+      // Spec 047 FR-B08: only an entry with a fresh passkey counts toward the hourly limit, so a
+      // stolen cookie alone can't use up a staff member's entries. A refusal here rolls back, so
+      // the passkey confirmation isn't used up either.
+      const limit = await this.rateLimit.consume(
+        `support-entry:${caller.userId}`,
+        ENTRIES_PER_HOUR,
+        3600,
+      );
+      if (!limit.allowed) {
+        throw new ApiProblem(429, "rate_limited", "Too many entries. Try again later.");
       }
       await tx
         .update(sessionAssurance)

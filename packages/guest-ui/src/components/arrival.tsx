@@ -337,7 +337,6 @@ function DirectionsDetails({
                 {line}
               </span>
             ))}
-            <span className="muted address-hint">{t("address.hint")}</span>
           </p>
           <CopyButton value={address.copyLine} name={t("copy.address")} />
         </div>

@@ -47,6 +47,14 @@ import { GuestVerification } from "./verification.service.js";
     GuestOpens,
     GuestExtrasService,
   ],
-  exports: [GuestContext, GuestInterceptor, GuestSessions, GuestStays, StayLinkSecrets],
+  exports: [
+    GuestContext,
+    GuestInterceptor,
+    GuestSessions,
+    GuestStays,
+    StayLinkSecrets,
+    // Spec 047: the staff guide view in Admin builds the guest page as the preview does.
+    GuidePreviewService,
+  ],
 })
 export class GuestModule {}

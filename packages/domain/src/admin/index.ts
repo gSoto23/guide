@@ -57,6 +57,8 @@ export const ADMIN_ACTIONS = [
   "support.opened",
   "support.ended",
   "support.changed",
+  // Spec 047: staff read a house's published guide from Admin.
+  "guide.viewed",
 ] as const;
 export type AdminActionType = (typeof ADMIN_ACTIONS)[number];
 
