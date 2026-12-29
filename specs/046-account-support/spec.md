@@ -228,9 +228,11 @@ query" warning; `packages/guest-ui` tests draw a 31 December date at 19:00 Costa
   support.
 - **FR-C15**: Codes: support sees whether a code or the Wi-Fi password is set, never the value, and
   may replace it. The replace route answers with the masked state only. The new and old values never
-  reach the admin log, the app logs, the security log's metadata or the email. Support cannot make
-  an existing Wi-Fi password public: `public: true` without a new value in the same request is
-  refused, since it would store the old value in clear (B1). The check-in note is treated like a
+  reach the admin log, the app logs, the security log's metadata or the email. Support never makes
+  the Wi-Fi password public (B1, the coordinator's rule of 2026-12-28): a visibility change to
+  `public: true` from support is refused (403 `forbidden`), with or without a new value; only the
+  host shares it. A password the host already shared stays shared when support replaces it, and
+  support may stop sharing it. The check-in note is treated like a
   code (B3): support sees whether it is set, never its text, and may replace it; its `noteHasCode`
   warning compares the note only with code values sent in the same request, never with stored ones,
   so the warning cannot be used to guess a code.
@@ -269,7 +271,8 @@ query" warning; `packages/guest-ui` tests draw a 31 December date at 19:00 Costa
   and the actor as «Guidesk») and the end (`support.access_ended`).
 - **FR-C23**: When an access with changes ends (exit, expiry, replaced or staff removed), the
   workspace's owner gets one email within 5 minutes: «Guidesk» and the reason, the houses changed by
-  name, when, and a link to the security log. No staff email address or name. An access with no
+  name («Casas con cambios: …»), «Cambios en los bloques compartidos.» when a shared block changed
+  (it belongs to no house), when, and a link to the security log. No staff email address or name. An access with no
   change sends nothing, and an access is emailed at most once (the row is stamped in the same
   transaction that queues the email through the outbox).
 - **FR-C24**: The email's language is the owner's saved language, else Spanish.
@@ -287,7 +290,7 @@ query" warning; `packages/guest-ui` tests draw a 31 December date at 19:00 Costa
 - **FR-C32**: In support mode the menu shows only the support destinations (see Q1); every other
   host page shows the host portal's not-found state.
 - **FR-C33**: When the access ends while a page is open, the next request's 404 or the countdown
-  reaching zero replaces the page with «Se terminó el tiempo de soporte.» and «Volver a Admin».
+  reaching zero replaces the page with «Se terminó el tiempo de soporte.» and «Volver a Administración».
   The guard's 404 to a staff member with no open access carries the code `support_access_closed`
   (staff only; a host's 404 is unchanged), so a closed route's plain 404 does not end the page.
 - **FR-C34**: The house page in support mode shows «Datos y fotos», «Guía», and the codes as
@@ -353,7 +356,7 @@ guides.
 | Two accesses at once | Unique index on open rows (FR-C03) |
 | Cost to the host | AI features started by hand (document reading, the interview, listing text) are not on the support list; automatic follow-ups (a new house's first draft, translations after an edit or a publish) run on the host's AI limit as they do for the host (Q5) |
 | A code guessed through a warning | The check-in note's code warning compares only with values sent in the same request (FR-C15); the note is write-only for support |
-| A visibility change exposes the Wi-Fi password | `public: true` without a new value is refused for support (FR-C15); #99 is closed |
+| A visibility change exposes the Wi-Fi password | Support can never turn sharing on, with or without a new value (FR-C15); #99 is closed |
 | Guest stays written under support | A calendar added by support is saved without stays; the worker creates them after the commit; support has no policy on `stay` (FR-C12, FR-C16) |
 
 ### Residual risks (accepted by the founder's decision of 2026-12-28)
@@ -363,6 +366,14 @@ guides.
   text, and the owner can restore it.
 - A staff member can replace a door code, which locks guests out until the host notices. The owner
   is emailed when the access ends, and the security log shows the change.
+- A code typed as plain text in a text support may read is visible to support. Support reads the
+  guide's items and their translations, the house's text fields (the address, the Wi-Fi network's
+  name, the health center) and the extras' names and descriptions. The code detector that masks codes in AI inputs (spec 003 research
+  R5) and the check-in note's warning look only at what they are given: the warning compares the
+  note with codes sent in the same save (B3), and nothing scans the guide's items against the
+  stored codes for support. A host who writes the gate code into a guide item, against the editor's
+  advice to use a protected field, shows it to support as it shows it to guests with a stay link.
+  The check-in note, the one free text made for access details, is write-only for support (Q4).
 
 ### Tests the audit will look for
 
@@ -381,8 +392,9 @@ guides.
 8. A sweep with planted values (S1): the workspace holds a guest name, a booking reference, the door
    code, the Wi-Fi password, a check-in note with a code, a calendar address, a chat line and a
    stay-link token; no answer from the open routes contains any of them.
-9. A support `PUT P/house` with `wifi.password: { public: true }` and no value is refused, and
-   `public_value` stays null (B1).
+9. A support `PUT P/house` that would share a password that isn't shared (`public: true`, with or
+   without a value) is refused, and `public_value` stays null; a password the host shared stays
+   shared with the value support types (B1).
 10. A support note that holds a guessed code gets no `noteHasCode` warning from the stored codes, and
     the note never comes back (B3).
 11. Adding a calendar as support writes no stay in the request; the refresh job creates them (B4).
@@ -423,7 +435,7 @@ a spec adds it here.
 | # | Route | Support | Notes |
 |---|---|---|---|
 | 69 | GET `P/house` | Read | Codes, the Wi-Fi password and the check-in note as set or not set only (FR-C15, Q4) |
-| 70 | PUT `P/house` | Write | Codes, the Wi-Fi password and the check-in note write-only, with step-up for codes; a code set to `null` (removal) is refused for support; `wifi.password: { public: true }` without a new value is refused (B1); `noteHasCode` compares only with values in the same request (B3); the answer never carries a value |
+| 70 | PUT `P/house` | Write | Codes, the Wi-Fi password and the check-in note write-only, with step-up for codes; a code set to `null` (removal) is refused for support; turning the Wi-Fi password's sharing on is refused, with or without a value (B1); `noteHasCode` compares only with values in the same request (B3); the answer never carries a value |
 | 71 | POST `P/house/code` | No | The interview's code path; support replaces codes through #70 |
 | 72 | POST `P/house/code/saved` | No | Picks a saved field by its value's kind; not needed |
 | 93 | GET `P/guide/locked-fields` | Read | Metadata (`isSet`, `isPublic`, `valueSetAt`); never a value; `updatedBy` as FR-C18 |
@@ -526,19 +538,22 @@ cannot start an AI action on its own.
 
 ## Open questions for the coordinator
 
-- **Q1**: The drawing's menu shows «Propiedades · Guías · Extras», but the host portal has no
-  «Guías» page (each guide lives inside its house). Proposal: «Propiedades» and «Extras» (the
-  catalog only).
-- **Q2**: A second «Entrar» while one access is open. Proposal: it ends the first access
-  (`replaced`, its email goes as usual) and opens the new one, with no extra dialog.
-- **Q3**: The texts the designs don't give: the time-ended screen, the owner's email and the two
-  security log lines (proposed in the plan's copy table).
-- **Q4** (changed by the audit, B3): The check-in note is free text that can hold a code. Showing it
-  only when the code detector doesn't flag it would let support guess a code one save at a time. So
-  support never sees the note: it shows «•••• Oculto · Cambiar» when set and is write-only, like
-  the codes.
-- **Q5** (audit S4): A new house's automatic first draft and the translations after a support edit
-  or publish run on the host's AI limit, as they would for the host. Proposal: keep it.
+All decided by the coordinator on 2026-12-28:
+
+- **Q1** (decided): The drawing's menu shows «Propiedades · Guías · Extras», but the host portal
+  has no «Guías» page (each guide lives inside its house). The menu is «Propiedades» and «Extras»
+  (the catalog only).
+- **Q2** (decided): A second «Entrar» while one access is open ends the first access (`replaced`,
+  its email goes as usual) and opens the new one, with no extra dialog.
+- **Q3** (decided): The plan's copy table, with the coordinator's edits: «Volver a
+  Administración», «Cambia su plan en «Cuentas».», and the email's change lines «Casas con cambios:
+  {casas}.» and, for shared blocks (which belong to no house), «Cambios en los bloques
+  compartidos.». An access that ended on its own shows its expiry time as the end.
+- **Q4** (decided, from the audit's B3): The check-in note is free text that can hold a code, so
+  support never sees it: it shows «•••• Oculta · Cambiar» when set and is write-only, like the
+  codes; `noteHasCode` answers only about values in the same request.
+- **Q5** (decided, audit S4): A new house's automatic first draft and the translations after a
+  support edit or publish run on the host's AI limit, as they would for the host.
 
 ## Success Criteria *(mandatory)*
 

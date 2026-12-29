@@ -424,9 +424,9 @@ export class LockedFieldsService {
     const field = await this.field(workspaceId, propertyId, fieldId);
     if (field.kind !== "wifi_password") throw new ApiProblem(422, "wifi_only");
     if (field.isPublic === makePublic) return this.viewOf(caller, workspaceId, propertyId, fieldId);
-    // Spec 046 FR-C15 (B1): support never puts a stored password in clear, only one it sends.
-    if (makePublic && caller.role === "support" && written === undefined) {
-      throw new ApiProblem(422, "support_value_required", "Type the new password to share it.");
+    // Spec 046 FR-C15 (B1): support never shares a password; a shared one it replaces stays shared.
+    if (makePublic && caller.role === "support") {
+      throw new ApiProblem(403, "forbidden", "Support can't share the Wi-Fi password.");
     }
     const value = written ?? (await this.reveals.valueOf(workspaceId, propertyId, fieldId));
     const where = and(eq(restrictedValue.id, fieldId), eq(restrictedValue.propertyId, propertyId));

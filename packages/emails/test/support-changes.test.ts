@@ -9,6 +9,7 @@ describe("the support changes email", () => {
     end: "10:40",
     reason: "El dueño pidió cambiar el código del portón",
     houses: ["Casa Ceiba", "Casa Guarumo"],
+    shared: false,
     securityLogUrl: "https://portal.example.test/es/settings/security-log",
   };
 
@@ -18,14 +19,24 @@ describe("the support changes email", () => {
     expect(email.text).toContain(
       "El equipo de Guidesk entró a tu cuenta el 28 de diciembre de 2026, de 10:05 a 10:40, para darte soporte. Motivo: «El dueño pidió cambiar el código del portón».",
     );
-    expect(email.text).toContain("Cambió: Casa Ceiba y Casa Guarumo.");
+    expect(email.text).toContain("Casas con cambios: Casa Ceiba y Casa Guarumo.");
+    expect(email.text).not.toContain("bloques compartidos");
     expect(email.text).toContain("Ver el historial de seguridad");
     expect(email.html).toContain(`href="${details.securityLogUrl}"`);
   });
 
-  it("names shared content when no house changed, and speaks English", async () => {
-    const shared = await renderSupportChanges("es", { ...details, houses: [] });
-    expect(shared.text).toContain("Cambió contenido compartido de tu cuenta.");
+  it("names the shared blocks when they changed, and speaks English", async () => {
+    const shared = await renderSupportChanges("es", { ...details, houses: [], shared: true });
+    expect(shared.text).toContain("Cambios en los bloques compartidos.");
+    expect(shared.text).not.toContain("Casas con cambios");
+    const both = await renderSupportChanges("es", {
+      ...details,
+      houses: ["Casa Ceiba"],
+      shared: true,
+    });
+    expect(both.text).toContain(
+      "Casas con cambios: Casa Ceiba. Cambios en los bloques compartidos.",
+    );
     const english = await renderSupportChanges("en", {
       ...details,
       date: "December 28, 2026",
@@ -36,7 +47,7 @@ describe("the support changes email", () => {
     });
     expect(english.subject).toBe("Guidesk made changes to your account");
     expect(english.text).toContain("Reason: “Fix the Wi-Fi”.");
-    expect(english.text).toContain("It changed: Casa Ceiba and Casa Guarumo.");
+    expect(english.text).toContain("Houses with changes: Casa Ceiba and Casa Guarumo.");
     expect(english.text).toContain("See the security log");
   });
 

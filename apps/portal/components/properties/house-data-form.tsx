@@ -84,8 +84,8 @@ export function HouseDataForm({
   const readOnly = !workspace.canManage;
   const support = workspace.role === "support";
   const noteHidden = support && saved.checkInNoteSet && !changingNote;
-  // Support may share only a password it types now (B1).
-  const publicLocked = support && !saved.wifi.password?.public && form.codes.wifi.trim() === "";
+  // Support never shares the password; it may keep a shared one shared, or stop sharing it (B1).
+  const publicLocked = support && !saved.wifi.password?.public;
   // From the latest form: a pasted link or a location arrives after a wait, and a copy of the form
   // from when the button was pressed would undo what the host typed meanwhile.
   const set = (changes: Partial<HouseForm>) =>
@@ -294,7 +294,6 @@ export function HouseDataForm({
             type="checkbox"
             checked={form.wifiPublic}
             disabled={publicLocked}
-            aria-describedby={publicLocked ? "house-wifi-password-help" : undefined}
             onChange={(event) => set({ wifiPublic: event.target.checked })}
           />
           {t("passwordPublic")}

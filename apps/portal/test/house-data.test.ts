@@ -254,7 +254,8 @@ describe("the PUT body", () => {
       SAVED,
       { support: true },
     );
-    expect(typed.wifi.password).toEqual({ value: TYPED_WIFI, public: true });
+    // A password that isn't shared stays private, even with the box ticked.
+    expect(typed.wifi.password).toEqual({ value: TYPED_WIFI, public: false });
     expect(typed.checkInNote).toBe("Llave azul");
     // Making a shared password private needs no new value.
     const shared = {

@@ -107,9 +107,11 @@ support by default, which is the property the audit asks for.
   `changed` and no `owner_notified_at`, stamps it and queues the owner's email through the outbox in
   one transaction.
 - `packages/emails/src/support/support-changes.tsx`: Spanish and English (owner's language, else
-  Spanish): «Guidesk», the reason, the houses changed by name (from the admin log rows of that
-  access), the date and times in Costa Rica time, a button to the security log. No staff name or
-  email, no values.
+  Spanish): «Guidesk», the reason, the houses changed by name (`changed_property_ids`, set by the
+  audit trigger) and a line for shared blocks when one changed (`changed_outside`, the tables of
+  writes with no house; an extra always has a house), the date and times in Costa Rica time (an
+  access that expired ends at its expiry), a button to the security log. No staff name or email,
+  no values.
 
 ### Portals
 
@@ -133,7 +135,7 @@ support by default, which is the property the audit asks for.
   request transactions: support reads no stay, member, chat or stay link row; writes to an unlisted
   table fail; a dead access grants nothing), `support-codes.test.ts` (replace a code and the Wi-Fi
   password: no value in the answer, the admin log, the security log, captured app logs or the
-  outbox; the Wi-Fi `public: true` without a value refused; the note's warning against stored codes
+  outbox; turning the Wi-Fi password's sharing on refused, with or without a value; the note's warning against stored codes
   silent), `support-guards.test.ts` (house removal, restore, plan change and guide delete refused at
   the route and by the trigger), `support-email.test.ts` (one email per access with changes, none
   without, no staff email, «Guidesk» and the reason), `support-sweep.test.ts` (S1: planted guest
@@ -178,13 +180,14 @@ What the build changed from the design above:
 | Where | Spanish | English |
 |---|---|---|
 | Banner | Estás en la cuenta de **{cuenta}** como Guidesk · quedan {min} min · Salir | You're in **{account}**'s account as Guidesk · {min} min left · Exit |
-| Time ended | Se terminó el tiempo de soporte. · Volver a Admin | Support time is over. · Back to Admin |
+| Time ended | Se terminó el tiempo de soporte. · Volver a Administración | Support time is over. · Back to Administration |
 | Dialog error, reason | Escribe el motivo, de 3 a 200 caracteres. | Write the reason, 3 to 200 characters. |
 | Dialog error, limit | Llegaste a 10 entradas en una hora. Inténtalo más tarde. | You've reached 10 entries in an hour. Try again later. |
 | New house plan line | Esta casa queda en {plan}: USD {precio} al mes. · Esta casa queda en Free, sin costo. | This house goes on {plan}: USD {price} a month. · This house goes on Free, at no cost. |
-| No house left | Esta cuenta no puede agregar más casas. Cambia su plan en Admin. | This account can't add more houses. Change its plan in Admin. |
+| No house left | Esta cuenta no puede agregar más casas. Cambia su plan en «Cuentas». | This account can't add more houses. Change its plan in Accounts. |
 | Email subject | Guidesk hizo cambios en tu cuenta | Guidesk made changes to your account |
-| Email body | El equipo de Guidesk entró a tu cuenta el {fecha}, de {inicio} a {fin}, para darte soporte. Motivo: «{motivo}». Cambió: {casas}. | The Guidesk team entered your account on {date}, from {start} to {end}, to give you support. Reason: “{reason}”. It changed: {houses}. |
+| Email body | El equipo de Guidesk entró a tu cuenta el {fecha}, de {inicio} a {fin}, para darte soporte. Motivo: «{motivo}». Casas con cambios: {casas}. | The Guidesk team entered your account on {date}, from {start} to {end}, to give you support. Reason: “{reason}”. Houses with changes: {houses}. |
+| Email, shared blocks changed | Cambios en los bloques compartidos. | Changes in the shared blocks. |
 | Email button | Ver el historial de seguridad | See the security log |
 | Security log, entry | Guidesk entró a tu cuenta para darte soporte: «{motivo}» | Guidesk entered your account to give support: “{reason}” |
 | Security log, end | Guidesk salió de tu cuenta · Guidesk salió de tu cuenta e hizo cambios | Guidesk left your account · Guidesk left your account and made changes |

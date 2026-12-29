@@ -61,10 +61,12 @@ export async function runSupportSweep(deps: SupportSweepDeps): Promise<SupportSw
         opened_at: Date | string;
         ended_at: Date | string;
         changed_property_ids: string[];
+        changed_outside: string[];
       }>(sql`
         UPDATE support_access SET owner_notified_at = now()
          WHERE id = ${candidate.id} AND owner_notified_at IS NULL
-         RETURNING workspace_id, reason, opened_at, ended_at, changed_property_ids`);
+         RETURNING workspace_id, reason, opened_at, ended_at, changed_property_ids,
+                   changed_outside`);
       const access = claimed.rows[0];
       if (!access) return false;
       const ids = access.changed_property_ids ?? [];
@@ -78,6 +80,8 @@ export async function runSupportSweep(deps: SupportSweepDeps): Promise<SupportSw
                  ORDER BY name`)
             ).rows.map((house) => house.name)
           : [];
+      // Writes with no house are shared blocks and their content; an extra always has a house.
+      const shared = (access.changed_outside ?? []).length > 0;
       const openedAt = new Date(access.opened_at);
       const endedAt = new Date(access.ended_at);
       for (const owner of await membersOf(tx, access.workspace_id, ["owner"])) {
@@ -88,6 +92,7 @@ export async function runSupportSweep(deps: SupportSweepDeps): Promise<SupportSw
           end: time.format(endedAt),
           reason: access.reason,
           houses,
+          shared,
           securityLogUrl: `${deps.portalUrl}/${owner.locale}/settings/security-log`,
         });
         await deps.queueEmail({ to: owner.email, ...rendered, template: "support.changes" }, tx);

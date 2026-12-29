@@ -17,9 +17,26 @@ export interface SupportChangesDetails {
   start: string;
   end: string;
   reason: string;
-  /** The houses changed, by name; empty when only shared content changed. */
+  /** The houses changed, by name (an extra always belongs to a house). */
   houses: string[];
+  /** Shared blocks, which belong to no house, changed. */
+  shared: boolean;
   securityLogUrl: string;
+}
+
+/** The sentences about what changed: the houses, then the shared blocks. */
+function changes(
+  locale: EmailLocale,
+  details: SupportChangesDetails,
+  copy: { houses: string; shared: string },
+): string {
+  const list = new Intl.ListFormat(locale, { type: "conjunction" }).format(details.houses);
+  return [
+    details.houses.length > 0 ? copy.houses.replace("{houses}", list) : null,
+    details.shared ? copy.shared : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 const COPY = {
@@ -28,10 +45,10 @@ const COPY = {
     heading: "Guidesk hizo cambios en tu cuenta",
     body: (d: SupportChangesDetails) =>
       `El equipo de Guidesk entró a tu cuenta el ${d.date}, de ${d.start} a ${d.end}, para darte soporte. Motivo: «${d.reason}».`,
-    changed: (houses: string[]) =>
-      houses.length > 0
-        ? `Cambió: ${new Intl.ListFormat("es", { type: "conjunction" }).format(houses)}.`
-        : "Cambió contenido compartido de tu cuenta.",
+    changes: {
+      houses: "Casas con cambios: {houses}.",
+      shared: "Cambios en los bloques compartidos.",
+    },
     action: "Ver el historial de seguridad",
   },
   en: {
@@ -39,10 +56,10 @@ const COPY = {
     heading: "Guidesk made changes to your account",
     body: (d: SupportChangesDetails) =>
       `The Guidesk team entered your account on ${d.date}, from ${d.start} to ${d.end}, to give you support. Reason: “${d.reason}”.`,
-    changed: (houses: string[]) =>
-      houses.length > 0
-        ? `It changed: ${new Intl.ListFormat("en", { type: "conjunction" }).format(houses)}.`
-        : "It changed shared content in your account.",
+    changes: {
+      houses: "Houses with changes: {houses}.",
+      shared: "Changes in the shared blocks.",
+    },
     action: "See the security log",
   },
 } as const;
@@ -59,7 +76,7 @@ export async function renderSupportChanges(
         {t.heading}
       </Heading>
       <Text>{t.body(details)}</Text>
-      <Text>{t.changed(details.houses)}</Text>
+      <Text>{changes(locale, details, t.changes)}</Text>
       <Button
         href={details.securityLogUrl}
         style={{

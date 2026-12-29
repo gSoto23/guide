@@ -21,6 +21,7 @@ CREATE TABLE "support_access" (
 	"end_reason" text,
 	"changed" boolean DEFAULT false NOT NULL,
 	"changed_property_ids" uuid[] DEFAULT '{}'::uuid[] NOT NULL,
+	"changed_outside" text[] DEFAULT '{}'::text[] NOT NULL,
 	"owner_notified_at" timestamp with time zone,
 	CONSTRAINT "support_access_reason_length" CHECK (char_length("support_access"."reason") BETWEEN 3 AND 200),
 	CONSTRAINT "support_access_expiry" CHECK ("support_access"."expires_at" > "support_access"."opened_at" AND "support_access"."expires_at" <= "support_access"."opened_at" + interval '60 minutes'),
@@ -310,6 +311,11 @@ CREATE OR REPLACE FUNCTION support_audit() RETURNS trigger
              WHEN v_property IS NULL OR v_property = ANY (changed_property_ids)
                THEN changed_property_ids
              ELSE changed_property_ids || v_property
+           END,
+           changed_outside = CASE
+             WHEN v_property IS NOT NULL OR TG_TABLE_NAME = ANY (changed_outside)
+               THEN changed_outside
+             ELSE changed_outside || TG_TABLE_NAME::text
            END
      WHERE id = v_access;
     RETURN NULL;

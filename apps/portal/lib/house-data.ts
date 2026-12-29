@@ -74,8 +74,8 @@ const text = (value: string): string | null => (value.trim() === "" ? null : val
  */
 /**
  * The PUT body; the pin is required (spec 028 FR-008a), so `formErrors` runs first. In a Guidesk
- * support access (spec 046 FR-C15) codes are never deleted, the stored password is never made
- * public without a new one, and the note, which support cannot read, goes only when written.
+ * support access (spec 046 FR-C15) codes are never deleted, a password that isn't shared is never
+ * made public, and the note, which support cannot read, goes only when written.
  */
 export function houseBody(
   form: HouseForm & { pin: Pin },
@@ -96,10 +96,9 @@ export function houseBody(
   const wifiValue = text(form.codes.wifi);
   const costaRica = form.country === "CR";
   const savedPassword = saved.wifi.password;
-  const switched =
-    savedPassword !== null &&
-    savedPassword.public !== form.wifiPublic &&
-    !(support && form.wifiPublic);
+  // Support never shares a password that isn't shared yet (B1).
+  const wifiPublic = form.wifiPublic && !(support && !savedPassword?.public);
+  const switched = savedPassword !== null && savedPassword.public !== wifiPublic;
   const note = text(form.checkInNote);
   return {
     version: saved.version,
@@ -108,9 +107,9 @@ export function houseBody(
     wifi: {
       network: text(form.wifiNetwork),
       ...(wifiValue
-        ? { password: { value: wifiValue, public: form.wifiPublic } }
+        ? { password: { value: wifiValue, public: wifiPublic } }
         : switched
-          ? { password: { public: form.wifiPublic } }
+          ? { password: { public: wifiPublic } }
           : {}),
     },
     accessMethod: method,

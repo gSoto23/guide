@@ -4696,7 +4696,7 @@
     "banner": "Estás en la cuenta de <b>{name}</b> como Guidesk · {minutes, plural, one {queda # min} other {quedan # min}}",
     "exit": "Salir",
     "ended": "Se terminó el tiempo de soporte.",
-    "backToAdmin": "Volver a Admin",
+    "backToAdmin": "Volver a Administración",
     "house": {
       "loading": "Cargando la casa…",
       "data": "Datos y fotos",
@@ -4711,7 +4711,7 @@
     "newHouse": {
       "free": "Esta casa queda en {plan}, sin costo.",
       "paid": "Esta casa queda en {plan}: {price} al mes.",
-      "noRoom": "Esta cuenta no puede agregar más casas. Cambia su plan en Admin."
+      "noRoom": "Esta cuenta no puede agregar más casas. Cambia su plan en «Cuentas»."
     }
   }
 }

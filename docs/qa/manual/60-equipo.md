@@ -371,8 +371,8 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - El menú muestra solo «Propiedades» y «Extras». Cualquier otra página dice «No encontramos lo que buscas.» y la barra sigue arriba.
   - La casa muestra «Datos y fotos», «Guía», sus códigos y la clave del Wi-Fi como «•••• Oculto» u «Oculta» con «Cambiar». Las pestañas son «Resumen», «Guía», «Vista previa» y «Extras».
   - En «Datos y fotos» se escribe un código o una clave nueva sin ver la guardada. La nota de check-in sale como «•••• Oculta · Cambiar»: se reemplaza, no se lee. No se borra ningún código.
-  - «Agregar casa» abre el formulario de una casa nueva. Dice el plan en que queda y su precio («Esta casa queda en Free, sin costo.»); el soporte no elige el plan. Si no caben más casas: «Esta cuenta no puede agregar más casas. Cambia su plan en Admin.»
-  - «Salir» cierra el acceso y vuelve a la cuenta en «Cuentas». Al terminar el tiempo sale «Se terminó el tiempo de soporte.» con «Volver a Admin».
+  - «Agregar casa» abre el formulario de una casa nueva. Dice el plan en que queda y su precio («Esta casa queda en Free, sin costo.»); el soporte no elige el plan. Si no caben más casas: «Esta cuenta no puede agregar más casas. Cambia su plan en «Cuentas».»
+  - «Salir» cierra el acceso y vuelve a la cuenta en «Cuentas». Al terminar el tiempo sale «Se terminó el tiempo de soporte.» con «Volver a Administración».
   - Entrar a otra cuenta cierra el acceso anterior: hay uno abierto a la vez.
 - Datos que muestra y de dónde vienen:
   - Casas, guías y extras → lo escribe el anfitrión (o el soporte)
@@ -384,7 +384,7 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - En «Casas de prueba», «Editar casa» sin motivo → «Escribe el motivo, de 3 a 200 caracteres.»
   - Escribe un motivo y confirma con tu passkey → abre la casa con la barra «quedan 60 min».
   - Abre `/es/calendar` → «No encontramos lo que buscas.», con la barra arriba.
-  - Cambia la clave del Wi-Fi en «Datos y fotos» → «Datos guardados.» y el campo queda vacío.
+  - Cambia la clave del Wi-Fi en «Datos y fotos» → «Datos guardados.» y el campo queda vacío. Si la clave no se muestra a los huéspedes, «Mostrar la contraseña desde que el huésped abre su enlace» está desactivado: solo el anfitrión la comparte. Si ya se mostraba, sigue igual con la clave nueva.
   - «Salir» → vuelves a la cuenta en «Cuentas».
   - Con el dueño de esa cuenta, abre «Registro de seguridad» → «Guidesk entró a tu cuenta para darte soporte: «tu motivo»» y «Guidesk salió de tu cuenta e hizo cambios».
 - Cuidado: cada entrada queda en el registro de seguridad del dueño, y si cambias algo, el dueño recibe un correo «Guidesk hizo cambios en tu cuenta» al terminar. Prueba solo en las cuentas que dicen «(prueba)» o en «Casas de prueba», nunca en la cuenta de un anfitrión real. Cada cambio queda en el historial del equipo con el valor anterior y el nuevo (los códigos solo como «cambiado»). Se puede entrar hasta 10 veces por hora.

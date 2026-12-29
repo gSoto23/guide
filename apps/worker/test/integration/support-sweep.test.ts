@@ -46,16 +46,25 @@ function sweep() {
 /** An access opened `minutesAgo`, for 60 minutes, optionally ended and with changes. */
 async function anAccess(
   s: Seeded,
-  options: { minutesAgo: number; changed: boolean; ended?: "exit"; reason?: string },
+  options: {
+    minutesAgo: number;
+    changed: boolean;
+    ended?: "exit";
+    reason?: string;
+    /** Only writes with no house, in these tables. */
+    outside?: string[];
+  },
 ): Promise<string> {
+  const houses = options.changed && !options.outside;
   const { rows } = await handle.db.execute<{ id: string }>(sql`
     INSERT INTO support_access (staff_user_id, workspace_id, reason, opened_at, expires_at,
-      ended_at, end_reason, changed, changed_property_ids)
+      ended_at, end_reason, changed, changed_property_ids, changed_outside)
     VALUES (${staffId}, ${s.workspaceId}, ${options.reason ?? "Ayuda con la guía"},
       now() - make_interval(mins => ${options.minutesAgo}),
       now() - make_interval(mins => ${options.minutesAgo}) + interval '60 minutes',
       ${options.ended ? sql`now()` : null}, ${options.ended ?? null}, ${options.changed},
-      ${options.changed ? sql`ARRAY[${s.propertyId}]::uuid[]` : sql`'{}'::uuid[]`})
+      ${houses ? sql`ARRAY[${s.propertyId}]::uuid[]` : sql`'{}'::uuid[]`},
+      ${`{${(options.outside ?? []).join(",")}}`}::text[])
     RETURNING id`);
   return rows[0]!.id;
 }
@@ -96,7 +105,7 @@ describe("support sweep", () => {
     expect(first.emails.some((email) => email.to === s.agentEmail)).toBe(false);
     const email = mine[0]!;
     expect(email.template).toBe("support.changes");
-    expect(email.text).toContain("Casa Colibrí");
+    expect(email.text).toContain("Casas con cambios: Casa Colibrí.");
     expect(email.text).toContain("El dueño pidió cambiar el código");
     expect(email.text).toContain("/es/settings/security-log");
     for (const part of [email.subject, email.html, email.text]) {
@@ -151,5 +160,16 @@ describe("support sweep", () => {
     expect(mine[0]!.text).toContain("/en/settings/security-log");
     expect(mine[0]!.text).toContain("Fix the Wi-Fi");
     expect(mine[0]!.subject).not.toMatch(/soporte/i);
+  });
+
+  it("names the shared blocks, and no house, when only a shared block changed", async () => {
+    const s = await seed();
+    await anAccess(s, { minutesAgo: 15, changed: true, ended: "exit", outside: ["shared_block"] });
+    const run = sweep();
+    await run.run();
+    const mine = run.emails.filter((email) => email.to === s.ownerEmail);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.text).toContain("Cambios en los bloques compartidos.");
+    expect(mine[0]!.text).not.toContain("Casas con cambios");
   });
 });

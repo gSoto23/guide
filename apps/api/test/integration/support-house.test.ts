@@ -28,8 +28,8 @@ import { createTestApp } from "./test-app.js";
 /**
  * Spec 046 part C on one house (FR-C15, FR-C16, FR-C18, FR-C21, FR-C22): support sees whether a
  * code, the Wi-Fi password or the check-in note is set, never the value; it replaces them without
- * any value reaching an answer, the admin log, the security log or the app's logs; it never puts a
- * stored password in clear (B1) and the note's warning tells it nothing about stored codes (B3); a
+ * any value reaching an answer, the admin log, the security log or the app's logs; it never makes a
+ * password public (B1) and the note's warning tells it nothing about stored codes (B3); a
  * calendar it adds brings its stays in through the refresh job (B4). Fictional data only; the
  * values are built at runtime.
  */
@@ -189,19 +189,30 @@ describe("codes, Wi-Fi and the note as support (FR-C15)", () => {
     }
   });
 
-  it("never makes the stored Wi-Fi password public, only one it types (B1)", async () => {
-    const shared = await save(
-      staff,
-      await bodyFrom(staff, { wifi: { network: "CasaGuarumo", password: { public: true } } }),
-    );
-    expect(shared.statusCode).toBe(422);
-    expect(shared.json()).toMatchObject({ code: "support_value_required" });
-    const before = await db.query<{ public_value: string | null }>(
-      `SELECT public_value FROM restricted_value WHERE property_id = $1 AND kind = 'wifi_password'`,
-      [houseId],
-    );
-    expect(before.rows[0]!.public_value).toBeNull();
+  it("never makes the Wi-Fi password public, and keeps a shared one shared with its new value (B1)", async () => {
+    const wifiRow = () =>
+      db.query<{ public_value: string | null; value_ciphertext: Buffer | null }>(
+        `SELECT public_value, value_ciphertext FROM restricted_value
+          WHERE property_id = $1 AND kind = 'wifi_password'`,
+        [houseId],
+      );
+    for (const password of [{ public: true }, { value: NEW_WIFI, public: true }]) {
+      const shared = await save(
+        staff,
+        await bodyFrom(staff, { wifi: { network: "CasaGuarumo", password } }),
+      );
+      expect(shared.statusCode, shared.body).toBe(403);
+      expect(shared.json()).toMatchObject({ code: "forbidden" });
+      expectNoValue(shared.body);
+      expect((await wifiRow()).rows[0]!.public_value).toBeNull();
+    }
 
+    // The host shared it before; support replaces it, and the new one is the one shared.
+    await db.query(
+      `UPDATE restricted_value SET public_value = $2, value_ciphertext = NULL, data_key_id = NULL
+        WHERE property_id = $1 AND kind = 'wifi_password'`,
+      [houseId, WIFI],
+    );
     const typed = await save(
       staff,
       await bodyFrom(staff, {
@@ -211,13 +222,7 @@ describe("codes, Wi-Fi and the note as support (FR-C15)", () => {
     expect(typed.statusCode, typed.body).toBe(200);
     expectNoValue(typed.body);
     expect(typed.json<HouseDataSaved>().wifi.password).toMatchObject({ set: true, public: true });
-    // The new password is the one shared, never the one it replaced.
-    const after = await db.query<{ public_value: string | null; value_ciphertext: Buffer | null }>(
-      `SELECT public_value, value_ciphertext FROM restricted_value
-        WHERE property_id = $1 AND kind = 'wifi_password'`,
-      [houseId],
-    );
-    expect(after.rows[0]).toEqual({ public_value: NEW_WIFI, value_ciphertext: null });
+    expect((await wifiRow()).rows[0]).toEqual({ public_value: NEW_WIFI, value_ciphertext: null });
     expectNoValue(JSON.stringify(await supportChanges(db, accessId)));
   });
 
@@ -392,6 +397,20 @@ describe("what the host sees of support (FR-C18, FR-C22)", () => {
     for (const event of inSupport) expect(event.actor).toBeNull();
     expect(response.body).not.toContain(staff.email);
     expectNoValue(response.body);
+  });
+
+  it("records the houses it changed, and a shared block apart, for the owner's email", async () => {
+    const block = await wsApi(ctx, staff, "POST", team.workspaceId, "/shared-blocks", {
+      sectionKind: "house_rules",
+      name: `Reglas ${tag}`,
+    });
+    expect(block.statusCode, block.body).toBe(201);
+    const { rows } = await db.query<{ changed_property_ids: string[]; changed_outside: string[] }>(
+      `SELECT changed_property_ids, changed_outside FROM support_access WHERE id = $1`,
+      [accessId],
+    );
+    expect(rows[0]!.changed_property_ids).toEqual([houseId]);
+    expect(rows[0]!.changed_outside).toContain("shared_block");
   });
 
   it("records no change for an access that only reads", async () => {

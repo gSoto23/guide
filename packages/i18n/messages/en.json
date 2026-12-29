@@ -4696,7 +4696,7 @@
     "banner": "You're in <b>{name}</b>'s account as Guidesk · {minutes} min left",
     "exit": "Exit",
     "ended": "Support time is over.",
-    "backToAdmin": "Back to Admin",
+    "backToAdmin": "Back to Administration",
     "house": {
       "loading": "Loading the house…",
       "data": "Details and photos",
@@ -4711,7 +4711,7 @@
     "newHouse": {
       "free": "This house goes on {plan}, at no cost.",
       "paid": "This house goes on {plan}: {price} a month.",
-      "noRoom": "This account can't add more houses. Change its plan in Admin."
+      "noRoom": "This account can't add more houses. Change its plan in Accounts."
     }
   }
 }

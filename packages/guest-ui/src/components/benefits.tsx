@@ -117,11 +117,7 @@ export function DistanceSlider({
  * A day as «14 de diciembre» / "December 14" (a date, not an instant), with the year when it isn't
  * this one in Costa Rica, where the network is (spec 045 FR-B01; the follow-up after #157).
  */
-export function benefitsDay(
-  locale: GuestLocale,
-  date: string,
-  year = yearIn(null),
-): string {
+export function benefitsDay(locale: GuestLocale, date: string, year = yearIn(null)): string {
   return new Intl.DateTimeFormat(locale === "es" ? "es-CR" : "en-US", {
     day: "numeric",
     month: "long",

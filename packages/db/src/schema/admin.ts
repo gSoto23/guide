@@ -125,6 +125,11 @@ export const supportAccess = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::uuid[]`),
+    /** The tables of writes with no house (shared blocks and their content), for the same email. */
+    changedOutside: text("changed_outside")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     /** Stamped in the transaction that queues the owner's email (FR-C23). */
     ownerNotifiedAt: timestamp("owner_notified_at", { withTimezone: true }),
   },
