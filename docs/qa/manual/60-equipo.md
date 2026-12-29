@@ -366,10 +366,12 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
 - Para qué sirve: crear casas y editar casas, guías y extras de un cliente para darle el servicio o soporte, sin pedirle permiso antes.
 - Cómo se llega: «Cuentas» → una cuenta → «Agregar casa», o una casa → «Editar casa».
 - Cómo funciona:
-  - «Entrar a …» pide el «Motivo» (de 3 a 200 caracteres) y después la passkey del administrador, cada vez. «Cancelar» no abre nada.
-  - El acceso dura 60 minutos. Arriba de cada página sale «Estás en la cuenta de … como Guidesk · quedan N min» y «Salir».
+  - «Entrar a …» pide el «Motivo» (de 3 a 200 caracteres) y después la passkey del administrador, cada vez. «Cancelar» no abre nada. Mientras espera la passkey, la ventana deja usar el selector de passkeys de un gestor de contraseñas (por ejemplo LastPass) que aparece sobre la página.
+  - El acceso dura 60 minutos. Arriba de cada página sale «Estás en la cuenta de … como Guidesk · quedan N min» y «Salir». La barra sigue arriba al bajar por la página.
   - El menú muestra solo «Propiedades» y «Extras». Cualquier otra página dice «No encontramos lo que buscas.» y la barra sigue arriba.
-  - La casa muestra «Datos y fotos», «Guía», sus códigos y la clave del Wi-Fi como «•••• Oculto» u «Oculta» con «Cambiar». Las pestañas son «Resumen», «Guía», «Vista previa» y «Extras».
+  - La casa muestra «Datos y fotos», «Guía», sus códigos y la clave del Wi-Fi como «•••• Oculto» u «Oculta» con «Cambiar», en tarjetas: dos columnas en computadora, una en el teléfono. Las pestañas son «Resumen», «Guía», «Vista previa» y «Extras».
+  - «Vista previa» muestra la guía sin «Probar el chat». «Extras» muestra «Lo que ofreces» sin las pestañas «Pedidos» e «Historial».
+  - En «Propiedades», «Agregar propiedad» abre el formulario de una casa nueva, igual que «Agregar casa».
   - En «Datos y fotos» se escribe un código o una clave nueva sin ver la guardada. La nota de check-in sale como «•••• Oculta · Cambiar»: se reemplaza, no se lee. No se borra ningún código.
   - «Agregar casa» abre el formulario de una casa nueva. Dice el plan en que queda y su precio («Esta casa queda en Free, sin costo.»); el soporte no elige el plan. Si no caben más casas: «Esta cuenta no puede agregar más casas. Cambia su plan en «Cuentas».»
   - «Salir» cierra el acceso y vuelve a la cuenta en «Cuentas». Al terminar el tiempo sale «Se terminó el tiempo de soporte.» con «Volver a Administración».
@@ -383,6 +385,8 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
 - Qué probar:
   - En «Casas de prueba», «Editar casa» sin motivo → «Escribe el motivo, de 3 a 200 caracteres.»
   - Escribe un motivo y confirma con tu passkey → abre la casa con la barra «quedan 60 min».
+  - Con LastPass (u otro gestor que muestre su propio selector de passkeys), «Entrar con mi passkey» → el selector se puede tocar; ciérralo → la ventana sigue abierta para volver a intentar.
+  - Baja por la casa en el teléfono → la barra de soporte sigue arriba y la barra del teléfono queda debajo de ella.
   - Abre `/es/calendar` → «No encontramos lo que buscas.», con la barra arriba.
   - Cambia la clave del Wi-Fi en «Datos y fotos» → «Datos guardados.» y el campo queda vacío. Si la clave no se muestra a los huéspedes, «Mostrar la contraseña desde que el huésped abre su enlace» está desactivado, con «Solo el anfitrión puede activarlo.» debajo. Si ya se mostraba, sigue igual con la clave nueva.
   - «Salir» → vuelves a la cuenta en «Cuentas».

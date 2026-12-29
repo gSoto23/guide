@@ -41,6 +41,9 @@ only in the complete edition; `<!-- partners -->` works the same way for the par
 - The test data is shared. A step that removes something from the others (revoking, a new link,
   unpublishing, deleting, workspace settings) goes in the partner's own workspace, never in «Casas de
   prueba».
+- The guest chapter quotes the guide's texts as `guest.es.json` has them (spec 047 renamed the code
+  «Tu código Guidesk» and its button «QR de descuento»). When a guest text changes, change its quote
+  here in the same PR.
 - Guidesk support inside a host's account (spec 046) is in chapter 60 only: partners have no admin
   portal. Each entry shows in the owner's security log and a change emails the owner, so it is
   tested on «(prueba)» accounts and «Casas de prueba» only.
