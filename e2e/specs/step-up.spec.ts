@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { runSql } from "../helpers/db";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
-import { addVirtualAuthenticator } from "../helpers/webauthn";
+import { addPagePasskeyPicker, addVirtualAuthenticator } from "../helpers/webauthn";
 
 const MAILPIT_URL = process.env.MAILPIT_URL ?? "http://localhost:8025";
 
@@ -61,42 +61,6 @@ test("a passkey confirms it's you, and the stay link is copied", async ({ page }
   await expect(sessions).toContainText("Este dispositivo");
   await removeAuthenticator();
 });
-
-/**
- * Staging, 2026-12-14: LastPass draws its «Log in with a passkey» picker into the page, not in the
- * browser's own window, so the modal step-up dialog left it unclickable. This stands in for it: a
- * passkey request waits for a button that the page shows top right.
- */
-async function addPagePasskeyPicker(page: Page) {
-  await page.addInitScript(() => {
-    const credentials = navigator.credentials;
-    const get = credentials.get.bind(credentials);
-    credentials.get = (options) => {
-      if (options?.mediation === "conditional") return get(options);
-      return new Promise((resolve, reject) => {
-        const picker = document.createElement("div");
-        picker.style.cssText =
-          "position:fixed;top:8px;right:8px;z-index:2147483647;padding:8px;background:#fff";
-        const use = document.createElement("button");
-        use.type = "button";
-        use.textContent = "Log in with a passkey";
-        use.onclick = () => {
-          picker.remove();
-          get(options).then(resolve, reject);
-        };
-        const dismiss = document.createElement("button");
-        dismiss.type = "button";
-        dismiss.textContent = "Close the passkey picker";
-        dismiss.onclick = () => {
-          picker.remove();
-          reject(new DOMException("The picker was closed.", "NotAllowedError"));
-        };
-        picker.append(use, dismiss);
-        document.body.append(picker);
-      });
-    };
-  });
-}
 
 test("a passkey picker drawn into the page by a password manager works (staging, 2026-12-14)", async ({
   page,
