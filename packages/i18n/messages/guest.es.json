@@ -386,7 +386,7 @@
     "noneInCategory": "No hay comercios en esta categoría.",
     "radius": "{km} km",
     "wholeCountry": "Todo el país",
-    "seeAllIn": "Ver los {count} de {category} ›",
+    "seeAllIn": "Ver los {count} de {category}\u00a0›",
     "more": "Ver más",
     "noneWithin": "No hay comercios a menos de {km} km de la casa.",
     "noneWithinCategory": "No hay comercios de {category} a menos de {km} km de la casa.",
@@ -469,8 +469,8 @@
       "noDays": "No hay fechas para reservar mientras tu código vale.",
       "noTimes": "Ese día ya no quedan horas. Elige otra fecha.",
       "mine": "Mis reservas",
-      "whereExtras": "Tus reservas: Extras › Mis pedidos y reservas",
-      "whereBenefits": "Tus reservas: Beneficios › Mis reservas",
+      "whereExtras": "Tus reservas: Extras\u00a0› Mis pedidos y reservas",
+      "whereBenefits": "Tus reservas: Beneficios\u00a0› Mis reservas",
       "partyOne": "1 persona",
       "partyOther": "{count} personas",
       "accept": "Aceptar {time}",
@@ -558,9 +558,9 @@
     "pairBody": "Este navegador mostrará el QR de la guía de cada reserva. Úsalo solo en el televisor de la casa.",
     "pair": "Usar este televisor",
     "closedTitle": "Conecta este televisor desde Compartir",
-    "closedBody": "En Guidesk, abre Compartir › Pantalla del televisor y toca «Conectar otro televisor». Luego recarga esta página.",
+    "closedBody": "En Guidesk, abre Compartir\u00a0› Pantalla del televisor y toca «Conectar otro televisor». Luego recarga esta página.",
     "fullTitle": "Esta casa ya tiene 5 pantallas",
-    "fullBody": "Quita una en Compartir › Pantalla del televisor y recarga esta página."
+    "fullBody": "Quita una en Compartir\u00a0› Pantalla del televisor y recarga esta página."
   },
   "share": {
     "row": "Compartir con tu grupo",

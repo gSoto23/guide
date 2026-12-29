@@ -13774,6 +13774,7 @@ a.stat-tile-body:hover {
 
 .support-exit {
   min-height: 44px;
+  margin-top: 0;
   color: inherit;
   font-weight: 600;
   text-decoration: underline;
@@ -13844,6 +13845,11 @@ a.stat-tile-body:hover {
 
 .support-house-link:hover .support-house-title {
   color: var(--color-primary);
+}
+
+/* The hints under «Datos y fotos» and «Guía» are spans in a link, which `p.muted` doesn't reach. */
+.support-house-link .muted {
+  color: var(--color-text-muted);
 }
 
 .support-house-title {

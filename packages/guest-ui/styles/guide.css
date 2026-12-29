@@ -1681,7 +1681,10 @@ html:has(dialog.sheet[open]) {
   letter-spacing: 0.1em;
 }
 
-p.locked-note,
+p.locked-note {
+  margin-top: 0.25rem;
+}
+
 p.locked-note:empty {
   display: none;
 }

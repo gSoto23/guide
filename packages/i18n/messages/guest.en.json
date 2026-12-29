@@ -386,7 +386,7 @@
     "noneInCategory": "No businesses in this category.",
     "radius": "{km} km",
     "wholeCountry": "Whole country",
-    "seeAllIn": "See all {count} in {category} ›",
+    "seeAllIn": "See all {count} in {category}\u00a0›",
     "more": "See more",
     "noneWithin": "No businesses within {km} km of the house.",
     "noneWithinCategory": "No {category} businesses within {km} km of the house.",
@@ -469,8 +469,8 @@
       "noDays": "There are no dates to book while your code is valid.",
       "noTimes": "There are no times left that day. Pick another date.",
       "mine": "My bookings",
-      "whereExtras": "Your bookings: Extras › My requests and bookings",
-      "whereBenefits": "Your bookings: Benefits › My bookings",
+      "whereExtras": "Your bookings: Extras\u00a0› My requests and bookings",
+      "whereBenefits": "Your bookings: Benefits\u00a0› My bookings",
       "partyOne": "1 person",
       "partyOther": "{count} people",
       "accept": "Accept {time}",
@@ -558,9 +558,9 @@
     "pairBody": "This browser will show the guide's QR for each booking. Use it only on the house's TV.",
     "pair": "Use this TV",
     "closedTitle": "Connect this TV from Share",
-    "closedBody": "In Guidesk, open Share › TV screen and tap «Connect another TV». Then reload this page.",
+    "closedBody": "In Guidesk, open Share\u00a0› TV screen and tap «Connect another TV». Then reload this page.",
     "fullTitle": "This house already has 5 screens",
-    "fullBody": "Remove one in Share › TV screen and reload this page."
+    "fullBody": "Remove one in Share\u00a0› TV screen and reload this page."
   },
   "share": {
     "row": "Share with your group",
