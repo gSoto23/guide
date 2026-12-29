@@ -141,22 +141,25 @@ arrival steps have no photo or video has no steps row, and one step with a photo
 
 - **FR-A01**: The house sheet shows «Ver la guía» whenever the house's guide is published, as a link
   to the Admin page in the same tab (the ↗ and «(se abre en otra pestaña)» go: it no longer opens a
-  new tab). The sheet's note «Se abre la guía pública. No muestra códigos…» stays. The property link
-  is no longer needed, so follow-up 2 of #158 goes away and the sheet's `guideUrl` is removed.
+  new tab). The sheet's note keeps its second sentence; its first becomes «Se abre la guía
+  publicada.» / "Opens the published guide." (the coordinator, 2026-12-28). The property link is no
+  longer needed, so follow-up 2 of #158 goes away and the sheet's `guideUrl` is removed.
 - **FR-A02**: A new staff read, `GET /api/v1/admin/accounts/{workspaceId}/properties/{propertyId}/guide?lang=es|en`,
   behind `AdminRoute` like every Admin read (staff flag from the database, passkey sign-in within
   12 hours). It answers not found unless the house belongs to that account, the house and the
-  workspace are active, and the guide is published.
+  workspace are active, and the guide is published. The query is strict: only `lang`; any other
+  option (`source`, `view`, a version) is refused (422). The answer is `Cache-Control: no-store`.
 - **FR-A03**: It builds the guest page from the published version only, never the draft or another
   version, as the guest route does (`PublishService.content` with `source: "published"` inside
   `GuestContext.run`, then `buildGuestGuide`), scoped by both ids after the check in FR-A02. It is
   the stay view: every block, the Llegada rows, «Cómo llegar», Emergencias, the extras row and the
   Benefits card with the host preview's sample code `EJEMPLO` when the house shows the card (never a
-  stay's code), and no «Compartir con tu grupo» row (`share: null`: there is no stay).
+  stay's code), and no «Compartir con tu grupo» row (`share: null`: there is no stay). The guide's
+  `publicId` is the preview's placeholder `preview`, never the house link's id.
 - **FR-A04**: The answer never carries a hidden value: the guest page never carries a locked code
   (only whether it is set); the staff read then sets `wifi.password` to null (also when the host
   shared it, since `public_value` is stored in clear) and `checkIn.note` to null, as support mode does
-  (046 FR-C15, B2). No stay, guest, chat, booking code or stay link is read.
+  (046 FR-C15, B2), with the same helper. No stay, guest, chat, booking code or stay link is read.
 - **FR-A05**: Media are the published version's, with the portal's signed addresses, as the host
   preview uses (the guest media route needs a stay session).
 - **FR-A06**: Opening it counts nothing: no `guide_open_daily` row, no guest session, no reveal, no
@@ -164,9 +167,11 @@ arrival steps have no photo or video has no steps row, and one step with a photo
   guide's own script never runs, so the `#sin-conteo` fragment and its check in the guide script are
   removed.
 - **FR-A07**: Each successful read writes one admin record, `guide.viewed`, target `property` and the
-  house's id, with `{ workspaceId, language }` after, in its own transaction on the owner handle. The
-  action list needs no migration (`admin_action_action_format` checks the format only). Nothing
-  appears in the host's security log: staff saw what every guest sees, without the hidden values.
+  house's id, with `{ workspaceId, language, version }` after (the language shown and the published
+  version number), in the request's transaction, after the build and before the answer. The action
+  list needs no migration (`admin_action_action_format` checks the format only); its history label
+  is «Vio la guía publicada de una casa» / "Viewed a house's published guide". Nothing appears in the
+  host's security log: staff saw what every guest sees, without the hidden values.
 - **FR-A08**: The Admin page (drawing): «‹ {house}» back to «Cuentas» with the account and the house
   sheet open; «Guía de {house}»; «Publicada el {date} · {account}» (the published date in Costa Rica
   time, as the sheet's dates); «Idioma» with the guide's languages as a segmented switch, shown only
@@ -174,7 +179,10 @@ arrival steps have no photo or video has no steps row, and one step with a photo
   casa», which opens the support entry dialog for that house (reason and passkey, 046 FR-C30); and
   the phone frame. Two columns from 1024 px; one column on a phone, the frame last. The frame's
   links follow the host preview's rules (blocks and the home inside it, maps in a new tab, the rest
-  inert).
+  inert). The back link's screen-reader name is the sheet's «Volver a {house}»; while loading, on an
+  error and on not found the page reuses the sheet's «Cargando la casa…», «No pudimos cargar esta
+  casa…» and the preview's «Esta guía no está publicada.», with «‹ Cuentas» back. The Maps Embed
+  frame is allowed on this path only, frame-src and no Maps script (ADR-0011, `isMapFramePath`).
 - **FR-A09**: The page's address is `/{locale}/admin/accounts/{workspaceId}/properties/{propertyId}/guide`
   with `?lang=`; «Cuentas» takes `?account=` and `?house=` so the back link reopens the sheet.
 
@@ -251,18 +259,28 @@ stay link reads the same, so the content is not secret from Guidesk; the hidden 
 - **A non-staff caller** (host, business user, guest, signed out): `AdminGuard` answers not found.
 - **A staff member reads another account's guide by changing the ids**: allowed by design (staff
   read every account), but recorded (`guide.viewed`) and never with hidden values.
-- **A planted value in free text** (a host who typed a code into a guide item, the address or the
-  Wi-Fi network name): shown, as to every guest; the same residual risk as 046.
+- **A staff member without a passkey sign-in in the last 12 hours**: 403 `step_up_required`, as
+  every Admin read.
+- **Residual risk, part A's own**: a code a host typed into guide text, the address or the Wi-Fi
+  network name, or showed in a step photo, is visible to staff as it is to guests with a stay link.
+  The owner is not told; the `guide.viewed` record shows who read which house and when.
+- **Host content shown in Admin**: the guest UI renders no raw HTML; recommendation links are
+  http(s) only; the frame opens only allowlisted https hosts (`preview-target.ts`); the portal CSP
+  uses nonces, and the page draws no inline style on the server (#154).
+- **A cached answer**: `Cache-Control: no-store`.
 - **The signed media addresses**: the published version's media only, short-lived, as the preview.
 
 ### Tests the audit will look for
 
 1. The planted-value test: codes, the Wi-Fi password not shared and shared, the check-in note, a
-   guest name, a booking code, a stay-link token and a chat message never appear in the answer.
-2. Staff only: a host (owner of that account), a business user and a signed-out caller get 404.
+   guest name, a booking code, a stay-link token, a chat message and the house link's id never
+   appear in the answer, in each guide language.
+2. Staff only: a host (owner of that account), a business user and a signed-out caller get 404;
+   staff without a recent passkey get 403 `step_up_required`.
 3. Not found for an unpublished guide, a removed house, another account's house id.
 4. The published version, not the draft.
-5. No open counted: `guide_open_daily` rows and guest sessions are unchanged after reads.
+5. No open counted: `guide_open_daily`, guest sessions, `support_access` and `security_event` rows
+   are unchanged after reads; a `source`, `view` or version option is refused.
 6. One `guide.viewed` record per read with the staff user, the house and the language.
 7. The language: the asked one when the guide has it, else the main one.
 

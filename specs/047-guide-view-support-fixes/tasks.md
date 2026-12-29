@@ -20,21 +20,21 @@ and the coordinator's English texts; its tasks may change with them.
 - [x] T010 [US3] `stepsSectionOf` in `apps/api/src/guest/guest-guide.builder.ts`; unit test `apps/api/test/unit/steps-section.test.ts`; integration test in `apps/api/test/integration/guide-blocks.test.ts`
 - [x] T011 [US3] Guest-UI, guide and e2e tests on the new texts (`packages/guest-ui/test`, `apps/guide/test`, `e2e/specs/{benefits-guide,share-group}.spec.ts`)
 - [x] T012 [US3] The guest chapter of the QA manual (`docs/qa/manual/{10-plan,40-huesped,50-comercio}.md`)
-- [ ] T013 [US3] 320 px check of the longer titles in both languages (the Benefits title-line loop covers it at 320, 390 and 1280 px)
+- [ ] T013 [US3] 320 px check of the longer titles in both languages (the Benefits title-line loop covers it at 320, 390 and 1280 px). Open: «Tus beneficios Guidesk» and "Your Guidesk Benefits" take two lines at 320 px beside the share button; asked the coordinator on 2026-12-28
 
 ## Phase 3: Part A, the guide in Admin (US1)
 
-- [ ] T014 [US1] `guide.viewed` in `ADMIN_ACTIONS` (`packages/domain/src/admin/index.ts`); `StaffGuideView` in `packages/contracts/src/admin.ts`; `guideUrl` out of the sheet contract
-- [ ] T015 [US1] `GuidePreviewService.staffView` in `apps/api/src/guest/guide-preview.service.ts` (target check on both ids, published content, stay view, sample code, `share: null`, the Wi-Fi password and the note set to null)
-- [ ] T016 [US1] `GET /api/v1/admin/accounts/{workspaceId}/properties/{propertyId}/guide` in `apps/api/src/admin/accounts.controller.ts` with the `guide.viewed` record; `guideUrl` and `linkPublicId` out of `apps/api/src/admin/accounts.service.ts` and `packages/db/src/admin/accounts.ts`
-- [ ] T017 [US1] Integration test `apps/api/test/integration/admin-guide-view.test.ts` (the seven audit tests in the spec)
-- [ ] T018 [US1] `#sin-conteo` out of `apps/guide/src/client/guide.ts` and its tests
-- [ ] T019 [US1] The page `apps/portal/app/[locale]/(admin)/admin/accounts/[workspaceId]/properties/[propertyId]/guide/page.tsx` and `apps/portal/components/admin/staff-guide-view.tsx`; texts under `admin.accounts.guideView`
-- [ ] T020 [US1] The sheet's same-tab link in `apps/portal/components/admin/account-house-sheet.tsx`; `?house=` in «Cuentas» (`accounts/page.tsx`, `accounts-page.tsx`, `account-panel.tsx`)
-- [ ] T021 [US1] Portal unit tests; e2e in `e2e/specs/admin-account-houses.spec.ts` (from the sheet to the view and back, the switch, no open counted, axe)
+- [x] T014 [US1] `guide.viewed` in `ADMIN_ACTIONS` (`packages/domain/src/admin/index.ts`); `StaffGuideView` in `packages/contracts/src/guides.ts`; `guideUrl` out of the sheet contract in `packages/contracts/src/admin.ts`
+- [x] T015 [US1] `GuidePreviewService.staffView` in `apps/api/src/guest/guide-preview.service.ts` (target check on both ids, published content, stay view, sample code, `share: null`, the Wi-Fi password and the note set to null)
+- [x] T016 [US1] `GET /api/v1/admin/accounts/{workspaceId}/properties/{propertyId}/guide` in `apps/api/src/admin/accounts.controller.ts` with the `guide.viewed` record; `guideUrl` and `linkPublicId` out of `apps/api/src/admin/accounts.service.ts` and `packages/db/src/admin/accounts.ts`
+- [x] T017 [US1] Integration test `apps/api/test/integration/admin-guide-view.test.ts` (the seven audit tests in the spec, and the counts of N3)
+- [x] T018 [US1] `#sin-conteo` out of `apps/guide/src/client/guide.ts` and its tests
+- [x] T019 [US1] The page `apps/portal/app/[locale]/(admin)/admin/accounts/[workspaceId]/properties/[propertyId]/guide/page.tsx` and `apps/portal/components/admin/staff-guide-view.tsx`; texts under `admin.accounts.guideView`
+- [x] T020 [US1] The sheet's same-tab link in `apps/portal/components/admin/account-house-sheet.tsx`; `?house=` in «Cuentas» (`accounts/page.tsx`, `accounts-page.tsx`, `account-panel.tsx`)
+- [x] T021 [US1] Portal unit tests; e2e in `e2e/specs/admin-account-houses.spec.ts` (from the sheet to the view and back, the switch, no open counted, axe)
 
 ## Phase 4: Docs, screenshots and the PR
 
-- [ ] T022 `docs/qa/manual/60-equipo.md` (the guide view, the support fixes), `docs/qa/README.md`, `docs/architecture/security.md` SEC-27
-- [ ] T023 Screenshots of every changed screen (desktop and 390 px, es and en) compared with the drawings
+- [x] T022 `docs/qa/manual/60-equipo.md` (the guide view, the support fixes), `docs/qa/README.md`, `docs/architecture/security.md` SEC-27
+- [x] T023 Screenshots of every changed screen (desktop and 390 px, es and en) compared with the drawings
 - [ ] T024 Prettier, typecheck, lint, knip; the PR; CI green; the auditor's APPROVED on the exact sha; the coordinator's go-ahead
