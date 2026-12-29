@@ -482,8 +482,6 @@ export interface AccountHouseSheet {
   missingFacts: number;
   calendars: { channel: string; label: string | null }[];
   upcomingStays: number;
-  /** The public house link, only while the guide is published and the link exists. */
-  guideUrl: string | null;
 }
 
 /** A month's charge as staff see it (spec 034b FR-023). */

@@ -1,13 +1,14 @@
 import { Injectable } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, type SQL } from "drizzle-orm";
 import {
   houseView,
   type GuestGuide,
   type GuidePreview,
   type PreviewQuery,
+  type StaffGuideView,
 } from "@guidesk/contracts";
-import { guide, mediaObject, property } from "@guidesk/db";
-import { addDays, todayIn } from "@guidesk/domain";
+import { guide, mediaObject, property, workspace } from "@guidesk/db";
+import { addDays, todayIn, type GuideLanguage } from "@guidesk/domain";
 import { BenefitsReadService } from "../benefits/benefits-read.service.js";
 import { qrData } from "../benefits/qr.js";
 import { ApiProblem } from "../common/problem.js";
@@ -67,10 +68,8 @@ export class GuidePreviewService {
       share: { codeRequired: target.requireConfirmationCode },
     });
     const view = query.view ?? "property";
-    if (support) {
-      guestGuide.wifi = { ...guestGuide.wifi, password: null };
-      guestGuide.checkIn = { ...guestGuide.checkIn, note: null };
-    }
+    // Spec 040 FR-H05: the house link alone and an ended stay see the house only.
+    const shown = view === "stay" ? guestGuide : houseView(guestGuide);
     return {
       source: content.source,
       version: content.versionNumber,
@@ -78,23 +77,83 @@ export class GuidePreviewService {
       languages: content.languages,
       language: content.language,
       view,
-      // Spec 040 FR-H05: the house link alone and an ended stay see the house only.
-      guide: view === "stay" ? guestGuide : houseView(guestGuide),
+      guide: support ? withoutHiddenValues(shown) : shown,
     };
   }
 
-  /** The house as the guest page needs it, read after the member's read above passed. */
+  /**
+   * Spec 047 FR-A02 to FR-A06: a house's published guide for staff in Admin. Staff aren't members,
+   * so it reads as the guest route does: the house first, checked on both ids (active, in an active
+   * account, with a published guide), then the published version in the guest context, every query
+   * scoped by both ids. The stay view, with the sample Benefits code, the preview's placeholder link
+   * id and no share row, and without the hidden values. It records nothing: no open, session, reveal
+   * or reply; the caller writes the admin record.
+   */
+  async staffView(
+    workspaceId: string,
+    propertyId: string,
+    lang: GuideLanguage | undefined,
+  ): Promise<StaffGuideView> {
+    const target = await this.target(workspaceId, propertyId, true);
+    if (!target.publishedAt) throw new ApiProblem(404, "not_found");
+    const publishedAt = target.publishedAt;
+    return this.context.run(async () => {
+      const content = await this.publish.content(workspaceId, propertyId, {
+        source: "published",
+        ...(lang ? { lang } : {}),
+      });
+      const db = this.context.db;
+      const guestGuide = await buildGuestGuide(db, target, content, {
+        media: (media) => toGuestMedia(media, (variant) => media.urls[variant] ?? null),
+        cover: await this.cover(target),
+        extrasVisible: (await this.extras.visible(db, target)).length > 0,
+        benefits: (await this.benefits.showsCard(workspaceId, propertyId))
+          ? sampleBenefits(target.timeZone)
+          : null,
+        share: null,
+      });
+      return {
+        source: "published",
+        version: content.versionNumber ?? 0,
+        guidePublished: true,
+        languages: content.languages,
+        language: content.language,
+        view: "stay",
+        guide: withoutHiddenValues(guestGuide),
+        accountName: target.accountName,
+        propertyName: target.propertyName,
+        publishedAt: publishedAt.toISOString(),
+      };
+    });
+  }
+
+  /**
+   * The house as the guest page needs it, read after the member's read above passed; for the staff
+   * view (`published`), only an active house of an active account with a published guide.
+   */
   private async target(
     workspaceId: string,
     propertyId: string,
+    published = false,
   ): Promise<
     GuestPageTarget & {
       coverMediaId: string | null;
       coverAlt: string | null;
       propertyName: string;
       requireConfirmationCode: boolean;
+      accountName: string;
+      publishedAt: Date | null;
     }
   > {
+    const scope: SQL[] = [eq(property.id, propertyId), eq(property.workspaceId, workspaceId)];
+    if (published) {
+      scope.push(
+        eq(property.status, "active"),
+        eq(workspace.status, "active"),
+        eq(guide.status, "published"),
+        isNotNull(guide.publishedVersionId),
+      );
+    }
     const [row] = await this.context.db
       .select({
         guideId: guide.id,
@@ -107,10 +166,13 @@ export class GuidePreviewService {
         coverMediaId: property.coverMediaId,
         coverAlt: property.coverAlt,
         requireConfirmationCode: guide.requireConfirmationCode,
+        accountName: workspace.name,
+        publishedAt: guide.publishedAt,
       })
       .from(property)
       .innerJoin(guide, eq(guide.propertyId, property.id))
-      .where(and(eq(property.id, propertyId), eq(property.workspaceId, workspaceId)))
+      .innerJoin(workspace, eq(workspace.id, property.workspaceId))
+      .where(and(...scope))
       .limit(1);
     if (!row) throw new ApiProblem(404, "not_found");
     return {
@@ -153,6 +215,20 @@ export class GuidePreviewService {
       alt: target.coverAlt ?? target.propertyName,
     };
   }
+}
+
+/**
+ * What Guidesk staff never see in a guide (spec 046 FR-C15 and B2; spec 047 FR-A04): the Wi-Fi
+ * password, also when the host shares it with guests, and the check-in note. Locked codes never
+ * reach the guest page as values. One helper for support's preview and the staff view, so a value
+ * hidden later is hidden in both.
+ */
+function withoutHiddenValues(guestGuide: GuestGuide): GuestGuide {
+  return {
+    ...guestGuide,
+    wifi: { ...guestGuide.wifi, password: null },
+    checkIn: { ...guestGuide.checkIn, note: null },
+  };
 }
 
 /** The Benefits card's sample (spec 032c R2): valid for three days from the house's today. */

@@ -39,7 +39,7 @@ export const AREA_NAMESPACES: Record<Area, readonly string[]> = {
     "team",
     "workspace",
   ],
-  admin: ["address", "admin", "common", "errors", "map", "security"],
+  admin: ["address", "admin", "common", "errors", "guide.preview", "map", "security"],
   provider: ["common", "provider"],
   providerAuth: ["auth", "errors", "provider.signIn"],
   auth: ["auth", "errors", "invite", "provider.signIn"],

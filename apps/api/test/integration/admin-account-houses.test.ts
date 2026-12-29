@@ -158,13 +158,12 @@ describe("Admin «Cuentas»: the team and the houses (spec 046 parts A and B)", 
       ],
       upcomingStays: 2,
     });
-    expect(sheet.guideUrl).toMatch(/\/g\/abcdefghijklmnopqrstuvwxyz$/);
+    // Spec 047 FR-A01: the sheet no longer carries the house link; «Ver la guía» opens Admin's view.
     expect(Object.keys(sheet).sort()).toEqual(
       [
         "calendars",
         "country",
         "guide",
-        "guideUrl",
         "id",
         "languages",
         "lastPublishedAt",
@@ -178,13 +177,14 @@ describe("Admin «Cuentas»: the team and the houses (spec 046 parts A and B)", 
     );
     expect(response.body).not.toContain(GUEST);
     expect(response.body).not.toContain("a1b2.ics");
+    expect(response.body).not.toContain("abcdefghijklmnopqrstuvwxyz");
   });
 
-  it("gives a draft guide no link, and another account's house 404", async () => {
+  it("gives a draft guide no languages, and another account's house 404", async () => {
     const draft = (
       await adminCall(ctx, staff, "GET", `/accounts/${team.workspaceId}/properties/${draftHouseId}`)
     ).json<AccountHouseSheet>();
-    expect(draft.guideUrl).toBeNull();
+    expect(draft.guide).toBe("unpublished");
     expect(draft.languages).toEqual([]);
     const other = await seedTeam(ctx, db, `${tag}-otra`);
     const foreign = await adminCall(

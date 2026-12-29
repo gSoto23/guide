@@ -8030,6 +8030,64 @@ p.offer-pays.muted {
   font-size: 0.875rem;
 }
 
+/* Spec 047 part A (drawing ver-la-guia.png): «Ver la guía» in Admin. The back link, the title and
+   the published line; then the language, the card and «Editar casa», with the guest page last on a
+   phone and beside them from 1024 px, in the host preview's phone frame. */
+.staff-guide {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.staff-guide-head h1 {
+  margin: 0;
+}
+
+.staff-guide-head p {
+  margin: var(--space-1) 0 0;
+}
+
+.staff-guide-layout {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.staff-guide-controls {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.staff-guide-label {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+
+.staff-guide-card h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.staff-guide-card ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.staff-guide-controls .actions {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .staff-guide-layout {
+    --phone: calc(390px + 16px);
+
+    grid-template-columns: minmax(18rem, 1fr) minmax(0, var(--phone));
+    gap: var(--space-6);
+    align-items: start;
+  }
+}
+
 /* Spec 046 drawings 1 and 3: «Agregar casa» beside «Casas», and the entry dialog's two full-width
    buttons, «Entrar con mi passkey» over «Cancelar». */
 .account-add-house {

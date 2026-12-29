@@ -1,17 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { chevronLeft, close, Icon } from "@guidesk/ui";
 import type { AccountHouseGuide, AccountHouseSheet } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
+import { staffGuideHref } from "@/lib/admin/guide-view";
 import { useAdminAccessCheck } from "./admin-actions";
-
-/**
- * The fragment «Ver la guía» adds so the guide doesn't count staff's visit as a guest's open
- * (spec 046 FR-B04). The guide script reads it.
- */
-export const NO_COUNT_FRAGMENT = "#sin-conteo";
 
 /** «Español e inglés»: the languages' names in the portal's language, joined with «y». */
 export function languageList(locale: string, languages: readonly string[]): string | null {
@@ -51,8 +47,8 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * One house, read-only, inside the account panel (spec 046 FR-B02 to FR-B05; drawing 2): counts and
- * channel names only. «Ver la guía» opens the public house link in a new tab, without counting an
- * open. `actions` holds what the parent adds above it (part C's «Editar casa»).
+ * channel names only. «Ver la guía» opens the published guide in Admin, in the same tab (spec 047
+ * part A). `actions` holds what the parent adds above it (part C's «Editar casa»).
  */
 export function AccountHouseSheetView({
   workspaceId,
@@ -170,17 +166,14 @@ export function AccountHouseSheetView({
             </Row>
           </dl>
           {actions}
-          {sheet.guideUrl ? (
+          {sheet.guide === "published" ? (
             <>
-              <a
+              <Link
                 className={`button ${actions ? "button-secondary" : "button-primary"} house-sheet-guide`}
-                href={`${sheet.guideUrl}${NO_COUNT_FRAGMENT}`}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={staffGuideHref(locale, workspaceId, propertyId)}
               >
-                {t("openGuide")} <span aria-hidden="true">↗</span>
-                <span className="visually-hidden">{t("openGuideNew")}</span>
-              </a>
+                {t("openGuide")}
+              </Link>
               <p className="muted house-sheet-note">{t("guideNote")}</p>
             </>
           ) : null}

@@ -141,6 +141,12 @@ describe("the map in the guide preview (spec 032c R3, ADR-0011)", () => {
     ["/es/properties/p1/guide/preview/extra", false],
     ["/es/properties/p1/details", false],
     ["/es/guest-ui.css", false],
+    // Spec 047 FR-A06: the Admin guide view shows the same guest page.
+    ["/es/admin/accounts/w1/properties/p1/guide", true],
+    ["/en/admin/accounts/w1/properties/p1/guide/", true],
+    ["/es/admin/accounts/w1/properties/p1", false],
+    ["/es/admin/accounts/w1/properties/p1/guide/extra", false],
+    ["/es/admin/accounts", false],
   ])("treats %s as the preview route: %s", (path, expected) => {
     expect(isMapFramePath(path)).toBe(expected);
   });

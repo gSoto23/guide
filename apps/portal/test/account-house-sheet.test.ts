@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  languageList,
-  NO_COUNT_FRAGMENT,
-  placeLine,
-} from "../components/admin/account-house-sheet";
+import { languageList, placeLine } from "../components/admin/account-house-sheet";
 
 /** Spec 046 FR-B03: the house sheet's lines, as drawing 2 writes them. */
 describe("the house sheet's lines (spec 046)", () => {
@@ -20,9 +16,5 @@ describe("the house sheet's lines (spec 046)", () => {
     expect(placeLine("es", null, "CR")).toBe("Costa Rica");
     expect(placeLine("es", "Sámara", null)).toBe("Sámara");
     expect(placeLine("es", null, null)).toBeNull();
-  });
-
-  it("opens the guide with the fragment the guide script skips", () => {
-    expect(NO_COUNT_FRAGMENT).toBe("#sin-conteo");
   });
 });

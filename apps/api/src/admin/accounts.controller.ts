@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, Put, Query, Req } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+} from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import {
   accountsQuerySchema,
@@ -6,6 +17,7 @@ import {
   billingStartSchema,
   chargeActionSchema,
   planChangeSchema,
+  staffGuideQuerySchema,
   topUpCorrectionSchema,
   topUpSchema,
   type AccountDetail,
@@ -16,6 +28,8 @@ import {
   type BillingStart,
   type BillingStartBody,
   type PlanChangeBody,
+  type StaffGuideQuery,
+  type StaffGuideView,
 } from "@guidesk/contracts";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
 import { AccountsService } from "./accounts.service.js";
@@ -60,6 +74,22 @@ export class AccountsController {
     @IdParam("propertyId") propertyId: string,
   ): Promise<AccountHouseSheet> {
     return this.accounts.house(workspaceId, propertyId);
+  }
+
+  /**
+   * Spec 047 FR-A02 to FR-A07: one house's published guide, read-only, as guests with a stay link
+   * read it but without the hidden values. No reason or passkey confirmation: the content is what
+   * every guest gets. Each read writes a `guide.viewed` record.
+   */
+  @Get("accounts/:workspaceId/properties/:propertyId/guide")
+  @Header("Cache-Control", "no-store")
+  guide(
+    @Req() request: FastifyRequest,
+    @IdParam("workspaceId") workspaceId: string,
+    @IdParam("propertyId") propertyId: string,
+    @Query(new ZodValidationPipe(staffGuideQuerySchema)) query: StaffGuideQuery,
+  ): Promise<StaffGuideView> {
+    return this.accounts.guide(staffCaller(request), workspaceId, propertyId, query.lang);
   }
 
   @Put("accounts/:workspaceId/plan")
