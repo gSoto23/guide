@@ -26,6 +26,7 @@ import {
   refreshSharedBlockFlag,
 } from "@guidesk/db";
 import {
+  can,
   JOB_QUEUES,
   MAX_SHARED_BLOCKS,
   TRANSLATE_DEBOUNCE_SECONDS,
@@ -655,7 +656,7 @@ export class SharedBlocksService {
       ...this.summaryOf(row, counts),
       items: await Promise.all(items.map((item) => this.views.itemView({ texts, media }, item))),
       languages: [...BLOCK_LANGUAGES],
-      canEdit: caller.role === "owner" || caller.role === "admin",
+      canEdit: can(caller.role, "properties.manage"),
     };
   }
 }

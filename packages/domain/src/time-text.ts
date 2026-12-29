@@ -23,6 +23,21 @@ export function yearShown(date: string, year?: string): { year?: "numeric" } {
 }
 
 /**
+ * This year in the house's time zone, for dates the server draws (follow-up after #157): from
+ * 18:00 on 31 December in Costa Rica, UTC is already in the next year. Costa Rica when the house
+ * has no zone or the zone is unknown, as the Benefits network and the houses' default.
+ */
+export function yearIn(timeZone: string | null | undefined, now: Date = new Date()): string {
+  const year = (zone: string) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric" }).format(now);
+  try {
+    return year(timeZone || "America/Costa_Rica");
+  } catch {
+    return year("America/Costa_Rica");
+  }
+}
+
+/**
  * One of a stay's days for the guest (spec 040, item 17): «15 dic» in the Check-in row and
  * «Martes 15 de diciembre» in its sheet, with the year when it isn't `year` (spec 045). The date
  * is a calendar day in the house, so it is formatted in UTC and never moves with the phone's time

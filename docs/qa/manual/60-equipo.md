@@ -321,7 +321,7 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
 
 ### Cuentas
 - URL: `/es/admin/accounts`
-- Para qué sirve: ver las cuentas de anfitriones, el plan de cada casa, sus respuestas de IA y su tarjeta.
+- Para qué sirve: ver las cuentas de anfitriones, su equipo, sus casas con el plan de cada una, sus respuestas de IA y su tarjeta.
 - Cómo se llega: «Cuentas» (teléfono: «Más» → «Cuentas»).
 - Cómo funciona:
   - Arriba dice «N cuentas de anfitriones · M casas».
@@ -329,19 +329,25 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - Cada fila muestra las casas y sus planes, y las respuestas del mes con una barra. La barra se pone naranja desde 80 %.
   - Toca una cuenta: su panel se abre al lado y la fila queda marcada.
   - El panel muestra lo que paga «al mes» y las respuestas del mes.
-  - «Planes y precios»: un selector de plan por casa. Al cambiar algo salen «Nota (por qué)» y «Guardar planes» (pide passkey).
+  - «Casas»: cada casa con su foto, su nombre, «zona · Guía publicada» (o «Sin publicar», o «Sin guía») y su selector de plan. Al cambiar un plan salen «Nota (por qué)» y «Guardar planes» (pide passkey).
+  - Toca el nombre de una casa: su ficha reemplaza el panel. Muestra la foto, el estado de la guía, «Lugar», «Plan», «Idiomas de la guía», «Última publicación», «Falta por completar», «Calendarios conectados» (solo el nombre del canal) y «Reservas próximas» (solo cuántas). «‹ nombre de la cuenta» vuelve al panel.
+  - «Ver la guía ↗» (solo con la guía publicada y su enlace creado) abre la guía pública de la casa en otra pestaña, como la ve alguien sin reserva. Esa visita no cuenta como apertura en la Analítica del anfitrión.
+  - «Equipo»: cada persona con su correo y su rol (Dueño, Administrador, Invitado), y abajo las invitaciones que no han vencido, con «Invitación pendiente».
+  - «Agregar casa», a la derecha de «Casas», y «Editar casa», en la ficha de una casa, abren «Entrar a …»: el soporte de Guidesk dentro de la cuenta (ver «Soporte en la cuenta de un anfitrión»).
   - «Tope y precio propios» → «Cambiar»: tope de respuestas y precios propios de la cuenta.
   - «Tarjeta»: marca y últimos 4 números, y «Ver cobros». Si un mes está sin pagar, los cobros ya salen abiertos, con «Reintentar» y «Condonar» (piden passkey).
   - «Regalar respuestas»: «+100» abre el formulario; también hay +50 y «Otra cantidad». Con nota → «Regalar» (pide passkey).
   - «Cobros y límites», arriba de la página, abre «Empezar a cobrar los planes» y «Ayuda con IA por propiedad (al mes)».
 - Datos que muestra y de dónde vienen:
   - Cuenta, correo y casas → lo escribe el anfitrión
+  - «Equipo» → las personas que el dueño invitó; «Invitación pendiente» → invitaciones sin aceptar
+  - Ficha de una casa → lo escribe el anfitrión; «Reservas próximas» → sus calendarios y reservas; «Falta por completar» → calculado por Guidesk
   - «Respuestas del mes» → actividad de huéspedes
   - Plan de cada casa → lo elige el dueño o staff
   - Precios propios y respuestas regaladas → lo escribe staff
   - Tarjeta → la página de pago; cobros → calculado por Guidesk
   - «Al día», «Llegó al tope», «Tarjeta falló» o «Sin tarjeta» → calculado por Guidesk
-- Solo lectura: el nombre, el correo y las casas.
+- Solo lectura: el nombre, el correo, las casas, el equipo y la ficha de cada casa. La ficha nunca muestra nombres de huéspedes, códigos de acceso, la clave del Wi-Fi ni direcciones de calendarios.
 - Qué probar:
   - Toca «Tarjeta falló» → sale «Cabinas Sol (prueba)». En su panel, los cobros ya están abiertos: «Falló» y «próximo intento el …».
   - Toca «Llegó al tope» → sale «Cabaña al tope (prueba)», con la barra naranja.
@@ -349,9 +355,39 @@ Solo lo abren las cuentas de administrador de Guidesk. Las demás cuentas ven la
   - En una cuenta «(prueba)», pon 3 casas activas en Free → «Una cuenta tiene como máximo 2 casas Free activas.»
   - Guarda planes sin nota → «Escribe una nota de 1 a 200 caracteres.»
   - Regala 100 respuestas con nota → «Recarga de 100 respuestas agregada.» y la ves en «Recargas abiertas».
+  - Abre «Casas de prueba» → en «Equipo» sale el dueño primero, después los administradores e invitados, y al final las invitaciones pendientes.
+  - Toca una casa con la guía publicada → la ficha dice «Guía publicada» y sus filas; «Ver la guía ↗» abre la guía en otra pestaña. Vuelve con «‹ Casas de prueba».
 - Cuidado: prueba en las cuentas que dicen «(prueba)». «Casas de prueba» es la cuenta con la que todos prueban el portal de anfitrión. En staging los cobros son simulados: no se cobra dinero. **No cambies «Empezar a cobrar desde»**: manda un correo a cada dueño con casas de pago y activa los cobros de todas las cuentas. Debe decir «Los planes no se cobran: dura el piloto.» Tampoco cambies «Ayuda con IA por propiedad (al mes)»: afecta a todas las casas de inmediato. «Condonar» no se puede deshacer.
 
 ![Cuentas](../img/staff-cuentas-d.jpg)
+
+### Soporte en la cuenta de un anfitrión
+- URL: las páginas del anfitrión (`/es/properties/<casa>`, `/es/properties/new/blank` y las que se abren desde ahí), con la barra de soporte arriba
+- Para qué sirve: crear casas y editar casas, guías y extras de un cliente para darle el servicio o soporte, sin pedirle permiso antes.
+- Cómo se llega: «Cuentas» → una cuenta → «Agregar casa», o una casa → «Editar casa».
+- Cómo funciona:
+  - «Entrar a …» pide el «Motivo» (de 3 a 200 caracteres) y después la passkey del administrador, cada vez. «Cancelar» no abre nada.
+  - El acceso dura 60 minutos. Arriba de cada página sale «Estás en la cuenta de … como Guidesk · quedan N min» y «Salir».
+  - El menú muestra solo «Propiedades» y «Extras». Cualquier otra página dice «No encontramos lo que buscas.» y la barra sigue arriba.
+  - La casa muestra «Datos y fotos», «Guía», sus códigos y la clave del Wi-Fi como «•••• Oculto» u «Oculta» con «Cambiar». Las pestañas son «Resumen», «Guía», «Vista previa» y «Extras».
+  - En «Datos y fotos» se escribe un código o una clave nueva sin ver la guardada. La nota de check-in sale como «•••• Oculta · Cambiar»: se reemplaza, no se lee. No se borra ningún código.
+  - «Agregar casa» abre el formulario de una casa nueva. Dice el plan en que queda y su precio («Esta casa queda en Free, sin costo.»); el soporte no elige el plan. Si no caben más casas: «Esta cuenta no puede agregar más casas. Cambia su plan en «Cuentas».»
+  - «Salir» cierra el acceso y vuelve a la cuenta en «Cuentas». Al terminar el tiempo sale «Se terminó el tiempo de soporte.» con «Volver a Administración».
+  - Entrar a otra cuenta cierra el acceso anterior: hay uno abierto a la vez.
+- Datos que muestra y de dónde vienen:
+  - Casas, guías y extras → lo escribe el anfitrión (o el soporte)
+  - Si un código, la clave o la nota están guardados → calculado por Guidesk (nunca el valor)
+  - Plan y precio de la casa nueva → el ajuste «casas nuevas» de la cuenta y sus precios
+  - Minutos que quedan → calculado por Guidesk
+- Solo lectura: códigos, clave del Wi-Fi y nota (solo se reemplazan). El soporte no ve ni cambia reservas, huéspedes, conversaciones, direcciones de calendarios, el equipo, la tarjeta, los pagos ni el dueño, y no puede quitar casas ni borrar guías.
+- Qué probar:
+  - En «Casas de prueba», «Editar casa» sin motivo → «Escribe el motivo, de 3 a 200 caracteres.»
+  - Escribe un motivo y confirma con tu passkey → abre la casa con la barra «quedan 60 min».
+  - Abre `/es/calendar` → «No encontramos lo que buscas.», con la barra arriba.
+  - Cambia la clave del Wi-Fi en «Datos y fotos» → «Datos guardados.» y el campo queda vacío. Si la clave no se muestra a los huéspedes, «Mostrar la contraseña desde que el huésped abre su enlace» está desactivado, con «Solo el anfitrión puede activarlo.» debajo. Si ya se mostraba, sigue igual con la clave nueva.
+  - «Salir» → vuelves a la cuenta en «Cuentas».
+  - Con el dueño de esa cuenta, abre «Registro de seguridad» → «Guidesk entró a tu cuenta para darte soporte: «tu motivo»» y «Guidesk salió de tu cuenta e hizo cambios».
+- Cuidado: cada entrada queda en el registro de seguridad del dueño, y si cambias algo, el dueño recibe un correo «Guidesk hizo cambios en tu cuenta» al terminar. Prueba solo en las cuentas que dicen «(prueba)» o en «Casas de prueba», nunca en la cuenta de un anfitrión real. Cada cambio queda en el historial del equipo con el valor anterior y el nuevo (los códigos solo como «cambiado»). Se puede entrar hasta 10 veces por hora.
 
 ### Usuarios
 - URL: `/es/admin/users`

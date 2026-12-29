@@ -226,7 +226,7 @@ export function CalendarFeeds({ propertyId, onStaysChanged }: CalendarFeedsProps
               kind: "info",
               text: t("added", {
                 channel: channelName(created),
-                count: created.upcomingStays.length,
+                count: created.upcomingStayCount,
               }),
             });
             onStaysChanged();

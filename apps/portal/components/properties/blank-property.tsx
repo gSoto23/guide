@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { Plan, PlanSummary, PropertyDetail } from "@guidesk/contracts";
+import type { Plan, PlanSummary, PropertyDetail, PropertyLimits } from "@guidesk/contracts";
 import { factsFieldErrors, problemNumber, problemOf } from "@/lib/properties-api";
 import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
 import { PlanLink } from "../plan/plan-link";
 import { CoreFactsForm, type CoreFactsBody } from "./core-facts-form";
 import { LoadingSkeleton } from "../loading-skeleton";
+import { SupportPlanLine } from "./support-house";
 
 // Only the owner has it, so the page does not carry it up front (Performance Budget).
 const NewHousePlan = dynamic(() => import("../plan/new-house-plan").then((m) => m.NewHousePlan), {
@@ -54,6 +55,10 @@ export function BlankProperty({
   const [summary, setSummary] = useState<PlanSummary | null>(null);
   const [plan, setPlan] = useState<Plan | "">("");
   const ownerApi = workspace?.role === "owner" ? workspace.api : null;
+  // Spec 046 FR-C17: Guidesk support sees the plan the house gets instead of choosing one.
+  const support = workspace?.role === "support";
+  const supportApi = support ? workspace.api : null;
+  const [nextHouse, setNextHouse] = useState<PropertyLimits["nextHouse"]>(undefined);
 
   useEffect(() => {
     if (!ownerApi) return;
@@ -61,6 +66,16 @@ export function BlankProperty({
     ownerApi.get<PlanSummary>("/plan", controller.signal).then(setSummary, () => undefined);
     return () => controller.abort();
   }, [ownerApi]);
+
+  useEffect(() => {
+    if (!supportApi) return;
+    const controller = new AbortController();
+    supportApi.get<PropertyLimits>("/properties/limits", controller.signal).then(
+      (limits) => setNextHouse(limits.nextHouse ?? null),
+      () => undefined,
+    );
+    return () => controller.abort();
+  }, [supportApi]);
 
   if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (!workspace.canManage) return <p className="muted">{t("start.notAllowed")}</p>;
@@ -85,7 +100,9 @@ export function BlankProperty({
       const problem = problemOf(error);
       const fields = factsFieldErrors(problem);
       if (fields) setFieldErrors(fields);
-      else if (problem?.code === "plan_limit_reached") {
+      else if (problem?.code === "plan_limit_reached" && support) {
+        setNextHouse(null);
+      } else if (problem?.code === "plan_limit_reached") {
         setMessage(t("limits.reached", { limit: problemNumber(problem, "limit") ?? 2 }));
         setAtLimit(true);
       } else {
@@ -113,7 +130,9 @@ export function BlankProperty({
         onSubmit={create}
         picker={{ mapsKey, nonce }}
       >
-        {summary ? (
+        {support ? (
+          <SupportPlanLine locale={locale} nextHouse={nextHouse} />
+        ) : summary ? (
           <NewHousePlan locale={locale} summary={summary} value={plan} onChange={setPlan} />
         ) : null}
       </CoreFactsForm>

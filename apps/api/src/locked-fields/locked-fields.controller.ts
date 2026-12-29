@@ -29,7 +29,7 @@ import {
 } from "@guidesk/contracts";
 import { Idempotent } from "../common/idempotency.interceptor.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
-import { callerOf } from "../properties/properties.controller.js";
+import { callerOf, workspaceCallerOf } from "../properties/properties.controller.js";
 import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 import { LockedFieldsService } from "./locked-fields.service.js";
 
@@ -49,13 +49,13 @@ export class LockedFieldsController {
   constructor(private readonly fields: LockedFieldsService) {}
 
   @Get()
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   list(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
   ): Promise<LockedFieldView[]> {
-    return this.fields.list(callerOf(request), workspaceId, propertyId);
+    return this.fields.list(workspaceCallerOf(request), workspaceId, propertyId);
   }
 
   @Get("reveals")
@@ -68,7 +68,7 @@ export class LockedFieldsController {
   }
 
   @Post()
-  @WorkspaceAction(WRITE)
+  @WorkspaceAction({ ...WRITE, support: true })
   @Idempotent()
   create(
     @Req() request: FastifyRequest,
@@ -76,11 +76,11 @@ export class LockedFieldsController {
     @Param("propertyId") propertyId: string,
     @Body(new ZodValidationPipe(createLockedFieldSchema)) body: CreateLockedFieldBody,
   ): Promise<LockedFieldView> {
-    return this.fields.create(callerOf(request), workspaceId, propertyId, body);
+    return this.fields.create(workspaceCallerOf(request), workspaceId, propertyId, body);
   }
 
   @Patch(":fieldId")
-  @WorkspaceAction(WRITE)
+  @WorkspaceAction({ ...WRITE, support: true })
   update(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
@@ -88,7 +88,7 @@ export class LockedFieldsController {
     @Param("fieldId") fieldId: string,
     @Body(new ZodValidationPipe(updateLockedFieldSchema)) body: UpdateLockedFieldBody,
   ): Promise<LockedFieldView> {
-    return this.fields.update(callerOf(request), workspaceId, propertyId, fieldId, body);
+    return this.fields.update(workspaceCallerOf(request), workspaceId, propertyId, fieldId, body);
   }
 
   @Delete(":fieldId")
@@ -149,7 +149,7 @@ export class MoveToLockedFieldController {
 
   @Post(":itemId/move-to-locked-field")
   @HttpCode(200)
-  @WorkspaceAction(WRITE)
+  @WorkspaceAction({ ...WRITE, support: true })
   move(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
@@ -157,6 +157,12 @@ export class MoveToLockedFieldController {
     @Param("itemId") itemId: string,
     @Body(new ZodValidationPipe(moveToLockedFieldSchema)) body: MoveToLockedFieldBody,
   ): Promise<SectionWriteResult> {
-    return this.fields.moveFromItem(callerOf(request), workspaceId, propertyId, itemId, body);
+    return this.fields.moveFromItem(
+      workspaceCallerOf(request),
+      workspaceId,
+      propertyId,
+      itemId,
+      body,
+    );
   }
 }

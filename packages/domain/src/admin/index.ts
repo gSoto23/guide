@@ -53,6 +53,10 @@ export const ADMIN_ACTIONS = [
   "staff.removed",
   // Spec 039 review: «Exportar» on «Compras».
   "purchases.exported",
+  // Spec 046: support access to a host workspace; `support.changed` is written by a trigger.
+  "support.opened",
+  "support.ended",
+  "support.changed",
 ] as const;
 export type AdminActionType = (typeof ADMIN_ACTIONS)[number];
 
@@ -75,6 +79,24 @@ export const ADMIN_TARGET_KINDS = [
   // Spec 039: an administrator's account, and an invitation to be one.
   "user",
   "staff_invitation",
+  // Spec 046: a support access, and the tables a support write changes (the trigger names them,
+  // migration 0075).
+  "support_access",
+  "property",
+  "guide",
+  "guide_section",
+  "guide_item",
+  "guide_item_text",
+  "guide_topic_mark",
+  "guide_version",
+  "shared_block",
+  "guide_shared_link",
+  "media_object",
+  "restricted_value",
+  "calendar_feed",
+  "listing_content",
+  "extra",
+  "property_extras_contact",
 ] as const;
 export type AdminTargetKind = (typeof ADMIN_TARGET_KINDS)[number];
 

@@ -7,7 +7,7 @@ import {
 } from "@guidesk/contracts";
 import { assertUuid } from "../common/ids.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
-import { callerOf } from "../properties/properties.controller.js";
+import { workspaceCallerOf } from "../properties/properties.controller.js";
 import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 import { PropertyExtrasContactService } from "./property-extras-contact.service.js";
 
@@ -17,7 +17,7 @@ export class PropertyExtrasContactController {
   constructor(private readonly contact: PropertyExtrasContactService) {}
 
   @Get()
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   @Header("Cache-Control", "no-store")
   get(
     @Param("workspaceId") workspaceId: string,
@@ -28,7 +28,7 @@ export class PropertyExtrasContactController {
   }
 
   @Put()
-  @WorkspaceAction({ capability: "properties.manage" })
+  @WorkspaceAction({ capability: "properties.manage", support: true })
   @Header("Cache-Control", "no-store")
   put(
     @Req() request: FastifyRequest,
@@ -37,6 +37,6 @@ export class PropertyExtrasContactController {
     @Body(new ZodValidationPipe(propertyExtrasContactPutSchema)) body: PropertyExtrasContactPutBody,
   ): Promise<PropertyExtrasContact> {
     assertUuid(propertyId);
-    return this.contact.put(callerOf(request), workspaceId, propertyId, body);
+    return this.contact.put(workspaceCallerOf(request), workspaceId, propertyId, body);
   }
 }

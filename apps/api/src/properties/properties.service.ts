@@ -59,8 +59,11 @@ import {
   isKnownTimeZone,
   JOB_QUEUES,
   missingFacts,
+  newPropertyPlan,
   normalizeAddressKey,
   orderStartOptions,
+  planPrices,
+  priceCents,
   FREE_PROPERTY_LIMIT,
   setupStatusAfterEdit,
   todayIn,
@@ -68,7 +71,7 @@ import {
   type GuideDraftJob,
   type GuideTranslateJob,
   type PmsOption,
-  type Role,
+  type WorkspaceActor,
 } from "@guidesk/domain";
 import { findCrDistrict } from "@guidesk/domain/cr-divisions";
 import { ApiProblem } from "../common/problem.js";
@@ -115,7 +118,8 @@ const calendarStatusSql = sql<PropertySummary["calendarStatus"]>`(
 
 interface Caller {
   userId: string;
-  role: Role;
+  /** A member, or Guidesk support on the routes open to it (spec 046). */
+  role: WorkspaceActor;
 }
 
 function encodeCursor(row: { createdAt: Date; id: string }): string {
@@ -198,7 +202,8 @@ export class PropertiesService {
     workspaceId: string,
     query: ListPropertiesQuery,
   ): Promise<PropertyList> {
-    if (query.status === "removed" && caller.role === "agent") {
+    // Support sees active houses only, as an agent does (spec 046 route #105).
+    if (query.status === "removed" && (caller.role === "agent" || caller.role === "support")) {
       throw new ApiProblem(403, "forbidden", "Your role does not allow this action.");
     }
     const conditions: SQL[] = [
@@ -277,12 +282,31 @@ export class PropertiesService {
     const counted = await this.handle.db.execute<{ count: number }>(
       sql`SELECT coalesce(sum(count), 0)::int AS count FROM rate_limit_bucket WHERE key = ${extractionLimitKey(workspaceId, new Date())}`,
     );
+    // Spec 046 FR-C17: support sees the plan a new house gets, and its price, before saving.
+    const nextPlan =
+      caller.role === "support" ? newPropertyPlan(inputs.mix.free, inputs.extraPropertyPlan) : null;
     return {
       limit,
       used,
       choosePlan,
       extractionLimit: extractionLimit(derivedBasis(inputs)),
       extractionsUsedToday: Number(counted.rows[0]?.count ?? 0),
+      ...(caller.role === "support"
+        ? {
+            nextHouse: nextPlan
+              ? {
+                  plan: nextPlan,
+                  priceCents: priceCents(
+                    nextPlan,
+                    planPrices({
+                      proCents: inputs.proPriceCents,
+                      businessCents: inputs.businessPriceCents,
+                    }),
+                  ),
+                }
+              : null,
+          }
+        : {}),
     };
   }
 
@@ -311,6 +335,10 @@ export class PropertiesService {
     workspaceId: string,
     body: CreatePropertyBody,
   ): Promise<PropertyDetail> {
+    // Spec 046 FR-C17, S2: support never chooses a plan and never spends AI on listing text.
+    if (caller.role === "support" && (body.plan !== undefined || body.source === "listing_text")) {
+      throw new ApiProblem(403, "forbidden", "Support can't choose a plan or read a listing.");
+    }
     assertKnownTimeZone(body.timeZone);
     const district = districtFacts(body.districtCode ?? null, body);
     const tx = this.requestDb.current();
@@ -318,9 +346,10 @@ export class PropertiesService {
       body.source === "listing_text"
         ? await this.acceptedExtraction(caller, workspaceId, body)
         : null;
-    const plan = body.plan
-      ? await this.limits.withChosenPlan(tx, caller, workspaceId, body.plan)
-      : (await this.limits.withCreationSlot(tx, workspaceId, 1))[0];
+    const plan =
+      body.plan && caller.role !== "support"
+        ? await this.limits.withChosenPlan(tx, { role: caller.role }, workspaceId, body.plan)
+        : (await this.limits.withCreationSlot(tx, workspaceId, 1))[0];
     const facts = factsOf({ ...body, ...district });
     const [row] = await tx
       .insert(property)
@@ -780,10 +809,14 @@ export class PropertiesService {
   private async detail(caller: Caller, row: PropertyRow): Promise<PropertyDetail> {
     const tx = this.requestDb.current();
     const manager = caller.role === "owner" || caller.role === "admin";
-    const [stays] = await tx
-      .select({ count: sql<number>`count(*)::int` })
-      .from(stay)
-      .where(eq(stay.propertyId, row.id));
+    // Support reads no stays (spec 046 FR-C14).
+    const [stays] =
+      caller.role === "support"
+        ? [{ count: 0 }]
+        : await tx
+            .select({ count: sql<number>`count(*)::int` })
+            .from(stay)
+            .where(eq(stay.propertyId, row.id));
     const [status] = await tx
       .select({ value: calendarStatusSql })
       .from(property)

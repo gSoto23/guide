@@ -39,6 +39,7 @@ function me(role: "owner" | "agent" = "owner") {
     requiresMfaIn: [],
     isStaff: false,
     hasProviderAccess: false,
+    support: null,
   };
 }
 

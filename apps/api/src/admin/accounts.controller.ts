@@ -9,6 +9,7 @@ import {
   topUpCorrectionSchema,
   topUpSchema,
   type AccountDetail,
+  type AccountHouseSheet,
   type AccountList,
   type AccountsQuery,
   type AdminSettings,
@@ -50,6 +51,15 @@ export class AccountsController {
   @Get("accounts/:workspaceId")
   detail(@IdParam("workspaceId") workspaceId: string): Promise<AccountDetail> {
     return this.accounts.detail(workspaceId);
+  }
+
+  /** Spec 046 FR-B02: one house, read-only; counts and channel names only. */
+  @Get("accounts/:workspaceId/properties/:propertyId")
+  house(
+    @IdParam("workspaceId") workspaceId: string,
+    @IdParam("propertyId") propertyId: string,
+  ): Promise<AccountHouseSheet> {
+    return this.accounts.house(workspaceId, propertyId);
   }
 
   @Put("accounts/:workspaceId/plan")

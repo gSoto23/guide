@@ -7,6 +7,9 @@ export type ProblemCode =
   | "step_up_required"
   | "mfa_enrollment_required"
   | "not_found"
+  // Spec 046 FR-C33: staff only, a workspace route with no open support access.
+  | "support_access_closed"
+  | "support_value_required"
   | "conflict"
   | "gone"
   | "validation_failed"

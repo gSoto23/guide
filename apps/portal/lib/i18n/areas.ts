@@ -35,6 +35,7 @@ export const AREA_NAMESPACES: Record<Area, readonly string[]> = {
     "settings",
     "share",
     "stayView",
+    "support",
     "team",
     "workspace",
   ],

@@ -2,7 +2,7 @@ import type { SecurityEventView } from "@guidesk/contracts";
 import { formatClockAt } from "./clock";
 
 type Translate = {
-  (key: string): string;
+  (key: string, values?: Record<string, string>): string;
   has: (key: string) => boolean;
 };
 
@@ -26,6 +26,20 @@ const GUEST_EVENTS = new Set(["restricted_value.guest_revealed", "guide.verifica
 export function eventName(t: Translate, type: string): string {
   const key = `events.${type}`;
   return /^[a-z_]+\.[a-z_]+$/.test(type) && t.has(key) ? t(key) : t("otherEvent");
+}
+
+/**
+ * An entry's title: its plain name, with the reason of a Guidesk support entry and whether a support
+ * access changed something (spec 046 FR-C22).
+ */
+export function eventTitle(t: Translate, event: SecurityEventView): string {
+  if (event.type === "support.access_opened" && event.supportReason) {
+    return t("supportOpenedReason", { reason: event.supportReason });
+  }
+  if (event.type === "support.access_ended" && event.metadata.changed === true) {
+    return t("supportEndedChanged");
+  }
+  return eventName(t, event.type);
 }
 
 /** What to say about the outcome: nothing for a success, whose name already tells what happened. */
@@ -82,9 +96,14 @@ export function recentMoment(locale: string, iso: string, now = new Date()): str
   return `${day}, ${time}`;
 }
 
-/** Who did it. Staff are shown as Guidesk, whose names stay hidden. */
+/**
+ * Who did it. Staff are shown as Guidesk, whose names stay hidden, and so is anything done during a
+ * support access (spec 046 FR-C18).
+ */
 export function eventActor(t: Translate, event: SecurityEventView): string {
   if (event.actor) return event.actor.name || event.actor.email;
-  if (GUIDESK_EVENTS.has(event.type)) return t("guidesk");
+  if (GUIDESK_EVENTS.has(event.type) || typeof event.metadata.supportAccessId === "string") {
+    return t("guidesk");
+  }
   return GUEST_EVENTS.has(event.type) ? t("guest") : t("unknownActor");
 }

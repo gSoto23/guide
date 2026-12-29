@@ -28,13 +28,26 @@ function authOf(context: ExecutionContext) {
   return { request, auth: request.auth };
 }
 
+/**
+ * Spec 046 FR-C19: inside a support access, a step-up is met only by the staff member's own
+ * passkey of the last 10 minutes, never an email code; the portal asks with the admin dialog.
+ */
+async function supportStepUp(assurance: AssuranceService, sessionId: string): Promise<true> {
+  const { strongAuthAt, method } = await assurance.get(sessionId);
+  if (method === "passkey" && isStepUpFresh(strongAuthAt)) return true;
+  throw new ApiProblem(403, "step_up_required", "Confirm it's you with your passkey.", {
+    methods: ["passkey"],
+  });
+}
+
 /** Requires re-authentication within the last 10 minutes (FR-011, T057). */
 @Injectable()
 export class StepUpGuard implements CanActivate {
   constructor(private readonly assurance: AssuranceService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const { auth } = authOf(context);
+    const { request, auth } = authOf(context);
+    if (request.workspaceRole === "support") return supportStepUp(this.assurance, auth.session.id);
     const { strongAuthAt } = await this.assurance.get(auth.session.id);
     if (isStepUpFresh(strongAuthAt)) {
       return true;
@@ -70,7 +83,8 @@ class SecondFactorStepUpGuard implements CanActivate {
   constructor(private readonly assurance: AssuranceService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const { auth } = authOf(context);
+    const { request, auth } = authOf(context);
+    if (request.workspaceRole === "support") return supportStepUp(this.assurance, auth.session.id);
     const { strongAuthAt, method } = await this.assurance.get(auth.session.id);
     const factors = await this.assurance.factors(auth.user.id);
     const needSecondFactor = factors.hasPasskey || factors.totpEnabled;
@@ -102,7 +116,8 @@ export class MfaGuard implements CanActivate {
     const workspaceId = (request.params as Record<string, string | undefined>).workspaceId;
     let role: Role | null = null;
     let propertyCount = 0;
-    if (workspaceId) {
+    // Spec 046: support is staff, so the staff rule applies; the workspace guard already admitted it.
+    if (workspaceId && request.workspaceRole !== "support") {
       const [row] = /^[0-9a-f-]{36}$/i.test(workspaceId)
         ? await this.handle.db
             .select({ role: membership.role })

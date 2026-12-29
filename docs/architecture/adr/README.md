@@ -23,6 +23,7 @@ We record significant architecture and product-technical decisions as ADRs, usin
 | [0015](0015-remove-copilot-explore-and-inbox.md) | Remove the copilot, Explore, the inbox, extras payments and PMS integrations | Accepted | 2026-12-08 |
 | [0016](0016-house-link-opens-with-the-airbnb-code.md) | The house link opens a stay's guide with the Airbnb confirmation code | Accepted, amended 2026-12-27 (ADR-0017) | 2026-12-21 |
 | [0017](0017-two-access-windows-on-a-stay-link.md) | Two access windows on one stay link: the guide and Benefits | Accepted | 2026-12-27 |
+| [0018](0018-staff-support-access.md) | Guidesk staff enter a host's account for support, without prior consent | Accepted | 2026-12-28 |
 
 **Statuses:**
 

@@ -439,11 +439,51 @@ export interface AccountTopUp {
   expiresAt: string;
 }
 
+/** Spec 046 FR-B01: «Guía publicada» or «Sin publicar» (a draft or an unpublished guide). */
+export type AccountHouseGuide = "published" | "unpublished";
+
 export interface AccountHouse {
   id: string;
   name: string;
   plan: (typeof PLAN_VALUES)[number];
   status: "active" | "removed";
+  /** Spec 046 FR-B01: the cover's small signed URL (15 minutes), when one is set and ready. */
+  photoUrl: string | null;
+  /** «distrito, cantón» or the city, as the host's list; null when neither is known. */
+  zone: string | null;
+  guide: AccountHouseGuide | null;
+}
+
+/** Spec 046 FR-A01: a member or a pending invitation. Emails and roles only. */
+export interface AccountTeamMember {
+  email: string;
+  role: "owner" | "admin" | "agent";
+  /** An invitation not accepted yet («Invitación pendiente»). */
+  pending: boolean;
+}
+
+/**
+ * Spec 046 FR-B02: one house as staff see it, read-only. Counts and channel names; never a guest's
+ * name, an access code, the Wi-Fi password, a stay link or a calendar address.
+ */
+export interface AccountHouseSheet {
+  id: string;
+  name: string;
+  plan: (typeof PLAN_VALUES)[number];
+  photoUrl: string | null;
+  /** «distrito, cantón» or the city; the portal adds the country's name («San José, Costa Rica»). */
+  zone: string | null;
+  /** ISO 3166 code, as the house stores it. */
+  country: string | null;
+  guide: AccountHouseGuide | null;
+  /** The published guide's languages; empty before the first publication. */
+  languages: string[];
+  lastPublishedAt: string | null;
+  missingFacts: number;
+  calendars: { channel: string; label: string | null }[];
+  upcomingStays: number;
+  /** The public house link, only while the guide is published and the link exists. */
+  guideUrl: string | null;
 }
 
 /** A month's charge as staff see it (spec 034b FR-023). */
@@ -481,8 +521,17 @@ export interface AccountDetail extends AccountListItem {
   billing: { card: { brand: string; last4: string } | null; charges: AccountCharge[] };
   /** When staff last changed plans or their settings; the save sends it back. */
   changedAt: string | null;
+  /** Spec 046 FR-A01: owner first, then administrators, invitados and pending invitations. */
+  team: AccountTeamMember[];
 }
 
 export interface AdminSettings {
   aiHelpMonthlyCap: number;
 }
+
+/**
+ * Spec 046 FR-C02: «Entrar» on an account. The reason is plain text, 3 to 200 characters; it goes to
+ * the admin log, the owner's security log and the owner's email, rendered escaped.
+ */
+export const supportEntrySchema = z.object({ reason: z.string().trim().min(3).max(200) }).strict();
+export type SupportEntryBody = z.infer<typeof supportEntrySchema>;

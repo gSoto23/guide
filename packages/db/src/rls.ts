@@ -11,6 +11,12 @@ export interface RlsContext {
   workspaceId?: string | undefined;
   /** Set on provider routes (spec 029): the business whose access the caller uses. */
   businessId?: string | undefined;
+  /**
+   * Spec 046 FR-C12: the workspace guard admitted the caller as Guidesk support. The database still
+   * decides: the setting comes from `app_support_access_id()`, only when the caller has no
+   * membership role there.
+   */
+  support?: boolean | undefined;
 }
 
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -34,6 +40,14 @@ export async function currentBusinessAccess(
   return row.role === "owner" || row.role === "cashier"
     ? { businessId: row.business_id, accessId: row.access_id, role: row.role }
     : null;
+}
+
+/** The support access the request runs in (spec 046), as computed inside withRlsContext. */
+export async function currentSupportAccessId(tx: Transaction): Promise<string | null> {
+  const result = await tx.execute<{ id: string | null }>(
+    sql`SELECT CASE WHEN app_is_support() THEN app_current_support_access_id()::text END AS id`,
+  );
+  return result.rows[0]?.id ?? null;
 }
 
 /** Workspace role of the current user, as computed inside withRlsContext. */
@@ -78,6 +92,13 @@ export async function withRlsContext<T>(
       await tx.execute(
         sql`SELECT set_config('app.workspace_role', COALESCE(app_membership_role(${context.workspaceId}::uuid, ${context.userId}), ''), true)`,
       );
+      if (context.support) {
+        // Never a role (FR-C12): support gets its own policies, and app_is_support() reads the
+        // access row again on every check.
+        await tx.execute(
+          sql`SELECT set_config('app.support_access_id', CASE WHEN app_current_workspace_role() IS NULL THEN COALESCE(app_support_access_id(${context.workspaceId}::uuid, ${context.userId})::text, '') ELSE '' END, true)`,
+        );
+      }
     }
     if (context.businessId !== undefined) {
       // The access comes from the caller's verified email matching a not-removed access row, so

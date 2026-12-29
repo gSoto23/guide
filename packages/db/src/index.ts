@@ -17,6 +17,7 @@ export * from "./billing/reply-packs.js";
 export * from "./billing/simulated-store.js";
 export * from "./billing/start.js";
 export * from "./admin/accounts.js";
+export * from "./admin/support-access.js";
 export * from "./listing-content.js";
 export * from "./guide-factory.js";
 export * from "./guide-limits.js";

@@ -7876,6 +7876,176 @@ p.offer-pays.muted {
   border: 0;
 }
 
+/* Spec 046 drawing 1: «Casas» and «Equipo» titles, a house row (photo, name ›, zone · guide, plan)
+   and a team row (initial, email, role). */
+.account-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.account-section-head h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.account-house-photo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+.account-house-photo-empty {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.account-house-text,
+.account-team-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.account-house-text .muted,
+.account-team-text .muted {
+  font-size: 0.875rem;
+}
+
+.account-house-name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  font-weight: 600;
+  text-align: left;
+}
+
+.account-house-name > span {
+  overflow-wrap: anywhere;
+}
+
+.account-team-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* As drawn: a rule between rows, none under the section's title. */
+.account-houses > .account-line:first-of-type,
+.account-team-list > .account-line:first-child {
+  border-top: 0;
+}
+
+.account-team-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-bg);
+  color: var(--color-primary-strong);
+  font-weight: 700;
+}
+
+.account-team-email {
+  overflow-wrap: anywhere;
+}
+
+/* Spec 046 drawing 2: one house, read-only, in place of the account's view. */
+.house-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.house-sheet-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  font-weight: 600;
+}
+
+.house-sheet-photo {
+  display: block;
+  width: 100%;
+  height: 150px;
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+}
+
+.house-sheet-photo-empty {
+  background: var(--color-bg);
+}
+
+.house-sheet-badge {
+  margin: 0;
+}
+
+.house-sheet-rows {
+  margin: 0;
+}
+
+.house-sheet-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.house-sheet-row dt {
+  color: var(--color-text-muted);
+}
+
+.house-sheet-row dd {
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.house-sheet-guide {
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+}
+
+.house-sheet-note {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+/* Spec 046 drawings 1 and 3: «Agregar casa» beside «Casas», and the entry dialog's two full-width
+   buttons, «Entrar con mi passkey» over «Cancelar». */
+.account-add-house {
+  font-weight: 600;
+  min-height: 44px;
+}
+
+.support-entry .actions {
+  flex-direction: column;
+}
+
+.support-entry .actions .button {
+  justify-content: center;
+  width: 100%;
+}
+
 .account-custom,
 .account-save {
   display: grid;
@@ -13515,6 +13685,47 @@ a.stat-tile-body:hover {
 
 .app-shell[data-workspace="none"] .bottom-bar > .nav-own {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Spec 046 drawing 4: in a support access the menu keeps «Propiedades» and «Extras» (Q1). */
+.app-shell[data-support] li[data-destination]:not([data-support-open]) {
+  display: none;
+}
+
+.app-shell[data-support] .bottom-bar > .nav-full {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* The banner across the top of every page during a support access, then «Se terminó el tiempo». */
+.support-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: #fff0c2;
+  color: #5a4200;
+  font-weight: 500;
+}
+
+.support-banner p {
+  margin: 0;
+}
+
+.support-exit {
+  min-height: 44px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.support-ended {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  padding-block: var(--space-6);
 }
 
 /* The page that needs a workspace, in its place. */

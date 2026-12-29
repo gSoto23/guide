@@ -14,6 +14,11 @@ export interface Problem {
   [extra: string]: unknown;
 }
 
+/** The API's 404 code for a staff member whose support access is no longer open (spec 046). */
+const SUPPORT_CLOSED_CODE = "support_access_closed";
+/** Sent on `window` when any request gets that answer. */
+export const SUPPORT_CLOSED_EVENT = "guidesk:support-closed";
+
 export class ApiError extends Error {
   constructor(readonly problem: Problem) {
     super(problem.detail ?? problem.code);
@@ -55,7 +60,12 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     throw new ApiError({ status: 0, code: "network" });
   }
   if (!response.ok) {
-    throw new ApiError(await parseProblem(response));
+    const problem = await parseProblem(response);
+    // Spec 046 FR-C33: a staff member's support access ended; the support gate shows «time over».
+    if (problem.code === SUPPORT_CLOSED_CODE && typeof window !== "undefined") {
+      window.dispatchEvent(new Event(SUPPORT_CLOSED_EVENT));
+    }
+    throw new ApiError(problem);
   }
   // 204, and a 202 that only says "accepted" (extraction submit), have no body.
   const text = await response.text();

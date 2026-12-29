@@ -11,7 +11,7 @@ import {
   type UpdateListingContentBody,
 } from "@guidesk/contracts";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
-import { callerOf } from "../properties/properties.controller.js";
+import { callerOf, workspaceCallerOf } from "../properties/properties.controller.js";
 import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 import { ListingContentService } from "./listing-content.service.js";
 
@@ -23,13 +23,13 @@ export class ListingContentController {
   constructor(private readonly content: ListingContentService) {}
 
   @Get()
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   list(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
   ): Promise<ListingContentList> {
-    return this.content.list(callerOf(request), workspaceId, propertyId);
+    return this.content.list(workspaceCallerOf(request), workspaceId, propertyId);
   }
 
   /** Spec 032b R5: «Leer el anuncio» from the builder. */
@@ -46,7 +46,7 @@ export class ListingContentController {
   }
 
   @Put(":kind")
-  @WorkspaceAction({ capability: "properties.manage" })
+  @WorkspaceAction({ capability: "properties.manage", support: true })
   edit(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
@@ -54,18 +54,18 @@ export class ListingContentController {
     @Param("kind", kindPipe) kind: ListingContentKind,
     @Body(new ZodValidationPipe(updateListingContentSchema)) body: UpdateListingContentBody,
   ): Promise<ListingContentItem> {
-    return this.content.edit(callerOf(request), workspaceId, propertyId, kind, body);
+    return this.content.edit(workspaceCallerOf(request), workspaceId, propertyId, kind, body);
   }
 
   @Post(":kind/approve")
   @HttpCode(200)
-  @WorkspaceAction({ capability: "properties.manage" })
+  @WorkspaceAction({ capability: "properties.manage", support: true })
   approve(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
     @Param("kind", kindPipe) kind: ListingContentKind,
   ): Promise<ListingContentItem> {
-    return this.content.approve(callerOf(request), workspaceId, propertyId, kind);
+    return this.content.approve(workspaceCallerOf(request), workspaceId, propertyId, kind);
   }
 }

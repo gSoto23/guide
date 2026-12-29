@@ -78,7 +78,11 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
             {DESTINATIONS.map((destination) =>
               gated(
                 destination,
-                <li key={destination.id}>
+                <li
+                  key={destination.id}
+                  data-destination={destination.id}
+                  data-support-open={destination.supportOpen ? "" : undefined}
+                >
                   <NavLink id={destination.id} href={href(destination.path)} className="side-item">
                     {icons[destination.id]}
                     <span>{t(`nav.${destination.id}`)}</span>
@@ -100,7 +104,11 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
         <OwnPages locale={locale} icons={icons} itemClass="bottom-item" labels={own} />
         <ul className="nav-full">
           {bar.map((destination) => (
-            <li key={destination.id}>
+            <li
+              key={destination.id}
+              data-destination={destination.id}
+              data-support-open={destination.supportOpen ? "" : undefined}
+            >
               <NavLink id={destination.id} href={href(destination.path)} className="bottom-item">
                 {icons[destination.id]}
                 <span>{t(`nav.${destination.id}`)}</span>
@@ -119,7 +127,11 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
             {more.map((destination) =>
               gated(
                 destination,
-                <li key={destination.id}>
+                <li
+                  key={destination.id}
+                  data-destination={destination.id}
+                  data-support-open={destination.supportOpen ? "" : undefined}
+                >
                   <NavLink id={destination.id} href={href(destination.path)} className="more-item">
                     {icons[destination.id]}
                     <span>{t(`nav.${destination.id}`)}</span>

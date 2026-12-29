@@ -44,6 +44,8 @@ export class GuidePreviewService {
     workspaceId: string,
     propertyId: string,
     query: Omit<PreviewQuery, "view"> & { view?: PreviewQuery["view"] },
+    /** Guidesk support sees no Wi-Fi password and no check-in note (spec 046 FR-C15, B2). */
+    support = false,
   ): Promise<GuidePreview> {
     // The member's read: `404` for removed houses, other workspaces and missing versions.
     const content = await this.publish.content(workspaceId, propertyId, query);
@@ -65,6 +67,10 @@ export class GuidePreviewService {
       share: { codeRequired: target.requireConfirmationCode },
     });
     const view = query.view ?? "property";
+    if (support) {
+      guestGuide.wifi = { ...guestGuide.wifi, password: null };
+      guestGuide.checkIn = { ...guestGuide.checkIn, note: null };
+    }
     return {
       source: content.source,
       version: content.versionNumber,

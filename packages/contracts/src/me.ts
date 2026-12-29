@@ -11,6 +11,17 @@ export const membershipSummarySchema = z.object({
   status: z.enum(["active", "pending_deletion"]),
 });
 
+/**
+ * Spec 046 FR-C05: a Guidesk administrator's open support access. While it is set, the host
+ * portal shows that workspace in support mode.
+ */
+export const supportAccessViewSchema = z.object({
+  workspaceId: z.uuid(),
+  workspaceName: z.string(),
+  expiresAt: z.iso.datetime(),
+});
+export type SupportAccessView = z.infer<typeof supportAccessViewSchema>;
+
 export const meResponseSchema = z.object({
   user: z.object({
     id: z.string(),
@@ -27,6 +38,8 @@ export const meResponseSchema = z.object({
   isStaff: z.boolean(),
   /** Spec 029: a business access somewhere, so «Mi cuenta» links to the provider panel. */
   hasProviderAccess: z.boolean(),
+  /** Spec 046: staff only, the open support access, or null. */
+  support: supportAccessViewSchema.nullable(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 

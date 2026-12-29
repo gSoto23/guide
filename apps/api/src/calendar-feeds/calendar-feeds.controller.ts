@@ -11,7 +11,7 @@ import {
 } from "@guidesk/contracts";
 import { Idempotent } from "../common/idempotency.interceptor.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
-import { callerOf } from "../properties/properties.controller.js";
+import { callerOf, workspaceCallerOf } from "../properties/properties.controller.js";
 import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 import { CalendarFeedsService } from "./calendar-feeds.service.js";
 
@@ -24,48 +24,48 @@ export class CalendarFeedsController {
   constructor(private readonly feeds: CalendarFeedsService) {}
 
   @Get("properties/:propertyId/calendar-feeds")
-  @WorkspaceAction(FEED_ACCESS)
+  @WorkspaceAction({ ...FEED_ACCESS, support: true })
   list(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
   ): Promise<CalendarFeedList> {
-    return this.feeds.list(callerOf(request), workspaceId, propertyId);
+    return this.feeds.list(workspaceCallerOf(request), workspaceId, propertyId);
   }
 
   @Post("properties/:propertyId/calendar-feeds")
   @HttpCode(201)
   @Idempotent()
-  @WorkspaceAction(FEED_ACCESS)
+  @WorkspaceAction({ ...FEED_ACCESS, support: true })
   create(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
     @Body(new ZodValidationPipe(createCalendarFeedSchema)) body: CreateCalendarFeedBody,
   ): Promise<CreatedCalendarFeed> {
-    return this.feeds.create(callerOf(request), workspaceId, propertyId, body);
+    return this.feeds.create(workspaceCallerOf(request), workspaceId, propertyId, body);
   }
 
   @Post("properties/:propertyId/calendar-feeds/refresh")
   @HttpCode(202)
-  @WorkspaceAction(FEED_ACCESS)
+  @WorkspaceAction({ ...FEED_ACCESS, support: true })
   async refresh(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
   ): Promise<void> {
-    await this.feeds.refreshNow(callerOf(request), workspaceId, propertyId);
+    await this.feeds.refreshNow(workspaceCallerOf(request), workspaceId, propertyId);
   }
 
   @Patch("calendar-feeds/:feedId")
-  @WorkspaceAction(FEED_ACCESS)
+  @WorkspaceAction({ ...FEED_ACCESS, support: true })
   update(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("feedId") feedId: string,
     @Body(new ZodValidationPipe(updateCalendarFeedSchema)) body: UpdateCalendarFeedBody,
   ): Promise<CalendarFeed> {
-    return this.feeds.update(callerOf(request), workspaceId, feedId, body);
+    return this.feeds.update(workspaceCallerOf(request), workspaceId, feedId, body);
   }
 
   @Delete("calendar-feeds/:feedId")

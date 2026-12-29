@@ -21,6 +21,7 @@ import { HouseDataCard } from "./house-data-card";
 import { PropertyHeader } from "./property-header";
 import { PropertySummaryCards } from "./property-summary-cards";
 import { SetupSteps } from "./setup-steps";
+import { SupportHouse } from "./support-house";
 import { LoadingSkeleton } from "../loading-skeleton";
 
 // Loaded after the rest, so the page stays inside its JavaScript budget (plan, Performance).
@@ -68,6 +69,15 @@ async function readPage(
  * stays are in «Calendario»; a removed house, which has no calendar, keeps its stays here.
  */
 export function PropertyFacts({ locale, propertyId }: { locale: string; propertyId: string }) {
+  const workspace = useWorkspace();
+  // Spec 046 FR-C34: during a support access the house has its own page (drawing 4).
+  if (workspace?.role === "support") {
+    return <SupportHouse locale={locale} propertyId={propertyId} workspace={workspace} />;
+  }
+  return <HostPropertyFacts locale={locale} propertyId={propertyId} />;
+}
+
+function HostPropertyFacts({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("properties");
   const errors = useTranslations("errors");
   const router = useRouter();

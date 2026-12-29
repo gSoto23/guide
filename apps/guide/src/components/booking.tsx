@@ -80,7 +80,7 @@ export function BookingForm({
         <select className="field-input" id={id("date")} name="date" required>
           {days.map((day) => (
             <option key={day} value={day}>
-              {bookingDayLabel(day, locale)}
+              {bookingDayLabel(day, locale, todayIn(booking.timeZone).slice(0, 4))}
             </option>
           ))}
         </select>

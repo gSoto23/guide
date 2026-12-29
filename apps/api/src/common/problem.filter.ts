@@ -17,6 +17,8 @@ const TITLES: Record<ProblemCode, string> = {
   step_up_required: "Re-authentication required",
   mfa_enrollment_required: "Second factor required",
   not_found: "Not found",
+  support_access_closed: "Support access closed",
+  support_value_required: "A new value is required",
   conflict: "Conflict",
   gone: "Gone",
   validation_failed: "Validation failed",

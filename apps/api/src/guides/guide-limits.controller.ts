@@ -8,7 +8,7 @@ export class GuideLimitsController {
   constructor(private readonly limits: GuideLimitsService) {}
 
   @Get()
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   get(@Param("workspaceId") workspaceId: string): Promise<GuideLimits> {
     return this.limits.limitsOf(workspaceId);
   }

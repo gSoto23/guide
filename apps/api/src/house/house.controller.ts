@@ -26,7 +26,7 @@ import {
 } from "@guidesk/contracts";
 import { MfaGuard, StepUpGuard } from "../auth/step-up.guard.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
-import { callerOf } from "../properties/properties.controller.js";
+import { callerOf, workspaceCallerOf } from "../properties/properties.controller.js";
 import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 import { HouseService, touchesCodes } from "./house.service.js";
 
@@ -67,26 +67,26 @@ export class HouseController {
   constructor(private readonly house: HouseService) {}
 
   @Get()
-  @WorkspaceAction()
+  @WorkspaceAction({ support: true })
   get(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
   ): Promise<HouseData> {
-    return this.house.get(callerOf(request), workspaceId, propertyId);
+    return this.house.get(workspaceCallerOf(request), workspaceId, propertyId);
   }
 
   /** The guards run after the role check, as for property removal. */
   @Put()
   @UseGuards(StepUpForCodesGuard, MfaForCodesGuard)
-  @WorkspaceAction({ capability: "properties.manage" })
+  @WorkspaceAction({ capability: "properties.manage", support: true })
   put(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
     @Body(new ZodValidationPipe(houseDataPutSchema)) body: HouseDataPutBody,
   ): Promise<HouseDataSaved> {
-    return this.house.put(callerOf(request), workspaceId, propertyId, body);
+    return this.house.put(workspaceCallerOf(request), workspaceId, propertyId, body);
   }
 
   /** Spec 044 FR-B05: the interview writes a gate or keybox code, or the Wi-Fi. */

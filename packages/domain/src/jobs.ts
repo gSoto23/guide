@@ -42,6 +42,8 @@ export const JOB_QUEUES = {
   // Spec 034b (research R6, R7): the plans' monthly charges, every hour, and one charge at a time.
   billingTick: "billing.tick",
   billingCharge: "billing.charge",
+  // Spec 046 (FR-C23): support accesses past their time end, and owners get the changes email.
+  supportSweep: "support.sweep",
   // Spec 031 (standards D-07): where the money jobs land after their last retry. Nobody works it;
   // its jobs are the record of what failed, kept for pg-boss's retention.
   moneyDeadLetter: "money.dead-letter",

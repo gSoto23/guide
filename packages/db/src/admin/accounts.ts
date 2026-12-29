@@ -54,6 +54,41 @@ export interface AccountHouse {
   name: string;
   plan: Plan;
   status: "active" | "removed";
+  /** Spec 046 FR-B01: the cover, the zone's parts and the guide's badge, as the host's list. */
+  coverMediaId: string | null;
+  districtCode: string | null;
+  city: string | null;
+  /** «Guía publicada» or «Sin publicar» (a draft or an unpublished guide); null with no guide. */
+  guide: "published" | "unpublished" | null;
+}
+
+/** Spec 046 FR-A01: a member or a pending invitation, by email and role. Nothing else. */
+export interface AccountTeamRow {
+  email: string;
+  role: "owner" | "admin" | "agent";
+  pending: boolean;
+}
+
+/** Spec 046 FR-B02: one house as staff see it; counts and channel names, never guest data. */
+export interface AccountHouseSheetRow {
+  id: string;
+  name: string;
+  plan: Plan;
+  coverMediaId: string | null;
+  districtCode: string | null;
+  city: string | null;
+  country: string | null;
+  /** «Guía publicada» or «Sin publicar» (a draft or an unpublished guide); null with no guide. */
+  guide: "published" | "unpublished" | null;
+  /** The published version's languages; empty before the first publication. */
+  languages: string[];
+  lastPublishedAt: string | null;
+  missingFacts: number;
+  /** One per connected calendar, in the order they were added; never an address. */
+  calendars: { channel: string; label: string | null }[];
+  upcomingStays: number;
+  /** The active house link's public id, only while the guide is published. */
+  linkPublicId: string | null;
 }
 
 /** A month's charge as staff see it (spec 034b FR-023). */
@@ -87,6 +122,104 @@ export interface AccountDetailRow extends AccountSummary {
   billing: { card: { brand: string; last4: string } | null; charges: AccountCharge[] };
   /** When staff last changed plans or their settings; the save sends it back (FR-040). */
   changedAt: string | null;
+  /** Spec 046 FR-A01: the members, owner first, then the pending invitations. */
+  team: AccountTeamRow[];
+}
+
+function guideBadge(status: string | null): AccountHouse["guide"] {
+  if (status === null) return null;
+  return status === "published" ? "published" : "unpublished";
+}
+
+/**
+ * Spec 046 FR-A01: the members by role (owner, then administrators, then invitados), oldest first,
+ * then the invitations still pending and not expired. Emails and roles only.
+ */
+export async function accountTeam(
+  db: Database,
+  workspaceId: string,
+  now: Date = new Date(),
+): Promise<AccountTeamRow[]> {
+  const { rows } = await db.execute<{ email: string; role: string; pending: boolean }>(sql`
+    SELECT email, role, pending FROM (
+      SELECT u.email, m.role, false AS pending, m.created_at AS since,
+             CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END AS rank
+        FROM membership m JOIN "user" u ON u.id = m.user_id
+       WHERE m.workspace_id = ${workspaceId}
+      UNION ALL
+      SELECT i.email, i.role, true AS pending, i.created_at AS since, 3 AS rank
+        FROM invitation i
+       WHERE i.workspace_id = ${workspaceId} AND i.status = 'pending' AND i.expires_at > ${now}
+    ) team
+    ORDER BY rank, since, email`);
+  return rows.flatMap((row) =>
+    row.role === "owner" || row.role === "admin" || row.role === "agent"
+      ? [{ email: row.email, role: row.role, pending: row.pending }]
+      : [],
+  );
+}
+
+/**
+ * Spec 046 FR-B02: one house's sheet for staff, or null when the house isn't the account's. Upcoming
+ * stays count check-ins from today in the house's time zone, without blocks or cancelled stays.
+ */
+export async function accountHouseSheet(
+  db: Database,
+  workspaceId: string,
+  propertyId: string,
+): Promise<AccountHouseSheetRow | null> {
+  const { rows } = await db.execute<{
+    id: string;
+    name: string;
+    plan: string;
+    cover_media_id: string | null;
+    district_code: string | null;
+    city: string | null;
+    country: string | null;
+    guide_status: string | null;
+    missing_facts: number;
+    languages: string[] | null;
+    last_published_at: Date | string | null;
+    upcoming: number;
+    link_public_id: string | null;
+  }>(sql`
+    SELECT p.id, p.name, p.plan, p.cover_media_id, p.district_code, p.city, p.country,
+           g.status AS guide_status,
+           coalesce(cardinality(p.missing_facts), 0)::int AS missing_facts,
+           (SELECT v.languages FROM guide_version v WHERE v.id = g.published_version_id)
+             AS languages,
+           g.published_at AS last_published_at,
+           (SELECT count(*)::int FROM stay s
+             WHERE s.property_id = p.id AND s.status = 'active' AND NOT s.may_be_block
+               AND s.check_in_date >= (now() AT TIME ZONE coalesce(p.time_zone, 'America/Costa_Rica'))::date)
+             AS upcoming,
+           (SELECT l.public_id FROM guide_link l
+             WHERE l.property_id = p.id AND l.status = 'active' AND g.status = 'published'
+             LIMIT 1) AS link_public_id
+      FROM property p LEFT JOIN guide g ON g.property_id = p.id
+     WHERE p.id = ${propertyId} AND p.workspace_id = ${workspaceId} AND p.status = 'active'`);
+  const row = rows[0];
+  if (!row) return null;
+  const calendars = await db.execute<{ channel: string; channel_label: string | null }>(sql`
+    SELECT channel, channel_label FROM calendar_feed
+     WHERE property_id = ${propertyId} ORDER BY created_at, id`);
+  return {
+    id: row.id,
+    name: row.name,
+    plan: isPlan(row.plan) ? row.plan : "free",
+    coverMediaId: row.cover_media_id,
+    districtCode: row.district_code,
+    city: row.city,
+    country: row.country,
+    guide: guideBadge(row.guide_status),
+    languages: row.languages ?? [],
+    lastPublishedAt:
+      row.last_published_at === null ? null : new Date(row.last_published_at).toISOString(),
+    missingFacts: Number(row.missing_facts),
+    calendars: calendars.rows.map((feed) => ({ channel: feed.channel, label: feed.channel_label })),
+    upcomingStays: Number(row.upcoming),
+    linkPublicId: row.link_public_id,
+  };
 }
 
 /** `%`, `_` and `\` match themselves in an `ILIKE … ESCAPE '\'` pattern. */
@@ -299,10 +432,21 @@ export async function accountDetail(
   const row = found.rows[0];
   if (!row) return null;
   const { inputs, ...summary } = await summaryOf(db, row, now);
-  const houses = await db.execute<{ id: string; name: string; plan: string; status: string }>(sql`
-    SELECT id, name, plan, status FROM property
-     WHERE workspace_id = ${workspaceId}
-     ORDER BY (status = 'active') DESC, name, id`);
+  const houses = await db.execute<{
+    id: string;
+    name: string;
+    plan: string;
+    status: string;
+    cover_media_id: string | null;
+    district_code: string | null;
+    city: string | null;
+    guide_status: string | null;
+  }>(sql`
+    SELECT p.id, p.name, p.plan, p.status, p.cover_media_id, p.district_code, p.city,
+           g.status AS guide_status
+      FROM property p LEFT JOIN guide g ON g.property_id = p.id
+     WHERE p.workspace_id = ${workspaceId}
+     ORDER BY (p.status = 'active') DESC, p.name, p.id`);
   const card = await cardOnFile(db, workspaceId);
   return {
     ...summary,
@@ -311,7 +455,12 @@ export async function accountDetail(
       name: house.name,
       plan: isPlan(house.plan) ? house.plan : "free",
       status: house.status === "active" ? "active" : "removed",
+      coverMediaId: house.cover_media_id,
+      districtCode: house.district_code,
+      city: house.city,
+      guide: guideBadge(house.guide_status),
     })),
+    team: await accountTeam(db, workspaceId, now),
     custom: { aiReplies: inputs.aiReplyMonthlyLimit },
     prices: { proCents: inputs.proPriceCents, businessCents: inputs.businessPriceCents },
     extraPropertyPlan: inputs.extraPropertyPlan,

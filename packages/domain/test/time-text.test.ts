@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stayDay, stayEnds, wholeTimes, yearShown } from "../src/time-text.js";
+import { stayDay, stayEnds, wholeTimes, yearIn, yearShown } from "../src/time-text.js";
 
 describe("wholeTimes", () => {
   it.each([
@@ -51,5 +51,20 @@ describe("a date's year (spec 045 FR-B01)", () => {
       "2026",
     );
     expect(ends).toEqual({ checkIn: "28\u00a0dic,\u00a015:00", checkout: "4\u00a0ene\u00a02027" });
+  });
+});
+
+describe("this year in the house (follow-up after #157)", () => {
+  const newYearsEveEvening = new Date("2027-01-01T01:30:00Z"); // 19:30 on 31 Dec in Costa Rica
+
+  it("is the house's year, not UTC's, on the evening of 31 December", () => {
+    expect(yearIn("America/Costa_Rica", newYearsEveEvening)).toBe("2026");
+    expect(yearIn("Europe/Madrid", newYearsEveEvening)).toBe("2027");
+  });
+
+  it("is Costa Rica's year with no zone or an unknown one", () => {
+    expect(yearIn(null, newYearsEveEvening)).toBe("2026");
+    expect(yearIn(undefined, newYearsEveEvening)).toBe("2026");
+    expect(yearIn("Mars/Olympus", newYearsEveEvening)).toBe("2026");
   });
 });

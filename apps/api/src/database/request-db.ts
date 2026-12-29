@@ -9,6 +9,8 @@ export type AfterCommitTask = () => Promise<unknown>;
 interface RequestScope {
   tx: Transaction;
   afterCommit?: AfterCommitTask[];
+  /** Spec 046: the support access the request runs in, when the guard admitted it as support. */
+  supportAccessId?: string;
 }
 
 const logger = new Logger("RequestDb");
@@ -37,8 +39,18 @@ export class RequestDb {
   private readonly storage = new AsyncLocalStorage<RequestScope>();
 
   /** Runs `fn` with `tx`; tasks queued with `afterCommit` go to `afterCommit` when given. */
-  run<T>(tx: Transaction, fn: () => Promise<T>, afterCommit?: AfterCommitTask[]): Promise<T> {
-    return this.storage.run({ tx, afterCommit }, fn);
+  run<T>(
+    tx: Transaction,
+    fn: () => Promise<T>,
+    afterCommit?: AfterCommitTask[],
+    supportAccessId?: string,
+  ): Promise<T> {
+    return this.storage.run({ tx, afterCommit, supportAccessId }, fn);
+  }
+
+  /** The support access of the current request (spec 046), or undefined outside one. */
+  supportAccessId(): string | undefined {
+    return this.storage.getStore()?.supportAccessId;
   }
 
   current(): Transaction {

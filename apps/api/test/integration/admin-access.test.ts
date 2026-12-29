@@ -54,6 +54,8 @@ const STEP_UP_ROUTES = [
   "POST /api/v1/admin/accounts/:workspaceId/charges/:chargeId/retry",
   "POST /api/v1/admin/accounts/:workspaceId/charges/:chargeId/waive",
   "PUT /api/v1/admin/billing-start",
+  // Spec 046 (FR-C02): entering a host's account for support; the service also wants a passkey.
+  "POST /api/v1/admin/accounts/:workspaceId/support-access",
 ];
 
 /** Reads whose query has a required field (spec 033: the purchases list needs its tab). */
@@ -174,7 +176,9 @@ describe("admin access (T015)", () => {
     expect(patterns).toEqual(expect.arrayContaining(STEP_UP_ROUTES));
     for (const route of routes.filter((r) => r.method !== "GET")) {
       const label = route.pattern ?? route.url;
-      const body = (await call(route, lapsed)).json() as { code?: string; methods?: string[] };
+      // «Salir» with nothing open answers 204 with no body (spec 046 FR-C04).
+      const answer = await call(route, lapsed);
+      const body = (answer.body ? answer.json() : {}) as { code?: string; methods?: string[] };
       if (STEP_UP_ROUTES.includes(route.pattern ?? "")) {
         expect(body, label).toMatchObject({ code: "step_up_required", methods: ["passkey"] });
       } else {

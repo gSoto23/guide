@@ -41,6 +41,8 @@ export const securityEventSchema = z.object({
   approxLocation: z.string().nullable(),
   userAgentFamily: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()),
+  /** Spec 046 FR-C22: a support entry's reason, in the workspace log only. */
+  supportReason: z.string().nullable().optional(),
 });
 export type SecurityEventView = z.infer<typeof securityEventSchema>;
 

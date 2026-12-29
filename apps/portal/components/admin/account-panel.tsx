@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { close, Icon } from "@guidesk/ui";
+import { chevron, close, house as houseIcon, Icon } from "@guidesk/ui";
 import type { AccountDetail, AccountTopUp } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import {
@@ -23,7 +23,9 @@ import { formatMonthName, formatUsd } from "@/lib/provider/format";
 import { useSubmissionKey } from "@/lib/admin/submission-key";
 import { problemOf } from "@/lib/properties-api";
 import { AccountBilling } from "./account-billing";
+import { AccountHouseSheetView } from "./account-house-sheet";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
+import { SupportEntryDialog } from "./support-entry-dialog";
 
 function useErrorText() {
   const errorsT = useTranslations("errors");
@@ -43,14 +45,21 @@ function PlanCard({
   locale,
   onSaved,
   onConflict,
+  onOpenHouse,
+  onAddHouse,
 }: {
   account: AccountDetail;
   locale: string;
   onSaved: (account: AccountDetail, message: string) => void;
   /** Someone changed the plans or their settings meanwhile: the panel reads the account again. */
   onConflict: () => void;
+  /** Spec 046 FR-B02: a house's name opens its read-only sheet. */
+  onOpenHouse: (propertyId: string) => void;
+  /** Spec 046 FR-C30: «Agregar casa» opens the support entry. */
+  onAddHouse: () => void;
 }) {
   const t = useTranslations("admin.accounts");
+  const houseT = useTranslations("admin.accounts.house");
   const errorText = useErrorText();
   const write = useAdminWrite();
   const id = useId();
@@ -140,19 +149,57 @@ function PlanCard({
 
   return (
     <section className="account-plans" aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`} className="visually-hidden">
-        {t("plan.title")}
-      </h3>
+      <div className="account-section-head">
+        <h3 id={`${id}-title`}>{t("housesTitle")}</h3>
+        <button type="button" className="button button-link account-add-house" onClick={onAddHouse}>
+          {t("support.addHouse")}
+        </button>
+      </div>
       <form onSubmit={(event) => void submit(event)} noValidate>
         <fieldset className="account-houses" {...described("houses")}>
           <legend className="visually-hidden">{t("plan.houses")}</legend>
           {account.houses.length === 0 ? <p className="muted">{t("plan.noHouses")}</p> : null}
           {account.houses.map((house) => (
-            <div key={house.id} className="account-line">
-              <label htmlFor={`${id}-house-${house.id}`} className="account-line-title">
-                {house.status === "removed"
-                  ? t("plan.removedHouse", { name: house.name })
-                  : house.name}
+            <div key={house.id} className="account-line account-house">
+              {house.photoUrl ? (
+                <img className="account-house-photo" src={house.photoUrl} alt="" />
+              ) : (
+                <span className="account-house-photo account-house-photo-empty" aria-hidden="true">
+                  <Icon data={houseIcon} size={20} />
+                </span>
+              )}
+              <div className="account-house-text">
+                {house.status === "removed" ? (
+                  <span className="account-line-title">
+                    {t("plan.removedHouse", { name: house.name })}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="button button-link account-house-name"
+                    onClick={() => onOpenHouse(house.id)}
+                  >
+                    <span>{house.name}</span>
+                    <Icon data={chevron} size={16} />
+                  </button>
+                )}
+                <span className="muted">
+                  {[
+                    house.zone,
+                    houseT(
+                      house.guide === "published"
+                        ? "guidePublished"
+                        : house.guide
+                          ? "guideUnpublished"
+                          : "noGuide",
+                    ),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </div>
+              <label htmlFor={`${id}-house-${house.id}`} className="visually-hidden">
+                {t("plan.houseSelect", { name: house.name })}
               </label>
               <select
                 id={`${id}-house-${house.id}`}
@@ -559,6 +606,35 @@ function GiftReplies({
   );
 }
 
+/** Spec 046 FR-A02: «Equipo», the members by role and the pending invitations, by email. */
+function TeamList({ account }: { account: AccountDetail }) {
+  const t = useTranslations("admin.accounts.team");
+  const id = useId();
+  return (
+    <section className="account-team" aria-labelledby={`${id}-team`}>
+      <div className="account-section-head">
+        <h3 id={`${id}-team`}>{t("title")}</h3>
+      </div>
+      {account.team.length === 0 ? <p className="muted">{t("empty")}</p> : null}
+      <ul className="account-team-list">
+        {account.team.map((member) => (
+          <li key={`${member.pending ? "i" : "m"}-${member.email}`} className="account-line">
+            <span className="account-team-avatar" aria-hidden="true">
+              {member.email.charAt(0).toLocaleUpperCase()}
+            </span>
+            <span className="account-team-text">
+              <span className="account-line-title account-team-email">{member.email}</span>
+              <span className="muted">
+                {member.pending ? t("pending") : t(`roles.${member.role}`)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * One account beside the table (spec 027 US6; spec 034a US2; spec 039 drawing 08): what it pays a
  * month and its replies of the month, each house's plan, its own cap and prices, its card and
@@ -581,6 +657,10 @@ export function AccountPanel({
   const [account, setAccount] = useState<AccountDetail | null>(null);
   const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Spec 046 FR-B05: the house whose sheet replaces the account's view, if any. */
+  const [houseId, setHouseId] = useState<string | null>(null);
+  /** Spec 046 FR-C30: the support entry, for a house or for «Agregar casa» (null). */
+  const [entering, setEntering] = useState<{ propertyId: string | null } | null>(null);
   const checkAccess = useAdminAccessCheck();
   const number = new Intl.NumberFormat(locale);
 
@@ -588,6 +668,8 @@ export function AccountPanel({
     let live = true;
     setAccount(null);
     setFailed(false);
+    setHouseId(null);
+    setEntering(null);
     apiFetch<AccountDetail>(`/api/v1/admin/accounts/${workspaceId}`)
       .then((detail) => {
         if (!live) return;
@@ -621,6 +703,45 @@ export function AccountPanel({
     setNotice(message);
     onChanged();
   };
+
+  const entry =
+    account && entering ? (
+      <SupportEntryDialog
+        workspaceId={account.workspaceId}
+        accountName={account.name}
+        propertyId={entering.propertyId}
+        locale={locale}
+        onCancel={() => setEntering(null)}
+      />
+    ) : null;
+
+  if (account && houseId) {
+    return (
+      <section className="account-panel card" aria-label={account.name}>
+        <AccountHouseSheetView
+          workspaceId={account.workspaceId}
+          propertyId={houseId}
+          accountName={account.name}
+          locale={locale}
+          onBack={() => {
+            setHouseId(null);
+            focusSoon(`${id}-title`);
+          }}
+          onClose={onClose}
+          actions={
+            <button
+              type="button"
+              className="button button-primary house-sheet-guide"
+              onClick={() => setEntering({ propertyId: houseId })}
+            >
+              {t("support.editHouse")}
+            </button>
+          }
+        />
+        {entry}
+      </section>
+    );
+  }
 
   return (
     <section className="account-panel card" aria-labelledby={`${id}-title`}>
@@ -679,11 +800,15 @@ export function AccountPanel({
             locale={locale}
             onSaved={saved}
             onConflict={() => void reloadChanged()}
+            onOpenHouse={setHouseId}
+            onAddHouse={() => setEntering({ propertyId: null })}
           />
+          <TeamList account={account} />
           <AccountBilling account={account} locale={locale} onSaved={saved} />
           <GiftReplies account={account} locale={locale} onSaved={saved} />
         </>
       ) : null}
+      {entry}
     </section>
   );
 }

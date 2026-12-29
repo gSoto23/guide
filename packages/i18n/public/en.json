@@ -314,6 +314,15 @@
         ]
       },
       {
+        "id": "support",
+        "title": "Support from the Guidesk team",
+        "paragraphs": [
+          "To give you support or provide the service, a Guidesk administrator can enter your workspace without asking you first. Each access lasts at most 60 minutes and requires their passkey and a reason. During that time they can create houses and change the houses, their guides and their extras.",
+          "During the access they don't see access codes, the Wi-Fi password, your guests' names or details, their conversations, your calendar addresses, or your payment or payout details. They also can't change your team, your card, your payouts, or who owns the account. They can replace a code without seeing the old one.",
+          "Every entry and every change is recorded. The entry shows in your security log and, if anything changed, the account's owner gets an email."
+        ]
+      },
+      {
         "id": "children",
         "title": "Children",
         "paragraphs": [
@@ -357,7 +366,8 @@
         "title": "Accounts and roles",
         "paragraphs": [
           "To create an account you must be an adult and give truthful information. You are responsible for your account's security and the methods you use to sign in.",
-          "Each workspace has an owner, who answers for their team's actions and decides their roles (owner, admin, or agent)."
+          "Each workspace has an owner, who answers for their team's actions and decides their roles (owner, admin, or agent).",
+          "You agree that the Guidesk team may enter your workspace to give you support or provide the service, as the privacy policy explains: up to 60 minutes per access, only for houses, guides and extras, with every change recorded and an email to the owner when something changes."
         ]
       },
       {

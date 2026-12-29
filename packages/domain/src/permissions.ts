@@ -14,18 +14,25 @@ export const CAPABILITIES = [
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
-const OWNER_ADMIN: readonly Role[] = ["owner", "admin"];
+/**
+ * Who acts in a workspace: a member's role, or Guidesk support (spec 046 part C), which is never a
+ * membership and is allowed only on the routes marked for it.
+ */
+export type WorkspaceActor = Role | "support";
+
+const OWNER_ADMIN: readonly WorkspaceActor[] = ["owner", "admin"];
 
 /**
  * The single policy map (research R3). RLS enforces the same rules again in the database.
  * Agents never reveal restricted values (decided 2026-11-14).
  */
-const MATRIX: Record<Capability, readonly Role[]> = {
+const MATRIX: Record<Capability, readonly WorkspaceActor[]> = {
   "workspace.settings": OWNER_ADMIN,
   "workspace.billing": ["owner"],
   "members.manage": OWNER_ADMIN,
   "workspace.ownership": ["owner"],
-  "properties.manage": OWNER_ADMIN,
+  // Spec 046 FR-C14: support edits houses, guides and extras, and nothing else.
+  "properties.manage": ["owner", "admin", "support"],
   "conversations.handle": ["owner", "admin", "agent"],
   "restricted.reveal": OWNER_ADMIN,
   "security_log.view": OWNER_ADMIN,
@@ -34,7 +41,7 @@ const MATRIX: Record<Capability, readonly Role[]> = {
 };
 
 /** True when the role grants the capability. A missing role (not a member) grants nothing. */
-export function can(role: Role | null | undefined, capability: Capability): boolean {
+export function can(role: WorkspaceActor | null | undefined, capability: Capability): boolean {
   return role ? MATRIX[capability].includes(role) : false;
 }
 
@@ -47,7 +54,7 @@ export type InvitableRole = (typeof INVITABLE_ROLES)[number];
  * and agents, never the owner's row; no one manages themselves through these actions.
  */
 export function canManageMember(
-  actor: { role: Role | null; userId: string },
+  actor: { role: WorkspaceActor | null; userId: string },
   target: { role: Role; userId: string },
 ): boolean {
   if (!can(actor.role, "members.manage")) return false;

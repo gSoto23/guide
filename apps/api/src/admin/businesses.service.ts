@@ -103,11 +103,10 @@ export class BusinessesService {
     const shown = rows.slice(0, ADMIN_LIST_MAX);
     const ids = shown.map(({ row }) => row.id);
     const month = costaRicaDate(new Date()).slice(0, 7);
-    const [ready, current, sales] = await Promise.all([
-      this.images.readyOf(ids),
-      this.currentOffers(ids),
-      this.monthSales(ids, month),
-    ]);
+    // One after another: the request's one transaction client runs one query at a time.
+    const ready = await this.images.readyOf(ids);
+    const current = await this.currentOffers(ids);
+    const sales = await this.monthSales(ids, month);
     return {
       month,
       counts,
@@ -318,28 +317,28 @@ export class BusinessesService {
     const { row, zoneId, zoneName } = found;
     const today = costaRicaDate(new Date());
     const month = today.slice(0, 7);
-    const [photos, offers, accesses, history, withoutPurchase, sales, statement] =
-      await Promise.all([
-        this.images.photosOf(businessId),
-        this.offersOf(businessId),
-        this.tx
-          .select()
-          .from(businessAccess)
-          // Removed accesses stay for the purchases that name them (spec 029), unlisted.
-          .where(
-            and(eq(businessAccess.businessId, businessId), ne(businessAccess.status, "removed")),
-          )
-          .orderBy(asc(businessAccess.createdAt), asc(businessAccess.email)),
-        this.historyOf(businessId),
-        this.confirmedWithoutPurchaseThisMonth(businessId, businessTimeZone(row.country)),
-        this.monthSales([businessId], month),
-        this.tx
-          .select()
-          .from(businessStatement)
-          .where(eq(businessStatement.businessId, businessId))
-          .orderBy(desc(businessStatement.month))
-          .limit(1),
-      ]);
+    // One after another: the request's one transaction client runs one query at a time (pg 9
+    // refuses a query while another runs).
+    const photos = await this.images.photosOf(businessId);
+    const offers = await this.offersOf(businessId);
+    const accesses = await this.tx
+      .select()
+      .from(businessAccess)
+      // Removed accesses stay for the purchases that name them (spec 029), unlisted.
+      .where(and(eq(businessAccess.businessId, businessId), ne(businessAccess.status, "removed")))
+      .orderBy(asc(businessAccess.createdAt), asc(businessAccess.email));
+    const history = await this.historyOf(businessId);
+    const withoutPurchase = await this.confirmedWithoutPurchaseThisMonth(
+      businessId,
+      businessTimeZone(row.country),
+    );
+    const sales = await this.monthSales([businessId], month);
+    const statement = await this.tx
+      .select()
+      .from(businessStatement)
+      .where(eq(businessStatement.businessId, businessId))
+      .orderBy(desc(businessStatement.month))
+      .limit(1);
     const sold = sales.get(businessId);
     const last = statement[0];
     return {

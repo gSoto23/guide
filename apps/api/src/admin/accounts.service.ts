@@ -1,8 +1,14 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { AccountDetail, AccountList, AccountsQuery } from "@guidesk/contracts";
+import type {
+  AccountDetail,
+  AccountHouseSheet,
+  AccountList,
+  AccountsQuery,
+} from "@guidesk/contracts";
 import {
   accountCounts,
   accountDetail,
+  accountHouseSheet,
   addTopUp,
   correctTopUp,
   listAccounts,
@@ -12,7 +18,10 @@ import {
   type SetPlansInput,
 } from "@guidesk/db";
 import { ApiProblem } from "../common/problem.js";
+import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { DB_HANDLE } from "../database/database.module.js";
+import { PhotosService } from "../photos/photos.service.js";
+import { zoneOf } from "../properties/property-mapper.js";
 import type { StaffCaller } from "./businesses.service.js";
 
 function problemOf(error: unknown): never {
@@ -42,7 +51,11 @@ function problemOf(error: unknown): never {
  */
 @Injectable()
 export class AccountsService {
-  constructor(@Inject(DB_HANDLE) private readonly handle: DbHandle) {}
+  constructor(
+    @Inject(DB_HANDLE) private readonly handle: DbHandle,
+    @Inject(API_CONFIG) private readonly config: ApiConfig,
+    private readonly photos: PhotosService,
+  ) {}
 
   async list(query: AccountsQuery): Promise<AccountList> {
     const page = await listAccounts(this.handle.db, {
@@ -61,7 +74,39 @@ export class AccountsService {
   async detail(workspaceId: string): Promise<AccountDetail> {
     const found = await accountDetail(this.handle.db, workspaceId);
     if (!found) throw new ApiProblem(404, "not_found");
-    return found;
+    const photos = await this.photos.memberImages(
+      found.houses.map((house) => house.coverMediaId),
+      this.handle.db,
+    );
+    return {
+      ...found,
+      houses: found.houses.map(({ coverMediaId, districtCode, city, ...house }) => {
+        const photo = coverMediaId ? photos.get(coverMediaId) : undefined;
+        return {
+          ...house,
+          photoUrl: photo ? (photo.smallUrl ?? photo.url) : null,
+          zone: zoneOf({ districtCode, city }),
+        };
+      }),
+    };
+  }
+
+  /** Spec 046 FR-B02: one house's read-only sheet; 404 for a house of another account. */
+  async house(workspaceId: string, propertyId: string): Promise<AccountHouseSheet> {
+    const found = await accountHouseSheet(this.handle.db, workspaceId, propertyId);
+    if (!found) throw new ApiProblem(404, "not_found");
+    const { coverMediaId, districtCode, city, linkPublicId, ...sheet } = found;
+    const photo = coverMediaId
+      ? (await this.photos.memberImages([coverMediaId], this.handle.db)).get(coverMediaId)
+      : undefined;
+    return {
+      ...sheet,
+      photoUrl: photo?.url ?? null,
+      zone: zoneOf({ districtCode, city }),
+      guideUrl: linkPublicId
+        ? `${this.config.GUIDE_URL.replace(/\/$/, "")}/g/${linkPublicId}`
+        : null,
+    };
   }
 
   async setPlans(

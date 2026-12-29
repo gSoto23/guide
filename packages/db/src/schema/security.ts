@@ -34,6 +34,8 @@ export const sessionAssurance = pgTable(
      * an identity step newer than this one, so one confirmation is used up by one change.
      */
     staffChangeAt: timestamptz("staff_change_at"),
+    /** The passkey confirmation the last support entry used up (spec 046 FR-C02). */
+    supportEntryAt: timestamptz("support_entry_at"),
     updatedAt: timestamptz("updated_at").notNull().defaultNow(),
   },
   (t) => [

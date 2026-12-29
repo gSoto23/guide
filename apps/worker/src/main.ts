@@ -73,6 +73,7 @@ import {
 } from "./jobs/service-request-tick.js";
 import { BOOKING_TICK_CRON, createBookingTickHandler } from "./jobs/booking-tick.js";
 import { createPlanUsageTickHandler, PLAN_USAGE_TICK_CRON } from "./jobs/plan-usage-tick.js";
+import { createSupportSweepHandler, SUPPORT_SWEEP_CRON } from "./jobs/support-sweep.js";
 import { removeRetiredQueues } from "./jobs/retired-queues.js";
 import { createWorkerServices } from "./services.js";
 
@@ -395,6 +396,18 @@ async function main(): Promise<void> {
     }),
   );
   await boss.schedule(JOB_QUEUES.planUsageTick, PLAN_USAGE_TICK_CRON, null, { tz: "UTC" });
+  // Spec 046 (FR-C23): support accesses past their time end, and owners get one email per access
+  // with changes, every minute.
+  await createQueue(JOB_QUEUES.supportSweep);
+  await boss.work(
+    JOB_QUEUES.supportSweep,
+    createSupportSweepHandler({
+      db: services.db.db,
+      queueEmail: services.queueEmail,
+      portalUrl: services.portalUrl,
+    }),
+  );
+  await boss.schedule(JOB_QUEUES.supportSweep, SUPPORT_SWEEP_CRON, null, { tz: "UTC" });
   // Shared-block fan-out (research R14): one job per publish or delete.
   await createQueue(JOB_QUEUES.sharedBlockPublish);
   await boss.work(

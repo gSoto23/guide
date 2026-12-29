@@ -81,7 +81,9 @@
     "charge_not_open": "This charge is already paid, waived or on its way. Load the account again.",
     "month_too_soon": "Choose a month that starts at least 30 days from now.",
     "packs_unavailable": "Replies can't be bought yet.",
-    "example_stay": "This is the public example stay: only its link can be changed."
+    "example_stay": "This is the public example stay: only its link can be changed.",
+    "support_access_closed": "Support time is over.",
+    "support_value_required": "Type the new value: support can't delete codes, the Wi-Fi password or the note."
   },
   "auth": {
     "signInCta": "Sign in or create an account",
@@ -705,6 +707,7 @@
       "passwordHelp": "Stored protected, like the codes.",
       "passwordReplace": "Leave it empty to keep the saved one, or type a new one.",
       "passwordPublic": "Show the password as soon as the guest opens their link",
+      "passwordPublicHostOnly": "Only the host can turn this on.",
       "publicExample": "Public example: anyone can see these values",
       "note": "Check-in note",
       "noteHelp": "It shows on the check-in card as soon as the guest opens their link, even before arrival. Don't write codes here.",
@@ -1165,7 +1168,8 @@
         "access": {
           "cross_workspace_denied": "Attempt to open another workspace",
           "role_denied": "Action not allowed for their role",
-          "cross_business_denied": "Attempt to open another business"
+          "cross_business_denied": "Attempt to open another business",
+          "support_denied": "Guidesk tried to open a page outside support"
         },
         "restricted_value": {
           "reveal_denied": "Attempt to view a protected detail",
@@ -1257,9 +1261,15 @@
         },
         "business_access": {
           "activated": "Access to a business activated"
+        },
+        "support": {
+          "access_opened": "Guidesk entered your account to give support",
+          "access_ended": "Guidesk left your account"
         }
       },
       "otherEvent": "Other security activity",
+      "supportOpenedReason": "Guidesk entered your account to give support: “{reason}”",
+      "supportEndedChanged": "Guidesk left your account and made changes",
       "outcomes": {
         "failure": "Failed",
         "denied": "Not allowed"
@@ -3013,6 +3023,11 @@
           },
           "purchases": {
             "exported": "Exported the purchases"
+          },
+          "support": {
+            "opened": "Entered an account to give support",
+            "ended": "Left an account",
+            "changed": "Changed something during support"
           }
         }
       },
@@ -3541,6 +3556,58 @@
         "status": "Status"
       },
       "houses": "{count, plural, one {# house} other {# houses}}",
+      "housesTitle": "Houses",
+      "team": {
+        "title": "Team",
+        "pending": "Invitation pending",
+        "empty": "No one on this account's team.",
+        "roles": {
+          "owner": "Owner",
+          "admin": "Admin",
+          "agent": "Guest"
+        }
+      },
+      "support": {
+        "addHouse": "Add house",
+        "editHouse": "Edit house",
+        "title": "Enter {name}",
+        "body": "You'll be able to create and edit their houses and guides for 60 minutes.",
+        "reason": "Reason",
+        "reasonHelp": "It stays in the history. If you change something, the owner gets an email.",
+        "enter": "Enter with my passkey",
+        "cancel": "Cancel",
+        "reasonRule": "Write the reason, 3 to 200 characters.",
+        "tooMany": "You've reached 10 entries in an hour. Try again later."
+      },
+      "house": {
+        "open": "Open {name}",
+        "back": "{name}",
+        "backLabel": "Back to {name}",
+        "close": "Close {name}",
+        "loading": "Loading the house…",
+        "loadFailed": "We couldn't load this house. Try again.",
+        "guidePublished": "Guide published",
+        "guideUnpublished": "Not published",
+        "noGuide": "No guide",
+        "place": "Place",
+        "plan": "Plan",
+        "languages": "Guide languages",
+        "lastPublished": "Last published",
+        "missing": "Still to fill in",
+        "missingValue": "{count, plural, =0 {Nothing} one {# fact} other {# facts}}",
+        "calendars": "Connected calendars",
+        "upcoming": "Upcoming bookings",
+        "none": "—",
+        "openGuide": "Open the guide",
+        "openGuideNew": "(opens in a new tab)",
+        "guideNote": "This opens the public guide. It shows no access codes, Wi-Fi password, chats or guest details.",
+        "channels": {
+          "airbnb": "Airbnb",
+          "booking": "Booking.com",
+          "vrbo": "Vrbo",
+          "other": "Other channel"
+        }
+      },
       "noOwner": "No owner",
       "plans": {
         "free": "Free",
@@ -3570,11 +3637,11 @@
       "saving": "Saving…",
       "cancel": "Cancel",
       "plan": {
-        "title": "Plans and prices",
         "houses": "Each home's plan",
         "freeRule": "An account holds at most 2 active Free homes.",
         "noHouses": "This account has no homes.",
         "removedHouse": "{name} · archived",
+        "houseSelect": "Plan for {name}",
         "extra": "New homes after the 2 Free ones",
         "extraNone": "None can be added",
         "custom": "Own cap and price",
@@ -4623,6 +4690,29 @@
       "done": "{count, plural, one {# question discarded} other {# questions discarded}}.",
       "alreadyResolved": "One was already resolved, so none were discarded. We refreshed the list: choose again.",
       "failed": "We couldn't discard the questions. Please try again."
+    }
+  },
+  "support": {
+    "bannerLabel": "Guidesk support",
+    "banner": "You're in <b>{name}</b>'s account as Guidesk · {minutes} min left",
+    "exit": "Exit",
+    "ended": "Support time is over.",
+    "backToAdmin": "Back to Administration",
+    "house": {
+      "loading": "Loading the house…",
+      "data": "Details and photos",
+      "dataHint": "Address, capacity, photos, times",
+      "guide": "Guide",
+      "guideHint": "Texts, languages, publishing",
+      "wifi": "Wi-Fi password",
+      "hidden": "Hidden",
+      "hiddenFeminine": "Hidden",
+      "notSet": "Not set"
+    },
+    "newHouse": {
+      "free": "This house goes on {plan}, at no cost.",
+      "paid": "This house goes on {plan}: {price} a month.",
+      "noRoom": "This account can't add more houses. Change its plan in Accounts."
     }
   }
 }

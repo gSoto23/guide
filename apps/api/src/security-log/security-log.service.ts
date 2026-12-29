@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import { assertSafeMetadata, type SecurityEventInput } from "@guidesk/domain";
 import { securityEvent, type DbHandle } from "@guidesk/db";
 import { DB_HANDLE } from "../database/database.module.js";
+import { RequestDb } from "../database/request-db.js";
 
 /**
  * Writes the append-only security log (FR-030, SEC-16, T022). Uses the owner connection, so
@@ -12,10 +13,20 @@ import { DB_HANDLE } from "../database/database.module.js";
 export class SecurityLogService {
   private readonly logger = new Logger("SecurityLog");
 
-  constructor(@Inject(DB_HANDLE) private readonly handle: DbHandle) {}
+  constructor(
+    @Inject(DB_HANDLE) private readonly handle: DbHandle,
+    private readonly requestDb: RequestDb,
+  ) {}
 
   async record(event: SecurityEventInput): Promise<void> {
-    assertSafeMetadata(event.metadata, event.type);
+    // Spec 046 S3: an event written inside a support access names it, so the owner's log shows
+    // «Guidesk» as the actor instead of an unknown user.
+    const supportAccessId = this.requestDb.supportAccessId();
+    const metadata =
+      supportAccessId && event.workspaceId
+        ? { ...event.metadata, supportAccessId }
+        : event.metadata;
+    assertSafeMetadata(metadata, event.type);
     try {
       await this.handle.db.insert(securityEvent).values({
         type: event.type,
@@ -27,7 +38,7 @@ export class SecurityLogService {
         ipHash: event.ipHash ?? null,
         approxLocation: event.approxLocation ?? null,
         userAgentFamily: event.userAgentFamily ?? null,
-        metadata: event.metadata ?? {},
+        metadata: metadata ?? {},
       });
     } catch (error) {
       // A failed audit write must be visible in error tracking but must not break the request.

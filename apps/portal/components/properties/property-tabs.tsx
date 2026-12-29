@@ -12,6 +12,7 @@ import {
   PROPERTY_TABS,
   propertyTabHref,
 } from "@/lib/property-tabs";
+import { SUPPORT_TABS } from "@/lib/support";
 import { useWorkspace } from "@/lib/use-workspace";
 
 /**
@@ -23,6 +24,8 @@ import { useWorkspace } from "@/lib/use-workspace";
  */
 export function PropertyTabs({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("properties.tabs");
+  const workspace = useWorkspace();
+  const tabs = workspace?.role === "support" ? SUPPORT_TABS : PROPERTY_TABS;
   const pathname = usePathname() ?? "";
   const current = currentPropertyTab(pathname, propertyId);
   const row = useRef<HTMLUListElement>(null);
@@ -61,7 +64,7 @@ export function PropertyTabs({ locale, propertyId }: { locale: string; propertyI
         {current === "summary" ? null : <PropertyName propertyId={propertyId} />}
       </p>
       <ul ref={row} data-hidden={edges}>
-        {PROPERTY_TABS.map((tab) => (
+        {tabs.map((tab) => (
           <li key={tab}>
             <Link
               href={propertyTabHref(locale, propertyId, tab)}

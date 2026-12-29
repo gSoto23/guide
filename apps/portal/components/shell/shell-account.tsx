@@ -13,7 +13,8 @@ import { WorkspaceSwitcher } from "../workspace-switcher";
 export function ShellSwitcher() {
   const context = useMeContext();
   if (!context?.me) return <div className="shell-placeholder" aria-hidden="true" />;
-  if (context.me.memberships.length === 0) return null;
+  // In a support access the banner names the account; the switcher would offer the staff's own.
+  if (context.me.memberships.length === 0 || context.me.support) return null;
   return <WorkspaceSwitcher me={context.me} onChanged={context.refresh} />;
 }
 
