@@ -662,10 +662,11 @@ body:has(.banner:not([hidden])) .main-hero {
 }
 
 /* Spec 044 (image 5, option A): Beneficios' «Compartir» on the title's line, so the businesses keep
-   the first screen above the tab bar (V1-09). The title never takes two lines for it: the guide's
-   script measures, then the button drops its word (`data-fit="icon"`, a 44 px circle named
-   «Compartir con tu grupo»), then the title one size (`tight`), then 2 px at a time down to 24 px.
-   Where each step starts depends on the device's font, never on a fixed width. */
+   the first screen above the tab bar (V1-09). To keep the title on one line the guide's script
+   measures, then the button drops its word (`data-fit="icon"`, a 44 px circle named «Compartir con
+   tu grupo»), then the title one size (`tight`), then 2 px at a time down to 24 px. Where each step
+   starts depends on the device's font, never on a fixed width. Below 390 px the title may still take
+   two lines, broken between words (spec 047). */
 .page-head-line {
   display: flex;
   align-items: center;

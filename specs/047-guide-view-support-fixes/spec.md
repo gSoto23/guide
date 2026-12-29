@@ -35,6 +35,11 @@ founder closed the list on 2026-12-28 («Lista completa») and approved the draw
 - Q: Which copy changes on the guest page? → A: The table in `next-batch-3.md` item 3, English from
   the founder and Spanish approved by the founder («Sí, así»), applied as written. The bottom tab
   stays «Benefits»/«Beneficios».
+- Q: «Tus beneficios Guidesk» and "Your Guidesk Benefits" take two lines at 320 px beside the share
+  button, even at 24 px in CI's font. → A: No text change. The title keeps one line from 390 px and
+  may take two below it, broken between words, never cut and clear of the button; checked at 320,
+  360, 390 and 1280 px in both languages, since many Android phones are 360 px wide (coordinator,
+  2026-12-28).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -133,7 +138,8 @@ arrival steps have no photo or video has no steps row, and one step with a photo
 - The admin's portal in English and a guide only in Spanish: the guide in Spanish, no switch.
 - A support access open in another tab: the guide page doesn't use it and isn't changed by it.
 - The admin's session needs a new passkey sign-in (12 hours): the admin portal's usual step-up.
-- The new English titles are longer: they fit at 320 px and in CI's wider font.
+- The new titles are longer: the Benefits title keeps one line from 390 px and may take two below
+  it, broken between words (checked at 320 and 360 px in CI's wider font).
 
 ## Requirements *(mandatory)*
 
@@ -223,7 +229,9 @@ arrival steps have no photo or video has no steps row, and one step with a photo
 - **FR-C04**: «See the steps with photos» (`checkIn.stepsSectionId`) is set only when the arrival
   block has a step whose photo or video can show. Written steps without one stay reachable from the
   arrival block's tile in «Your guide», which every block but Emergencias has.
-- **FR-C05**: The longer titles fit at 320 px and in CI's font (the layout sweep and a 320 px check).
+- **FR-C05**: The longer titles fit in CI's font (the layout sweep). The Benefits title keeps one
+  line from 390 px; below 390 px it takes two lines at most, broken between words, never cut and
+  clear of the share button (checked at 320, 360, 390 and 1280 px in both languages).
 
 ### Documentation
 
@@ -290,7 +298,7 @@ stay link reads the same, so the content is not secret from Guidesk; the hidden 
   with no hidden value in the answer (planted-value test).
 - **SC-002**: The seven staging faults of 2026-12-28 are gone, each with a test.
 - **SC-003**: Every changed guest text reads as the founder's table in both languages, and fits at
-  320 px.
+  320 px (the Benefits title in two lines at most below 390 px).
 - **SC-004**: Screenshots of every changed screen (desktop and 390 px, es and en) match the drawings
   before the audit.
 

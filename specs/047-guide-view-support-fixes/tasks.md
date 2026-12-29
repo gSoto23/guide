@@ -20,7 +20,7 @@ and the coordinator's English texts; its tasks may change with them.
 - [x] T010 [US3] `stepsSectionOf` in `apps/api/src/guest/guest-guide.builder.ts`; unit test `apps/api/test/unit/steps-section.test.ts`; integration test in `apps/api/test/integration/guide-blocks.test.ts`
 - [x] T011 [US3] Guest-UI, guide and e2e tests on the new texts (`packages/guest-ui/test`, `apps/guide/test`, `e2e/specs/{benefits-guide,share-group}.spec.ts`)
 - [x] T012 [US3] The guest chapter of the QA manual (`docs/qa/manual/{10-plan,40-huesped,50-comercio}.md`)
-- [ ] T013 [US3] 320 px check of the longer titles in both languages (the Benefits title-line loop covers it at 320, 390 and 1280 px). Open: «Tus beneficios Guidesk» and "Your Guidesk Benefits" take two lines at 320 px beside the share button; asked the coordinator on 2026-12-28
+- [x] T013 [US3] Narrow-phone check of the longer titles in both languages in `e2e/specs/benefits-guide.spec.ts`: the Benefits title keeps one line from 390 px and takes two at most below it, broken between words, never cut and clear of the share button, at 320, 360, 390 and 1280 px (coordinator, 2026-12-28)
 
 ## Phase 3: Part A, the guide in Admin (US1)
 

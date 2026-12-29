@@ -155,9 +155,10 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
     );
   }
   // Spec 044 (image 5, option A): «Compartir con tu grupo» shares the title's line, so it adds no
-  // height above the businesses. Its target is 44 px and the title keeps one line in both languages:
-  // the device's font decides the widths, so the button drops its word first, then the title a size,
-  // then down to 24 px (CI's Linux font is about a fifth wider than a phone's).
+  // height above the businesses. Its target is 44 px. The device's font decides the widths, so the
+  // button drops its word first, then the title a size, then down to 24 px (CI's Linux font is about
+  // a fifth wider than a phone's). The title keeps one line from 390 px; below that it may take two
+  // (spec 047, coordinator), breaking between words, never cut and never touching the button.
   const benefits = guest.url();
   for (const [locale, title, name] of [
     ["es", "Tus beneficios Guidesk", "Compartir con tu grupo"],
@@ -166,14 +167,42 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
     await guest.goto(benefits.replace(/\/es\/benefits$/, `/${locale}/benefits`));
     const heading = guest.getByRole("heading", { name: title, level: 1 });
     const share = guest.getByRole("button", { name, exact: true });
-    for (const width of [320, 390, 1280]) {
+    for (const width of [320, 360, 390, 1280]) {
       await guest.setViewportSize({ width, height: width < 1024 ? 844 : 800 });
       const at = `${locale}, ${width} px`;
+      const lines = width < 390 ? 2 : 1;
       await expect(async () => {
         const h = (await heading.boundingBox())!;
         const b = (await share.boundingBox())!;
-        const line = await heading.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
-        expect(h.height, `the title keeps one line (${at})`).toBeLessThan(line * 1.5);
+        const text = await heading.evaluate((el) => {
+          const node = el.firstChild;
+          const range = document.createRange();
+          const words: number[] = [];
+          let right = 0;
+          if (node?.nodeType === Node.TEXT_NODE) {
+            const value = node.textContent ?? "";
+            for (const word of value.matchAll(/\S+/g)) {
+              range.setStart(node, word.index);
+              range.setEnd(node, word.index + word[0].length);
+              const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+              words.push(rects.length);
+              for (const r of rects) right = Math.max(right, r.right);
+            }
+          }
+          return {
+            line: parseFloat(getComputedStyle(el).lineHeight),
+            words,
+            right,
+            cut: el.scrollWidth > el.clientWidth + 1,
+          };
+        });
+        expect(h.height, `${lines === 1 ? "one line" : "two lines at most"} (${at})`).toBeLessThan(
+          text.line * (lines + 0.5),
+        );
+        expect(text.words.length, `the title is one text (${at})`).toBeGreaterThan(1);
+        expect(text.words, `breaks between words (${at})`).toEqual(text.words.map(() => 1));
+        expect(text.cut, `never cut (${at})`).toBe(false);
+        expect(text.right, `clear of the button (${at})`).toBeLessThan(b.x);
         expect(Math.min(b.width, b.height), `a 44 px target (${at})`).toBeGreaterThanOrEqual(44);
         expect(Math.abs(h.y + h.height / 2 - (b.y + b.height / 2)), `on the title's line (${at})`)
           .toBeLessThan(h.height / 2);
